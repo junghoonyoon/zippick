@@ -216,7 +216,7 @@ def _parcel_reference(entity, context, day, *, allow_expired=False):
         result.update(districtPlanName=match.group(1) if match else plans[0], districtPlanUrl=ref['sourceUrl'])
     if len(zones) == 1:
         try:
-            rules = _read(str(ORDINANCES_PATH), _stamp(ORDINANCES_PATH))['records'].get(entity.get('province')) or {}
+            rules = ordinance_rules(entity)
             verified = _date(rules.get('checkedAt'))
             check_path = shared_data.cache_path(ORDINANCE_CHECK_FILE)
             checks = _read(str(check_path), _stamp(check_path))['records']
@@ -243,6 +243,19 @@ def _parcel_reference(entity, context, day, *, allow_expired=False):
         except (OSError, ValueError, TypeError):
             result['ordinanceStatus'] = 'connection_error'
     return result
+
+
+def ordinance_rules(entity):
+    """A municipal limit belongs only to the verified province and city."""
+    rules = _read(str(ORDINANCES_PATH), _stamp(ORDINANCES_PATH))['records'].get(entity.get('province')) or {}
+    if 'municipalities' not in rules:
+        return rules
+    city = str(entity.get('city') or '')
+    district = str(entity.get('district') or '')
+    base = city.removesuffix('시')
+    if district != city and not (city.endswith('시') and re.fullmatch(re.escape(base)+r'(?:시\s*)?[가-힣]+구',district)):
+        return {}
+    return (rules.get('municipalities') or {}).get(city) or {}
 
 
 def _planning_reference(entity, context, day, *, allow_expired=False):
