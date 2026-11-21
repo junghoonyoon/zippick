@@ -93,16 +93,16 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         output = json.loads(result.stdout)
         rendered = output["rendered"]
         aligned = output["aligned"]
-        self.assertIn("최근 실거래가 8억 6,000만원에서 전세금을 뺀 <b>4억 8,000만원</b>", aligned)
+        self.assertIn("전세를 끼고 사려면 내 돈 4억 8,000만원이 필요해요", aligned)
         self.assertIn("최근 실거래가 8억 6,000만원 기준으로 대출을 빼고 내 돈 <b>4억 1,100만원</b>", aligned)
         self.assertNotIn("4억 2,700만원", aligned)
-        self.assertIn("자금 조건은 아쉬워요. 전세금 비중이 다른 후보보다 낮아요", rendered)
+        self.assertIn("전세를 끼고 사려면 내 돈 5억 500만원이 필요해요", rendered)
         self.assertIn("다른 후보보다 전세금에 비해 매매가가 비싼 편이에요.", rendered)
         self.assertLess(rendered.index("다른 후보보다 전세금에 비해 매매가가 비싼 편이에요."), rendered.index('class="zpr-fund"'))
         self.assertIn("비슷한 후보 70곳 중간값 54%", rendered)
-        self.assertEqual(rendered.count('class="zpr-insight"'), 2)
+        self.assertEqual(rendered.count('class="zpr-insight"'), 3)
         self.assertEqual(rendered.count("5억 500만원"), 1)
-        self.assertIn("전세를 끼고 산다면, 예상 시세 8억 8,500만원에서 전세금을 뺀 <b>5억 500만원</b>", rendered)
+        self.assertIn("예상 시세 8억 8,500만원에서 같은 면적의 전세금을 뺀 금액이에요", rendered)
         self.assertIn("직접 들어가 산다면, 대출을 빼고 내 돈 <b>4억 2,700만원</b>", rendered)
         self.assertNotIn("비어 있습니다", rendered)
 
@@ -190,7 +190,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         """
         result = subprocess.run(["node"], input=script, text=True, capture_output=True, check=True)
         demand, market = json.loads(result.stdout)
-        self.assertIn("역과 학교가 가까워 출퇴근·통학에 유리하고 입지 점수에 유리해요", demand)
+        self.assertIn("역 접근성은 판단할 수 없어요. 학교 접근성은 판단할 수 없어요", demand)
         self.assertIn("실제 도보 길과 학교 배정은 확인해 주세요", demand)
         self.assertIn("최근 6개월 가격은 12.9% 올랐고 거래는 33% 늘었어요", market)
         self.assertIn("가격 상승을 거래가 뒷받침해 시장 흐름 점수에 유리해요", market)
@@ -214,7 +214,9 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         bars_body = html.split("    function zippickSignalBarsHtml(item) {", 1)[1].split(
             "    function zippickSignalCapsHtml(item) {", 1,
         )[0]
+        availability = re.search(r"    function candidateSignalDataUnavailable\(.*?\n    \}", html, re.S).group()
         script = f"""
+          {availability}
           const esc = value => String(value);
           function zippickBarTone(ratio) {{{tone_body}
           function zippickBarHtml(label, points, maxPoints, reason) {{{bar_body}
@@ -262,6 +264,8 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         functions += "\n" + re.search(
             r"    function zippickLatestTradeDetails\([^\n]*\) \{.*?\n    \}", html, re.S,
         ).group()
+        for name in ("zippickTradeAreaScope", "zippickAreaContains"):
+            functions += "\n" + re.search(r"    function "+name+r"\([^\n]*\) \{.*?\n    \}", html, re.S).group()
         evidence_function = "    function zippickLocationEvidenceText" + html.split(
             "    function zippickLocationEvidenceText", 1,
         )[1].split("    function zippickReportTable", 1)[0]
@@ -536,16 +540,16 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("비슷한 후보 ${peer.total}곳 중간값", html)
         self.assertIn("매매가와 전세금 사이에 <b>${transactionMoney(gap)}</b>이 비어 있습니다.", html)
         self.assertIn("전세가율이 낮은 이유가 이 사업 때문인지는 알 수 없어요.", html)
-        self.assertIn("전세금과 매매가의 차이가 큽니다", html)
-        self.assertIn("전세금 비중이 다른 후보보다 높아요", html)
+        self.assertIn("전세금 비중은 판단할 수 없어요. 자료가 부족해요", html)
+        self.assertIn("전세금 비중은 다른 후보보다", html)
         self.assertNotIn("실사용 가치보다 <b>매매가가 앞서 있다</b>", html)
         self.assertNotIn("실사용 가치보다 매매가가 앞서 있습니다", html)
         self.assertNotIn("실사용 가치보다 매매가가 앞서 있어", html)
 
         # 세 갈래 해석이 모두 있어야 한다 (높다 / 비슷하다 / 낮다)
-        self.assertIn("전세금 비중이 다른 후보보다 높아요", html)
-        self.assertIn("전세금 비중이 다른 후보와 비슷해요", html)
-        self.assertIn("전세를 끼고 사도 내 돈이 많이 필요해요", html)
+        self.assertIn("전세금 비중은 다른 후보보다", html)
+        self.assertIn("직접 입주할 때 필요한 돈과는 다른 기준이에요", html)
+        self.assertIn("전세를 끼고 사려면 내 돈 ${transactionMoney(gap)}이 필요해요", html)
 
         # 당연한 말이나 근거 없는 기준은 쓰지 않는다
         for lazy in (
@@ -575,9 +579,9 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("function zippickDevelopmentProjectWord(rows = [], officialZones = [])", html)
 
         # heading이 자체/주변으로 갈려야 한다
-        self.assertIn("이 단지가 ${zpJosa(word, \"을\", \"를\")} 추진 중입니다", html)
-        self.assertIn("막바지 단계입니다", html)
-        self.assertIn("아직 초기 단계입니다", html)
+        self.assertIn("${word}은 진행 중이지만 입주까지 남은 절차가 많아요", html)
+        self.assertIn("상당히 진행됐어요", html)
+        self.assertIn("아직 초기예요. 완공 시기와 추가분담금은 불확실해요", html)
 
         # 자체 사업을 '생활권 개선'으로 축소하면 안 된다
         self.assertIn("주변이 좋아진다는 얘기가 아니라", html)
@@ -640,7 +644,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn(': "signal";', report_match)
         self.assertIn('<span class="zpr-kicker" data-zpr-step="단지 변화"></span>', report_match)
         self.assertNotIn('<span class="zpr-kicker">단지 개발</span>', report_match)
-        self.assertIn("이 단지 ${word} 추진 소식이 있습니다", report_match)
+        self.assertIn("추진 소식만 있고 공식 단계는 확인되지 않았어요", report_match)
         self.assertIn("공식 추진 단계는 아직 확인되지 않았습니다", report_match)
         self.assertIn("기사만으로 ${esc(word)} 대상이나 일정을 확정할 수는 없어요", report_match)
         self.assertNotIn("확인할 것은 세 가지입니다", report_match)
@@ -955,7 +959,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             re.DOTALL,
         )
         self.assertIsNotNone(deals_match)
-        self.assertIn("sparklineWindowPeriods(item)", deals_match.group("body"))
+        self.assertIn("history.months.map(row =>", deals_match.group("body"))
 
         # 거래가 아예 없는 단지가 '하락 구간이 없었다'는 안심 문구를
         # 받으면 안 된다. 이 분기가 먼저 걸러야 한다.
@@ -974,11 +978,11 @@ class FrontendApartmentSearchTest(unittest.TestCase):
 
         # 각 판정은 거래 사실이나 자료가 부족한 이유를 함께 설명한다.
         for heading in (
-            "하락기 거래는 좋아요. 값이 내려도 거래가 유지됐어요",
-            "하락기 거래는 아쉬워요. 거래 건수가 평소의",
-            "하락기 거래는 아쉬워요. 값이 내린",
-            "팔 때 시간이 걸릴 수 있어요.",
-            "하락기 거래는 판단하기 어려워요.",
+            "하락기 거래 유지는 좋아요. 평소 거래의 70% 이상이 이어졌어요",
+            "하락기 거래 유지는 보통이에요. 평소 거래의",
+            "하락기 거래 유지는 아쉬워요. 평소 거래의",
+            "앞으로 팔리는 기간이나 가격을 보장하지는 않아요.",
+            "가격이 내린 달의 자료가 부족해요",
             "하락기 거래는 판단할 수 없어요.",
         ):
             self.assertIn(heading, html)
@@ -998,11 +1002,11 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("const ZP_COMMUTE_LONG_MINUTES = 60;", html)
 
         # 평균값을 잘못 적으면 안 된다
-        self.assertIn("편도 약 35분", html)
+        self.assertIn("가장 가까운 ${best.n}", html)
         self.assertNotIn("약 40분", html)
 
         # 편도 1시간 안쪽은 흔한 범위로 다룬다
-        self.assertIn("편도 1시간 안쪽이라 흔한 범위", html)
+        self.assertIn("주요 업무지구 접근성은 보통이에요", html)
         for overblown in (
             "고를 이유가 대부분 사라집니다",
             "통근 30분을 줄이는 값",
@@ -1048,10 +1052,10 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         """빠진 섹션이 있어도 번호가 이어지고, 번호만 보고 주제를 알 수 있다."""
         html = APP_HTML.read_text(encoding="utf-8")
 
-        self.assertIn("function zippickNumberSteps(html, item)", html)
+        self.assertIn("function zippickNumberSteps(html, item, reportScores)", html)
         self.assertIn("return zippickNumberSteps(`<article class=\"zippick-report\"", html)
         self.assertNotIn('data-zpr-step="매물 가격 비교"', html)
-        for label in ("생활권 변화", "입지·단지 조건", "업무지구 이동시간", "자금 조건", "현장 확인"):
+        for label in ("생활권 변화", "단지 조건", "업무지구 이동시간", "자금 조건", "현장 확인"):
             self.assertIn(f'data-zpr-step="{label}"', html)
         self.assertIn('${step}. ${esc(label)}', html)
         self.assertNotIn('<span class="zpr-kicker" data-zpr-step></span>', html)
@@ -1062,7 +1066,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertLess(report.index("${zippickLifestyleChangeHtml(item)}"), report.index("${zippickDevelopmentHtml(item)}"))
         self.assertLess(report.index("${zippickFundingHtml(item)}"), report.index("${zippickBreakevenHtml(item)}"))
         # 같은 가격대 대안은 '이 돈이면 어디를 살 수 있나'라는 다른 질문이라 가격 비교 밖에 둔다.
-        price_section = html.split("    function zippickPriceEvidenceHtml(item) {", 1)[1].split("    function zippickPersonalFundingHtml", 1)[0]
+        price_section = html.split("    function zippickPriceEvidenceHtml(item, reportAssessment = null) {", 1)[1].split("    function zippickPersonalFundingHtml", 1)[0]
         self.assertNotIn("${zippickAlternativesHtml(item)}", price_section)
         self.assertLess(report.index("${zippickBreakevenHtml(item)}"), report.index("${zippickAlternativesHtml(item)}"))
 
@@ -1222,7 +1226,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
     def test_budget_candidate_reports_can_download_a_pdf(self):
         html = APP_HTML.read_text(encoding="utf-8")
 
-        self.assertGreaterEqual(html.count('data-candidate-detail-download>PDF 다운로드'), 2)
+        self.assertGreaterEqual(len(re.findall(r'data-candidate-detail-download[^>]*>PDF 다운로드', html)), 2)
         self.assertIn('function downloadCandidateDetailPdf(button = null)', html)
         self.assertIn('"[data-candidate-detail-download], .candidate-detail-sheet [data-apt-report-download]"', html)
         self.assertIn('.candidate-detail-sheet [data-apt-report-download]', html)
@@ -2426,15 +2430,15 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIsNotNone(candidate_match)
         body = candidate_match.group("body")
         self.assertIn("...canonical", body)
-        self.assertIn("latestDealPriceEok:latestTradePrice || canonical.latestDealPriceEok", body)
-        self.assertIn("latestDealDate:String(latestTrade.dealDate || canonical.latestDealDate", body)
-        self.assertIn("latestDealExclusiveArea:latestTradeArea || canonical.latestDealExclusiveArea", body)
+        self.assertIn("latestDealPriceEok:selectedTrade.price", body)
+        self.assertIn("latestDealDate:selectedTrade.date", body)
+        self.assertIn("latestDealExclusiveArea:selectedTrade.area", body)
         self.assertIn("previousDealPriceEok:previousTradePrice", body)
         self.assertIn("comparisonDealPriceEok:comparisonTradePrice", body)
         self.assertIn("recentAveragePriceEok:estimateMid || canonical.recentAveragePriceEok", body)
         self.assertIn("transactionCount:estimateCount || canonical.transactionCount", body)
         self.assertIn("policyImpact:canonical.policyImpact || data?.policyImpact || null", body)
-        self.assertIn("signals:{ ...(item.signals || {}), ...canonicalSignals }", body)
+        self.assertIn("signals:{ ...(previous.signals || {}), ...canonicalSignals }", body)
         self.assertIn("locationScore:canonical.locationScore || report?.locationScore || item?.locationScore || null", body)
         self.assertIn("displayName:canonical.displayName || item.displayName || item.name", body)
 
@@ -2447,7 +2451,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         ).group("body")
 
         self.assertNotIn('"거래 자료 확인 필요"', body)
-        self.assertIn('"단지 연결 확인 중"', body)
+        self.assertIn('"단지 연결 확인 필요"', body)
         self.assertIn('"선택 면적 거래 없음"', body)
         self.assertIn("naverMarketReference", body)
         self.assertIn("네이버 시세는 국토부 실거래와 다른 참고값이에요.", body)
@@ -3127,11 +3131,11 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("function aptSearchRivalsHtml", html)
         self.assertIn("라이벌 아파트", html)
         self.assertIn("가격, 흐름, 규모를 나란히 보며 비교할", html)
-        self.assertIn("const score = Number(peer.locationScore?.score);", html)
+        self.assertIn("const score = candidateLocationScoreNumber(peer);", html)
         self.assertIn("종합 ${esc(Math.round(score))}점", html)
         self.assertNotIn("peer.locationScore?.score ?? peer.score", html)
         self.assertIn("apt-rival-rate ${rateTone}", html)
-        self.assertIn("const recent3 = Number(peer.recent3Pct);", html)
+        self.assertIn("const recent3 = zpNum(peer.recent3Pct);", html)
         self.assertIn("const latestArea = Number(peer.latestDealExclusiveArea || 0);", html)
         self.assertIn("<span>최근 실거래</span><strong>${priceText}</strong>", html)
         self.assertIn('class="apt-rival-area">· ${latestAreaText}</span>', html)
@@ -3303,7 +3307,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("const requestedStage = completed", html)
         self.assertIn("Math.max(displayedStage, requestedStage)", html)
         self.assertIn('const state = completed || index < safeStage ? "done"', progress_body)
-        self.assertIn("준비가 끝나면 후보 카드를 한 번에 보여드릴게요.", progress_body)
+        self.assertIn("가격 확인이 끝나면 목록을 먼저 보여드려요.", progress_body)
 
     def test_condition_change_shows_only_verified_rows_while_scores_finish(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -3637,7 +3641,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('let candidateMapPresentationMode = "clusters";', html)
         self.assertIn("let candidateMapLastLevel = null;", html)
         self.assertIn("function candidateMapMarkerScoreText(item)", html)
-        self.assertIn("const score = Number(item?.locationScore?.score);", html)
+        self.assertIn("const score = candidateLocationScoreNumber(item);", html)
         self.assertIn("return `${Math.round(score)}점`;", html)
         marker_score_body = re.search(r"function candidateMapMarkerScoreText\b(?P<body>.*?)\n    function appendCandidateMapEntry", html, re.DOTALL).group("body")
         self.assertNotIn("종합점수", marker_score_body)
@@ -4531,8 +4535,8 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('["jeonse_ratio", "jeonse_freshness", "investment_gap", "station", "education"].includes(String(detail?.key || ""))', html)
         self.assertIn('getJson("/api/apartment-location-score"', html)
         self.assertIn("const originalKey = candidateIdentityKey(item);", html)
-        self.assertIn("candidateRowsForLookup().forEach(row =>", html)
-        self.assertIn("void refreshLocationScoreSheet(item);", html)
+        self.assertIn("rowsToRefresh.forEach(row => Object.assign(row, payload.candidate))", html)
+        self.assertIn("if (refresh) void refreshLocationScoreSheet(item, request);", html)
         self.assertIn('data-candidate-key="${esc(candidateIdentityKey(item))}"', preview_match.group("body"))
         self.assertIn('const mapPreview = button.closest("[data-candidate-map-preview]");', lookup_match.group("body"))
         self.assertIn('const previewKey = mapPreview.dataset.candidateKey || button.closest("[data-candidate-key]")?.dataset.candidateKey || candidateMapSelectedKey;', lookup_match.group("body"))

@@ -1,0 +1,4784 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-16",
+  "scopeComplete": false,
+  "sources": [
+    {
+      "sourceId": "seongdong-housing-notice",
+      "sourceUrl": "https://www.sd.go.kr/main/selectBbsNttView.do?bbsNo=184&key=1473&nttNo=359632",
+      "attachmentUrl": "https://www.sd.go.kr/main/downloadBbsFile.do?key=1473&atchmnflNo=316417&bbsNo=184&nttNo=359632",
+      "checkedAt": "2026-11-16"
+    },
+    {
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sha256": "14d5b28556112600fbfef655454b6717a7c0ff6cd0ba7023bb9f684da1f4fefb",
+      "sourceId": "gg-remodeling-202609",
+      "total": 50,
+      "matched": 28,
+      "unresolved": 22
+    },
+    {
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "checkedAt": "2026-11-16",
+      "total": 13,
+      "matched": 13,
+      "unresolved": 0
+    },
+    {
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "checkedAt": "2026-11-16",
+      "sha256": "e70742d496942b48f874e4e01378a3ca79c8db30811c2eef7e64253aee221911",
+      "total": 10,
+      "matched": 9,
+      "unresolved": 1
+    },
+    {
+      "sourceId": "stage-supplement-20261116",
+      "checkedAt": "2026-11-16",
+      "total": 13,
+      "matched": 13,
+      "unresolved": 0,
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+        "https://housing.seocho.go.kr/cpage/businessStatus/businessStatusDetail.do?rebuild_id=94",
+        "https://housing.seocho.go.kr/cpage/businessStatus/businessStatusDetail.do?rebuild_id=105",
+        "https://www.songpa.go.kr/www/contents.do?key=5844",
+        "https://www.songpa.go.kr/www/contents.do?key=5851",
+        "https://junggu.seoul.kr/content.do?cid=1443437714&cmsid=14390&mode=view",
+        "https://www.songpa.go.kr/www/contents.do?key=6205",
+        "https://www.songpa.go.kr/chief/selectBbsNttView.do?bbsNo=376&key=5716&nttNo=19277604",
+        "https://housing.seocho.go.kr/cpage/businessStatus/businessStatusDetail.do?rebuild_id=98"
+      ]
+    },
+    {
+      "sourceId": "dobong-municipal-approval-20261116",
+      "checkedAt": "2026-11-16",
+      "total": 1,
+      "matched": 1,
+      "unresolved": 0,
+      "sourceUrl": "https://www.dobong.go.kr/bbs.asp?bmode=D&pcode=12746594&code=10008782",
+      "sourceSiteUrl": "https://www.dobong.go.kr/Contents.asp?code=10010110",
+      "note": "공식 사업장 목록 누락을 구청의 날짜가 있는 승인 발표로 보완. 뉴스 제목을 공식 승인으로 자동 승격하지 않음."
+    },
+    {
+      "sourceId": "approval-news-audit-20261116",
+      "checkedAt": "2026-11-16",
+      "total": 3,
+      "matched": 3,
+      "matchedApartments": 4,
+      "unresolved": 0,
+      "sourceUrls": [
+        "https://www.songpa.go.kr/www/selectGosiData.do?key=2778&not_ancmt_mgt_no=34081",
+        "https://www.gangnam.go.kr/board/B_000031/1075464/view.do?mid=ID01_0313",
+        "https://www.gg.go.kr/onnuri/mbiz/home/GHMT_0000000000131/view.do?no=131"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "seongdong-notice:2026-961",
+      "name": "금호벽산아파트 리모델링주택조합",
+      "province": "서울특별시",
+      "district": "성동구",
+      "legalDong": "금호동1가",
+      "jibun": "633",
+      "address": "서울특별시 성동구 금호동1가 633 일원",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageEventLabel": "주택조합변경인가",
+      "stageEventDate": "2026-07-06",
+      "associationEstablishedAt": "2020-12-17",
+      "noticeNumber": "서울특별시 성동구 공고 제2026-961호",
+      "sourceId": "seongdong-housing-notice",
+      "sourceUrl": "https://www.sd.go.kr/main/selectBbsNttView.do?bbsNo=184&key=1473&nttNo=359632",
+      "attachmentUrl": "https://www.sd.go.kr/main/downloadBbsFile.do?key=1473&atchmnflNo=316417&bbsNo=184&nttNo=359632",
+      "sourceDate": "2026-07-06",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "stageNote": "조합원 변경·추가에 대한 변경인가이며 리모델링 허가나 착공을 뜻하지 않아요."
+    },
+    {
+      "id": "gg-remodeling-202609:c19791b5ab21cf79",
+      "name": "문촌마을16단지 뉴삼익",
+      "province": "경기도",
+      "district": "고양시",
+      "districtAliases": [
+        "고양일산서구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "안전진단(1차)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-05-19"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-08-09"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 956,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41287100007956",
+          "name": "문촌마을16단지뉴삼익",
+          "province": "경기도",
+          "district": "고양일산서구",
+          "legalDong": "주엽동",
+          "jibun": "117",
+          "households": 956,
+          "approvedAt": "1994-05-26"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:c80cdc746a53c696",
+      "name": "강선마을14단지 두산",
+      "province": "경기도",
+      "district": "고양시",
+      "districtAliases": [
+        "고양일산서구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "안전진단(1차)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-05-19"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-09-27"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 792,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41287100007939",
+          "name": "강선마을14단지두산",
+          "province": "경기도",
+          "district": "고양일산서구",
+          "legalDong": "주엽동",
+          "jibun": "101",
+          "households": 792,
+          "approvedAt": "1994-03-30"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:1b56a62bd9d16168",
+      "name": "별빛마을8단지 부영",
+      "province": "경기도",
+      "district": "고양시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "안전진단(1차)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-08-09"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2025-03-06"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 838,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:8e306cab37cfb80b",
+      "name": "철산한신아파트",
+      "province": "경기도",
+      "district": "광명시",
+      "districtAliases": [
+        "광명시"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-07-31"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-11-23"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-06-10"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1568,
+        "buildYear": 1992
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41210100007502",
+          "name": "철산한신",
+          "province": "경기도",
+          "district": "광명시",
+          "legalDong": "철산동",
+          "jibun": "367",
+          "households": 1568,
+          "approvedAt": "1992-11-14"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:2f060ed40a60b08d",
+      "name": "개나리아파트",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [
+        "군포시"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-07-06"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-08-07"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-06-14"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2025-11-28"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1778,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41410100007537",
+          "name": "개나리아파트",
+          "province": "경기도",
+          "district": "군포시",
+          "legalDong": "산본동",
+          "jibun": "1066",
+          "households": 1778,
+          "approvedAt": "1995-11-16"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:73fe62955614f1ac",
+      "name": "무궁화 주공1단지",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [
+        "군포시"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-12-24"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-01-01"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-06-14"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1329,
+        "buildYear": 1992
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41410100007594",
+          "name": "주공1단지",
+          "province": "경기도",
+          "district": "군포시",
+          "legalDong": "금정동",
+          "jibun": "849",
+          "households": 1329,
+          "approvedAt": "1992-04-15"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:be89e2b40fe52f1a",
+      "name": "율곡아파트",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [
+        "군포시"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-31"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-04-15"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-01-30"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 2042,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41410100007590",
+          "name": "율곡",
+          "province": "경기도",
+          "district": "군포시",
+          "legalDong": "금정동",
+          "jibun": "876",
+          "households": 2042,
+          "approvedAt": "1994-05-02"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:d73ec8b30c71fd49",
+      "name": "주공7단지우륵아파트",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [
+        "군포시"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-11-20"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-02-25"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-11-29"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1312,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41410100007561",
+          "name": "주공7단지우륵아파트",
+          "province": "경기도",
+          "district": "군포시",
+          "legalDong": "산본동",
+          "jibun": "1146-11",
+          "households": 1312,
+          "approvedAt": "1994-07-07"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:0b847e35144c6701",
+      "name": "8단지 설악아파트",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-05-13"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1471,
+        "buildYear": 1996
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:aabf6733fd385471",
+      "name": "퇴계주공 3단지아파트",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-01-25"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1992,
+        "buildYear": 1993
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:37f46f57e22c669b",
+      "name": "충무주공2단지2차",
+      "province": "경기도",
+      "district": "군포시",
+      "districtAliases": [
+        "군포시"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-05-12"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2024-06-29"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2026-07-15"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 476,
+        "buildYear": 1993
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41410100007595",
+          "name": "주공2단지",
+          "province": "경기도",
+          "district": "군포시",
+          "legalDong": "금정동",
+          "jibun": "873-2",
+          "households": 476,
+          "approvedAt": "1993-06-02"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:653ed0a1f37f38da",
+      "name": "상동한아름현대아파트",
+      "province": "경기도",
+      "district": "부천시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-12-13"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2024-03-28"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2026-08-25"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1236,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:559a657881fd0f01",
+      "name": "느티마을 3단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "착공",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2014-12-19"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2015-11-28"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2017-11-22"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2022-04-22"
+        },
+        {
+          "stageLabel": "착공",
+          "date": "2023-12-27"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 770,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:9051cda4e103fbe3",
+      "name": "느티마을 4단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "착공",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2014-12-19"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2015-12-17"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2017-11-22"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2022-04-22"
+        },
+        {
+          "stageLabel": "착공",
+          "date": "2024-01-18"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1006,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:20053c8149e2ec31",
+      "name": "매화마을 1단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [
+        "성남분당구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2011-01-12"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2015-12-07"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2020-09-23"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2022-05-09"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 562,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41135100006314",
+          "name": "매화마을공무원1",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "야탑동",
+          "jibun": "201",
+          "households": 562,
+          "approvedAt": "1995-10-18"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:a757f85f3098e190",
+      "name": "매화마을 2단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [
+        "성남분당구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-05-07"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-06-07"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-05-08"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2025-10-01"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1185,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41135100006315",
+          "name": "매화마을공무원2",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "야탑동",
+          "jibun": "215",
+          "households": 1185,
+          "approvedAt": "1995-07-15"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:166d5eae0da6e32d",
+      "name": "무지개마을 4단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [
+        "성남분당구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "착공",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2015-09-25"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2016-08-18"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2017-11-22"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2021-04-27"
+        },
+        {
+          "stageLabel": "착공",
+          "date": "2023-11-29"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 563,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41135100050169",
+          "name": "무지개(4단지)(주공)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "구미동",
+          "jibun": "220",
+          "households": 563,
+          "approvedAt": "1995-06-28"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:46745072424272c7",
+      "name": "한솔마을 5단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [
+        "성남분당구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2010-09-01"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2015-06-29"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2017-08-23"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2021-02-23"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1156,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41135100050260",
+          "name": "한솔마을(5단지)(주공)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "정자동",
+          "jibun": "112",
+          "households": 1156,
+          "approvedAt": "1994-10-25"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:443a6c1b7abcfc5b",
+      "name": "한솔마을 6단지",
+      "province": "경기도",
+      "district": "성남시",
+      "districtAliases": [
+        "성남분당구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-01-22"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1039,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41135100050261",
+          "name": "한솔마을(6단지)(주공)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "정자동",
+          "jibun": "117",
+          "households": 1039,
+          "approvedAt": "1995-06-14"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:cc02b15e30dcdbe2",
+      "name": "두성우산한신아파트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-12-29"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-03-06"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-09-21"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2024-12-26"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 1842,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:6db0cfa8bbca6a71",
+      "name": "매탄동남아파트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-08-18"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-05-23"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-28"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2025-11-17"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 1,
+      "inventoryFacts": {
+        "households": 892,
+        "buildYear": 1989
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:91ba7403de3d59c4",
+      "name": "삼성태영아파트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-03-05"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-05-12"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-05-24"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 832,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:af260a4a20304b6d",
+      "name": "삼천리권선2차아차트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [
+        "수원권선구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-07-15"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-06-24"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-07-20"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 546,
+        "buildYear": 1996
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41113100006073",
+          "name": "삼천리권선2차아파트",
+          "province": "경기도",
+          "district": "수원권선구",
+          "legalDong": "권선동",
+          "jibun": "1238",
+          "households": 546,
+          "approvedAt": "1996-02-01"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:f9145fcac54063ab",
+      "name": "신나무실주공5단지",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-05-24"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-07-22"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-28"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1504,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:251fa8d2d129d68e",
+      "name": "신명동보아파트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-07-07"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-05-06"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-05-24"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 836,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:4854e1020b5957a4",
+      "name": "신성신안쌍용진흥아파트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-11"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-04-20"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-28"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2024-10-18"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1616,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:6ae2f4f7135a1818",
+      "name": "벽적골주공8단지아파트",
+      "province": "경기도",
+      "district": "수원시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-05-03"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-06-15"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-09-21"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2026-05-22"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1548,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:54e78153fafd490a",
+      "name": "목련2단지아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [
+        "안양동안구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2008-07-16"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2016-07-15"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2020-08-26"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2022-11-30"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 994,
+        "buildYear": 1992
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006744",
+          "name": "목련마을2단지대우선경",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "호계동",
+          "jibun": "1052",
+          "households": 994,
+          "approvedAt": "1992-03-28"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:eab91a7a979f6e52",
+      "name": "목련3단지아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2009-04-02"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2016-06-15"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2020-09-24"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 902,
+        "buildYear": 1992
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:5a6c85eb1ce281c2",
+      "name": "초원세경아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [
+        "안양동안구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-10-15"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-08-23"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2026-04-28"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 709,
+        "buildYear": 1996
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100053550",
+          "name": "초원마을세경",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "평촌동",
+          "jibun": "896-2",
+          "households": 709,
+          "approvedAt": "1996-07-26"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:570a4a2ea268dd9b",
+      "name": "한가람신라아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [
+        "안양동안구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-01-24"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-08-23"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2025-03-25"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1068,
+        "buildYear": 1992
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006695",
+          "name": "한가람아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "관양동",
+          "jibun": "1589-1",
+          "households": 1068,
+          "approvedAt": "1992-07-31"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:7aabf732e258111d",
+      "name": "초원한양아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-03-21"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-05-27"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-04-23"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 870,
+        "buildYear": 1990
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:cb4600485f26cb9c",
+      "name": "향촌롯데아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-04-19"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2024-02-20"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2025-03-04"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 530,
+        "buildYear": 1991
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:94711f24acf32b2e",
+      "name": "향촌현대4차아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-04-29"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2024-03-15"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2025-03-04"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 552,
+        "buildYear": 1993
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:37bc95104ce6c03c",
+      "name": "초원2단지대림아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-09-14"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2024-03-11"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-11-20"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1035,
+        "buildYear": 1993
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:c9d2ef84650c2b52",
+      "name": "한가람세경아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [
+        "안양동안구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "안전진단(1차)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-03-02"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2025-10-02"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1292,
+        "buildYear": 1996
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006694",
+          "name": "한가람(세경)",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "관양동",
+          "jibun": "1589",
+          "households": 1292,
+          "approvedAt": "1996-11-25"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:f91163e5cc425e00",
+      "name": "공작부영아파트",
+      "province": "경기도",
+      "district": "안양시",
+      "districtAliases": [
+        "안양동안구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-06-19"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2024-09-13"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2025-07-02"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2026-09-22"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1710,
+        "buildYear": 1993
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006667",
+          "name": "공작아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "관양동",
+          "jibun": "1588",
+          "households": 1710,
+          "approvedAt": "1993-03-13"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:947ebe1e74f4fb98",
+      "name": "광교상현마을현대아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-04-08"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-02-09"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-09-21"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 498,
+        "buildYear": 2001
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008428",
+          "name": "광교상현마을현대",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "853",
+          "households": 498,
+          "approvedAt": "2001-12-21"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:ebac64bf32f20ae1",
+      "name": "성복역리버파크아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-30"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-09-07"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-06-20"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2026-01-23"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 702,
+        "buildYear": 1998
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008419",
+          "name": "성복역리버파크",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "1",
+          "households": 702,
+          "approvedAt": "1998-05-09"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:a6ff4ecfa3c3926c",
+      "name": "수지동부아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-03-15"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-12-15"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-20"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2024-08-30"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 612,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008324",
+          "name": "동부",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "691",
+          "households": 612,
+          "approvedAt": "1995-07-31"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:2d7cf6627b340f72",
+      "name": "수지뜨리에체아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-02-05"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-12-27"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-06-20"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2026-02-06"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 430,
+        "buildYear": 1999
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:8be95ef4077240f5",
+      "name": "수지보원아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-02-18"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-02-02"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-20"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2024-08-28"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 619,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008326",
+          "name": "보원",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "692",
+          "households": 619,
+          "approvedAt": "1994-12-22"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:43b7435ed1e3f3e2",
+      "name": "수지삼성1차아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-02-23"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-04-10"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2024-09-25"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 576,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008327",
+          "name": "삼성1",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "693",
+          "households": 576,
+          "approvedAt": "1994-12-20"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:11396a99c405dea3",
+      "name": "수지풍산아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-02-22"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 438,
+        "buildYear": 1997
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008427",
+          "name": "풍산아파트",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "96-1",
+          "households": 438,
+          "approvedAt": "1997-11-17"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:1b85948115baa249",
+      "name": "수지현대아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-01-12"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2022-01-10"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-09-21"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1168,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008349",
+          "name": "현대",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "700-1",
+          "households": 1168,
+          "approvedAt": "1994-12-20"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:c09c803059c37118",
+      "name": "신정마을9단지아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-08-20"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-06-23"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-07-20"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 812,
+        "buildYear": 2000
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008342",
+          "name": "용인수지 신정마을9단지",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "1104",
+          "households": 812,
+          "approvedAt": "2000-05-04"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:afd0b8d98cd77ee3",
+      "name": "초입마을(삼익,풍림,동아)",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-09-16"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2020-11-16"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-20"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2024-08-28"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1620,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:3dd2f82601d7b0be",
+      "name": "한국아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [
+        "용인수지구"
+      ],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-09-25"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-10-20"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-07-20"
+        },
+        {
+          "stageLabel": "사업계획승인(리모델링 허가)",
+          "date": "2025-07-23"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 416,
+        "buildYear": 1995
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008347",
+          "name": "한국",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "699",
+          "households": 416,
+          "approvedAt": "1995-06-19"
+        }
+      ],
+      "identityResolution": {
+        "status": "matched",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 1
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:e5ed1ef5d8778750",
+      "name": "현대성우8단지아파트",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-08-06"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2021-05-30"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2023-06-20"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 1239,
+        "buildYear": 1994
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "gg-remodeling-202609:0b05ca13468b9d54",
+      "name": "서원마을현대홈타운",
+      "province": "경기도",
+      "district": "용인시",
+      "districtAliases": [],
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageHistory": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-06-08"
+        },
+        {
+          "stageLabel": "안전진단(1차)",
+          "date": "2023-02-28"
+        },
+        {
+          "stageLabel": "건축심의",
+          "date": "2025-04-17"
+        }
+      ],
+      "sourceId": "gg-remodeling-202609",
+      "sourceUrl": "https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx=11886&decodeIdx=5325",
+      "attachmentUrl": "https://www.gg.go.kr/cmmn/download.do?idx=904630",
+      "sourceDate": "2026-09-30",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 95,
+      "sourcePage": 2,
+      "inventoryFacts": {
+        "households": 462,
+        "buildYear": 2001
+      },
+      "matchedIdentities": [],
+      "identityResolution": {
+        "status": "unresolved",
+        "method": "unique_city_name_households_approval_year",
+        "candidateCount": 0
+      },
+      "addressBasis": "원본 표에는 지번이 없어요. 지역·이름·세대수·준공연도가 같은 단지 고유값으로 연결해요."
+    },
+    {
+      "id": "yongin-remodeling-sites:1a917ccddf8543bb",
+      "name": "수지초입마을아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 664번지",
+      "legalDong": "풍덕천동",
+      "jibun": "664",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "이주",
+      "stageEventLabel": "이주",
+      "stageEventDate": "2026-02-02",
+      "stageHistory": [
+        {
+          "date": "2019-09-16",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-09",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-06-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2024-08-28",
+          "event": "주택건설사업계획승인",
+          "stageLabel": "사업계획승인(리모델링 허가)"
+        },
+        {
+          "date": "2026-02-02",
+          "event": "이주",
+          "stageLabel": "이주"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1620,
+        "sourceApprovedAt": "1994-12-20"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008325",
+          "name": "동아아파트",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "664",
+          "households": 540,
+          "approvedAt": "1994-12-20"
+        },
+        {
+          "apartmentId": "41465100008331",
+          "name": "삼익아파트",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "664",
+          "households": 540,
+          "approvedAt": "1994-12-20"
+        },
+        {
+          "apartmentId": "41465100008346",
+          "name": "풍림아파트",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "664",
+          "households": 540,
+          "approvedAt": "1994-12-20"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:44d396d8898bdfd8",
+      "name": "수지보원아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 692번지",
+      "legalDong": "풍덕천동",
+      "jibun": "692",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "이주",
+      "stageEventLabel": "이주",
+      "stageEventDate": "2026-03-31",
+      "stageHistory": [
+        {
+          "date": "2020-02-18",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-09",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-06-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2024-08-28",
+          "event": "주택건설사업계획승인",
+          "stageLabel": "사업계획승인(리모델링 허가)"
+        },
+        {
+          "date": "2026-03-31",
+          "event": "이주",
+          "stageLabel": "이주"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 619,
+        "sourceApprovedAt": "1994-12-22"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008326",
+          "name": "보원",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "692",
+          "households": 619,
+          "approvedAt": "1994-12-22"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:8316300e295e9680",
+      "name": "현대성우8단지아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 1112번지",
+      "legalDong": "풍덕천동",
+      "jibun": "1112",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "공동(건축·경관)위원회 심의",
+      "stageEventDate": "2023-06-20",
+      "stageHistory": [
+        {
+          "date": "2020-08-06",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-09",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-06-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1239,
+        "sourceApprovedAt": "1999-11-19"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008337",
+          "name": "현대성우8차",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "1112",
+          "households": 1239,
+          "approvedAt": "1999-11-19"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:3aefbe7925af6c68",
+      "name": "신정마을9단지아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 1104번지",
+      "legalDong": "풍덕천동",
+      "jibun": "1104",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "공동(건축·경관)위원회 심의",
+      "stageEventDate": "2023-07-20",
+      "stageHistory": [
+        {
+          "date": "2020-08-20",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-09",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-07-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 812,
+        "sourceApprovedAt": "2000-12-30"
+      },
+      "sourceIdentityDifferences": [
+        {
+          "apartmentId": "41465100008342",
+          "field": "approvedAt",
+          "sourceValue": "2000-12-30",
+          "catalogueValue": "2000-05-04"
+        }
+      ],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008342",
+          "name": "용인수지 신정마을9단지",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "1104",
+          "households": 812,
+          "approvedAt": "2000-05-04"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:eac1947d72a524cc",
+      "name": "수지한국아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 699번지",
+      "legalDong": "풍덕천동",
+      "jibun": "699",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "공동(건축·경관)위원회 심의",
+      "stageEventDate": "2023-07-20",
+      "stageHistory": [
+        {
+          "date": "2020-09-25",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-25",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-07-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 416,
+        "sourceApprovedAt": "1995-06-19"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008347",
+          "name": "한국",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "699",
+          "households": 416,
+          "approvedAt": "1995-06-19"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:939bc02e1aec0c51",
+      "name": "성복역리버파크아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 상현동 1번지",
+      "legalDong": "상현동",
+      "jibun": "1",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageEventLabel": "주택건설사업계획승인",
+      "stageEventDate": "2026-01-23",
+      "stageHistory": [
+        {
+          "date": "2020-12-30",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-09-12",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2024-06-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2026-01-23",
+          "event": "주택건설사업계획승인",
+          "stageLabel": "사업계획승인(리모델링 허가)"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 702,
+        "sourceApprovedAt": "1998-05-09"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008419",
+          "name": "성복역리버파크",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "1",
+          "households": 702,
+          "approvedAt": "1998-05-09"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:3b4c24fe0f6b237e",
+      "name": "수지현대아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 700-1번지",
+      "legalDong": "풍덕천동",
+      "jibun": "700-1",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "공동(건축·경관)위원회 심의",
+      "stageEventDate": "2023-09-21",
+      "stageHistory": [
+        {
+          "date": "2021-01-11",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-11-08",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-09-21",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1168,
+        "sourceApprovedAt": "1994-12-20"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008349",
+          "name": "현대",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "700-1",
+          "households": 1168,
+          "approvedAt": "1994-12-20"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:3c7a93e6115a1e06",
+      "name": "수지뜨리에체아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 죽전동 414번지",
+      "legalDong": "죽전동",
+      "jibun": "414",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageEventLabel": "주택건설사업계획승인",
+      "stageEventDate": "2026-02-06",
+      "stageHistory": [
+        {
+          "date": "2021-02-05",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-08-08",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2024-06-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2026-02-06",
+          "event": "주택건설사업계획승인",
+          "stageLabel": "사업계획승인(리모델링 허가)"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 430,
+        "sourceApprovedAt": "1994-12-20"
+      },
+      "sourceIdentityDifferences": [
+        {
+          "apartmentId": "41465100008376",
+          "field": "approvedAt",
+          "sourceValue": "1994-12-20",
+          "catalogueValue": "1999-02-27"
+        }
+      ],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008376",
+          "name": "도담마을7단지뜨리에체",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "죽전동",
+          "jibun": "414",
+          "households": 430,
+          "approvedAt": "1999-02-27"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:d9088ffd5beadd91",
+      "name": "수지동부아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 691번지",
+      "legalDong": "풍덕천동",
+      "jibun": "691",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링 허가)",
+      "stageEventLabel": "주택건설사업계획승인",
+      "stageEventDate": "2024-08-30",
+      "stageHistory": [
+        {
+          "date": "2021-03-15",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-25",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-06-20",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2024-08-30",
+          "event": "주택건설사업계획승인",
+          "stageLabel": "사업계획승인(리모델링 허가)"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 612,
+        "sourceApprovedAt": "1995-07-31"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008324",
+          "name": "동부",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "691",
+          "households": 612,
+          "approvedAt": "1995-07-31"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:2da3012793c2d661",
+      "name": "광교상현마을현대아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 상현동 853번지",
+      "legalDong": "상현동",
+      "jibun": "853",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "공동(건축·경관)위원회 심의",
+      "stageEventDate": "2023-09-21",
+      "stageHistory": [
+        {
+          "date": "2021-04-08",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2022-08-25",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2023-09-21",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 498,
+        "sourceApprovedAt": "2001-12-21"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008428",
+          "name": "광교상현마을현대",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "853",
+          "households": 498,
+          "approvedAt": "2001-12-21"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:4054eecf642f4ec1",
+      "name": "수지풍산아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 상현동 96-1번지",
+      "legalDong": "상현동",
+      "jibun": "96-1",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageEventLabel": "리모델링주택조합 설립 인가",
+      "stageEventDate": "2022-02-22",
+      "stageHistory": [
+        {
+          "date": "2022-02-22",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 438,
+        "sourceApprovedAt": "1997-11-17"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008427",
+          "name": "풍산아파트",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "96-1",
+          "households": 438,
+          "approvedAt": "1997-11-17"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:e4d8f03489b47b78",
+      "name": "수지삼성1차아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 풍덕천동 693번지",
+      "legalDong": "풍덕천동",
+      "jibun": "693",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "공동(건축·경관)위원회 심의",
+      "stageEventDate": "2024-09-25",
+      "stageHistory": [
+        {
+          "date": "2022-02-23",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2024-01-25",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2024-09-25",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 576,
+        "sourceApprovedAt": "1994-12-20"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008327",
+          "name": "삼성1",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "풍덕천동",
+          "jibun": "693",
+          "households": 576,
+          "approvedAt": "1994-12-20"
+        }
+      ]
+    },
+    {
+      "id": "yongin-remodeling-sites:ee902e680c0edee7",
+      "name": "서원마을현대홈타운아파트 리모델링주택조합",
+      "province": "경기도",
+      "district": "용인수지구",
+      "address": "경기도 수지구 상현동 85-6번지",
+      "legalDong": "상현동",
+      "jibun": "85-6",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인 접수",
+      "stageEventLabel": "주택건설사업계획승인 접수",
+      "stageEventDate": "2026-07-10",
+      "stageHistory": [
+        {
+          "date": "2022-06-28",
+          "event": "리모델링주택조합 설립 인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2024-03-28",
+          "event": "도시계획위원회 심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2025-04-17",
+          "event": "공동(건축·경관)위원회 심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2026-07-10",
+          "event": "주택건설사업계획승인 접수",
+          "stageLabel": "사업계획승인 접수"
+        }
+      ],
+      "sourceId": "yongin-remodeling-sites",
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "sourceScope": "exact_project_site",
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 462,
+        "sourceApprovedAt": "2001-02-17"
+      },
+      "sourceIdentityDifferences": [],
+      "matchedIdentities": [
+        {
+          "apartmentId": "41465100008433",
+          "name": "성복역현대홈타운",
+          "province": "경기도",
+          "district": "용인수지구",
+          "legalDong": "상현동",
+          "jibun": "85-6",
+          "households": 462,
+          "approvedAt": "2001-02-17"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:56cdf5ad0830be6b",
+      "name": "목련2단지대우선경 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "호계동 1052",
+      "legalDong": "호계동",
+      "jibun": "1052",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링허가)",
+      "stageEventLabel": "사업계획승인(리모델링허가)",
+      "stageEventDate": "2022-11-30",
+      "stageHistory": [
+        {
+          "date": "2008-07-19",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2016-07-15",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2022-08-23",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2022-11-30",
+          "event": "사업계획승인(리모델링허가)",
+          "stageLabel": "사업계획승인(리모델링허가)"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 994
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006744",
+          "name": "목련마을2단지대우선경",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "호계동",
+          "jibun": "1052",
+          "households": 994,
+          "approvedAt": "1992-03-28"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:322fbbb3ad9f00ba",
+      "name": "목련3단지우성 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "호계동 1052-3",
+      "legalDong": "호계동",
+      "jibun": "1052-3",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2023-07-25",
+      "stageHistory": [
+        {
+          "date": "2009-04-02",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2016-06-15",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2023-07-25",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 902
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006743",
+          "name": "목련아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "호계동",
+          "jibun": "1052-3",
+          "households": 902,
+          "approvedAt": "1992-07-30"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:4414ea898b172441",
+      "name": "초원세경 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "평촌동 896-2",
+      "legalDong": "평촌동",
+      "jibun": "896-2",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2026-04-28",
+      "stageHistory": [
+        {
+          "date": "2021-10-15",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-08-23",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2024-02-29",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2026-04-28",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 709
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100053550",
+          "name": "초원마을세경",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "평촌동",
+          "jibun": "896-2",
+          "households": 709,
+          "approvedAt": "1996-07-26"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:b9e51dddc08f738c",
+      "name": "한가람신라 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "관양동 1589-1",
+      "legalDong": "관양동",
+      "jibun": "1589-1",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2025-03-25",
+      "stageHistory": [
+        {
+          "date": "2022-01-24",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-08-23",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2024-02-29",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2025-03-25",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1068
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006695",
+          "name": "한가람아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "관양동",
+          "jibun": "1589-1",
+          "households": 1068,
+          "approvedAt": "1992-07-31"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:bdaec82e12dd389e",
+      "name": "초원한양 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "평촌동 897-5",
+      "legalDong": "평촌동",
+      "jibun": "897-5",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2024-04-23",
+      "stageHistory": [
+        {
+          "date": "2022-03-21",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-05-27",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2023-09-26",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2024-04-23",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 870
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006718",
+          "name": "초원아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "평촌동",
+          "jibun": "897-5",
+          "households": 870,
+          "approvedAt": "1993-11-20"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:811fe2ae1f9f18d5",
+      "name": "향촌롯데 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "평촌동 899",
+      "legalDong": "평촌동",
+      "jibun": "899",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2025-03-04",
+      "stageHistory": [
+        {
+          "date": "2022-04-19",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2024-02-20",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2024-07-08",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2025-03-04",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 530
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006722",
+          "name": "향촌아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "평촌동",
+          "jibun": "899",
+          "households": 530,
+          "approvedAt": "1993-03-27"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:9f4da0b337034a4a",
+      "name": "향촌 현대4차 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "평촌동 899-2",
+      "legalDong": "평촌동",
+      "jibun": "899-2",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2025-03-04",
+      "stageHistory": [
+        {
+          "date": "2022-04-29",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2024-03-15",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2024-07-08",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2025-03-04",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 552
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006725",
+          "name": "향촌마을현대4차",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "평촌동",
+          "jibun": "899-2",
+          "households": 552,
+          "approvedAt": "1992-11-28"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:7fd6523ae2b6cb7a",
+      "name": "초원2단지대림 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "평촌동 898-2",
+      "legalDong": "평촌동",
+      "jibun": "898-2",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2024-11-20",
+      "stageHistory": [
+        {
+          "date": "2022-09-14",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-10-20",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2024-07-08",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2024-11-20",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1035
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006716",
+          "name": "초원아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "평촌동",
+          "jibun": "898-2",
+          "households": 1035,
+          "approvedAt": "1993-11-15"
+        }
+      ]
+    },
+    {
+      "id": "anyang-remodeling-sites:41bf01becb051696",
+      "name": "한가람세경 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "관양동 1589-1",
+      "legalDong": "관양동",
+      "jibun": "1589-1",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의",
+      "stageEventLabel": "건축심의",
+      "stageEventDate": "2026-07-08",
+      "stageHistory": [
+        {
+          "date": "2023-03-02",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2025-10-02",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2026-02-27",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2026-07-08",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1292
+      },
+      "matchedIdentities": []
+    },
+    {
+      "id": "anyang-remodeling-sites:5185f61d139dcc66",
+      "name": "공작부영 리모델링주택조합",
+      "province": "경기도",
+      "district": "안양동안구",
+      "address": "관양동 1588",
+      "legalDong": "관양동",
+      "jibun": "1588",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "사업계획승인(리모델링허가)",
+      "stageEventLabel": "사업계획승인(리모델링허가)",
+      "stageEventDate": "2026-09-22",
+      "stageHistory": [
+        {
+          "date": "2023-06-19",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2024-09-14",
+          "event": "안전진단(1차)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2024-11-27",
+          "event": "도시계획심의",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2025-07-02",
+          "event": "건축심의",
+          "stageLabel": "건축심의"
+        },
+        {
+          "date": "2026-09-22",
+          "event": "사업계획승인(리모델링허가)",
+          "stageLabel": "사업계획승인(리모델링허가)"
+        }
+      ],
+      "sourceId": "anyang-remodeling-sites",
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 110,
+      "siteIdentityProof": {
+        "method": "official_address_and_household_scope",
+        "households": 1710
+      },
+      "matchedIdentities": [
+        {
+          "apartmentId": "41173100006667",
+          "name": "공작아파트",
+          "province": "경기도",
+          "district": "안양동안구",
+          "legalDong": "관양동",
+          "jibun": "1588",
+          "households": 1710,
+          "approvedAt": "1993-03-13"
+        }
+      ]
+    },
+    {
+      "id": "stage-supplement-20261116:11305100003352",
+      "name": "번동1단지주공아파트 재건축사업",
+      "province": "서울특별시",
+      "district": "강북구",
+      "legalDong": "번동",
+      "jibun": "242",
+      "address": "서울특별시 강북구 번동 242",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "구의회의견청취",
+      "stageEventLabel": "구의회의견청취",
+      "stageEventDate": "2026-03-31",
+      "stageAsOf": "2026-03-31",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11305100003352",
+          "name": "번동1단지주공아파트",
+          "province": "서울특별시",
+          "district": "강북구",
+          "legalDong": "번동",
+          "jibun": "242",
+          "households": 1429,
+          "approvedAt": "1991-05-18"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "official_reconstruction_table_and_existing_exact_parcel_record",
+        "tableRow": "46 자문 강북구 번동주공1단지 75,683 2,084 구의회의견청취 2026-03-31",
+        "sourceSha256": "d19461cefe214ef482b266f39d3cf39949af215080520ed1a4ec91f053259719",
+        "identitySource": "seoul-plan-renewal:7026",
+        "identitySourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11530100001997",
+      "name": "구로주공아파트 재건축사업",
+      "province": "서울특별시",
+      "district": "구로구",
+      "legalDong": "구로동",
+      "jibun": "685-222",
+      "address": "서울특별시 구로구 구로동 685-222",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "구의회의견청취",
+      "stageEventLabel": "구의회의견청취",
+      "stageEventDate": "2026-04-22",
+      "stageAsOf": "2026-04-22",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11530100001997",
+          "name": "구로주공아파트",
+          "province": "서울특별시",
+          "district": "구로구",
+          "legalDong": "구로동",
+          "jibun": "685-222",
+          "households": 1400,
+          "approvedAt": "1986-06-30"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "official_reconstruction_table_and_existing_exact_parcel_record",
+        "tableRow": "50 자문 구로구 구로주공 119,243 3,285 구의회의견청취 2026-04-22",
+        "sourceSha256": "d19461cefe214ef482b266f39d3cf39949af215080520ed1a4ec91f053259719",
+        "identitySource": "seoul-plan-renewal:7051",
+        "identitySourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11650100002813",
+      "name": "한강 재건축사업",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "49-8",
+      "address": "서울특별시 서초구 잠원동 49-8",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "주민공람",
+      "stageEventLabel": "주민공람",
+      "stageEventDate": "2026-02-05",
+      "stageAsOf": "2026-02-05",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11650100002813",
+          "name": "한강",
+          "province": "서울특별시",
+          "district": "서초구",
+          "legalDong": "잠원동",
+          "jibun": "49-8",
+          "households": 450,
+          "approvedAt": "1989-06-17"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "official_reconstruction_table_and_existing_exact_parcel_record",
+        "tableRow": "66 자문 서초구 잠원한강 18,182 580 주민공람 2026-02-05",
+        "sourceSha256": "d19461cefe214ef482b266f39d3cf39949af215080520ed1a4ec91f053259719",
+        "identitySource": "seoul-plan-renewal:10036",
+        "identitySourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11560100001010",
+      "name": "문래 두산위브 재건축사업",
+      "province": "서울특별시",
+      "district": "영등포구",
+      "legalDong": "문래동5가",
+      "jibun": "14",
+      "address": "서울특별시 영등포구 문래동5가 14",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "자문중",
+      "stageEventLabel": "자문중",
+      "stageEventDate": null,
+      "stageAsOf": null,
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11560100001010",
+          "name": "문래 두산위브",
+          "province": "서울특별시",
+          "district": "영등포구",
+          "legalDong": "문래동5가",
+          "jibun": "14",
+          "households": 383,
+          "approvedAt": "1988-11-08"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "official_reconstruction_table_and_existing_exact_parcel_record",
+        "tableRow": "76 자문 영등포구 문래두산위브 14,897 648 자문중 -",
+        "sourceSha256": "d19461cefe214ef482b266f39d3cf39949af215080520ed1a4ec91f053259719",
+        "identitySource": "seoul-plan-renewal:10042",
+        "identitySourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11560100001060",
+      "name": "신길우성아파트 재건축사업",
+      "province": "서울특별시",
+      "district": "영등포구",
+      "legalDong": "신길동",
+      "jibun": "102-8",
+      "address": "서울특별시 영등포구 신길동 102-8",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "자문중",
+      "stageEventLabel": "자문중",
+      "stageEventDate": null,
+      "stageAsOf": null,
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11560100001060",
+          "name": "신길우성아파트",
+          "province": "서울특별시",
+          "district": "영등포구",
+          "legalDong": "신길동",
+          "jibun": "102-8",
+          "households": 476,
+          "approvedAt": "1991-05-04"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "official_reconstruction_table_and_existing_exact_parcel_record",
+        "tableRow": "62 자문 영등포구 신길우성4차 22,537 682 자문중 -",
+        "sourceSha256": "d19461cefe214ef482b266f39d3cf39949af215080520ed1a4ec91f053259719",
+        "identitySource": "seoul-plan-renewal:10047",
+        "identitySourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11650100002868",
+      "name": "엠브이아파트 리모델링사업",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "반포동",
+      "jibun": "46",
+      "address": "서울특별시 서초구 반포동 46",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "리모델링허가",
+      "stageEventLabel": "리모델링허가",
+      "stageEventDate": "2025-07-25",
+      "stageAsOf": "2025-07-25",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://housing.seocho.go.kr/cpage/businessStatus/businessStatusDetail.do?rebuild_id=94",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11650100002868",
+          "name": "엠브이아파트",
+          "province": "서울특별시",
+          "district": "서초구",
+          "legalDong": "반포동",
+          "jibun": "46",
+          "households": 154,
+          "approvedAt": "1994-07-28"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2025-07-25",
+          "event": "리모델링허가",
+          "stageLabel": "리모델링허가"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_exact_site_and_dated_history",
+        "sourceSha256": "f17beab7b199c90a0768e6ebf76ed9fdf0e0853f5dd1b88cfe4c7b56914c7c7f"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11650100002772",
+      "name": "미주파스텔 리모델링사업",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "54",
+      "address": "서울특별시 서초구 잠원동 54",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageEventLabel": "조합설립인가",
+      "stageEventDate": "2020-07-07",
+      "stageAsOf": "2020-07-07",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://housing.seocho.go.kr/cpage/businessStatus/businessStatusDetail.do?rebuild_id=105",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11650100002772",
+          "name": "미주파스텔",
+          "province": "서울특별시",
+          "district": "서초구",
+          "legalDong": "잠원동",
+          "jibun": "54",
+          "households": 91,
+          "approvedAt": "2002-07-04"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2020-07-07",
+          "event": "조합설립인가",
+          "stageLabel": "조합설립인가"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_exact_site_and_dated_history",
+        "sourceSha256": "36b4d245fb58dd09f335e83b9f0b789e4dd349799ea770284e3e3e0d4f11ae55"
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11710100002281",
+      "name": "문정시영 리모델링사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "문정동",
+      "jibun": "145",
+      "address": "서울특별시 송파구 문정동 145",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "건축심의 접수",
+      "stageEventLabel": "건축심의 접수",
+      "stageEventDate": "2025-07-15",
+      "stageAsOf": "2025-07-15",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5844",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11710100002281",
+          "name": "문정시영",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "문정동",
+          "jibun": "145",
+          "households": 1316,
+          "approvedAt": "1989-03-30"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2019-08-01",
+          "event": "주택조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2020-10-23",
+          "event": "1차 안전진단(B등급)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2022-11-01",
+          "event": "구 도시계획위원회 심의(조건부의결)",
+          "stageLabel": "도시계획심의"
+        },
+        {
+          "date": "2025-07-15",
+          "event": "서울시 건축위원회 심의 접수",
+          "stageLabel": "건축심의 접수"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_exact_site_and_dated_history",
+        "sourceSha256": "593d2e9308acb7ed08388865205b60538d095f4759dd0be31d446ecf54a0974c"
+      },
+      "stageNote": "접수는 심의 통과나 사업 승인 완료를 뜻하지 않아요. 별점은 앞서 완료한 공식 단계까지 반영했어요."
+    },
+    {
+      "id": "stage-supplement-20261116:11710100002336",
+      "name": "거여5단지 리모델링사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "거여동",
+      "jibun": "294",
+      "address": "서울특별시 송파구 거여동 294",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "도시계획심의 접수",
+      "stageEventLabel": "도시계획심의 접수",
+      "stageEventDate": "2025-05-28",
+      "stageAsOf": "2025-05-28",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5851",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11710100002336",
+          "name": "거여5단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "거여동",
+          "jibun": "294",
+          "households": 605,
+          "approvedAt": "1997-07-03"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2022-03-23",
+          "event": "주택조합설립인가",
+          "stageLabel": "조합설립인가"
+        },
+        {
+          "date": "2023-03-24",
+          "event": "1차 안전진단 완료(C등급)",
+          "stageLabel": "안전진단(1차)"
+        },
+        {
+          "date": "2025-05-28",
+          "event": "송파구 도시계획위원회 접수",
+          "stageLabel": "도시계획심의 접수"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_exact_site_and_dated_history",
+        "sourceSha256": "32798d18f25163b7cc5d83e98e3a1c5f2b914bd089c4f429a3f61b2b541f11ce"
+      },
+      "stageNote": "접수는 심의 통과나 사업 승인 완료를 뜻하지 않아요. 별점은 앞서 완료한 공식 단계까지 반영했어요."
+    },
+    {
+      "id": "stage-supplement-20261116:11140100000123",
+      "name": "남산타운 리모델링사업",
+      "province": "서울특별시",
+      "district": "중구",
+      "legalDong": "신당동",
+      "jibun": "844",
+      "address": "서울특별시 중구 신당동 844",
+      "projectTypeLabel": "리모델링",
+      "stageLabel": "조합설립인가",
+      "stageEventLabel": "조합설립인가",
+      "stageEventDate": "2026-04-21",
+      "stageAsOf": "2026-04-21",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://junggu.seoul.kr/content.do?cid=1443437714&cmsid=14390&mode=view",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11140100000123",
+          "name": "남산타운",
+          "province": "서울특별시",
+          "district": "중구",
+          "legalDong": "신당동",
+          "jibun": "844",
+          "households": 3116,
+          "approvedAt": "2002-05-25"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "municipal_dated_approval_release",
+        "publishedAt": "2026-04-23"
+      },
+      "stageNote": "분양·임대 혼합 단지의 조건부 조합설립인가예요. 임대동을 포함한 모든 동의 공사 승인을 뜻하지 않아요."
+    },
+    {
+      "id": "stage-supplement-20261116:11710100002200",
+      "name": "현대아파트 가로주택정비사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "풍납동",
+      "jibun": "299-1",
+      "address": "서울특별시 송파구 풍납동 299-1",
+      "projectTypeLabel": "가로주택정비",
+      "stageLabel": "조합설립인가",
+      "stageEventLabel": "조합설립인가",
+      "stageEventDate": "2025-04-17",
+      "stageAsOf": "2025-04-17",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=6205",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11710100002200",
+          "name": "현대아파트",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "풍납동",
+          "jibun": "299-1",
+          "households": 104,
+          "approvedAt": "1991-10-18"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "municipal_exact_site_and_dated_history",
+        "officialSiteHouseholds": 104
+      },
+      "stageNote": "현재 구청의 가로주택정비사업 현황을 반영했어요. 과거 리모델링 사업장 등록은 별도 이력으로 보존했어요."
+    },
+    {
+      "id": "stage-supplement-20261116:11710100002363",
+      "stageHistoryProjectId": "cleanup:jamsil5apt",
+      "name": "잠실주공5단지 재건축사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "잠실동",
+      "jibun": "27",
+      "address": "서울특별시 송파구 잠실동 27",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행계획인가",
+      "stageEventLabel": "사업시행계획인가",
+      "stageEventDate": "2026-07-01",
+      "stageAsOf": "2026-07-01",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://www.songpa.go.kr/chief/selectBbsNttView.do?bbsNo=376&key=5716&nttNo=19277604",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11710100002363",
+          "name": "잠실주공5단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "잠실동",
+          "jibun": "27",
+          "households": 3930,
+          "approvedAt": "1978-04-15"
+        }
+      ],
+      "stageHistory": [],
+      "evidenceProof": {
+        "method": "municipal_dated_approval_release",
+        "formerHouseholds": 3930,
+        "plannedHouseholds": 6411
+      }
+    },
+    {
+      "id": "stage-supplement-20261116:11650100003013",
+      "name": "방배임광3차 재건축사업",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "방배동",
+      "jibun": "1010-1",
+      "address": "서울특별시 서초구 방배동 1010-1",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "추진위원회승인",
+      "stageEventLabel": "추진위원회승인",
+      "stageEventDate": "2026-01-23",
+      "stageAsOf": "2026-01-23",
+      "sourceId": "stage-supplement-20261116",
+      "sourceUrl": "https://housing.seocho.go.kr/cpage/businessStatus/businessStatusDetail.do?rebuild_id=98",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11650100003013",
+          "name": "방배임광3차",
+          "province": "서울특별시",
+          "district": "서초구",
+          "legalDong": "방배동",
+          "jibun": "1010-1",
+          "households": 316,
+          "approvedAt": "1988-04-14"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2025-07-17",
+          "event": "정비계획 결정 및 지형도면 고시",
+          "stageLabel": "정비구역지정"
+        },
+        {
+          "date": "2026-01-23",
+          "event": "조합설립추진위원회 승인",
+          "stageLabel": "추진위원회승인"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_exact_site_and_dated_history",
+        "sourceSha256": "35b432aeae7512af258a6dde30f369428fc8738e13dd9dafe94601a7ac2f169b"
+      }
+    },
+    {
+      "id": "municipal-approval-20261116:11320100050301",
+      "name": "창동주공19단지아파트 재건축사업",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "legalDong": "창동",
+      "jibun": "33",
+      "address": "서울특별시 도봉구 창동 33",
+      "sourceAddress": "도봉구 창4동 33 외 1필지",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "추진위원회승인",
+      "stageEventLabel": "조합설립추진위원회 구성 승인",
+      "stageEventDate": "2026-09-22",
+      "stageAsOf": "2026-09-22",
+      "sourceId": "dobong-municipal-approval-20261116",
+      "sourceUrl": "https://www.dobong.go.kr/bbs.asp?bmode=D&pcode=12746594&code=10008782",
+      "sourceDate": "2026-09-29",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 115,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11320100050301",
+          "name": "주공19단지(창동리버타운)",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "창동",
+          "jibun": "27",
+          "households": 1764,
+          "approvedAt": "1988-11-25"
+        }
+      ],
+      "siteIdentityProof": {
+        "method": "municipal_named_complex_and_household_scope",
+        "scope": "whole_named_complex",
+        "name": "창동주공19단지아파트",
+        "province": "서울특별시",
+        "district": "도봉구",
+        "legalDong": "창동",
+        "households": 1764,
+        "locationMapUrl": "https://www.dobong.go.kr/Open_content/images/SCPMOO_A1_00132_21.jpg",
+        "siteSourceUrl": "https://www.dobong.go.kr/Contents.asp?code=10010110",
+        "sourceAddress": "도봉구 창4동 33 외 1필지",
+        "sourceApprovedAt": "1989-11-25",
+        "catalogueApprovedAt": "1988-11-25",
+        "approvedAtDiscrepancy": true,
+        "catalogueCandidateCount": 1,
+        "sourceSha256": "a9d984afdd1afac269d7b4a5143d7abab6f76e417f146960c7f2f02d550093de",
+        "locationMapSha256": "0f7749607844e709e4c648b68df011abbd1a72c58843b181fa0371d2d8fb74f5"
+      },
+      "evidenceProof": {
+        "method": "municipal_dated_approval_release",
+        "sourceSha256": "9a2d3449f255ce810798843d460491f8382b6c1f276fe99a5c1bf55c655c6487",
+        "eventDate": "2026-09-22",
+        "publishedAt": "2026-09-29"
+      },
+      "stageHistory": [
+        {
+          "date": "2026-09-22",
+          "event": "조합설립추진위원회 구성 승인",
+          "stageLabel": "추진위원회승인"
+        }
+      ],
+      "identityNote": "구청 전체 단지 자료의 1,764세대·12개동·명칭과 두 블록을 함께 표시한 위치도를 대조했다. 공식 대표지번33과 검색 대표지번27은 원문 그대로 보존했다. 준공연도1989/1988 차이는 정비 단계 연결에 사용하거나 건축 연식 보정으로 덮어쓰지 않았다."
+    },
+    {
+      "id": "approval-news-audit-20261116:11710100002270",
+      "name": "가락현대6차아파트 가로주택정비사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "가락동",
+      "jibun": "55",
+      "address": "서울특별시 송파구 가락동 55",
+      "projectTypeLabel": "가로주택정비",
+      "stageLabel": "사업시행계획인가",
+      "stageEventLabel": "사업시행계획인가(관리처분계획 포함)",
+      "stageEventDate": "2026-11-03",
+      "stageAsOf": "2026-11-03",
+      "sourceId": "approval-news-audit-20261116",
+      "sourceUrl": "https://www.songpa.go.kr/www/selectGosiData.do?key=2778&not_ancmt_mgt_no=34081",
+      "sourceDate": "2026-11-05",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 120,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11710100002270",
+          "name": "현대(6차)",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "가락동",
+          "jibun": "55",
+          "households": 160,
+          "approvedAt": "1991-12-14"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2026-11-03",
+          "event": "사업시행계획인가(관리처분계획 포함)",
+          "stageLabel": "사업시행계획인가"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_dated_approval_gazette",
+        "noticeNumber": "서울특별시 송파구 고시 제2026-132호",
+        "sourceSha256": "52c74ad7ef11582700c587ea7b78802fd7c7d42f67ad2f36c71c8275185d3d29",
+        "sourceAddress": "송파구 가락동55번지",
+        "existingOwners": 160
+      }
+    },
+    {
+      "id": "approval-news-audit-20261116:11680100001455",
+      "name": "개포주공6·7단지아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "개포동",
+      "jibun": "185",
+      "address": "서울특별시 강남구 개포동 185",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "관리처분계획인가",
+      "stageEventLabel": "관리처분계획인가",
+      "stageEventDate": "2026-10-08",
+      "stageAsOf": "2026-10-08",
+      "sourceId": "approval-news-audit-20261116",
+      "sourceUrl": "https://www.gangnam.go.kr/board/B_000031/1075464/view.do?mid=ID01_0313",
+      "sourceDate": "2026-10-13",
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 120,
+      "matchedIdentities": [
+        {
+          "apartmentId": "11680100001455",
+          "name": "개포주공6단지",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "개포동",
+          "jibun": "185",
+          "households": 1060,
+          "approvedAt": "1983-10-26"
+        },
+        {
+          "apartmentId": "11680100256608",
+          "name": "개포주공7단지",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "개포동",
+          "jibun": "185",
+          "households": 900,
+          "approvedAt": "1983-10-26"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2026-10-08",
+          "event": "관리처분계획인가",
+          "stageLabel": "관리처분계획인가"
+        }
+      ],
+      "evidenceProof": {
+        "method": "municipal_dated_approval_release",
+        "sourceSha256": "edb764ef5d06bbd566a33e38e28f83d336f5cb23f3c361aaac3d49780ea81161",
+        "formerHouseholds": 1960,
+        "catalogueHouseholds": 1960,
+        "identitySource": "cleanup:gaepo6_7",
+        "approvalVsPlannedAction": "이주2027-02·착공2028은 계획이며 현재 완료 단계가 아님"
+      }
+    },
+    {
+      "id": "approval-news-audit-20261116:41210100007499",
+      "name": "철산주공12단지 재건축사업",
+      "province": "경기도",
+      "district": "광명시",
+      "legalDong": "철산동",
+      "jibun": "449",
+      "address": "경기도 광명시 철산동 449",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "조합설립인가",
+      "stageEventLabel": "조합설립 인가",
+      "stageEventDate": "2026-09-04",
+      "stageAsOf": "2026-09-04",
+      "sourceId": "approval-news-audit-20261116",
+      "sourceUrl": "https://www.gg.go.kr/onnuri/mbiz/home/GHMT_0000000000131/view.do?no=131",
+      "sourceDate": null,
+      "checkedAt": "2026-11-16",
+      "sourcePriority": 120,
+      "matchedIdentities": [
+        {
+          "apartmentId": "41210100007499",
+          "name": "주공12",
+          "province": "경기도",
+          "district": "광명시",
+          "legalDong": "철산동",
+          "jibun": "449",
+          "households": 1800,
+          "approvedAt": "1986-07-10"
+        }
+      ],
+      "stageHistory": [
+        {
+          "date": "2026-09-04",
+          "event": "조합설립 인가",
+          "stageLabel": "조합설립인가"
+        }
+      ],
+      "evidenceProof": {
+        "method": "official_disclosure_dated_completed_history",
+        "observedEvents": [
+          {
+            "date": "2025-08-27",
+            "event": "추진위원회 승인 통보"
+          },
+          {
+            "date": "2026-06-05",
+            "event": "조합설립 인가 신청"
+          },
+          {
+            "date": "2026-09-04",
+            "event": "조합설립 인가"
+          },
+          {
+            "date": "2026-09-07",
+            "event": "조합 법인등기"
+          }
+        ],
+        "identitySource": "gg-quarter:85f70e0e1fbfca939b70",
+        "siteSourceUrl": "https://www.gm.go.kr/pt/partInfo/ud/newtown/gm_rebuild.jsp",
+        "siteAddress": "철산동449번지",
+        "existingHouseholds": 1800,
+        "httpCollectionNote": "curl 접근은 공식 사이트 보안차단. 웹 도구로 공식 공개 추진경과 원문을 확인함."
+      }
+    }
+  ],
+  "stageChecks": [
+    {
+      "projectId": "cleanup:banpomv",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=banpomv",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=650900000907y77&bsnsPk=11650-900000907",
+      "events": [],
+      "sha256": "5bf29b60c4e3a54d64f8157f55d41229f1792d7ad723491d5156b177f84b635f"
+    },
+    {
+      "projectId": "cleanup:mijuremo2020",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mijuremo2020",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=650900000904A12&bsnsPk=11650-900000904",
+      "events": [],
+      "sha256": "133cf448796e85ebb89e14808a14e2dc99c310b2305861ae66ddb94e86ae16ed"
+    },
+    {
+      "projectId": "cleanup:geoyeo5",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=geoyeo5",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=710900000941b12&bsnsPk=11710-900000941",
+      "events": [],
+      "sha256": "caec0665ed612e8f17eafd20f49696675958efec5915d3b6f03159b888e3e38a"
+    },
+    {
+      "projectId": "cleanup:siyoung-apt",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=siyoung-apt",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=710900001440u32&bsnsPk=11710-900001440",
+      "events": [],
+      "sha256": "b71d4fd9284148e2c56575526f4125f6331dc3d6497ef3101b73ed6e77979ef4"
+    },
+    {
+      "projectId": "cleanup:newanam",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=newanam",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=710900000940b77&bsnsPk=11710-900000940",
+      "events": [],
+      "sha256": "24d6512a61c3a09dabebca979932b40651286b90452aed605adaa1e255efc101"
+    },
+    {
+      "projectId": "cleanup:jumbapt",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jumbapt",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=170900000920Q13&bsnsPk=11170-900000920",
+      "events": [],
+      "sha256": "72891f1d574f1daf165f92c9b4e8978070f33438cf226e6e7d517044afaf2344"
+    },
+    {
+      "projectId": "cleanup:namtaremodel",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=namtaremodel",
+      "checkedAt": "2026-11-16",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscrLoc.do?cafeId=140900001485u65&bsnsPk=11140-900001485",
+      "events": [],
+      "sha256": "21b40050a0c02fd34843004068b4274732f827d0566d3509aa3cc80f2bf60f8f"
+    }
+  ],
+  "identityCorrections": [
+    {
+      "projectId": "seoul-plan-renewal:7046",
+      "sourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do",
+      "checkedAt": "2026-11-16",
+      "legalDong": "구로동",
+      "jibun": "23",
+      "address": "서울특별시 구로구 구로동 23 일대",
+      "projectType": "reconstruction",
+      "projectTypeLabel": "재건축",
+      "evidenceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=423877",
+      "reason": "서울시 보도자료의 신속통합기획 경위·344세대·1985년·지번 23 확인. 1058의 296세대·1995년 단지와 분리."
+    }
+  ]
+}

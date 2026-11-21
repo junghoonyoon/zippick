@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "verified-stage:11710100002300",
+      "name": "올림픽선수기자촌아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "address": "방이동 89",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "추진위원회승인",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=6162",
+      "sourceDate": "2025-11-18",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11710100002300",
+        "name": "올림픽선수기자촌3단지"
+      },
+      "supportingSourceUrls": [
+        "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=710900001392O27",
+        "https://theme.archives.go.kr/next/88olympic/city/olympicpark.do"
+      ]
+    },
+    {
+      "id": "verified-stage:11710120021805",
+      "name": "올림픽선수기자촌아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "address": "방이동 89",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "추진위원회승인",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=6162",
+      "sourceDate": "2025-11-18",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11710120021805",
+        "name": "올림픽선수기자촌1단지"
+      },
+      "supportingSourceUrls": [
+        "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=710900001392O27",
+        "https://theme.archives.go.kr/next/88olympic/city/olympicpark.do"
+      ]
+    },
+    {
+      "id": "verified-stage:11710120021806",
+      "name": "올림픽선수기자촌아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "address": "방이동 89",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "추진위원회승인",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=6162",
+      "sourceDate": "2025-11-18",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11710120021806",
+        "name": "올림픽선수기자촌2단지"
+      },
+      "supportingSourceUrls": [
+        "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=710900001392O27",
+        "https://theme.archives.go.kr/next/88olympic/city/olympicpark.do"
+      ]
+    },
+    {
+      "id": "verified-stage:41135100006267",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 24",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135100006267",
+        "name": "양지마을(5단지)(한양501-514)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:41135100053682",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 24",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135100053682",
+        "name": "양지마을(5단지)(한양515-529)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:41135100053674",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 27",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135100053674",
+        "name": "양지마을(3단지)(금호)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:41135120417100",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 29",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135120417100",
+        "name": "양지마을(6단지)(한양603동)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:41135120383417",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 32",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135120383417",
+        "name": "양지마을(6단지)(금호,청구)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:41135100006265",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 34",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135100006265",
+        "name": "양지마을(1단지)(금호)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:41135100006266",
+      "name": "분당 노후계획도시 32구역(양지마을) 재건축사업",
+      "province": "경기도",
+      "district": "성남분당구",
+      "address": "수내동 36",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.seongnam.go.kr/pm010301/151800",
+      "sourceDate": "2026-07-27",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41135100006266",
+        "name": "양지마을(2단지)(청구)"
+      },
+      "supportingSourceUrls": [
+        "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+        "https://snvision.seongnam.go.kr/23088"
+      ]
+    },
+    {
+      "id": "verified-stage:11710100002287",
+      "name": "올림픽훼밀리타운 재건축정비사업",
+      "province": "서울특별시",
+      "district": "송파구",
+      "address": "문정동 150",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "정비구역지정(추진위승인)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://news.seoul.go.kr/citybuild/archives/543191?listPage=1",
+      "sourceDate": "2026-10-15",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11710100002287",
+        "name": "올림픽훼밀리타운"
+      },
+      "stageHistory": [
+        {
+          "stageLabel": "안전진단통과",
+          "date": "2023-01",
+          "sourceUrl": "https://council.songpa.go.kr/cast/viewer/record.do?key=1f624cbe6b63ea1bc468d63d466963af29cef2f8c354741dc23f3afb055d802a6b4b140aa5296a04"
+        },
+        {
+          "stageLabel": "추진위원회승인",
+          "date": "2025-12-24",
+          "sourceUrl": "https://www.songpa.go.kr/www/selectGosiData.do?key=2776&not_ancmt_mgt_no=31938"
+        },
+        {
+          "stageLabel": "정비구역지정고시",
+          "date": "2026-10-15",
+          "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645184"
+        }
+      ],
+      "supportingSourceUrls": [
+        "https://www.songpa.go.kr/www/selectGosiData.do?key=2776&not_ancmt_mgt_no=31938"
+      ]
+    },
+    {
+      "id": "verified-stage:11320100050298",
+      "name": "창동주공3단지아파트 재건축",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "address": "창동 347",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "현지조사 통과",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://ceo.dobong.go.kr/FILE/link/ceo/SCMAOO_A1_00041/%EC%8B%A4%EC%B2%9C%EA%B3%84%ED%9A%8D%EC%84%9C22.pdf",
+      "sourceDate": null,
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11320100050298",
+        "name": "창동주공3단지(해등마을)"
+      },
+      "supportingSourceUrls": [
+        "https://www.dobong.go.kr/Contents.asp?code=10010103",
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11320&searchOccuDate=201805&upYn=Y"
+      ]
+    },
+    {
+      "id": "verified-stage:11350100002509",
+      "name": "상계주공3단지 재건축 정비사업",
+      "province": "서울특별시",
+      "district": "노원구",
+      "address": "상계동 730-2",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "신속통합기획 착수",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn2.do",
+      "sourceDate": null,
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11350100002509",
+        "name": "상계주공3단지아파트"
+      },
+      "supportingSourceUrls": [
+        "https://www.nowon.kr/www/redevelop/main.do",
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11&searchOccuDate=201801&upYn=Y"
+      ]
+    },
+    {
+      "id": "verified-stage:11680100001460",
+      "name": "개포현대아파트 200동·220동 소규모재건축사업",
+      "province": "서울특별시",
+      "district": "강남구",
+      "address": "개포동 655-1",
+      "projectTypeLabel": "소규모재건축",
+      "stageLabel": "조합설립인가",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://gangnam.go.kr/notice/view.do?mid=ID05_040201&not_ancmt_mgt_no=62675",
+      "sourceDate": null,
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11680100001460",
+        "name": "개포 현대아파트"
+      },
+      "supportingSourceUrls": [
+        "https://www.gangnam.go.kr/notice/view.do?mid=ID05_0402&not_ancmt_mgt_no=65258"
+      ]
+    },
+    {
+      "id": "verified-stage:11350100050287",
+      "name": "상계보람아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "노원구",
+      "address": "상계동 639",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "정비구역지정(추진위승인)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11350NTC202610300009/%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C_%EC%A0%9C2026-570%ED%98%B8_%EA%B3%A0%EC%8B%9C.pdf",
+      "sourceDate": "2026-10-15",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11350100050287",
+        "name": "보람아파트1단지"
+      },
+      "supportingSourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sgboramapt",
+        "https://nowon.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1027&q_bbscttSn=20261026133217084"
+      ]
+    },
+    {
+      "id": "verified-stage:11680100001379",
+      "name": "개포우성1·2차아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "강남구",
+      "address": "대치동 500",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "주민공람",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://news.seoul.go.kr/citybuild/archives/542643?listPage=1",
+      "sourceDate": "2026-09-18",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11680100001379",
+        "name": "개포2차우성아파트"
+      },
+      "supportingSourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/cleanup-infoothbcrt/executeNew.do?cafeId=680900001502T86&ctznOthbcAt=&mntrngSn=491"
+      ]
+    },
+    {
+      "id": "verified-stage:11680100050341",
+      "name": "개포우성1·2차아파트 재건축정비사업",
+      "province": "서울특별시",
+      "district": "강남구",
+      "address": "대치동 503",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "주민공람",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://news.seoul.go.kr/citybuild/archives/542643?listPage=1",
+      "sourceDate": "2026-09-18",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "11680100050341",
+        "name": "개포1차우성아파트"
+      },
+      "supportingSourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/cleanup-infoothbcrt/executeNew.do?cafeId=680900001502T86&ctznOthbcAt=&mntrngSn=491"
+      ]
+    },
+    {
+      "id": "verified-stage:41210100007465",
+      "name": "하안주공12단지 재건축사업",
+      "province": "경기도",
+      "district": "광명시",
+      "address": "하안동 110",
+      "projectTypeLabel": "재건축",
+      "stageLabel": "사업시행자지정(신탁사)",
+      "sourceId": "verified-official-stage",
+      "sourceUrl": "https://www.gm.go.kr/pt/user/nftcBbs/BD_selectNftcBbsDetail.do?q_nftcBbsCode=1001&q_nftcBbsMgtno=64250",
+      "sourceDate": "2025-12-10",
+      "checkedAt": "2026-11-21",
+      "sourcePriority": 115,
+      "reviewedSubject": {
+        "apartmentId": "41210100007465",
+        "name": "주공12"
+      },
+      "supportingSourceUrls": [
+        "https://www.gg.go.kr/onnuri/mbiz/home/GHMT_0000000000182/view.do?no=347"
+      ]
+    }
+  ]
+}

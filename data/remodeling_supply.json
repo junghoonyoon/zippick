@@ -1,0 +1,1485 @@
+{
+  "version": "remodeling-supply-v1",
+  "checkedAt": "2026-11-22",
+  "projects": [
+    {
+      "name": "느티마을3단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "정자동",
+      "jibun": "88",
+      "existingHouseholds": 770,
+      "plannedHouseholds": 873,
+      "sourceUrl": "https://www.seongnam.go.kr/contents/down/mayor/pledge_plan_2025_2.pdf",
+      "sourceLabel": "성남시 공동주택 리모델링 현황",
+      "aliases": [
+        "느티마을(3단지)(공무원)"
+      ],
+      "apartmentId": "41135100006249",
+      "generalSale": {
+        "households": 102,
+        "sourceUrl": "https://xn--ok1btg31o2se37ef3iiybo89b.kr/data/gongo01.pdf",
+        "sourceLabel": "더샵 분당티에르원 입주자모집공고",
+        "label": "일반분양"
+      }
+    },
+    {
+      "name": "느티마을4단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "정자동",
+      "jibun": "90",
+      "existingHouseholds": 1006,
+      "plannedHouseholds": 1149,
+      "sourceUrl": "https://www.seongnam.go.kr/contents/down/mayor/pledge_plan_2025_2.pdf",
+      "sourceLabel": "성남시 공동주택 리모델링 현황",
+      "aliases": [
+        "느티마을(4단지)(공무원)"
+      ],
+      "apartmentId": "41135100006247",
+      "generalSale": {
+        "households": 143,
+        "sourceUrl": "https://www.poscoenc.com/ko/newsroom/press.aspx?s=2108",
+        "sourceLabel": "포스코이앤씨 더샵 분당하이스트 일반분양 발표",
+        "label": "일반분양"
+      }
+    },
+    {
+      "name": "매화마을1단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "야탑동",
+      "jibun": "201",
+      "existingHouseholds": 562,
+      "plannedHouseholds": 638,
+      "sourceUrl": "https://www.seongnam.go.kr/contents/down/mayor/pledge_plan_2025_2.pdf",
+      "sourceLabel": "성남시 공동주택 리모델링 현황",
+      "aliases": [
+        "매화마을공무원1"
+      ],
+      "apartmentId": "41135100006314"
+    },
+    {
+      "name": "매화마을2단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "야탑동",
+      "jibun": "215",
+      "existingHouseholds": 1185,
+      "plannedHouseholds": 1339,
+      "sourceUrl": "https://www.seongnam.go.kr/contents/down/mayor/pledge_plan_2025_2.pdf",
+      "sourceLabel": "성남시 공동주택 리모델링 현황",
+      "aliases": [
+        "매화마을공무원2"
+      ],
+      "apartmentId": "41135100006315"
+    },
+    {
+      "name": "무지개마을4단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "구미동",
+      "jibun": "220",
+      "existingHouseholds": 563,
+      "plannedHouseholds": 647,
+      "sourceUrl": "https://www.seongnam.go.kr/contents/down/mayor/pledge_plan_2025_2.pdf",
+      "sourceLabel": "성남시 공동주택 리모델링 현황",
+      "aliases": [
+        "무지개(4단지)(주공)"
+      ],
+      "apartmentId": "41135100050169",
+      "generalSale": {
+        "households": 84,
+        "sourceUrl": "https://xn--ok1btg31l29f3zeimw42h.kr/resources/pdf/%EC%B6%95%EC%95%BD_1230%20%EB%8D%94%EC%83%B5%EB%B6%84%EB%8B%B9%EC%84%BC%ED%8A%B8%EB%A1%9C%20%EC%B6%95%EC%95%BD%28%EC%95%84%EC%8B%9C%EC%95%84%EA%B2%BD%EC%A0%9C%29-%EC%88%98%EC%A0%95%202.pdf",
+        "sourceLabel": "더샵 분당센트로 입주자모집공고",
+        "label": "일반분양"
+      }
+    },
+    {
+      "name": "한솔마을5단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "정자동",
+      "jibun": "112",
+      "existingHouseholds": 1156,
+      "plannedHouseholds": 1271,
+      "sourceUrl": "https://www.seongnam.go.kr/contents/down/mayor/pledge_plan_2025_2.pdf",
+      "sourceLabel": "성남시 공동주택 리모델링 현황",
+      "aliases": [
+        "한솔마을(5단지)(주공)"
+      ],
+      "apartmentId": "41135100050260"
+    },
+    {
+      "name": "신성·신안·쌍용·진흥아파트",
+      "province": "경기도",
+      "district": "수원영통구",
+      "legalDong": "영통동",
+      "jibun": "963-2",
+      "existingHouseholds": 1616,
+      "plannedHouseholds": 1858,
+      "sourceUrl": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20241024092923351",
+      "sourceLabel": "수원시 사업계획 승인 자료",
+      "memberApartmentIds": [
+        "41117100006123",
+        "41117100006124",
+        "41117100006125",
+        "41117100006127"
+      ]
+    },
+    {
+      "name": "공작부영",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "관양동",
+      "jibun": "1588",
+      "existingHouseholds": 1710,
+      "plannedHouseholds": 1934,
+      "sourceUrl": "https://eminwon.anyang.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do?context=NTIS&homepage_pbs_yn=Y&jndinm=OfrNotAncmtEJB&method=selectOfrNotAncmt&methodnm=selectOfrNotAncmtRegst&not_ancmt_mgt_no=85106&subCheck=Y",
+      "sourceLabel": "안양시 사업계획승인 고시 제2026-188호",
+      "aliases": [
+        "공작아파트"
+      ],
+      "apartmentId": "41173100006667"
+    },
+    {
+      "name": "목련2단지대우선경",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "호계동",
+      "jibun": "1052",
+      "existingHouseholds": 994,
+      "plannedHouseholds": 1023,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "목련마을2단지대우선경"
+      ],
+      "apartmentId": "41173100006744"
+    },
+    {
+      "name": "목련3단지우성",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "호계동",
+      "jibun": "1052-3",
+      "existingHouseholds": 902,
+      "plannedHouseholds": 931,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "목련아파트"
+      ],
+      "apartmentId": "41173100006743"
+    },
+    {
+      "name": "초원2단지대림",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "평촌동",
+      "jibun": "898-2",
+      "existingHouseholds": 1035,
+      "plannedHouseholds": 1126,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "초원아파트"
+      ],
+      "apartmentId": "41173100006716"
+    },
+    {
+      "name": "초원세경",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "평촌동",
+      "jibun": "896-2",
+      "existingHouseholds": 709,
+      "plannedHouseholds": 775,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "초원마을세경"
+      ],
+      "apartmentId": "41173100053550"
+    },
+    {
+      "name": "초원한양",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "평촌동",
+      "jibun": "897-5",
+      "existingHouseholds": 870,
+      "plannedHouseholds": 1000,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "초원아파트"
+      ],
+      "apartmentId": "41173100006718"
+    },
+    {
+      "name": "한가람세경",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "관양동",
+      "jibun": "1589",
+      "existingHouseholds": 1292,
+      "plannedHouseholds": 1484,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "noticeJibun": "1589-1",
+      "identitySource": "국토교통부 단지명·기존 1,292세대·관양동 1589",
+      "aliases": [
+        "한가람(세경)"
+      ],
+      "apartmentId": "41173100006694"
+    },
+    {
+      "name": "한가람신라",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "관양동",
+      "jibun": "1589-1",
+      "existingHouseholds": 1068,
+      "plannedHouseholds": 1185,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "한가람아파트"
+      ],
+      "apartmentId": "41173100006695"
+    },
+    {
+      "name": "향촌 현대4차",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "평촌동",
+      "jibun": "899-2",
+      "existingHouseholds": 552,
+      "plannedHouseholds": 631,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "향촌마을현대4차"
+      ],
+      "apartmentId": "41173100006725"
+    },
+    {
+      "name": "향촌롯데",
+      "province": "경기도",
+      "district": "안양동안구",
+      "legalDong": "평촌동",
+      "jibun": "899",
+      "existingHouseholds": 530,
+      "plannedHouseholds": 608,
+      "sourceUrl": "https://www.anyang.go.kr/main/contents.do?key=5458",
+      "sourceLabel": "안양시 리모델링 현황",
+      "aliases": [
+        "향촌아파트"
+      ],
+      "apartmentId": "41173100006722"
+    },
+    {
+      "name": "광교상현마을현대아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "상현동",
+      "jibun": "853",
+      "existingHouseholds": 498,
+      "plannedHouseholds": 572,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "광교상현마을현대"
+      ],
+      "apartmentId": "41465100008428"
+    },
+    {
+      "name": "서원마을현대홈타운아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "상현동",
+      "jibun": "85-6",
+      "existingHouseholds": 462,
+      "plannedHouseholds": 528,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "성복역현대홈타운"
+      ],
+      "apartmentId": "41465100008433"
+    },
+    {
+      "name": "성복역리버파크아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "상현동",
+      "jibun": "1",
+      "existingHouseholds": 702,
+      "plannedHouseholds": 805,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "generalSale": {
+        "households": 103,
+        "sourceUrl": "https://www.yongin.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1020&q_bbscttSn=20260126110828967",
+        "sourceLabel": "용인시 사업계획 승인 자료",
+        "label": "일반분양 예정"
+      },
+      "aliases": [
+        "성복역리버파크"
+      ],
+      "apartmentId": "41465100008419"
+    },
+    {
+      "name": "수지동부아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "691",
+      "existingHouseholds": 612,
+      "plannedHouseholds": 684,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "동부"
+      ],
+      "apartmentId": "41465100008324"
+    },
+    {
+      "name": "수지보원아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "692",
+      "existingHouseholds": 619,
+      "plannedHouseholds": 698,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "보원"
+      ],
+      "apartmentId": "41465100008326"
+    },
+    {
+      "name": "수지삼성1차아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "693",
+      "existingHouseholds": 576,
+      "plannedHouseholds": 662,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "삼성1"
+      ],
+      "apartmentId": "41465100008327",
+      "generalSale": {
+        "households": 86,
+        "sourceUrl": "https://m.hec.co.kr/ko/pr/press-news/press-release/7075?id=7073&lang=ko&page=1",
+        "sourceLabel": "현대엔지니어링 시공사 선정 발표",
+        "label": "일반분양 예정"
+      }
+    },
+    {
+      "name": "수지초입마을아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "664",
+      "existingHouseholds": 1620,
+      "plannedHouseholds": 1715,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "memberApartmentIds": [
+        "41465100008325",
+        "41465100008331",
+        "41465100008346"
+      ]
+    },
+    {
+      "name": "수지풍산아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "상현동",
+      "jibun": "96-1",
+      "existingHouseholds": 438,
+      "plannedHouseholds": 503,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "풍산아파트"
+      ],
+      "apartmentId": "41465100008427"
+    },
+    {
+      "name": "수지한국아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "699",
+      "existingHouseholds": 416,
+      "plannedHouseholds": 470,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "한국"
+      ],
+      "apartmentId": "41465100008347"
+    },
+    {
+      "name": "수지현대아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "700-1",
+      "existingHouseholds": 1168,
+      "plannedHouseholds": 1310,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "현대"
+      ],
+      "apartmentId": "41465100008349"
+    },
+    {
+      "name": "신정마을9단지아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "1104",
+      "existingHouseholds": 812,
+      "plannedHouseholds": 933,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "용인수지 신정마을9단지"
+      ],
+      "apartmentId": "41465100008342"
+    },
+    {
+      "name": "용인수지뜨리에체아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "죽전동",
+      "jibun": "414",
+      "existingHouseholds": 430,
+      "plannedHouseholds": 494,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "generalSale": {
+        "households": 64,
+        "sourceUrl": "https://www.yongin.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1020&q_bbscttSn=20260211092900479",
+        "sourceLabel": "용인시 사업계획 승인 자료",
+        "label": "일반분양 예정"
+      },
+      "aliases": [
+        "도담마을7단지뜨리에체"
+      ],
+      "apartmentId": "41465100008376"
+    },
+    {
+      "name": "현대성우8단지아파트",
+      "province": "경기도",
+      "district": "용인수지구",
+      "legalDong": "풍덕천동",
+      "jibun": "1112",
+      "existingHouseholds": 1239,
+      "plannedHouseholds": 1343,
+      "sourceUrl": "https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp",
+      "sourceLabel": "용인시 건축계획안",
+      "aliases": [
+        "현대성우8차"
+      ],
+      "apartmentId": "41465100008337"
+    },
+    {
+      "name": "대청아파트",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "개포동",
+      "jibun": "12",
+      "existingHouseholds": 822,
+      "plannedHouseholds": 902,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11680100001443",
+      "aliases": [
+        "대치,대청 아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "대치2단지",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "개포동",
+      "jibun": "12",
+      "existingHouseholds": 1753,
+      "plannedHouseholds": 1988,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11680100001444",
+      "aliases": [
+        "성원대치2단지일반분양(11개동)"
+      ],
+      "historical": true
+    },
+    {
+      "name": "대치현대",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "대치동",
+      "jibun": "974",
+      "existingHouseholds": 630,
+      "plannedHouseholds": 705,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=444593",
+      "sourceLabel": "서울시 건축심의 결과",
+      "aliases": [],
+      "apartmentId": "11680100001369"
+    },
+    {
+      "name": "대치현대1차",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "대치동",
+      "jibun": "992",
+      "existingHouseholds": 120,
+      "plannedHouseholds": 138,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11680100001388",
+      "aliases": [
+        "현대1"
+      ],
+      "historical": true
+    },
+    {
+      "name": "삼성동시티빌A동",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "삼성동",
+      "jibun": "97",
+      "existingHouseholds": 19,
+      "plannedHouseholds": 21,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11680100001344",
+      "aliases": [
+        "시티(A동)"
+      ],
+      "historical": true
+    },
+    {
+      "name": "삼성동시티빌B동",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "삼성동",
+      "jibun": "97-2",
+      "existingHouseholds": 19,
+      "plannedHouseholds": 21,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11680120011825",
+      "aliases": [
+        "시티(B동)"
+      ],
+      "historical": true
+    },
+    {
+      "name": "청담건영아파트",
+      "province": "서울특별시",
+      "district": "강남구",
+      "legalDong": "청담동",
+      "jibun": "108",
+      "existingHouseholds": 240,
+      "plannedHouseholds": 269,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11680100001225",
+      "aliases": [
+        "건영아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "고덕아남",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "고덕동",
+      "jibun": "486",
+      "existingHouseholds": 807,
+      "plannedHouseholds": 903,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=444593",
+      "sourceLabel": "서울시 건축심의 결과",
+      "aliases": [
+        "아남1"
+      ],
+      "apartmentId": "11740100001556"
+    },
+    {
+      "name": "길동우성2차",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "길동",
+      "jibun": "400",
+      "existingHouseholds": 811,
+      "plannedHouseholds": 932,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11740100001570",
+      "aliases": [
+        "길동우성"
+      ],
+      "historical": true
+    },
+    {
+      "name": "둔촌프라자",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "둔촌동",
+      "jibun": "603",
+      "existingHouseholds": 354,
+      "plannedHouseholds": 354,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11740100001589",
+      "aliases": [
+        "프라자"
+      ],
+      "historical": true
+    },
+    {
+      "name": "둔촌현대2차",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "둔촌동",
+      "jibun": "70-5",
+      "existingHouseholds": 196,
+      "plannedHouseholds": 220,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11740100001612",
+      "aliases": [
+        "2차현대아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "둔촌현대3차",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "둔촌동",
+      "jibun": "135-1",
+      "existingHouseholds": 160,
+      "plannedHouseholds": 172,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11740100001613",
+      "aliases": [
+        "현대3"
+      ],
+      "historical": true
+    },
+    {
+      "name": "선사현대",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "암사동",
+      "jibun": "509",
+      "existingHouseholds": 2938,
+      "plannedHouseholds": 3206,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=470107",
+      "sourceLabel": "2026년 서울시 건축심의 결과",
+      "generalSale": {
+        "households": 268,
+        "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=470107",
+        "sourceLabel": "2026년 서울시 건축심의 결과",
+        "label": "일반분양 예정"
+      },
+      "aliases": [],
+      "apartmentId": "11740100001623"
+    },
+    {
+      "name": "등촌부영",
+      "province": "서울특별시",
+      "district": "강서구",
+      "legalDong": "등촌동",
+      "jibun": "691-3",
+      "existingHouseholds": 712,
+      "plannedHouseholds": 818,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11500100001783",
+      "aliases": [
+        "부영"
+      ],
+      "historical": true
+    },
+    {
+      "name": "상록타워",
+      "province": "서울특별시",
+      "district": "광진구",
+      "legalDong": "광장동",
+      "jibun": "570",
+      "existingHouseholds": 200,
+      "plannedHouseholds": 229,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11215100256889",
+      "aliases": [
+        "상록타워아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "자양우성1차",
+      "province": "서울특별시",
+      "district": "광진구",
+      "legalDong": "자양동",
+      "jibun": "579",
+      "existingHouseholds": 656,
+      "plannedHouseholds": 754,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11215100003428",
+      "aliases": [
+        "우성1"
+      ],
+      "historical": true
+    },
+    {
+      "name": "신도림우성1차",
+      "province": "서울특별시",
+      "district": "구로구",
+      "legalDong": "신도림동",
+      "jibun": "312-17",
+      "existingHouseholds": 169,
+      "plannedHouseholds": 194,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11530100050282",
+      "aliases": [
+        "우성1"
+      ],
+      "historical": true
+    },
+    {
+      "name": "신도림우성2차",
+      "province": "서울특별시",
+      "district": "구로구",
+      "legalDong": "신도림동",
+      "jibun": "639",
+      "existingHouseholds": 239,
+      "plannedHouseholds": 274,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11530100050283",
+      "aliases": [
+        "우성2"
+      ],
+      "historical": true
+    },
+    {
+      "name": "신도림우성3차",
+      "province": "서울특별시",
+      "district": "구로구",
+      "legalDong": "신도림동",
+      "jibun": "637",
+      "existingHouseholds": 284,
+      "plannedHouseholds": 326,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11530100050284",
+      "aliases": [
+        "신도림우성아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "신도림우성5차",
+      "province": "서울특별시",
+      "district": "구로구",
+      "legalDong": "신도림동",
+      "jibun": "638",
+      "existingHouseholds": 154,
+      "plannedHouseholds": 177,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11530100002107",
+      "aliases": [
+        "신도림우성아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "신답극동",
+      "province": "서울특별시",
+      "district": "동대문구",
+      "legalDong": "답십리동",
+      "jibun": "464-1",
+      "existingHouseholds": 225,
+      "plannedHouseholds": 254,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11230100000164",
+      "aliases": [
+        "신답극동"
+      ],
+      "historical": true
+    },
+    {
+      "name": "밤섬현대",
+      "province": "서울특별시",
+      "district": "마포구",
+      "legalDong": "현석동",
+      "jibun": "220",
+      "existingHouseholds": 219,
+      "plannedHouseholds": 248,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11440100000723",
+      "aliases": [
+        "밤섬현대아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "서강GS",
+      "province": "서울특별시",
+      "district": "마포구",
+      "legalDong": "신정동",
+      "jibun": "30",
+      "existingHouseholds": 538,
+      "plannedHouseholds": 618,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11440100000732",
+      "aliases": [
+        "서강GS"
+      ],
+      "historical": true
+    },
+    {
+      "name": "미주파스텔",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "54",
+      "existingHouseholds": 91,
+      "plannedHouseholds": 104,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11650100002772",
+      "aliases": [
+        "미주파스텔"
+      ],
+      "historical": true
+    },
+    {
+      "name": "양재우성KBS",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "양재동",
+      "jibun": "160-2",
+      "existingHouseholds": 150,
+      "plannedHouseholds": 172,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11650100050190",
+      "aliases": [
+        "우성아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "잠원동아",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "157",
+      "existingHouseholds": 991,
+      "plannedHouseholds": 1073,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=468991",
+      "sourceLabel": "2026년 서울시 건축심의 결과",
+      "aliases": [
+        "동아"
+      ],
+      "apartmentId": "11650100002771"
+    },
+    {
+      "name": "잠원롯데캐슬갤럭시1차",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "50",
+      "existingHouseholds": 256,
+      "plannedHouseholds": 294,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11650100002824",
+      "aliases": [
+        "롯데캐슬 갤럭시"
+      ],
+      "historical": true
+    },
+    {
+      "name": "잠원한신로얄",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "63-34",
+      "existingHouseholds": 208,
+      "plannedHouseholds": 237,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11650100002816",
+      "aliases": [
+        "한신로얄"
+      ],
+      "historical": true
+    },
+    {
+      "name": "잠원훼미리",
+      "province": "서울특별시",
+      "district": "서초구",
+      "legalDong": "잠원동",
+      "jibun": "51",
+      "existingHouseholds": 288,
+      "plannedHouseholds": 331,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11650100002823",
+      "aliases": [
+        "훼미리"
+      ],
+      "historical": true
+    },
+    {
+      "name": "금호벽산",
+      "province": "서울특별시",
+      "district": "성동구",
+      "legalDong": "금호동1가",
+      "jibun": "633",
+      "existingHouseholds": 1707,
+      "plannedHouseholds": 1963,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=438117",
+      "sourceLabel": "서울시 건축심의 결과",
+      "generalSale": {
+        "households": 256,
+        "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=438117",
+        "sourceLabel": "서울시 건축심의 결과",
+        "label": "분양 예정"
+      },
+      "aliases": [
+        "벽산"
+      ],
+      "apartmentId": "11200100000242"
+    },
+    {
+      "name": "옥수극동",
+      "province": "서울특별시",
+      "district": "성동구",
+      "legalDong": "옥수동",
+      "jibun": "428",
+      "existingHouseholds": 900,
+      "plannedHouseholds": 1032,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=429518",
+      "sourceLabel": "서울시 건축심의 결과",
+      "generalSale": {
+        "households": 132,
+        "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=429518",
+        "sourceLabel": "서울시 건축심의 결과",
+        "label": "분양 예정"
+      },
+      "aliases": [
+        "옥수동극동"
+      ],
+      "apartmentId": "11200100000248"
+    },
+    {
+      "name": "응봉신동아",
+      "province": "서울특별시",
+      "district": "성동구",
+      "legalDong": "응봉동",
+      "jibun": "275",
+      "existingHouseholds": 434,
+      "plannedHouseholds": 499,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11200100000240",
+      "aliases": [
+        "신동아"
+      ],
+      "historical": true
+    },
+    {
+      "name": "가락금호아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "가락동",
+      "jibun": "95-1",
+      "existingHouseholds": 915,
+      "plannedHouseholds": 1052,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5969",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [],
+      "apartmentId": "11710100002247"
+    },
+    {
+      "name": "가락상아2차아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "오금동",
+      "jibun": "165",
+      "existingHouseholds": 750,
+      "plannedHouseholds": 849,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5852",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "상아2차아파트"
+      ],
+      "apartmentId": "11710100002322"
+    },
+    {
+      "name": "가락쌍용1차아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "가락동",
+      "jibun": "140",
+      "existingHouseholds": 2064,
+      "plannedHouseholds": 2341,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=468991",
+      "sourceLabel": "2026년 서울시 건축심의 결과",
+      "generalSale": {
+        "households": 277,
+        "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=468991",
+        "sourceLabel": "서울시 건축심의 결과",
+        "label": "일반분양 예정"
+      },
+      "aliases": [
+        "가락(1차)쌍용아파트"
+      ],
+      "apartmentId": "11710100002257"
+    },
+    {
+      "name": "가락쌍용2차아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "가락동",
+      "jibun": "21-6",
+      "existingHouseholds": 492,
+      "plannedHouseholds": 542,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5970",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "가락2차쌍용아파트"
+      ],
+      "apartmentId": "11710100002240"
+    },
+    {
+      "name": "가락한신아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "가락동",
+      "jibun": "102",
+      "existingHouseholds": 256,
+      "plannedHouseholds": 293,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=6255",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [],
+      "apartmentId": "11710100002267"
+    },
+    {
+      "name": "강변현대",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "풍납동",
+      "jibun": "299-1",
+      "existingHouseholds": 104,
+      "plannedHouseholds": 119,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11710100002200",
+      "aliases": [
+        "현대아파트"
+      ],
+      "historical": true
+    },
+    {
+      "name": "거여4단지아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "거여동",
+      "jibun": "293",
+      "existingHouseholds": 546,
+      "plannedHouseholds": 608,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5971",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "거여4단지"
+      ],
+      "apartmentId": "11710100002335"
+    },
+    {
+      "name": "거여5단지아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "거여동",
+      "jibun": "294",
+      "existingHouseholds": 605,
+      "plannedHouseholds": 695,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5851",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "거여5단지"
+      ],
+      "apartmentId": "11710100002336"
+    },
+    {
+      "name": "문정건영아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "문정동",
+      "jibun": "72-3",
+      "existingHouseholds": 545,
+      "plannedHouseholds": 610,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=467024",
+      "sourceLabel": "2026년 서울시 건축심의 결과",
+      "aliases": [
+        "건영1"
+      ],
+      "apartmentId": "11710100002276"
+    },
+    {
+      "name": "문정시영아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "문정동",
+      "jibun": "145",
+      "existingHouseholds": 1316,
+      "plannedHouseholds": 1440,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5844",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "문정시영"
+      ],
+      "apartmentId": "11710100002281"
+    },
+    {
+      "name": "문정현대아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "문정동",
+      "jibun": "104",
+      "existingHouseholds": 120,
+      "plannedHouseholds": 138,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5850",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "현대"
+      ],
+      "apartmentId": "11710100002283"
+    },
+    {
+      "name": "삼전현대아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "삼전동",
+      "jibun": "39",
+      "existingHouseholds": 120,
+      "plannedHouseholds": 138,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5845",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "현대1"
+      ],
+      "apartmentId": "11710100002239"
+    },
+    {
+      "name": "성지",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "송파동",
+      "jibun": "171",
+      "existingHouseholds": 298,
+      "plannedHouseholds": 340,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11710100002226",
+      "aliases": [
+        "잠실더샵루벤"
+      ],
+      "historical": true
+    },
+    {
+      "name": "송파현대아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "송파동",
+      "jibun": "163-14",
+      "existingHouseholds": 243,
+      "plannedHouseholds": 272,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=6061",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "현대"
+      ],
+      "apartmentId": "11710100002230"
+    },
+    {
+      "name": "잠실현대아파트",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "잠실동",
+      "jibun": "331",
+      "existingHouseholds": 336,
+      "plannedHouseholds": 386,
+      "sourceUrl": "https://www.songpa.go.kr/www/contents.do?key=5849",
+      "sourceLabel": "송파구 건축계획안",
+      "aliases": [
+        "현대"
+      ],
+      "apartmentId": "11710100002364"
+    },
+    {
+      "name": "목동2차우성",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "신정동",
+      "jibun": "337",
+      "existingHouseholds": 1140,
+      "plannedHouseholds": 1299,
+      "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=439955",
+      "sourceLabel": "서울시 건축심의 결과",
+      "generalSale": {
+        "households": 159,
+        "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=439955",
+        "sourceLabel": "서울시 건축심의 결과",
+        "label": "분양 예정"
+      },
+      "aliases": [
+        "목동2차우성아파트"
+      ],
+      "apartmentId": "11470100003282"
+    },
+    {
+      "name": "쌍용",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "신정동",
+      "jibun": "334",
+      "existingHouseholds": 270,
+      "plannedHouseholds": 310,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11470100003298",
+      "aliases": [
+        "쌍용"
+      ],
+      "historical": true
+    },
+    {
+      "name": "미주아파트B동",
+      "province": "서울특별시",
+      "district": "용산구",
+      "legalDong": "이촌동",
+      "jibun": "302-48",
+      "existingHouseholds": 50,
+      "plannedHouseholds": 57,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11170100050200",
+      "aliases": [
+        "미주B"
+      ],
+      "historical": true
+    },
+    {
+      "name": "이촌현대",
+      "province": "서울특별시",
+      "district": "용산구",
+      "legalDong": "이촌동",
+      "jibun": "301-160",
+      "existingHouseholds": 653,
+      "plannedHouseholds": 750,
+      "sourceUrl": "https://opengov.seoul.go.kr/og/com/download.php?dname=%EC%84%9C%EC%9A%B8%EC%8B%9C%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81%20%EA%B2%80%ED%86%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf&uri=%2Ffiles%2Fdcdata%2F100050%2F20220120%2FF0000089207238.pdf",
+      "sourceLabel": "2022년 서울시의회 검토보고서",
+      "apartmentId": "11170100000875",
+      "aliases": [
+        "현대맨숀"
+      ],
+      "historical": true
+    },
+    {
+      "name": "산본13단지 개나리",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "산본동",
+      "jibun": "1066",
+      "existingHouseholds": 1778,
+      "plannedHouseholds": 2000,
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=624774",
+      "sourceLabel": "군포시 사업계획승인 정정 고시 제2025-158호",
+      "aliases": [
+        "개나리아파트"
+      ],
+      "apartmentId": "41410100007537"
+    },
+    {
+      "name": "매탄동남",
+      "province": "경기도",
+      "district": "수원영통구",
+      "legalDong": "매탄동",
+      "jibun": "810-2",
+      "existingHouseholds": 892,
+      "plannedHouseholds": 1012,
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=622704",
+      "sourceLabel": "수원시 사업계획승인 고시 제2025-496호",
+      "aliases": [
+        "동남"
+      ],
+      "apartmentId": "41117100006023"
+    },
+    {
+      "name": "벽적골 8단지 두산·우성·한신",
+      "province": "경기도",
+      "district": "수원영통구",
+      "legalDong": "영통동",
+      "jibun": "973-3",
+      "existingHouseholds": 1842,
+      "plannedHouseholds": 2035,
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=601429",
+      "sourceLabel": "수원시 사업계획승인 고시 제2024-538호",
+      "memberApartmentIds": [
+        "41117100006110",
+        "41117100006111",
+        "41117100006113"
+      ]
+    },
+    {
+      "name": "벽적골주공8단지",
+      "province": "경기도",
+      "district": "수원영통구",
+      "legalDong": "영통동",
+      "jibun": "972-2",
+      "existingHouseholds": 1548,
+      "plannedHouseholds": 1687,
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634602",
+      "sourceLabel": "수원시 사업계획승인 고시 제2026-185호",
+      "aliases": [
+        "벽적골주공휴먼시아8단지",
+        "벽적골1단지주공아파트",
+        "벽적골 1,2단지 주공아파트"
+      ],
+      "apartmentId": "41117100006112"
+    },
+    {
+      "name": "한솔마을6단지",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "정자동",
+      "jibun": "117",
+      "existingHouseholds": 1039,
+      "plannedHouseholds": 1149,
+      "sourceUrl": "https://www.poscoenc.com/ko/newsroom/times.aspx?s=70",
+      "sourceLabel": "포스코이앤씨 시공사 선정 발표 · 승인 전 계획",
+      "aliases": [
+        "한솔마을(6단지)(주공)"
+      ],
+      "apartmentId": "41135100050261"
+    },
+    {
+      "name": "산본7단지 우륵",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "산본동",
+      "jibun": "1146-11",
+      "existingHouseholds": 1312,
+      "plannedHouseholds": 1491,
+      "sourceUrl": "https://files-scs.pstatic.net/2024/09/11/bgMt0iEw0U/%EC%82%B0%EB%B3%B8%EC%8B%A0%EB%8F%84%EC%8B%9C%20%EC%A0%95%EB%B9%84%EA%B8%B0%EB%B3%B8%EA%B3%84%ED%9A%8D%20%EC%9A%94%EC%95%BD%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf#page=47",
+      "sourceLabel": "군포시 2024년 정비기본계획안 · 당시 리모델링 추진 현황",
+      "aliases": [
+        "주공7단지우륵아파트"
+      ],
+      "historical": true,
+      "apartmentId": "41410100007561"
+    },
+    {
+      "name": "산본3단지 율곡",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "금정동",
+      "jibun": "876",
+      "existingHouseholds": 2042,
+      "plannedHouseholds": 2324,
+      "sourceUrl": "https://files-scs.pstatic.net/2024/09/11/bgMt0iEw0U/%EC%82%B0%EB%B3%B8%EC%8B%A0%EB%8F%84%EC%8B%9C%20%EC%A0%95%EB%B9%84%EA%B8%B0%EB%B3%B8%EA%B3%84%ED%9A%8D%20%EC%9A%94%EC%95%BD%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf#page=47",
+      "sourceLabel": "군포시 2024년 정비기본계획안 · 당시 리모델링 추진 현황",
+      "aliases": [
+        "율곡"
+      ],
+      "historical": true,
+      "apartmentId": "41410100007590"
+    },
+    {
+      "name": "산본1단지 무궁화",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "금정동",
+      "jibun": "849",
+      "existingHouseholds": 1329,
+      "plannedHouseholds": 1452,
+      "sourceUrl": "https://files-scs.pstatic.net/2024/09/11/bgMt0iEw0U/%EC%82%B0%EB%B3%B8%EC%8B%A0%EB%8F%84%EC%8B%9C%20%EC%A0%95%EB%B9%84%EA%B8%B0%EB%B3%B8%EA%B3%84%ED%9A%8D%20%EC%9A%94%EC%95%BD%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf#page=47",
+      "sourceLabel": "군포시 2024년 정비기본계획안 · 당시 리모델링 추진 현황",
+      "aliases": [
+        "주공1단지"
+      ],
+      "historical": true,
+      "apartmentId": "41410100007594"
+    },
+    {
+      "name": "산본8단지 설악",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "산본동",
+      "jibun": "1151-9",
+      "existingHouseholds": 1471,
+      "plannedHouseholds": 1691,
+      "sourceUrl": "https://files-scs.pstatic.net/2024/09/11/bgMt0iEw0U/%EC%82%B0%EB%B3%B8%EC%8B%A0%EB%8F%84%EC%8B%9C%20%EC%A0%95%EB%B9%84%EA%B8%B0%EB%B3%B8%EA%B3%84%ED%9A%8D%20%EC%9A%94%EC%95%BD%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf#page=47",
+      "sourceLabel": "군포시 2024년 정비기본계획안 · 당시 리모델링 추진 현황",
+      "historical": true,
+      "memberApartmentIds": [
+        "41410100007556",
+        "41410100007557"
+      ]
+    },
+    {
+      "name": "산본3단지 퇴계주공",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "금정동",
+      "jibun": "875",
+      "existingHouseholds": 1992,
+      "plannedHouseholds": 2202,
+      "sourceUrl": "https://files-scs.pstatic.net/2024/09/11/bgMt0iEw0U/%EC%82%B0%EB%B3%B8%EC%8B%A0%EB%8F%84%EC%8B%9C%20%EC%A0%95%EB%B9%84%EA%B8%B0%EB%B3%B8%EA%B3%84%ED%9A%8D%20%EC%9A%94%EC%95%BD%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf#page=47",
+      "sourceLabel": "군포시 2024년 정비기본계획안 · 당시 리모델링 추진 현황",
+      "historical": true,
+      "memberApartmentIds": [
+        "41410100007597",
+        "41410100007598"
+      ]
+    },
+    {
+      "name": "철산한신",
+      "province": "경기도",
+      "district": "광명시",
+      "legalDong": "철산동",
+      "jibun": "367",
+      "existingHouseholds": 1568,
+      "plannedHouseholds": 1803,
+      "sourceUrl": "https://www.ssyenc.com/upload/brochure/48b9b6084bb64e30b21ed7a6fafa87db.pdf",
+      "sourceLabel": "쌍용건설 공개 사업계획 · 승인 전 계획",
+      "apartmentId": "41210100007502"
+    }
+  ]
+}

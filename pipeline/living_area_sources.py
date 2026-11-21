@@ -14,6 +14,7 @@ import re
 import sqlite3
 import ssl
 import subprocess
+import process_runtime
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -206,7 +207,7 @@ def fetch_seoul(*, opener=urlopen, sleep=time.sleep, source_id="seoul-plan-renew
             # Some official chains fail Python 3.14's strict AKI check. Try the
             # platform's independently verified TLS client, never disable TLS
             # validation or fall back to HTTP. Both URLs are fixed above/below.
-            response = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '20',
+            response = process_runtime.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '20',
                                        '--request', 'POST', '--data', params.decode(), url],
                                       capture_output=True, timeout=25, check=True)
             return response.stdout.decode('utf-8-sig')
@@ -270,6 +271,10 @@ def read_export(path):
 
 
 def revision():
+    # Official-point identity matching also depends on the shared station
+    # record's verified address. Refresh dependent scores when that changes.
+    import kakao_station_distances
+    import shared_data
     path = Path(DB_PATH)
     context_paths = [config.ROOT / 'data' / name for name in (
         'living_area_apartment_points.json', 'living_area_official_context.json',
@@ -279,7 +284,8 @@ def revision():
         'capital_transport_plan_inventory.json', 'capital_transport_transfer_2026.json',
         'capital_transport_brt_2026.json', 'capital_transport_road_projects.json', 'redevelopment_zones.geojson',
         'redevelopment_project_scales.json', 'redevelopment_occupancy_overrides.json', 'map_zone_stage_codes.json',
-        'apartment_development_sources.json', 'apartment_development_policy.json')]
+        'apartment_development_sources.json', 'apartment_development_stage_updates.json',
+        'apartment_development_notices.json', 'apartment_development_policy.json')]
     context_paths.extend(config.ROOT / 'pipeline' / name for name in (
         'living_area_context.py', 'living_area_metro.py', 'living_area_plan_rating.py', 'living_area_rail_policy.py',
         'project_official_links.py', 'apartment_development.py',
@@ -287,4 +293,5 @@ def revision():
         'living_area_map.py', 'living_area_reference_points.py', 'redevelopment_occupancy.py', 'redevelopment_completion.py'))
     context_paths.append(config.ROOT / 'pipeline/cache/living_area_audited_centers.json')
     return digest({'registry': REGISTRY, 'bundle': BUNDLED_PATH.stat().st_mtime_ns if BUNDLED_PATH.exists() else None, 'store': path.stat().st_mtime_ns if path.exists() else None,
+                   'sharedRevision': shared_data.revision(), 'stationRevision': kakao_station_distances.cache_revision(),
                    'context': {p.name: p.stat().st_mtime_ns if p.exists() else None for p in context_paths}})

@@ -17,10 +17,20 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import config
+import shared_data
+import price_data_collection
 import apartment_leaders
+import apartment_reconstruction
+import apartment_identity
+import reconstruction_refresh
+import collect_reconstruction_ordinance
+import collect_reconstruction_planning
+import collect_seoul_reconstruction_plans
+import collect_building_register
 import redevelopment_occupancy
 import budget_candidates
 import education_environment
+import shared_data
 import location_scores
 import kakao_station_distances
 import listing_review
@@ -35,6 +45,7 @@ import paid_access
 import policy_evaluator
 import purchase_capacity
 import price_valuation
+import liquidity_history
 import real_estate_search
 import relative_area_prices
 import report_store
@@ -57,8 +68,12 @@ BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
 BUDGET_KEY_LOCKS = {}
 BUDGET_KEY_LOCKS_LOCK = threading.Lock()
-BUDGET_CACHE_SCHEMA_VERSION = 27
+BUDGET_CACHE_SCHEMA_VERSION = 28
 BUDGET_SOURCE_REVISIONS = None
+BUDGET_KEY_SOURCE_REVISIONS = {}
+BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
+_SOURCE_REVISION_LOCK = threading.RLock()
+_LAST_SOURCE_REVISION = None
 BUDGET_JOBS = {}
 BUDGET_JOBS_LOCK = threading.Lock()
 BUDGET_MAX_JOBS = 20
@@ -79,6 +94,7 @@ RATE_LIMIT_HEAVY_PATHS = {
     "/api/apartment-areas",
     "/api/apartment-report",
     "/api/apartment-location-score",
+    "/api/apartment-reconstruction",
 }
 # 한 후보 카드가 본 단지·동 대장·구 대장 실거래를 함께 부르므로
 # 정상 사용만으로도 호출이 많다. 서버 쪽 6시간 캐시로 가벼워 넓은 한도를 쓴다.
@@ -86,6 +102,7 @@ RATE_LIMIT_ESTIMATE_PATHS = {
     "/api/rone-estimate",
 }
 RATE_LIMIT_MEDIUM_PATHS = {
+    "/api/apartment-price-source",
     "/api/apartment-station-route",
     "/api/search",
     "/api/search/start",
@@ -501,6 +518,7 @@ def _budget_cache_key(arguments):
             except OSError:
                 revisions.append("")
         BUDGET_SOURCE_REVISIONS = revisions
+    source_revision = shared_data.data_revision()
     material = {
         "schema": BUDGET_CACHE_SCHEMA_VERSION,
         "date": datetime.date.today().isoformat(),
@@ -508,10 +526,19 @@ def _budget_cache_key(arguments):
         # 파일 수정시간은 새 릴리스마다 달라져 내용이 같은 캐시까지 매번
         # 무효화한다. 내용 해시는 실제 로직·데이터가 바뀔 때만 키를 바꾼다.
         "revisions": BUDGET_SOURCE_REVISIONS,
+        "stationRevision": kakao_station_distances.cache_revision(),
+        "educationRevision": education_environment._dataset_revision(),
+        "sharedDataRevision": source_revision,
         "futureRevision": future_transformation.data_revision(),
+        "reconstructionRevision": apartment_reconstruction.revision(),
     }
     encoded = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    key = hashlib.sha256(encoded).hexdigest()
+    with BUDGET_KEY_SOURCE_REVISIONS_LOCK:
+        if len(BUDGET_KEY_SOURCE_REVISIONS) > 5000:
+            BUDGET_KEY_SOURCE_REVISIONS.clear()
+        BUDGET_KEY_SOURCE_REVISIONS[key] = source_revision
+    return key
 
 
 def _read_budget_cache(cache_key):
@@ -522,7 +549,11 @@ def _read_budget_cache(cache_key):
         cached = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    if cached.get("sharedDataRevision", "initial") != shared_data.data_revision():
+        return None
     saved_at = float(cached.get("savedAt") or 0)
+    if shared_data.read_only() and cached.get("sharedDataRevision") != shared_data.revision():
+        return None
     if time.time() - saved_at > config.BUDGET_RESULT_CACHE_TTL_SECONDS:
         try:
             path.unlink()
@@ -536,6 +567,11 @@ def _read_budget_cache(cache_key):
 
 
 def _write_budget_cache(cache_key, payload):
+    with BUDGET_KEY_SOURCE_REVISIONS_LOCK:
+        source_revision = BUDGET_KEY_SOURCE_REVISIONS.get(cache_key)
+    # A discarded or pre-refresh key must never be labelled with a new version.
+    if source_revision is None or source_revision != shared_data.data_revision():
+        return 0
     if payload.get("error") or int(payload.get("status") or 200) >= 400:
         return 0
     display_rows = _budget_payload_rows(payload)
@@ -547,6 +583,7 @@ def _write_budget_cache(cache_key, payload):
     tmp = path.with_suffix(f".{time.monotonic_ns()}.tmp")
     tmp.write_text(json.dumps({
         "savedAt": saved_at,
+        "sharedDataRevision": source_revision,
         "payload": payload,
     }, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
@@ -683,7 +720,7 @@ def _load_market_snapshots():
     """완료 검색 캐시를 단지별 인메모리 스냅샷으로 합친다."""
     global MARKET_SNAPSHOT_SOURCE_DIR, MARKET_SNAPSHOTS_LOADED
     try:
-        source_dir = str(BUDGET_CACHE_DIR.resolve())
+        source_dir = str(BUDGET_CACHE_DIR.resolve()) + ':' + shared_data.data_revision()
     except OSError:
         source_dir = os.fspath(BUDGET_CACHE_DIR)
     with MARKET_SNAPSHOT_LOCK:
@@ -701,7 +738,11 @@ def _load_market_snapshots():
                 cached = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
+            if cached.get('sharedDataRevision', 'initial') != shared_data.data_revision():
+                continue
             saved_at = float(cached.get("savedAt") or 0)
+            if shared_data.read_only() and cached.get("sharedDataRevision") != shared_data.revision():
+                continue
             if not saved_at or now - saved_at > MARKET_SNAPSHOT_MAX_AGE_SECONDS:
                 continue
             payload = cached.get("payload")
@@ -1184,14 +1225,17 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         row["transactionScope"] = reviewed_transaction_scope
     if area_label:
         row["displayAreaLabel"] = area_label
+        row["tradeAreaScope"] = molit_transactions.area_scope(area_label)
     # 교육 접근성은 단지 좌표가 필요하다. 첫 조회에서도 좌표를 먼저 채운다.
     if entity:
         try:
-            if kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
+            if not shared_data.read_only() and kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
                 kakao_station_distances.enrich_entities([entity], retry_unavailable=True, limit=1)
         except Exception:
             _record_operation("externalDataFallbacks")
         cached_location = kakao_station_distances.cached_station(entity) or {}
+        row.update(cached_location)
+        cached_location = kakao_station_distances.cached_coordinates(entity) or {}
         latitude = budget_candidates._float_value(cached_location.get("latitude"))
         longitude = budget_candidates._float_value(cached_location.get("longitude"))
         if latitude and longitude:
@@ -1208,6 +1252,8 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         row["lifestyleChange"] = {"status": "error"}
     row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
     row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
+    apartment_reconstruction.attach(row, entity)
+    latest_lookup_status = "lookup_unavailable"
     if molit_transactions.configured():
         try:
             months = molit_transactions._deal_months(momentum_signals.LOOKBACK_MONTHS)
@@ -1259,16 +1305,17 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
             last_deal = molit_transactions.latest_transaction_for_apartment(
                 row["name"], region=row["region"], area_label=area_label, skip_months=0, entity=entity or row,
             )
+            latest_lookup_status = "available" if last_deal else "no_selected_area_trade" if area_label else "no_trade"
             if last_deal:
                 last_date = str(last_deal.get("latestDealDate") or "")
                 if last_date >= str(row.get("latestDealDate") or ""):
-                    row["latestDealPriceEok"] = last_deal.get("latestDealPriceEok")
-                    row["latestDealDate"] = last_date
+                    for key in ("latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"):
+                        row[key] = last_deal.get(key)
                     area = last_deal.get("latestDealExclusiveArea")
                     if area and not area_label:
                         row["displayAreaLabel"] = f"{area}㎡"
         except Exception:
-            pass
+            latest_lookup_status = "lookup_failed"
         try:
             row["peers"] = momentum_signals.district_peer_reports(
                 row["name"],
@@ -1321,6 +1368,14 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         market_indicators.attach([row])
     except Exception:
         pass
+    row["tradeAreaScope"] = molit_transactions.area_scope(
+        area_label or row.get("displayAreaLabel") or row.get("areaLabel") or ""
+    )
+    row["latestTrade"] = {"dealAmountEok": row.get("latestDealPriceEok"),
+                          "dealDate": row.get("latestDealDate"),
+                          "exclusiveArea": row.get("latestDealExclusiveArea"),
+                          "floor": row.get("latestDealFloor")}
+    row["latestTradeStatus"] = "available" if row.get("latestDealPriceEok") else latest_lookup_status
     try:
         price_valuation.attach_valuations([row])
     except Exception:
@@ -1329,6 +1384,11 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
             "reason": "가격 판단을 계산하지 못했어요.",
             "modelVersion": price_valuation.MODEL_VERSION,
         }
+    try:
+        row["liquidityHistory"] = liquidity_history.for_apartment(row, entity)
+    except Exception:
+        row["liquidityHistory"] = {"version": liquidity_history.VERSION, "status": "unavailable",
+                                   "reason": "과거 실거래 원본을 불러오지 못했어요.", "months": []}
     return {"report": row, "signalNote": momentum_signals.SIGNAL_NOTE}
 
 
@@ -1343,14 +1403,19 @@ def _apartment_location_score(arguments):
     if len(name) < 2 or len(region) < 2:
         return {"error": "단지명과 지역을 확인해 주세요."}, 400
     try:
-        entity = budget_candidates._find_entity(name, region)
+        if any(arguments.get(key) for key in (
+            "apartmentId", "kaptCode", "complexNo", "legalDong", "jibun",
+        )):
+            entity = budget_candidates._price_lookup_entity({**arguments, "name": name, "region": region})
+        else:
+            entity = budget_candidates._find_entity(name, region)
     except Exception:
         entity = None
     if not entity:
         return {"error": "단지 정보를 찾지 못했어요."}, 404
 
     try:
-        if kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
+        if not shared_data.read_only() and kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
             kakao_station_distances.enrich_entities([entity], retry_unavailable=True)
     except Exception:
         _record_operation("externalDataFallbacks")
@@ -1364,12 +1429,16 @@ def _apartment_location_score(arguments):
         },
         "name": entity.get("name") or name,
         "displayName": arguments.get("displayName") or entity.get("name") or name,
+        "address": entity.get("address") or arguments.get("address") or "",
         "region": entity.get("district") or region,
         "province": entity.get("province") or arguments.get("province") or "",
         "city": entity.get("city") or arguments.get("city") or "",
         "district": entity.get("district") or arguments.get("district") or "",
         "legalDong": entity.get("legalDong") or arguments.get("legalDong") or "",
         "jibun": entity.get("jibun") or arguments.get("jibun") or "",
+        "apartmentId": entity.get("apartmentId") or "",
+        "kaptCode": entity.get("kaptCode") or "",
+        "complexNo": entity.get("complexNo") or "",
         "households": int(entity.get("households") or arguments.get("households") or 0),
         "approvedAt": building.get("approvedAt") or arguments.get("approvedAt") or "",
         "buildYear": building.get("buildYear") or arguments.get("buildYear") or 0,
@@ -1377,6 +1446,8 @@ def _apartment_location_score(arguments):
         "status": entity.get("status") or arguments.get("status") or "",
     }
     cached_location = kakao_station_distances.cached_station(entity) or {}
+    row.update(cached_location)
+    cached_location = kakao_station_distances.cached_coordinates(entity) or {}
     latitude = budget_candidates._float_value(cached_location.get("latitude"))
     longitude = budget_candidates._float_value(cached_location.get("longitude"))
     if latitude and longitude:
@@ -1388,6 +1459,7 @@ def _apartment_location_score(arguments):
         row["lifestyleChange"] = {"status": "error"}
     row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
     row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
+    apartment_reconstruction.attach(row, entity)
     _apply_jeonse_snapshot(row, entity)
     try:
         row["educationEnvironment"] = education_environment.education_environment_for_entity(
@@ -1406,14 +1478,21 @@ def _apartment_location_score(arguments):
             "name": row["name"],
             "displayName": row["displayName"],
             "region": row["region"],
+            "province": row.get("province") or "",
+            "district": row.get("district") or "",
+            "address": row.get("address") or "",
             "legalDong": row.get("legalDong") or "",
             "jibun": row.get("jibun") or "",
+            "apartmentId": row.get("apartmentId") or "",
+            "kaptCode": row.get("kaptCode") or "",
+            "complexNo": row.get("complexNo") or "",
             "households": row.get("households") or 0,
             "buildingAge": row.get("buildingAge") or 0,
             "buildYear": row.get("buildYear") or 0,
             "status": row.get("status") or "",
             "latitude": row.get("latitude"),
             "longitude": row.get("longitude"),
+            **{key: value for key, value in row.items() if key.startswith("nearestStation") or key.startswith("stationDistance")},
             **{
                 field: row.get(field)
                 for field in MARKET_SNAPSHOT_FIELDS
@@ -1422,6 +1501,7 @@ def _apartment_location_score(arguments):
             "educationEnvironment": row.get("educationEnvironment"),
             "lifestyleChange": row.get("lifestyleChange"),
             "futureTransformation": row.get("futureTransformation"),
+            "reconstructionConditions": row.get("reconstructionConditions"),
             "locationScore": row.get("locationScore"),
         },
     }, 200
@@ -2247,7 +2327,8 @@ def _apartment_affordability(arguments):
     if strict_identity and market_entity is None:
         return {
             "state": "unavailable",
-            "error": "법정동·지번으로 단지를 정확히 식별하지 못해 실거래를 표시하지 않습니다.",
+            "priceStatus": "identity_unverified",
+            "error": "선택한 단지의 주소를 확인하지 못했어요. 다시 조회해 주세요.",
             "candidate": common_candidate,
             "profileComplete": False,
         }, 200
@@ -2482,6 +2563,7 @@ def _apartment_affordability(arguments):
         "naverListingReference": estimate_payload.get("naverListingReference"),
         "selectedArea": effective_area,
         "resolvedArea": effective_area,
+        "tradeAreaScope": molit_transactions.area_scope(effective_area),
         "areaFallback": area_fallback,
         "requestedMinArea": minimum_area or None,
         "transactionKind": (
@@ -2494,6 +2576,7 @@ def _apartment_affordability(arguments):
     }
 
     if common_candidate:
+        common_candidate["tradeAreaScope"] = response["tradeAreaScope"]
         canonical_min = (
             common_candidate.get("estimatedMinPriceEok")
             or common_candidate.get("currentEstimateMinPriceEok")
@@ -3013,6 +3096,9 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
 
 
 def _start_staged_budget_payload(cache_key, candidate_arguments):
+    # 목록은 확정된 가격과 점수까지만 기다린다. 전체 후보의 상세 리포트를
+    # 미리 계산하지 않고, 프런트에서 보이는 후보부터 별도로 준비한다.
+    candidate_arguments = {**candidate_arguments, "defer_report_data": True}
     cached = _cached_budget_payload(cache_key)
     if cached:
         return cached
@@ -3312,6 +3398,9 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[부동산 서버] {fmt % args}")
 
     def _json(self, payload, status=200, extra_headers=None):
+        if isinstance(payload, dict) and shared_data.read_only():
+            payload = {**payload, "sharedData": {**shared_data.status(),
+                                                  "dataRevision": shared_data.data_revision()}}
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -3347,6 +3436,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        _observe_source_revision()
         parsed = urlparse(self.path)
         if not self._apply_rate_limit(parsed):
             return
@@ -3487,6 +3577,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(payload, status)
 
     def do_GET(self):
+        _observe_source_revision()
         parsed = urlparse(self.path)
         if not self._apply_rate_limit(parsed):
             return
@@ -3624,6 +3715,7 @@ class Handler(BaseHTTPRequestHandler):
                 "kakaoLocalConfigured": kakao_station_distances.configured(),
                 "stationDistanceCache": kakao_station_distances.cache_stats(),
                 "budgetPrewarm": dict(BUDGET_PREWARM_STATE),
+                "sharedData": {**shared_data.status(), "dataRevision": shared_data.data_revision()},
                 "operations": _operation_snapshot(),
             })
             return
@@ -3652,8 +3744,8 @@ class Handler(BaseHTTPRequestHandler):
                 limit = int(params.get("limit", ["5"])[0])
             except ValueError:
                 limit = 5
-            if not sido or not sigungu:
-                self._json({"error": "시·도와 시·군·구를 선택해 주세요."}, 400)
+            if not sido:
+                self._json({"error": "시·도를 선택해 주세요."}, 400)
                 return
             try:
                 payload = apartment_leaders.get_leaders(
@@ -3932,12 +4024,42 @@ class Handler(BaseHTTPRequestHandler):
             )
             self._json(payload, status)
             return
-        if parsed.path == "/api/apartment-report":
+        if parsed.path == "/api/apartment-reconstruction":
+            apartment_id = params.get("apartment_id", [""])[0].strip()
             name = params.get("name", [""])[0].strip()
             region = params.get("region", [""])[0].strip()
             legal_dong = params.get("legal_dong", [""])[0].strip()
             jibun = params.get("jibun", [""])[0].strip()
-            apartment_id = params.get("apartment_id", [""])[0].strip()
+            if not apartment_id and name and region:
+                resolved = budget_candidates.resolve_apartment_identity(
+                    name, region, legal_dong, jibun, allow_semantic=False)
+                entity = resolved.get("entity")
+                if (entity and not entity.get("apartmentId") and not entity.get("aggregate")
+                        and entity.get("district") and entity.get("name") == name
+                        and apartment_identity.region_matches(region, entity)
+                        and (not legal_dong or entity.get("legalDong") == legal_dong)
+                        and (not jibun or entity.get("jibun") == jibun)):
+                    self._json({"reconstructionConditions": apartment_reconstruction.analyze(entity)})
+                    return
+            matches = budget_candidates._find_entities(name, region, legal_dong, jibun) if apartment_id else []
+            entity = next((e for e in matches if str(e.get("apartmentId")) == apartment_id
+                           and not e.get("aggregate")), None)
+            if not entity:
+                self._json({"error": "단지 고유번호와 주소를 확인하지 못했어요."}, 404)
+                return
+            result = reconstruction_refresh.refresh(entity)
+            self._json({"reconstructionConditions": result})
+            return
+        if parsed.path in ("/api/apartment-report", "/api/apartment-price-source"):
+            name = params.get("name", [""])[0].strip()
+            region = params.get("region", [""])[0].strip()
+            legal_dong = params.get("legal_dong", [""])[0].strip()
+            jibun = params.get("jibun", [""])[0].strip()
+            identities = {
+                "apartmentId": params.get("apartment_id", [""])[0].strip(),
+                "kaptCode": params.get("kapt_code", [""])[0].strip(),
+                "complexNo": params.get("complex_no", [""])[0].strip(),
+            }
             target_households = policy_evaluator._float(params.get("households", ["0"])[0])
             target_price_eok = policy_evaluator._float(params.get("price_eok", ["0"])[0])
             area_label = params.get("area_label", [""])[0].strip()
@@ -3945,26 +4067,68 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "단지명을 확인해 주세요."}, 400)
                 return
             matched = None
-            if apartment_id:
-                matches = budget_candidates._find_entities(name, region, legal_dong, jibun)
-                matched = next(
-                    (entity for entity in matches if str(entity.get("apartmentId") or "").strip() == apartment_id),
-                    None,
+            if any(identities.values()) or legal_dong or jibun:
+                resolution = budget_candidates.resolve_apartment_identity(
+                    name,
+                    region,
+                    legal_dong,
+                    jibun,
+                    identities=identities,
+                    allow_semantic=False,
                 )
-                # 단지 대장에는 고유번호가 없는 행도 있다. 그때는 법정동과
-                # 지번을 둘 다 확인할 수 있을 때에만 물리적 위치로 고정한다.
-                if not matched and legal_dong and jibun:
-                    matched = next(
-                        (entity for entity in matches if not entity.get("apartmentId")),
-                        None,
-                    )
-            elif legal_dong or jibun:
-                matched = budget_candidates._find_entity(name, region, legal_dong, jibun)
-            if apartment_id or legal_dong or jibun:
+                matched = resolution.get("entity")
                 if not matched:
-                    self._json({"error": "공유한 단지를 정확히 찾지 못했어요."}, 404)
+                    status = 409 if resolution.get("status") == "ambiguous" else 404
+                    self._json({"error": "공유한 단지를 정확히 찾지 못했어요."}, status)
                     return
-            self._json(_apartment_report(name, region, target_households, target_price_eok, area_label, legal_dong, jibun, matched))
+            if not matched:
+                matched = budget_candidates._find_entity(name, region, legal_dong, jibun)
+            collection = price_data_collection.request(
+                matched, retry=params.get("retry", [""])[0] == "1")
+            if parsed.path == "/api/apartment-price-source":
+                self._json({"priceDataCollection": collection})
+                return
+            if (collection.get("status") == "error" and matched and not matched.get("apartmentId")
+                    and not matched.get("aggregate") and (legal_dong or jibun or region)
+                    and budget_candidates.resolve_apartment_identity(
+                        name, region, legal_dong, jibun, identities=identities,
+                        allow_semantic=False).get("entity") == matched):
+                # Price collection and building age have independent evidence.
+                row = {k: matched.get(k) for k in ("name", "aliases", "province", "district", "legalDong",
+                       "jibun", "address", "apartmentId", "kaptCode", "complexNo", "households", "status")}
+                row.update(region=matched.get("district"), reportScope="renewal_only",
+                           priceDataCollection=collection, priceComparison={"status": "unavailable"},
+                           **budget_candidates._building_profile(matched))
+                apartment_reconstruction.attach(row, matched)
+                self._json({"report": row})
+                return
+            if collection.get("status") == "error":
+                self._json({"error": collection.get("message") or "실거래 원본을 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.",
+                            "priceDataCollection": collection}, 503)
+                return
+            if collection.get("status") != "ready":
+                self._json({"report": {"priceDataCollection": collection,
+                                      "priceComparison": {"status": "loading"}}})
+                return
+            # Other requests can refresh the shared source during calculation.
+            # Do not return a mixture of old and new versions as a finished report.
+            payload = None
+            for _attempt in range(2):
+                start_revision = shared_data.data_revision()
+                payload = _apartment_report(name, region, target_households, target_price_eok, area_label, legal_dong, jibun, matched)
+                end_revision = shared_data.data_revision()
+                if start_revision == end_revision:
+                    collection["sourceRevision"] = end_revision
+                    break
+                _observe_source_revision()
+            else:
+                self._json({"report": {"priceDataCollection": {
+                    "status": "collecting", "message": "새 실거래로 가격을 다시 계산하고 있어요."},
+                    "priceComparison": {"status": "loading"}}})
+                return
+            if isinstance(payload.get("report"), dict):
+                payload["report"]["priceDataCollection"] = collection
+            self._json(payload)
             return
         if parsed.path == "/api/apartment-last-deal":
             name = params.get("name", [""])[0].strip()
@@ -4125,8 +4289,11 @@ class Handler(BaseHTTPRequestHandler):
                 "limit": max(1, min(limit, 12)),
                 "all_matches": all_matches.lower() in {"1", "true", "yes", "on"},
             }
-            cache_key = _budget_cache_key(candidate_arguments)
             staged = params.get("staged", ["false"])[0].strip().lower() in {"1", "true", "yes", "on"}
+            if staged:
+                candidate_arguments["defer_report_data"] = True
+            # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
+            cache_key = _budget_cache_key(candidate_arguments)
             payload = (
                 _start_staged_budget_payload(cache_key, candidate_arguments)
                 if staged
@@ -4187,7 +4354,50 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+def _transaction_data_changed():
+    """Invalidate derived scores; raw month caches are keyed by file identity."""
+    global MARKET_SNAPSHOTS_LOADED, _LAST_SOURCE_REVISION
+    with _SOURCE_REVISION_LOCK:
+        molit_transactions._PRICE_BAND_MEMORY_CACHE.clear()
+        for name in ("_DISTRICT_MOMENTUM_CACHE", "_DISTRICT_ENTITY_SIGNALS_CACHE",
+                     "_DISTRICT_PEER_ENTITY_SIGNALS_CACHE", "_LEADER_SCOPE_ENTITY_SIGNALS_CACHE",
+                     "_ABSOLUTE_LEADER_CACHE"):
+            cache = getattr(momentum_signals, name, None)
+            if isinstance(cache, dict):
+                cache.clear()
+        with MARKET_SNAPSHOT_LOCK:
+            MARKET_SNAPSHOTS_LOADED = False
+            MARKET_SIGNAL_SNAPSHOTS.clear()
+            MARKET_SIGNAL_SNAPSHOT_KEYS.clear()
+            MARKET_ROW_SNAPSHOTS.clear()
+            MARKET_ROW_SNAPSHOT_KEYS.clear()
+        _LAST_SOURCE_REVISION = shared_data.data_revision()
+
+
+def _shared_data_changed():
+    """A replica snapshot can also change station and school records."""
+    with _SOURCE_REVISION_LOCK:
+        kakao_station_distances.reset_memory_cache()
+        education_environment.reset_memory_cache()
+        _transaction_data_changed()
+
+
+def _observe_source_revision():
+    # Other service processes may publish transactions without our callback.
+    with _SOURCE_REVISION_LOCK:
+        if _LAST_SOURCE_REVISION != shared_data.data_revision():
+            if shared_data.read_only():
+                _shared_data_changed()
+            else:
+                _transaction_data_changed()
+
+
 def main():
+    shared_data.subscribe(_shared_data_changed)
+    price_data_collection.subscribe(_transaction_data_changed)
+    shared_data.start()
+    collect_seoul_reconstruction_plans.request()
+    collect_reconstruction_ordinance.request()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
     # 준비되는 동안 단지별 시장 스냅샷 인덱스와 가격대를 미리 메모리에 올린다.
     _load_market_snapshots()

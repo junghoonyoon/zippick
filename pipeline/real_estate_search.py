@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 import config
+import catalogue_approvals
 import apartment_identity
 import apartment_sections
 
@@ -69,13 +70,15 @@ MANUAL_APARTMENT_MASTER = [
         "jibun": "462", "lawdCd": "11260", "households": 1055,
     },
     {"name": "올림픽파크포레온", "category": "아파트", "aliases": ["둔촌주공", "올파포"]},
-    {"name": "헬리오시티", "category": "아파트", "aliases": ["송파 헬리오시티"]},
+    {"name": "헬리오시티", "category": "아파트", "aliases": ["송파 헬리오시티"],
+     "province": "서울특별시", "district": "송파구", "legalDong": "가락동", "jibun": "913"},
     {"name": "래미안 원베일리", "category": "아파트", "aliases": ["래미안원베일리", "원베일리", "반포 원베일리"]},
     {"name": "은마아파트", "category": "아파트", "aliases": ["대치 은마", "은마"]},
     {"name": "반포자이", "category": "아파트", "aliases": []},
     {"name": "아크로리버파크", "category": "아파트", "aliases": ["아리팍"]},
     {"name": "잠실엘스", "category": "아파트", "aliases": ["엘스"]},
-    {"name": "리센츠", "category": "아파트", "aliases": []},
+    {"name": "리센츠", "category": "아파트", "aliases": ["잠실동 리센츠"],
+     "province": "서울특별시", "district": "송파구", "legalDong": "잠실동", "jibun": "22"},
     {"name": "트리지움", "category": "아파트", "aliases": []},
     {"name": "파크리오", "category": "아파트", "aliases": []},
     {
@@ -87,7 +90,9 @@ MANUAL_APARTMENT_MASTER = [
     {"name": "서울숲 트리마제", "category": "아파트", "aliases": ["트리마제", "서울숲트리마제"]},
     {"name": "갤러리아포레", "category": "아파트", "aliases": []},
     {"name": "래미안대치팰리스", "category": "아파트", "aliases": []},
-    {"name": "개포자이프레지던스", "category": "아파트", "aliases": []},
+    {"name": "개포자이프레지던스", "category": "아파트", "aliases": [], "kaptCode": "A10023348",
+     "province": "서울특별시", "district": "강남구", "legalDong": "개포동", "jibun": "189",
+     "address": "서울특별시 강남구 개포동 189", "households": 3375, "lawdCd": "11680"},
     {"name": "디에이치퍼스티어아이파크", "category": "아파트", "aliases": ["디퍼아"]},
     {"name": "한남더힐", "category": "아파트", "aliases": []},
     {"name": "나인원한남", "category": "아파트", "aliases": []},
@@ -137,7 +142,6 @@ MANUAL_APARTMENT_MASTER = [
             "푸른마을 포스코더샾2차",
         ],
     },
-    {"name": "더샵 분당 센트로", "category": "아파트", "aliases": ["더샵분당센트로"]},
     {
         "name": "아이파크 삼성", "category": "아파트",
         "aliases": ["아이파크삼성", "아이파크삼성동"],
@@ -172,10 +176,18 @@ APARTMENT_CSV_PATHS = [
     # pipeline/build_incheon_complex_list.py 참고.
     config.ROOT / "data" / "인천광역시_아파트_단지_목록_한국부동산원_20250918.csv",
     config.ROOT / "data" / "분양권_입주예정_아파트_보강.csv",
+    config.ROOT / "data" / "apartment_register_identity_links.csv",
 ]
 
 
 _COMPACT_RE = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]")
+
+# MOLIT sale records and the complex register agree on these exact parcels.
+# Use the transaction names to preserve their complex numbers in report links.
+PUBLIC_BRAND_SALE_NAMES = {
+    ("41117100006112", "4111710500109720002"): "벽적골주공휴먼시아8단지",
+    ("41117100006126", "4111710500109640005"): "신나무실휴먼시아5단지",
+}
 
 
 @functools.lru_cache(maxsize=65536)
@@ -251,9 +263,11 @@ def _is_rental_row(row):
         "에스에이치",
         "휴먼시아",
     )
+    is_public_brand = any(marker in key for marker in public_housing_markers)
+    identity = (row.get("단지고유번호"), row.get("필지고유번호"))
     return (
         any(marker in key for marker in rental_markers)
-        or any(marker in key for marker in public_housing_markers)
+        or (is_public_brand and identity not in PUBLIC_BRAND_SALE_NAMES)
         or bool(re.search(r"\(\s*임대\s*\)", text))
     )
 
@@ -314,6 +328,9 @@ def _is_specific_numbered_variant(primary_name, official_name):
 
 
 def _apartment_display_name(row):
+    sale_name = PUBLIC_BRAND_SALE_NAMES.get((row.get("단지고유번호"), row.get("필지고유번호")))
+    if sale_name:
+        return sale_name
     name = _clean_entity_name(row.get("대표단지명") or row.get("단지명_도로명주소") or row.get("단지명_건축물대장") or row.get("단지명_공시가격"))
     official = _clean_entity_name(row.get("단지명_공시가격"))
     building_name = _clean_entity_name(row.get("단지명_건축물대장"))
@@ -650,7 +667,7 @@ def _merge_entities(*groups):
                     seen.add(alias_key)
                     deduped.append(alias)
             merged[key]["aliases"] = deduped
-    return list(merged.values())
+    return [apartment_identity.corrected_entity(entity) for entity in merged.values()]
 
 
 def _entity_identity_keys(entity):
@@ -721,11 +738,51 @@ def _link_manual_apartments_to_source(manual_entities, source_entities):
     return linked
 
 
+def _attach_renewal_sections(entities):
+    # These editorial family names cover several separately registered phases.
+    # Keep their individual ids, addresses and dates; never merge their registers.
+    families = {
+        "목동신시가지": ("서울특별시", "양천구", "목동신시가지아파트"),
+        "마포래미안푸르지오": ("서울특별시", "마포구", "마포래미안푸르지오"),
+        "백현마을": ("경기도", "성남분당구", "백현마을"),
+        "산성역 자이푸르지오": ("경기도", "성남수정구", "산성역자이푸르지오"),
+        "이문 아이파크 자이": ("서울특별시", "동대문구", "이문아이파크자이"),
+        "경희궁자이": ("서울특별시", "종로구", "경희궁자이"),
+    }
+    for row in entities:
+        family = families.get(row["name"])
+        if not family or row.get("apartmentId") or row.get("province") or row.get("aggregate"):
+            continue
+        province, district, prefix = family
+        pattern = re.compile(re.escape(prefix) + r"(\d+)단지")
+        members = []
+        for e in entities:
+            if (not e.get("apartmentId") or e.get("aggregate") or not e.get("jibun")
+                    or e["province"] != province or e["district"] != district):
+                continue
+            phase = pattern.match(compact(e["name"]))
+            if phase:
+                members.append((int(phase[1]), {k: e.get(k) for k in
+                    ("name", "apartmentId", "province", "district", "legalDong", "jibun", "approvedAt")}))
+        if len(members) > 1:
+            row["renewalSections"] = [e for _, e in sorted(members, key=lambda pair: pair[0])]
+
+
 _CSV_APARTMENT_MASTER = _load_apartment_csv_entities()
-APARTMENT_MASTER = _merge_entities(
+# The general-sale name in the remodeling notice belongs to the existing site.
+# https://snvision.seongnam.go.kr/13870
+for _catalogue_row in _CSV_APARTMENT_MASTER:
+    if (_catalogue_row.get("apartmentId") == "41135100050169"
+            and _catalogue_row.get("district") == "성남분당구"
+            and _catalogue_row.get("legalDong") == "구미동"
+            and _catalogue_row.get("jibun") == "220"):
+        _catalogue_row["aliases"] = [*(_catalogue_row.get("aliases") or []), "더샵 분당 센트로"]
+        break
+APARTMENT_MASTER = [catalogue_approvals.with_approval(row) for row in _merge_entities(
     _link_manual_apartments_to_source(MANUAL_APARTMENT_MASTER, _CSV_APARTMENT_MASTER),
     _CSV_APARTMENT_MASTER,
-)
+)]
+_attach_renewal_sections(APARTMENT_MASTER)
 APARTMENT_RANK_MASTER = MANUAL_APARTMENT_MASTER
 
 

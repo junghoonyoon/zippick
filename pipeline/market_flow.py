@@ -8,12 +8,16 @@ import datetime
 import itertools
 import json
 import statistics
+import math
+from collections import defaultdict
 import threading
 import time
 from pathlib import Path
 
 import config
 import molit_transactions
+import shared_data
+import hashlib
 
 
 CACHE_DIR = config.CACHE_DIR / "market_flow"
@@ -38,8 +42,8 @@ WINDOW_MONTHS = FLOW_PERIOD_MONTHS
 # 이력이 필요하다. 최근 10년 안에서 3개월 간격의 완료된 순서를 검증한다.
 HISTORY_MONTHS = 120
 MIN_HISTORICAL_PATTERN_COUNT = 5
-# 경로 추가 전 캐시는 인천 노드가 없으므로 새 스냅샷으로 계산한다.
-SNAPSHOT_SCHEMA_VERSION = 9
+# 과거 시작 월을 하나만 검사한 캐시와 구분한다.
+SNAPSHOT_SCHEMA_VERSION = 13
 MAX_DISPLAY_ROUTES = 30
 FLOW_STATUS_NEXT_CANDIDATE = "next_candidate"
 FLOW_STATUS_ALREADY_RISING = "already_rising"
@@ -220,29 +224,43 @@ def _is_valid_trade(row):
     )
 
 
+def _price_cohort_key(row):
+    """Use the same address, apartment and 5 m² band in both windows."""
+    name = str(row.get("apartment") or "").strip()
+    dong = str(row.get("legalDong") or "").strip()
+    parcel = str(row.get("jibun") or "").strip()
+    if not (name and dong and parcel):
+        return None
+    return (str(row.get("flowRegionCode") or ""), dong, parcel, name,
+            math.floor(float(row["exclusiveArea"]) / 5))
+
+
 def _stats_for_window(trades, end_month, months=WINDOW_MONTHS):
     start = _shift_month(end_month, -(months - 1))
-    next_month = _shift_month(end_month, 1)
-    end = next_month - datetime.timedelta(days=1)
+    end = _shift_month(end_month, 1)
     values = []
+    cohorts = defaultdict(list)
     for row in trades:
         date = _parse_date(row.get("dealDate"))
-        if not date or not (start <= date <= end):
+        if not date or not (start <= date < end):
             continue
-        price = float(row["dealAmountManwon"])
-        area = float(row["exclusiveArea"])
-        values.append(price / area)
+        value = float(row["dealAmountManwon"]) / float(row["exclusiveArea"])
+        values.append(value)
+        key = _price_cohort_key(row)
+        if key is not None:
+            cohorts[key].append(value)
     return {
         "count": len(values),
-        "medianPerSquareMeter": round(statistics.median(values), 1) if values else None,
+        "medianPerSquareMeter": statistics.median(values) if values else None,
+        "cohorts": cohorts,
     }
 
 
-def _regional_signal(trades, reference, lag_months=1):
+def _regional_signal(trades, reference, lag_months=1, covered_months=None):
     trades = [row for row in trades if _is_valid_trade(row)]
-    current = _window_signal(trades, reference)
+    current = _window_signal(trades, reference, covered_months)
     past_end = _shift_month(reference, -lag_months)
-    past = _window_signal(trades, past_end)
+    past = _window_signal(trades, past_end, covered_months)
 
     return {
         "pastPriceChangePct": past["priceChangePct"],
@@ -254,14 +272,24 @@ def _regional_signal(trades, reference, lag_months=1):
         "currentTradeCount": current["tradeCount"],
         "currentPreviousTradeCount": current["previousTradeCount"],
         "lastObservedMonth": reference.strftime("%Y-%m"),
+        "priceMethod": current["priceMethod"],
+        "pastPriceMethod": past["priceMethod"],
+        "matchedCohortCount": current["matchedCohortCount"],
+        "matchedTradeCount": current["matchedTradeCount"],
+        "matchedPreviousTradeCount": current["matchedPreviousTradeCount"],
+        "pastMatchedCohortCount": past["matchedCohortCount"],
     }
 
 
-def _window_signal(trades, reference):
+def _window_signal(trades, reference, covered_months=None):
     """한 시점의 최근 N개월을 그 직전 N개월과 비교한다."""
     current = _stats_for_window(trades, reference)
     previous = _stats_for_window(trades, _shift_month(reference, -WINDOW_MONTHS))
+    complete = covered_months is None or set(_month_keys(reference, WINDOW_MONTHS * 2)) <= covered_months
+    return _compare_window_stats(current, previous, complete)
 
+
+def _compare_window_stats(current, previous, complete):
     def change(later, earlier, field):
         left = later.get(field)
         right = earlier.get(field)
@@ -269,9 +297,27 @@ def _window_signal(trades, reference):
             return None
         return round((left / right - 1) * 100, 1)
 
+    pairs = [
+        (current["cohorts"][key], previous["cohorts"][key])
+        for key in current["cohorts"].keys() & previous["cohorts"].keys()
+        if len(current["cohorts"][key]) >= 2 and len(previous["cohorts"][key]) >= 2
+    ]
+    matched_count = sum(len(left) for left, _ in pairs)
+    matched_previous = sum(len(right) for _, right in pairs)
+    matched = bool(pairs and min(matched_count, matched_previous) >= MIN_WINDOW_DEALS)
+    # Each shared cohort has one equal vote; volume shifts between expensive and
+    # cheaper apartments cannot move this price measure by themselves.
+    price_change = round(statistics.median(
+        (statistics.median(left) / statistics.median(right) - 1) * 100
+        for left, right in pairs
+    ), 1) if matched else change(current, previous, "medianPerSquareMeter")
     return {
-        "priceChangePct": change(current, previous, "medianPerSquareMeter"),
-        "tradeChangePct": change(current, previous, "count"),
+        "priceChangePct": price_change if complete else None,
+        "priceMethod": "incomplete_months" if not complete else "matched_cohorts" if matched else "regional_median",
+        "matchedCohortCount": len(pairs),
+        "matchedTradeCount": matched_count,
+        "matchedPreviousTradeCount": matched_previous,
+        "tradeChangePct": change(current, previous, "count") if complete else None,
         "tradeCount": current["count"],
         "previousTradeCount": previous["count"],
     }
@@ -287,94 +333,110 @@ def _is_material_price_rise(price_change, trade_count, previous_trade_count):
     )
 
 
-def _historical_route_pattern(source_trades, current_trades, target_trades, reference):
-    """과거에 선행 지역→현재 지역→다음 지역 순서가 이어진 횟수를 센다.
+def _historical_target_offsets():
+    # Include all six months needed to calculate change in the earliest stage.
+    # The historical target window ends before the current three months start.
+    latest_offset = FLOW_PERIOD_MONTHS
+    oldest_offset = HISTORY_MONTHS - 2 * FLOW_PERIOD_MONTHS - 2 * WINDOW_MONTHS
+    return range(latest_offset, oldest_offset + 1)
 
-    한 사례는 3개월 간격의 세 시점으로 구성한다. 선행·현재 지역의 가격이
-    연속으로 올랐을 때, 다음 지역도 다음 3개월 뒤 올랐는지를 본다. 현재 시점은
-    아직 결과가 정해지지 않았으므로 과거 사례에는 넣지 않는다.
-    """
-    # source 시점의 비교 창(현재 3개월 + 직전 3개월)까지 포함할 수 있는,
-    # 완료된 target 시점만 쓴다.
-    max_target_offset = HISTORY_MONTHS - (2 * FLOW_PERIOD_MONTHS + 2 * WINDOW_MONTHS - 1)
-    qualified = 0
-    hits = 0
-    observed = 0
-    evidence_cases = []
-    for offset in range(FLOW_PERIOD_MONTHS, max_target_offset + 1, FLOW_PERIOD_MONTHS):
-        target_end = _shift_month(reference, -offset)
-        current_end = _shift_month(target_end, -FLOW_PERIOD_MONTHS)
-        source_end = _shift_month(current_end, -FLOW_PERIOD_MONTHS)
-        source = _window_signal(source_trades, source_end)
-        current = _window_signal(current_trades, current_end)
-        target = _window_signal(target_trades, target_end)
-        prices = (source["priceChangePct"], current["priceChangePct"], target["priceChangePct"])
-        if not all(value is not None for value in prices):
-            continue
-        observed += 1
-        if (
-            _is_material_price_rise(
-                source["priceChangePct"], source["tradeCount"], source["previousTradeCount"],
-            )
-            and _is_material_price_rise(
-                current["priceChangePct"], current["tradeCount"], current["previousTradeCount"],
-            )
-        ):
-            qualified += 1
-            target_rose = _is_material_price_rise(
-                target["priceChangePct"], target["tradeCount"], target["previousTradeCount"],
-            )
-            if target_rose:
-                hits += 1
-            evidence_cases.append({
-                "sourceEndMonth": source_end.strftime("%Y-%m"),
-                "currentEndMonth": current_end.strftime("%Y-%m"),
-                "targetEndMonth": target_end.strftime("%Y-%m"),
-                "sourcePriceChangePct": source["priceChangePct"],
-                "currentPriceChangePct": current["priceChangePct"],
-                "targetPriceChangePct": target["priceChangePct"],
-                "targetRose": target_rose,
-            })
 
+def _historical_window_signals(trades, reference, covered_months=None):
+    by_month = defaultdict(list)
+    for trade in trades:
+        month = str(trade.get("dealDate") or "")[:7].replace("-", "")
+        by_month[month].append(trade)
+
+    # A three-month block serves as the current block in one comparison and
+    # the previous block in another. Compute its transaction groups once.
+    targets = _historical_target_offsets()
+    last_signal_offset = targets[-1] + 2 * FLOW_PERIOD_MONTHS
+    dates = {offset: _shift_month(reference, -offset)
+             for offset in range(targets[0], last_signal_offset + WINDOW_MONTHS + 1)}
+    stats = {offset: _stats_for_window(
+        [trade for month in _month_keys(end, WINDOW_MONTHS) for trade in by_month.get(month, [])], end
+    ) for offset, end in dates.items()}
     return {
-        "observedWindows": observed,
-        "precedingPatternCount": qualified,
-        "targetRiseCount": hits,
-        "targetRiseRatePct": round(hits / qualified * 100) if qualified else None,
-        "enoughHistory": qualified >= MIN_HISTORICAL_PATTERN_COUNT,
-        "minimumPatternCount": MIN_HISTORICAL_PATTERN_COUNT,
-        "evidenceCases": evidence_cases,
+        offset: _compare_window_stats(
+            stats[offset], stats[offset + WINDOW_MONTHS],
+            covered_months is None or set(_month_keys(dates[offset], WINDOW_MONTHS * 2)) <= covered_months,
+        )
+        for offset in range(targets[0], last_signal_offset + 1)
+    }
+
+
+def _historical_route_pattern(source_trades, current_trades, target_trades, reference):
+    series = [_historical_window_signals(rows, reference)
+              for rows in (source_trades, current_trades, target_trades)]
+    return _historical_route_pattern_from_series(*series, reference)
+
+
+def _sequence_case_audit(source_series, current_series, target_series, offset, reference):
+    """Compare all three regions at all three dates before calling it a sequence.
+
+    The second region must be below the 1% threshold in the first window, and
+    the target below it in both earlier windows. A shared bull market is not a
+    distinct sequence. This does not establish causation or a price hierarchy.
+    """
+    periods = []
+    for delta in (FLOW_PERIOD_MONTHS * 2, FLOW_PERIOD_MONTHS, 0):
+        signals = [series.get(offset + delta, {})
+                   for series in (source_series, current_series, target_series)]
+        complete = all(item.get("priceChangePct") is not None and
+                       min(item.get("tradeCount", 0), item.get("previousTradeCount", 0)) >= MIN_WINDOW_DEALS
+                       for item in signals)
+        periods.append({
+            "endMonth": _shift_month(reference, -(offset + delta)).strftime("%Y-%m"),
+            "priceChangePcts": [item.get("priceChangePct") for item in signals],
+            "complete": complete,
+        })
+    complete = all(item["complete"] for item in periods)
+    distinct_antecedent = bool(complete and
+        periods[0]["priceChangePcts"][0] >= MIN_FLOW_PRICE_RISE_PCT and
+        periods[1]["priceChangePcts"][1] >= MIN_FLOW_PRICE_RISE_PCT and
+        periods[0]["priceChangePcts"][1] < MIN_FLOW_PRICE_RISE_PCT and
+        periods[0]["priceChangePcts"][2] < MIN_FLOW_PRICE_RISE_PCT and
+        periods[1]["priceChangePcts"][2] < MIN_FLOW_PRICE_RISE_PCT)
+    target_rose = complete and periods[2]["priceChangePcts"][2] >= MIN_FLOW_PRICE_RISE_PCT
+    distinct = bool(distinct_antecedent and target_rose)
+    return {
+        "periodComparison": periods,
+        "sequenceAuditComplete": complete,
+        "distinctAntecedent": distinct_antecedent,
+        "distinctSequence": distinct,
+        "sequenceStatus": "insufficient_data" if not complete else
+                          "confirmed" if distinct else
+                          "not_completed" if distinct_antecedent else "overlapping_rises",
     }
 
 
 def _historical_route_pattern_from_series(source_series, current_series, target_series, reference):
-    qualified = 0
-    hits = 0
-    observed = 0
+    qualified = hits = observed = baseline_hits = 0
     evidence_cases = []
-    for offset, target in sorted(target_series.items()):
+    nonoverlapping_qualified = 0
+    next_nonoverlapping_offset = FLOW_PERIOD_MONTHS
+    for offset in _historical_target_offsets():
+        target = target_series.get(offset)
         current = current_series.get(offset + FLOW_PERIOD_MONTHS)
         source = source_series.get(offset + FLOW_PERIOD_MONTHS * 2)
-        if not source or not current:
+        if not source or not current or not target:
             continue
-        prices = (source["priceChangePct"], current["priceChangePct"], target["priceChangePct"])
-        if not all(value is not None for value in prices):
+        signals = (source, current, target)
+        if any(item.get("priceChangePct") is None
+               or min(item.get("tradeCount", 0), item.get("previousTradeCount", 0)) < MIN_WINDOW_DEALS
+               for item in signals):
             continue
         observed += 1
-        if (
-            _is_material_price_rise(
-                source["priceChangePct"], source["tradeCount"], source["previousTradeCount"],
-            )
-            and _is_material_price_rise(
-                current["priceChangePct"], current["tradeCount"], current["previousTradeCount"],
-            )
-        ):
+        target_rose = target["priceChangePct"] >= MIN_FLOW_PRICE_RISE_PCT
+        baseline_hits += int(target_rose)
+        if source["priceChangePct"] >= MIN_FLOW_PRICE_RISE_PCT and current["priceChangePct"] >= MIN_FLOW_PRICE_RISE_PCT:
             qualified += 1
-            target_rose = _is_material_price_rise(
-                target["priceChangePct"], target["tradeCount"], target["previousTradeCount"],
-            )
-            if target_rose:
-                hits += 1
+            # Keep the sample floor at five separate three-month slots even
+            # though the displayed comparisons include overlapping dates.
+            if offset >= next_nonoverlapping_offset:
+                nonoverlapping_qualified += 1
+                next_nonoverlapping_offset = offset + WINDOW_MONTHS
+            hits += int(target_rose)
             evidence_cases.append({
                 "sourceEndMonth": _shift_month(reference, -(offset + FLOW_PERIOD_MONTHS * 2)).strftime("%Y-%m"),
                 "currentEndMonth": _shift_month(reference, -(offset + FLOW_PERIOD_MONTHS)).strftime("%Y-%m"),
@@ -383,16 +445,28 @@ def _historical_route_pattern_from_series(source_series, current_series, target_
                 "currentPriceChangePct": current["priceChangePct"],
                 "targetPriceChangePct": target["priceChangePct"],
                 "targetRose": target_rose,
+                **_sequence_case_audit(source_series, current_series, target_series, offset, reference),
             })
-
+    rate = hits / qualified * 100 if qualified else None
+    baseline = baseline_hits / observed * 100 if observed else None
     return {
         "observedWindows": observed,
         "precedingPatternCount": qualified,
         "targetRiseCount": hits,
-        "targetRiseRatePct": round(hits / qualified * 100) if qualified else None,
-        "enoughHistory": qualified >= MIN_HISTORICAL_PATTERN_COUNT,
+        "targetRiseRatePct": round(rate) if rate is not None else None,
+        "baselineRiseCount": baseline_hits,
+        "baselineWindowCount": observed,
+        "baselineRiseRatePct": round(baseline) if baseline is not None else None,
+        "riseRateDifferencePct": round(rate - baseline, 1) if rate is not None and baseline is not None else None,
+        "enoughHistory": nonoverlapping_qualified >= MIN_HISTORICAL_PATTERN_COUNT,
+        "nonoverlappingPatternCount": nonoverlapping_qualified,
         "minimumPatternCount": MIN_HISTORICAL_PATTERN_COUNT,
         "evidenceCases": evidence_cases,
+        "sequenceAuditVersion": 1,
+        "sequenceAuditCompleteCount": sum(case["sequenceAuditComplete"] for case in evidence_cases),
+        "distinctPrecedingPatternCount": sum(case["distinctAntecedent"] for case in evidence_cases),
+        "distinctSequenceCount": sum(case["distinctSequence"] for case in evidence_cases),
+        "sequenceMinimumPriceChangePct": MIN_FLOW_PRICE_RISE_PCT,
     }
 
 
@@ -481,6 +555,15 @@ def _flow_status(source, current, target):
     return FLOW_STATUS_WAITING
 
 
+def _watch_sort_key(route):
+    signal = route["nodes"][-1].get("signal") or {}
+    together = (signal.get("currentPriceChangePct") or 0) > 0 and (signal.get("currentTradeChangePct") or 0) > 0
+    history = route.get("historicalPattern") or {}
+    return (not together, -(history.get("distinctSequenceCount") or 0),
+            -(history.get("distinctPrecedingPatternCount") or 0), -(history.get("precedingPatternCount") or 0),
+            -(route.get("score") or 0), -(history.get("targetRiseRatePct") or 0))
+
+
 def _watch_routes(routes):
     """과거 순서와 최근 가격을 함께 보고, 지역마다 살펴볼 경로를 고른다.
 
@@ -506,11 +589,7 @@ def _watch_routes(routes):
         ):
             continue
         eligible.append(route)
-    eligible.sort(key=lambda route: (
-        -(route["historicalPattern"].get("targetRiseRatePct") or 0),
-        -(route["historicalPattern"].get("precedingPatternCount") or 0),
-        -route["score"],
-    ))
+    eligible.sort(key=_watch_sort_key)
     selected = []
     seen_regions = set()
     for route in eligible:
@@ -567,9 +646,31 @@ def _target_regions(routes, watch_route_ids=None):
     ))
 
 
+def _has_confirmed_sequence(route):
+    history = route.get("historicalPattern") or {}
+    if history.get("sequenceAuditVersion") != 1:
+        return False
+    return any(case.get("distinctSequence") is True
+               and case.get("sequenceAuditComplete") is True
+               and case.get("sequenceStatus") == "confirmed"
+               for case in history.get("evidenceCases") or [])
+
+
 def _apply_watch_ranking(payload):
     """캐시된 거래 분석에도 같은 후보 순위를 즉시 반영한다."""
-    routes = payload.get("routes") or []
+    previous_routes = payload.get("routes") or []
+    routes = [route for route in previous_routes if _has_confirmed_sequence(route)]
+    payload["routes"] = routes
+    payload["confirmedSequencesOnly"] = True
+    if len(routes) != len(previous_routes):
+        payload["totalRouteCount"] = len(routes)
+    payload["statusCounts"] = {status: sum(route.get("status") == status for route in routes)
+                               for status in FLOW_STATUS_PRIORITY}
+    payload["candidateRouteCount"] = payload["statusCounts"][FLOW_STATUS_NEXT_CANDIDATE]
+    if not routes:
+        payload["emptyReason"] = "incomplete_data" if payload.get("partialFetchErrors") else "no_confirmed_sequence"
+    else:
+        payload.pop("emptyReason", None)
     watch_route_ids = _watch_routes(routes)
     target_regions = _target_regions(routes, watch_route_ids)
     payload["watchRouteIds"] = watch_route_ids
@@ -617,7 +718,8 @@ def _confidence(source, current, target):
 
 
 def _cache_path(reference, period_months):
-    return CACHE_DIR / f"{reference.strftime('%Y%m')}-{int(period_months)}-window{WINDOW_MONTHS}-history{HISTORY_MONTHS}-schema{SNAPSHOT_SCHEMA_VERSION}.json"
+    revision = hashlib.sha256(shared_data.data_revision().encode()).hexdigest()[:12]
+    return CACHE_DIR / f"{reference.strftime('%Y%m')}-{int(period_months)}-window{WINDOW_MONTHS}-history{HISTORY_MONTHS}-schema{SNAPSHOT_SCHEMA_VERSION}-{revision}.json"
 
 
 def _read_cached_payload(path):
@@ -702,32 +804,32 @@ def _fetch_region_transactions(reference):
         max_workers=2,
     )
     rows = {}
+    coverage = {}
     errors = 0
     for code in codes:
         items = []
+        coverage[code] = set()
         for month in months:
             try:
                 items.extend(molit_transactions.fetch_month(code, month))
+                coverage[code].add(month)
             except Exception:
                 errors += 1
-        rows[code] = [item for item in items if _is_valid_trade(item)]
-    return rows, errors
+        rows[code] = [{**item, "flowRegionCode": code} for item in items if _is_valid_trade(item)]
+    return rows, errors, coverage
 
 
 def _build_snapshot(reference, period_months):
-    transactions_by_code, fetch_errors = _fetch_region_transactions(reference)
+    fetched = _fetch_region_transactions(reference)
+    transactions_by_code, fetch_errors = fetched[:2]
+    coverage = fetched[2] if len(fetched) > 2 else None
     regions = _flow_regions()
     region_rows = []
-    max_target_offset = HISTORY_MONTHS - (2 * FLOW_PERIOD_MONTHS + 2 * WINDOW_MONTHS - 1)
-    historical_offsets = range(FLOW_PERIOD_MONTHS, max_target_offset + 1, FLOW_PERIOD_MONTHS)
-    signal_offsets = range(FLOW_PERIOD_MONTHS, max_target_offset + FLOW_PERIOD_MONTHS * 2 + 1, FLOW_PERIOD_MONTHS)
     for region in regions:
         trades = [trade for code in region["codes"] for trade in transactions_by_code.get(code, [])]
-        signal = _regional_signal(trades, reference, period_months)
-        historical_series = {
-            offset: _window_signal(trades, _shift_month(reference, -offset))
-            for offset in signal_offsets
-        }
+        covered = set.intersection(*(coverage.get(code, set()) for code in region["codes"])) if coverage is not None else None
+        signal = _regional_signal(trades, reference, period_months, covered)
+        historical_series = _historical_window_signals(trades, reference, covered)
         region_rows.append({
             **region,
             "trades": trades,
@@ -774,7 +876,7 @@ def _build_snapshot(reference, period_months):
             target_region["historicalSeries"],
             reference,
         )
-        if not historical_pattern.get("enoughHistory"):
+        if not historical_pattern.get("enoughHistory") or not _has_confirmed_sequence({"historicalPattern": historical_pattern}):
             continue
         status = _flow_status(source, current, target)
         score = _route_score(source, current, target, historical_pattern)
@@ -800,13 +902,9 @@ def _build_snapshot(reference, period_months):
         })
     routes.sort(key=lambda route: (
         FLOW_STATUS_PRIORITY.get(route.get("status"), 99),
-        -(route["historicalPattern"].get("targetRiseRatePct") or -1),
-        -(route["historicalPattern"].get("precedingPatternCount") or 0),
-        -route["score"],
+        *_watch_sort_key(route),
         -(route["nodes"][1]["signal"].get("currentPriceChangePct") or -999),
     ))
-    if not routes:
-        raise ValueError("비교할 수 있는 최근 실거래가 아직 충분하지 않아요.")
     status_counts = {
         status: sum(1 for route in routes if route.get("status") == status)
         for status in FLOW_STATUS_PRIORITY
@@ -815,10 +913,18 @@ def _build_snapshot(reference, period_months):
     display_routes = routes[:MAX_DISPLAY_ROUTES]
     return _apply_watch_ranking({
         "source": "국토교통부 실거래가 공개시스템 신고 거래",
+        "analysisVersion": SNAPSHOT_SCHEMA_VERSION,
         "baseMonth": reference.strftime("%Y-%m"),
         "periodMonths": int(period_months),
         "windowMonths": WINDOW_MONTHS,
         "historyMonths": HISTORY_MONTHS,
+        "historyStepMonths": 1,
+        "priceComparison": {
+            "method": "matched_cohorts_with_explicit_fallback",
+            "areaBandSquareMeters": 5,
+            "minimumTradesPerCohortWindow": 2,
+            "minimumMatchedTradesPerWindow": MIN_WINDOW_DEALS,
+        },
         "riseCriteria": {
             "minimumPriceChangePct": MIN_FLOW_PRICE_RISE_PCT,
             "minimumTradesPerWindow": MIN_WINDOW_DEALS,

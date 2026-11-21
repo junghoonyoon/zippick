@@ -1,84 +1,209 @@
 #!/usr/bin/env python3
-"""서울·경기·인천 아파트 교육환경 점수.
+"""서울·경기·인천 아파트 교육 접근성 점수.
 
-공식 학구도 원자료를 앱에서 쓰기 쉬운 JSON으로 변환한 뒤 사용한다. 학구도
-원자료가 아직 비어 있으면 카카오 Local 장소 검색으로 주변 초·중학교와 학원
-접근성을 보조 계산해 로컬 JSON에 캐시한다. 이 보조 계산값은 배정학교 확정이
-아니므로 화면에도 주변 접근성 기준이라고 표시한다.
+서울·경기 공식 학구도와 역 거리 캐시를 사용한다. 학구도 자료가 없는 인천이나
+기준 자료에 없는 지역은 카카오 Local 장소 검색으로 주변 초·중학교와 학원
+접근성을 보조 계산해 공유 캐시에 저장한다. 이 값은 배정학교 확정이 아니므로
+화면에도 주변 접근성 기준이라고 표시한다.
 """
 import datetime
 import json
 import math
-import os
+import threading
 import time
+from pathlib import Path
 
 import config
+import shared_data
 import kakao_station_distances
+import persistent_json_store
+import shared_data
 
 
-# 기존 파일명과 달리 인천 교육 접근성 기록도 함께 담는다.
 DATA_PATH = config.ROOT / "data" / "education_environment_seoul_gyeonggi.json"
+OVERLAY_PATH = config.ROOT / "data" / "education_environment_extra_records.json"
+RECORDS_PATH = shared_data.cache_path("education_environment_records.json")
 SCORE_FORMULA_VERSION = "education-env-v1"
 SUPPORTED_REGIONS = {"서울특별시", "경기도", "인천광역시"}
 KAKAO_CATEGORY_RADIUS_METERS = 2000
 KAKAO_ACADEMY_RADIUS_METERS = 1000
 _DATASET = None
+_DATASET_REVISION = None
+_DATASET_LOCK = threading.RLock()
+_LEGACY_MIGRATION_DONE = False
 
 
 def reset_memory_cache():
-    global _DATASET
-    _DATASET = None
+    global _DATASET, _DATASET_REVISION, _LEGACY_MIGRATION_DONE
+    with _DATASET_LOCK:
+        _DATASET = None
+        _DATASET_REVISION = None
+        _LEGACY_MIGRATION_DONE = False
+
+
+def _path_revision(path):
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
+def _dataset_revision():
+    return tuple(_path_revision(path) for path in (DATA_PATH, OVERLAY_PATH, RECORDS_PATH))
+
+
+def _read_dataset_file(path):
+    if path == RECORDS_PATH:
+        return persistent_json_store.read_json_object(path)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def _migrate_legacy_release_records(releases_root=None, current_release=None):
+    """Move records saved inside old release folders into the shared cache once."""
+    global _LEGACY_MIGRATION_DONE
+    if _LEGACY_MIGRATION_DONE:
+        return
+    if releases_root is None:
+        releases_root = config.ROOT.parent
+        if releases_root.name != "releases":
+            return
+    releases_root = releases_root.resolve()
+    current_release = Path(current_release or config.ROOT).resolve()
+    legacy_files = []
+    try:
+        for release in releases_root.iterdir():
+            if not release.is_dir() or release.resolve() == current_release:
+                continue
+            legacy_path = release / "data" / DATA_PATH.name
+            try:
+                revision = legacy_path.stat().st_mtime_ns
+            except OSError:
+                continue
+            legacy_files.append((revision, legacy_path))
+    except OSError:
+        _LEGACY_MIGRATION_DONE = True
+        return
+    legacy_files.sort(key=lambda item: item[0])
+    if not legacy_files:
+        _LEGACY_MIGRATION_DONE = True
+        return
+
+    with _DATASET_LOCK, persistent_json_store.exclusive_file_lock(RECORDS_PATH):
+        payload = persistent_json_store.read_json_object(RECORDS_PATH)
+        records = payload.get("records")
+        if isinstance(records, dict) and records:
+            _LEGACY_MIGRATION_DONE = True
+            return
+        merged = {}
+        latest_data_through = ""
+        for _revision, legacy_path in legacy_files:
+            legacy = _read_dataset_file(legacy_path)
+            rows = legacy.get("records")
+            if not isinstance(rows, dict):
+                continue
+            formula_version = legacy.get("scoreFormulaVersion") or SCORE_FORMULA_VERSION
+            for apartment_id, record in rows.items():
+                if isinstance(record, dict):
+                    merged[str(apartment_id)] = {
+                        **record,
+                        "scoreFormulaVersion": record.get("scoreFormulaVersion") or formula_version,
+                    }
+            latest_data_through = max(
+                latest_data_through,
+                str(legacy.get("dataThrough") or "").strip(),
+            )
+        if merged:
+            payload.update({
+                "schemaVersion": 1,
+                "scoreFormulaVersion": SCORE_FORMULA_VERSION,
+                "dataThrough": latest_data_through or datetime.date.today().isoformat(),
+                "source": "legacy-release-migration",
+                "sourceUrl": "https://developers.kakao.com/docs/latest/ko/local/dev-guide",
+                "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "records": merged,
+            })
+            persistent_json_store.write_json_atomically(RECORDS_PATH, payload)
+        _LEGACY_MIGRATION_DONE = True
 
 
 def _load_dataset():
-    global _DATASET
-    if _DATASET is not None:
+    global _DATASET, _DATASET_REVISION
+    with _DATASET_LOCK:
+        _migrate_legacy_release_records()
+        revision = _dataset_revision()
+        if _DATASET is not None and revision == _DATASET_REVISION:
+            return _DATASET
+        base = _read_dataset_file(DATA_PATH)
+        overlay = _read_dataset_file(OVERLAY_PATH)
+        cached = _read_dataset_file(RECORDS_PATH)
+        records = {}
+        for payload in ((cached,) if shared_data.read_only() else (base, overlay, cached)):
+            rows = payload.get("records")
+            if isinstance(rows, dict):
+                records.update(rows)
+        data_through = max(
+            (str(payload.get("dataThrough") or "").strip()
+             for payload in (base, overlay, cached)),
+            default="",
+        )
+        _DATASET = {
+            "records": records,
+            "zones": base.get("zones") if isinstance(base.get("zones"), list) else [],
+            "schools": {
+                str(row.get("code") or row.get("schoolCode") or "").strip(): row
+                for row in (base.get("schools") if isinstance(base.get("schools"), list) else [])
+                if isinstance(row, dict)
+            },
+            "dataThrough": data_through,
+            "source": str(base.get("source") or "").strip(),
+            "sourceUrl": str(base.get("sourceUrl") or "").strip(),
+        }
+        _DATASET_REVISION = revision
         return _DATASET
-    try:
-        payload = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        payload = {}
-    _DATASET = {
-        "records": payload.get("records") if isinstance(payload.get("records"), dict) else {},
-        "zones": payload.get("zones") if isinstance(payload.get("zones"), list) else [],
-        "schools": {
-            str(row.get("code") or row.get("schoolCode") or "").strip(): row
-            for row in (payload.get("schools") if isinstance(payload.get("schools"), list) else [])
-            if isinstance(row, dict)
-        },
-        "dataThrough": str(payload.get("dataThrough") or "").strip(),
-        "source": str(payload.get("source") or "").strip(),
-        "sourceUrl": str(payload.get("sourceUrl") or "").strip(),
+
+
+def _save_precomputed_records(records):
+    shared_data.require_writer()
+    global _DATASET, _DATASET_REVISION
+    updates = {
+        str(apartment_id): {
+            **record,
+            "scoreFormulaVersion": SCORE_FORMULA_VERSION,
+            "source": record.get("source") or "kakao-local-v2",
+            "sourceUrl": record.get("sourceUrl") or "https://developers.kakao.com/docs/latest/ko/local/dev-guide",
+        }
+        for apartment_id, record in (records or {}).items()
+        if apartment_id and isinstance(record, dict)
     }
-    return _DATASET
+    if not updates:
+        return
+    with _DATASET_LOCK, persistent_json_store.exclusive_file_lock(RECORDS_PATH):
+        payload = persistent_json_store.read_json_object(RECORDS_PATH)
+        current = payload.get("records")
+        if not isinstance(current, dict):
+            current = {}
+        current.update(updates)
+        payload.update({
+            "schemaVersion": 1,
+            "scoreFormulaVersion": SCORE_FORMULA_VERSION,
+            "dataThrough": datetime.date.today().isoformat(),
+            "source": "kakao-local-v2",
+            "sourceUrl": "https://developers.kakao.com/docs/latest/ko/local/dev-guide",
+            "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "records": current,
+        })
+        persistent_json_store.write_json_atomically(RECORDS_PATH, payload)
+        _DATASET = None
+        _DATASET_REVISION = None
 
 
 def _save_precomputed_record(apartment_id, record):
-    global _DATASET
-    if not apartment_id or not isinstance(record, dict):
-        return
-    try:
-        payload = json.loads(DATA_PATH.read_text(encoding="utf-8")) if DATA_PATH.exists() else {}
-    except (OSError, ValueError):
-        payload = {}
-    if not isinstance(payload, dict):
-        payload = {}
-    records = payload.get("records")
-    if not isinstance(records, dict):
-        records = {}
-    records[str(apartment_id)] = record
-    payload["records"] = records
-    payload.setdefault("schemaVersion", 1)
-    payload["scoreFormulaVersion"] = SCORE_FORMULA_VERSION
-    payload["dataThrough"] = datetime.date.today().isoformat()
-    payload["source"] = "kakao-local-v2"
-    payload["sourceUrl"] = "https://developers.kakao.com/docs/latest/ko/local/dev-guide"
-    payload["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    temporary = DATA_PATH.with_suffix(f".{os.getpid()}.tmp")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(DATA_PATH)
-    _DATASET = None
+    _save_precomputed_records({apartment_id: record})
 
 
 def _region_supported(entity):
@@ -360,6 +485,8 @@ def _score_from_record(record):
 
 
 def education_environment_for_entity(entity, allow_remote_lookup=True):
+    if shared_data.read_only():
+        allow_remote_lookup = False
     if not _region_supported(entity):
         return {"status": "unsupported_region", "score": None}
     dataset = _load_dataset()
@@ -370,7 +497,7 @@ def education_environment_for_entity(entity, allow_remote_lookup=True):
         if scored:
             return _with_metadata(scored, dataset)
 
-    station_record = kakao_station_distances.cached_station(entity)
+    station_record = kakao_station_distances.cached_coordinates(entity)
     lat = _float_or_none((station_record or {}).get("latitude"))
     lon = _float_or_none((station_record or {}).get("longitude"))
     if lat is None or lon is None:
@@ -410,8 +537,8 @@ def _with_metadata(record, dataset):
     return {
         **record,
         "dataThrough": dataset.get("dataThrough", ""),
-        "source": dataset.get("source", ""),
-        "sourceUrl": dataset.get("sourceUrl", ""),
+        "source": record.get("source") or dataset.get("source", ""),
+        "sourceUrl": record.get("sourceUrl") or dataset.get("sourceUrl", ""),
     }
 
 

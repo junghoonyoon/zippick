@@ -1,0 +1,2346 @@
+{
+  "version": "renewal-verified-register-parcels-v1",
+  "archiveSource": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do",
+  "archiveSha256": "78c226497a7deea8b87dfdb32061624f32b8da76ad1a04b87f12e2b6df567684",
+  "archiveReferenceMonth": "2026-10",
+  "links": [
+    {
+      "identityKey": [
+        "address",
+        "개포자이프레지던스",
+        "서울특별시",
+        "강남구",
+        "개포동",
+        "189"
+      ],
+      "name": "개포자이프레지던스",
+      "households": 3375,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005593932",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강남구 개포동 1284번지",
+        "newPlatPlc": "서울특별시 강남구 삼성로 14 (개포동)",
+        "bldNm": "개포자이 프레지던스",
+        "sigunguCd": "11680",
+        "bjdongCd": "10300",
+        "platGbCd": "0",
+        "bun": "1284",
+        "ji": "0000",
+        "platArea": "142628.4",
+        "archArea": "28942.2026",
+        "bcRat": "20.29",
+        "totArea": "641451.945",
+        "vlRatEstmTotArea": "356356.7545",
+        "vlRat": "249.8498",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "3375",
+        "mainBldCnt": "38",
+        "atchBldCnt": "20",
+        "atchBldArea": "275072.2558",
+        "useAprDay": "20230228",
+        "crtnDay": "20250428"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1168010300112840000",
+        "address": "서울특별시 강남구 개포동 1284",
+        "parcelAreaSqm": 142628.4,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(개포택지(공동))"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168010300112840000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "메이플자이",
+        "서울특별시",
+        "서초구",
+        "잠원동",
+        "60-3"
+      ],
+      "name": "메이플자이",
+      "households": 3307,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007629398",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 서초구 잠원동 167번지",
+        "newPlatPlc": "서울특별시 서초구 신반포로 251 (잠원동)",
+        "bldNm": "메이플자이",
+        "sigunguCd": "11650",
+        "bjdongCd": "10600",
+        "platGbCd": "0",
+        "bun": "0167",
+        "ji": "0000",
+        "platArea": "122071.4",
+        "archArea": "22810.3067",
+        "bcRat": "18.86",
+        "totArea": "650661.8075",
+        "vlRatEstmTotArea": "366196.6535",
+        "vlRat": "299.99",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "3307",
+        "mainBldCnt": "30",
+        "atchBldCnt": "35",
+        "atchBldArea": "283075.1689",
+        "useAprDay": "20250627",
+        "crtnDay": "20260807"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1165010600101670000",
+        "address": "서울특별시 서초구 잠원동 167",
+        "parcelAreaSqm": 59366.8,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(반포아파트)"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1165010600101670000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "북서울자이 폴라리스",
+        "서울특별시",
+        "강북구",
+        "미아동",
+        "791-364"
+      ],
+      "name": "북서울자이 폴라리스",
+      "households": 1045,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007582293",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강북구 미아동 1374번지",
+        "newPlatPlc": "서울특별시 강북구 삼양로58길 29 (미아동)",
+        "bldNm": "북서울자이 폴라리스",
+        "sigunguCd": "11305",
+        "bjdongCd": "10100",
+        "platGbCd": "0",
+        "bun": "1374",
+        "ji": "0000",
+        "platArea": "44781.6",
+        "archArea": "10312.9316",
+        "bcRat": "23.03",
+        "totArea": "163207.1972",
+        "vlRatEstmTotArea": "99746.034",
+        "vlRat": "222.74",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1045",
+        "mainBldCnt": "19",
+        "atchBldCnt": "20",
+        "atchBldArea": "62292.5658",
+        "useAprDay": "20240829",
+        "crtnDay": "20260724"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1130510100113740000",
+        "address": "서울특별시 강북구 미아동 1374",
+        "parcelAreaSqm": 26879.9,
+        "zoneNames": [
+          "제2종일반주거지역",
+          "제3종일반주거지역",
+          "제3종일반주거지역(입안)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1130510100113740000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120412167",
+        "서울특별시",
+        "강동구",
+        "강일동",
+        "114"
+      ],
+      "name": "강동리버스트4단지",
+      "households": 1239,
+      "register": {
+        "mgmBldrgstPk": "10261100276362",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 강일동 742번지",
+        "newPlatPlc": "서울특별시 강동구 아리수로93가길 110 (강일동)",
+        "bldNm": "강동리버스트4단지",
+        "sigunguCd": "11740",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0742",
+        "ji": "0000",
+        "platArea": "45390",
+        "archArea": "9939.98",
+        "bcRat": "21.9",
+        "totArea": "137098.54",
+        "vlRatEstmTotArea": "91709.12",
+        "vlRat": "202.05",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1239",
+        "mainBldCnt": "13",
+        "atchBldCnt": "23",
+        "atchBldArea": "45253.06",
+        "useAprDay": "20200828",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174011000107420000",
+        "address": "서울특별시 강동구 강일동 742",
+        "parcelAreaSqm": 45390.5,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174011000107420000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120417020",
+        "서울특별시",
+        "강동구",
+        "강일동",
+        "215"
+      ],
+      "name": "강동리버스트6단지",
+      "households": 1244,
+      "register": {
+        "mgmBldrgstPk": "10261100284805",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 강일동 744번지",
+        "newPlatPlc": "서울특별시 강동구 아리수로93가길 77 (강일동)",
+        "bldNm": "강동리버스트6단지",
+        "sigunguCd": "11740",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0744",
+        "ji": "0000",
+        "platArea": "48269",
+        "archArea": "14576.58",
+        "bcRat": "30.2",
+        "totArea": "130072.66",
+        "vlRatEstmTotArea": "93302.43",
+        "vlRat": "193.3",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1244",
+        "mainBldCnt": "17",
+        "atchBldCnt": "13",
+        "atchBldArea": "38927.59",
+        "useAprDay": "20210223",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174011000107440000",
+        "address": "서울특별시 강동구 강일동 744",
+        "parcelAreaSqm": 48258.4,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174011000107440000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120416990",
+        "서울특별시",
+        "강동구",
+        "강일동",
+        "91"
+      ],
+      "name": "강동리버스트7단지",
+      "households": 1025,
+      "register": {
+        "mgmBldrgstPk": "10261100283722",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 강일동 745번지",
+        "newPlatPlc": "서울특별시 강동구 아리수로93가길 70 (강일동)",
+        "bldNm": "강동리버스트7단지",
+        "sigunguCd": "11740",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0745",
+        "ji": "0000",
+        "platArea": "37598",
+        "archArea": "10270.5",
+        "bcRat": "27.32",
+        "totArea": "109567.96",
+        "vlRatEstmTotArea": "76990.56",
+        "vlRat": "204.77",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1025",
+        "mainBldCnt": "4",
+        "atchBldCnt": "10",
+        "atchBldArea": "32672.88",
+        "useAprDay": "20210223",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174011000107450000",
+        "address": "서울특별시 강동구 강일동 745",
+        "parcelAreaSqm": 37599.4,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174011000107450000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120417175",
+        "서울특별시",
+        "강동구",
+        "강일동",
+        "66"
+      ],
+      "name": "강동리버스트8단지",
+      "households": 946,
+      "register": {
+        "mgmBldrgstPk": "10261100282622",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 강일동 746번지",
+        "newPlatPlc": "서울특별시 강동구 아리수로93나길 88 (강일동)",
+        "bldNm": "강동리버스트8단지",
+        "sigunguCd": "11740",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0746",
+        "ji": "0000",
+        "platArea": "34677",
+        "archArea": "8257.8",
+        "bcRat": "23.81",
+        "totArea": "103963",
+        "vlRatEstmTotArea": "70236.55",
+        "vlRat": "202.55",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "946",
+        "mainBldCnt": "14",
+        "atchBldCnt": "20",
+        "atchBldArea": "34648.63",
+        "useAprDay": "20210210",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174011000107460000",
+        "address": "서울특별시 강동구 강일동 746",
+        "parcelAreaSqm": 34684.4,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174011000107460000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120448617",
+        "서울특별시",
+        "강동구",
+        "강일동",
+        "72"
+      ],
+      "name": "힐스테이트 리슈빌 강일",
+      "households": 809,
+      "register": {
+        "mgmBldrgstPk": "1000000000000002674152",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 강일동 743번지",
+        "newPlatPlc": "서울특별시 강동구 아리수로93다길 80 (강일동)",
+        "bldNm": "힐스테이트 리슈빌 강일",
+        "sigunguCd": "11740",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0743",
+        "ji": "0000",
+        "platArea": "48230",
+        "archArea": "15486.6292",
+        "bcRat": "32.11",
+        "totArea": "146108.5642",
+        "vlRatEstmTotArea": "97420.0987",
+        "vlRat": "201.99",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "809",
+        "mainBldCnt": "8",
+        "atchBldCnt": "11",
+        "atchBldArea": "50456.5676",
+        "useAprDay": "20231030",
+        "crtnDay": "20231120"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174011000107430000",
+        "address": "서울특별시 강동구 강일동 743",
+        "parcelAreaSqm": 48229.4,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(입안열람공고(2010.4.13~2010.4.27))"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174011000107430000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120449959",
+        "서울특별시",
+        "강동구",
+        "상일동",
+        "554-38"
+      ],
+      "name": "e편한세상 고덕 어반브릿지",
+      "households": 593,
+      "register": {
+        "mgmBldrgstPk": "1000000000000003280617",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 상일동 559번지",
+        "newPlatPlc": "서울특별시 강동구 고덕로98길 75 (상일동)",
+        "bldNm": "e편한세상 고덕 어반브릿지",
+        "sigunguCd": "11740",
+        "bjdongCd": "10300",
+        "platGbCd": "0",
+        "bun": "0559",
+        "ji": "0000",
+        "platArea": "35321",
+        "archArea": "10694.669",
+        "bcRat": "30.2785",
+        "totArea": "105461.523",
+        "vlRatEstmTotArea": "71345.1511",
+        "vlRat": "201.99074",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "593",
+        "mainBldCnt": "7",
+        "atchBldCnt": "11",
+        "atchBldArea": "34520.9962",
+        "useAprDay": "20240222",
+        "crtnDay": "20240724"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174010300105590000",
+        "address": "서울특별시 강동구 상일동 559",
+        "parcelAreaSqm": 35316.5,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174010300105590000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120433610",
+        "서울특별시",
+        "강동구",
+        "상일동",
+        "산2-3"
+      ],
+      "name": "강동 리엔파크 13단지",
+      "households": 675,
+      "register": {
+        "mgmBldrgstPk": "10261100296342",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 상일동 562번지",
+        "newPlatPlc": "서울특별시 강동구 고덕로98길 161 (상일동)",
+        "bldNm": "강동 리엔파크 13단지",
+        "sigunguCd": "11740",
+        "bjdongCd": "10300",
+        "platGbCd": "0",
+        "bun": "0562",
+        "ji": "0000",
+        "platArea": "24211",
+        "archArea": "6591.16",
+        "bcRat": "27.22",
+        "totArea": "75184.87",
+        "vlRatEstmTotArea": "49056.64",
+        "vlRat": "202.62",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "675",
+        "mainBldCnt": "12",
+        "atchBldCnt": "19",
+        "atchBldArea": "26477.5",
+        "useAprDay": "20220415",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174010300105620000",
+        "address": "서울특별시 강동구 상일동 562",
+        "parcelAreaSqm": 24190.9,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174010300105620000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11740120417349",
+        "서울특별시",
+        "강동구",
+        "상일동",
+        "36-3"
+      ],
+      "name": "강동리엔파크11단지",
+      "households": 600,
+      "register": {
+        "mgmBldrgstPk": "10261100286544",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강동구 상일동 560번지",
+        "newPlatPlc": "서울특별시 강동구 고덕로98길 101 (상일동)",
+        "bldNm": "강동리엔파크11단지",
+        "sigunguCd": "11740",
+        "bjdongCd": "10300",
+        "platGbCd": "0",
+        "bun": "0560",
+        "ji": "0000",
+        "platArea": "13500",
+        "archArea": "3816.84",
+        "bcRat": "28.27",
+        "totArea": "43966.95",
+        "vlRatEstmTotArea": "27303.62",
+        "vlRat": "202.25",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "600",
+        "mainBldCnt": "5",
+        "atchBldCnt": "11",
+        "atchBldArea": "16515.32",
+        "useAprDay": "20210215",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1174010300105600000",
+        "address": "서울특별시 강동구 상일동 560",
+        "parcelAreaSqm": 13495.8,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174010300105600000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11530120384165",
+        "서울특별시",
+        "구로구",
+        "항동",
+        "가-240"
+      ],
+      "name": "하버라인10단지",
+      "households": 297,
+      "register": {
+        "mgmBldrgstPk": "10181100246473",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 구로구 항동 240번지",
+        "newPlatPlc": "서울특별시 구로구 항동로 60 (항동)",
+        "bldNm": "하버라인10단지",
+        "sigunguCd": "11530",
+        "bjdongCd": "11200",
+        "platGbCd": "0",
+        "bun": "0240",
+        "ji": "0000",
+        "platArea": "8147",
+        "archArea": "1733.26",
+        "bcRat": "21.27",
+        "totArea": "25111.68",
+        "vlRatEstmTotArea": "15539.72",
+        "vlRat": "190.74",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "297",
+        "mainBldCnt": "4",
+        "atchBldCnt": "13",
+        "atchBldArea": "9474.16",
+        "useAprDay": "20190222",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1153011200102400000",
+        "address": "서울특별시 구로구 항동 240",
+        "parcelAreaSqm": 8147.3,
+        "zoneNames": [
+          "제3종일반주거지역(2016-12-12)"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153011200102400000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11530120390566",
+        "서울특별시",
+        "구로구",
+        "항동",
+        "가-238"
+      ],
+      "name": "하버라인4단지",
+      "households": 297,
+      "register": {
+        "mgmBldrgstPk": "10181100250007",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 구로구 항동 238번지",
+        "newPlatPlc": "서울특별시 구로구 항동로 72 (항동)",
+        "bldNm": "하버라인4단지",
+        "sigunguCd": "11530",
+        "bjdongCd": "11200",
+        "platGbCd": "0",
+        "bun": "0238",
+        "ji": "0000",
+        "platArea": "13927",
+        "archArea": "3079.98",
+        "bcRat": "22.12",
+        "totArea": "43054.87",
+        "vlRatEstmTotArea": "26758.84",
+        "vlRat": "192.14",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "297",
+        "mainBldCnt": "4",
+        "atchBldCnt": "17",
+        "atchBldArea": "17055.02",
+        "useAprDay": "20190531",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1153011200102380000",
+        "address": "서울특별시 구로구 항동 238",
+        "parcelAreaSqm": 13923.2,
+        "zoneNames": [
+          "제3종일반주거지역(2016-12-12)"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153011200102380000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11530120384168",
+        "서울특별시",
+        "구로구",
+        "항동",
+        "가-239"
+      ],
+      "name": "하버라인9단지",
+      "households": 298,
+      "register": {
+        "mgmBldrgstPk": "10181100247993",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 구로구 항동 239번지",
+        "newPlatPlc": "",
+        "bldNm": "하버라인9단지",
+        "sigunguCd": "11530",
+        "bjdongCd": "11200",
+        "platGbCd": "0",
+        "bun": "0239",
+        "ji": "0000",
+        "platArea": "8147",
+        "archArea": "1923.91",
+        "bcRat": "23.61",
+        "totArea": "24549.21",
+        "vlRatEstmTotArea": "15955.15",
+        "vlRat": "195.84",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "298",
+        "mainBldCnt": "3",
+        "atchBldCnt": "14",
+        "atchBldArea": "9021.63",
+        "useAprDay": "20190222",
+        "crtnDay": "20220813"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1153011200102390000",
+        "address": "서울특별시 구로구 항동 239",
+        "parcelAreaSqm": 8150.4,
+        "zoneNames": [
+          "제3종일반주거지역(2016-12-12)"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153011200102390000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41570120411490",
+        "경기도",
+        "김포시",
+        "향산리",
+        "향산리 83-1"
+      ],
+      "name": "힐스테이트 리버시티 1단지",
+      "households": 1568,
+      "register": {
+        "mgmBldrgstPk": "11231100457752",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 김포시 고촌읍 향산리 944번지",
+        "newPlatPlc": "경기도 김포시 상미로 38 (고촌읍 향산리)",
+        "bldNm": "힐스테이트 리버시티 1단지",
+        "sigunguCd": "41570",
+        "bjdongCd": "25321",
+        "platGbCd": "0",
+        "bun": "0944",
+        "ji": "0000",
+        "platArea": "76425",
+        "archArea": "15656.0997",
+        "bcRat": "20.49",
+        "totArea": "251046.5651",
+        "vlRatEstmTotArea": "168370.4602",
+        "vlRat": "220.31",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1568",
+        "mainBldCnt": "26",
+        "atchBldCnt": "12",
+        "atchBldArea": "81896.75",
+        "useAprDay": "20200730",
+        "crtnDay": "20220909"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4157025321109440000",
+        "address": "경기도 김포시 고촌읍 향산리 944",
+        "parcelAreaSqm": 76425.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4157025321109440000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41570120411491",
+        "경기도",
+        "김포시",
+        "향산리",
+        "향산리 가-"
+      ],
+      "name": "힐스테이트 리버시티 2단지",
+      "households": 1942,
+      "register": {
+        "mgmBldrgstPk": "11231100455725",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 김포시 고촌읍 향산리 945번지",
+        "newPlatPlc": "경기도 김포시 상미1로 7 (고촌읍 향산리)",
+        "bldNm": "힐스테이트 리버시티 2단지",
+        "sigunguCd": "41570",
+        "bjdongCd": "25321",
+        "platGbCd": "0",
+        "bun": "0945",
+        "ji": "0000",
+        "platArea": "94869",
+        "archArea": "17634.9952",
+        "bcRat": "18.59",
+        "totArea": "307643.9611",
+        "vlRatEstmTotArea": "205903.1368",
+        "vlRat": "217.04",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1942",
+        "mainBldCnt": "30",
+        "atchBldCnt": "12",
+        "atchBldArea": "99465.53",
+        "useAprDay": "20200730",
+        "crtnDay": "20220909"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4157025321109450000",
+        "address": "경기도 김포시 고촌읍 향산리 945",
+        "parcelAreaSqm": 94869.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4157025321109450000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41630120442786",
+        "경기도",
+        "양주시",
+        "덕계동",
+        "BL-"
+      ],
+      "name": "양주회천 14단지",
+      "households": 957,
+      "register": {
+        "mgmBldrgstPk": "1000000000000001352723",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 양주시 덕계동 1032번지",
+        "newPlatPlc": "경기도 양주시 회천중앙로 281 (덕계동)",
+        "bldNm": "양주회천 14단지",
+        "sigunguCd": "41630",
+        "bjdongCd": "11600",
+        "platGbCd": "0",
+        "bun": "1032",
+        "ji": "0000",
+        "platArea": "37664",
+        "archArea": "4758.54",
+        "bcRat": "12.63",
+        "totArea": "71894.5",
+        "vlRatEstmTotArea": "56210.4",
+        "vlRat": "149.24",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "957",
+        "mainBldCnt": "8",
+        "atchBldCnt": "27",
+        "atchBldArea": "17059.31",
+        "useAprDay": "20230216",
+        "crtnDay": "20230223"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4163011600110320000",
+        "address": "경기도 양주시 덕계동 1032",
+        "parcelAreaSqm": 37664.0,
+        "zoneNames": [
+          "자연녹지지역",
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4163011600110320000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41630120450031",
+        "경기도",
+        "양주시",
+        "덕계동",
+        "767"
+      ],
+      "name": "양주회천 15단지",
+      "households": 880,
+      "register": {
+        "mgmBldrgstPk": "1000000000000003338103",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 양주시 덕계동 1036번지",
+        "newPlatPlc": "경기도 양주시 회천중앙로 282 (덕계동)",
+        "bldNm": "양주회천 15단지",
+        "sigunguCd": "41630",
+        "bjdongCd": "11600",
+        "platGbCd": "0",
+        "bun": "1036",
+        "ji": "0000",
+        "platArea": "22266.8",
+        "archArea": "3978.55",
+        "bcRat": "17.89",
+        "totArea": "54990.97",
+        "vlRatEstmTotArea": "43981.07",
+        "vlRat": "197.73",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "880",
+        "mainBldCnt": "6",
+        "atchBldCnt": "18",
+        "atchBldArea": "12645.06",
+        "useAprDay": "20240215",
+        "crtnDay": "20260921"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4163011600110360000",
+        "address": "경기도 양주시 덕계동 1036",
+        "parcelAreaSqm": 22266.8,
+        "zoneNames": [
+          "자연녹지지역",
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4163011600110360000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41630120451869",
+        "경기도",
+        "양주시",
+        "덕계동",
+        "가-"
+      ],
+      "name": "회천 트루엘 시그니처",
+      "households": 869,
+      "register": {
+        "mgmBldrgstPk": "1000000000000003960653",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 양주시 덕계동 1049번지",
+        "newPlatPlc": "경기도 양주시 회천중앙로 154 (덕계동)",
+        "bldNm": "회천 트루엘 시그니처",
+        "sigunguCd": "41630",
+        "bjdongCd": "11600",
+        "platGbCd": "0",
+        "bun": "1049",
+        "ji": "0000",
+        "platArea": "48723.2",
+        "archArea": "5773.82",
+        "bcRat": "11.83",
+        "totArea": "108295.53",
+        "vlRatEstmTotArea": "73172.55",
+        "vlRat": "149.96",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "869",
+        "mainBldCnt": "9",
+        "atchBldCnt": "18",
+        "atchBldArea": "35051.88",
+        "useAprDay": "20240618",
+        "crtnDay": "20260921"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4163011600110490000",
+        "address": "경기도 양주시 덕계동 1049",
+        "parcelAreaSqm": 48723.2,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4163011600110490000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41630120450536",
+        "경기도",
+        "양주시",
+        "회정동",
+        "774"
+      ],
+      "name": "양주회천 10단지",
+      "households": 680,
+      "register": {
+        "mgmBldrgstPk": "1000000000000003613203",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 양주시 회정동 939번지",
+        "newPlatPlc": "경기도 양주시 회천로 377 (회정동)",
+        "bldNm": "양주회천 10단지",
+        "sigunguCd": "41630",
+        "bjdongCd": "11700",
+        "platGbCd": "0",
+        "bun": "0939",
+        "ji": "0000",
+        "platArea": "15924.3",
+        "archArea": "2306.42",
+        "bcRat": "14.433166",
+        "totArea": "41133.9",
+        "vlRatEstmTotArea": "31829.31",
+        "vlRat": "199.18216",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "680",
+        "mainBldCnt": "4",
+        "atchBldCnt": "7",
+        "atchBldArea": "10317.48",
+        "useAprDay": "20240419",
+        "crtnDay": "20260921"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4163011700109390000",
+        "address": "경기도 양주시 회정동 939",
+        "parcelAreaSqm": 15924.3,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4163011700109390000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41480120452842",
+        "경기도",
+        "파주시",
+        "다율동",
+        "가-"
+      ],
+      "name": "운정자이 퍼스트시티",
+      "households": 920,
+      "register": {
+        "mgmBldrgstPk": "1000000000000004403069",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 파주시 다율동 1089번지",
+        "newPlatPlc": "경기도 파주시 운정중앙로 246 (다율동)",
+        "bldNm": "운정자이 퍼스트시티",
+        "sigunguCd": "41480",
+        "bjdongCd": "10900",
+        "platGbCd": "0",
+        "bun": "1089",
+        "ji": "0000",
+        "platArea": "56914",
+        "archArea": "8611.2731",
+        "bcRat": "15.13",
+        "totArea": "151938.4584",
+        "vlRatEstmTotArea": "96740.9038",
+        "vlRat": "169.98",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "920",
+        "mainBldCnt": "11",
+        "atchBldCnt": "18",
+        "atchBldArea": "54581.5858",
+        "useAprDay": "20240924",
+        "crtnDay": "20241004"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4148010900110890000",
+        "address": "경기도 파주시 다율동 1089",
+        "parcelAreaSqm": 56914.0,
+        "zoneNames": [
+          "제2종일반주거지역",
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역(파주운정3지구)"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4148010900110890000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41480120449471",
+        "경기도",
+        "파주시",
+        "와동동",
+        "1664-417"
+      ],
+      "name": "별하람마을1단지 제일풍경채 그랑퍼스트",
+      "households": 1926,
+      "register": {
+        "mgmBldrgstPk": "1000000000000002916278",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 파주시 와동동 1712번지",
+        "newPlatPlc": "경기도 파주시 가람로 113 (와동동)",
+        "bldNm": "별하람마을1단지 제일풍경채 그랑퍼스트",
+        "sigunguCd": "41480",
+        "bjdongCd": "12200",
+        "platGbCd": "0",
+        "bun": "1712",
+        "ji": "0000",
+        "platArea": "110566.1",
+        "archArea": "14509.7854",
+        "bcRat": "13.12",
+        "totArea": "296685.6405",
+        "vlRatEstmTotArea": "190499.6117",
+        "vlRat": "172.29",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1926",
+        "mainBldCnt": "26",
+        "atchBldCnt": "15",
+        "atchBldArea": "107717.1941",
+        "useAprDay": "20231228",
+        "crtnDay": "20251222"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4148012200117120000",
+        "address": "경기도 파주시 와동동 1712",
+        "parcelAreaSqm": 110566.1,
+        "zoneNames": [
+          "자연녹지지역",
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역(파주운정3지구)"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4148012200117120000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "휴마레",
+        "서울특별시",
+        "동작구",
+        "신대방동",
+        "725"
+      ],
+      "name": "휴마레",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000006331264",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 동작구 신대방동 725번지",
+        "newPlatPlc": "서울특별시 동작구 국사봉2바길 27 (신대방동)",
+        "bldNm": "휴마레",
+        "sigunguCd": "11590",
+        "bjdongCd": "10900",
+        "platGbCd": "0",
+        "bun": "0725",
+        "ji": "0000",
+        "platArea": "3267.6",
+        "archArea": "953.04",
+        "bcRat": "29.17",
+        "totArea": "12190.13",
+        "vlRatEstmTotArea": "7950.85",
+        "vlRat": "243.32",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "114",
+        "mainBldCnt": "2",
+        "atchBldCnt": "2",
+        "atchBldArea": "4153.55",
+        "useAprDay": "20250728",
+        "crtnDay": "20250812"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1159010900107250000",
+        "address": "서울특별시 동작구 신대방동 725",
+        "parcelAreaSqm": 3267.6,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1159010900107250000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "DMC아트포레자이",
+        "서울특별시",
+        "은평구",
+        "수색동",
+        "432"
+      ],
+      "name": "DMC아트포레자이",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007301124",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 은평구 수색동 432번지",
+        "newPlatPlc": "서울특별시 은평구 은평터널로 27 (수색동)",
+        "bldNm": "DMC아트포레자이",
+        "sigunguCd": "11380",
+        "bjdongCd": "10100",
+        "platGbCd": "0",
+        "bun": "0432",
+        "ji": "0000",
+        "platArea": "25382.6",
+        "archArea": "5697.94",
+        "bcRat": "22.45",
+        "totArea": "100728.04",
+        "vlRatEstmTotArea": "63339.55",
+        "vlRat": "249.54",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "672",
+        "mainBldCnt": "11",
+        "atchBldCnt": "12",
+        "atchBldArea": "35227.12",
+        "useAprDay": "20260403",
+        "crtnDay": "20260430"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1138010100104320000",
+        "address": "서울특별시 은평구 수색동 432",
+        "parcelAreaSqm": 25382.6,
+        "zoneNames": [
+          "제1종일반주거지역",
+          "제2종일반주거지역",
+          "제2종일반주거지역(7층이하)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1138010100104320000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "은평자이더스타",
+        "서울특별시",
+        "은평구",
+        "신사동",
+        "19-100"
+      ],
+      "name": "은평자이더스타",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007390306",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 은평구 신사동 19-100번지",
+        "newPlatPlc": "서울특별시 은평구 갈현로 3 (신사동)",
+        "bldNm": "은평자이더스타",
+        "sigunguCd": "11380",
+        "bjdongCd": "10900",
+        "platGbCd": "0",
+        "bun": "0019",
+        "ji": "0100",
+        "platArea": "5022.3",
+        "archArea": "3009.8841",
+        "bcRat": "59.9304",
+        "totArea": "42968.358",
+        "vlRatEstmTotArea": "25102.2347",
+        "vlRat": "499.8155",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "262",
+        "mainBldCnt": "5",
+        "atchBldCnt": "3",
+        "atchBldArea": "11263.1578",
+        "useAprDay": "20260527",
+        "crtnDay": "20260529"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "1138010900100190100",
+        "address": "서울특별시 은평구 신사동 19-100",
+        "parcelAreaSqm": 5022.3,
+        "zoneNames": [
+          "준주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1138010900100190100&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "디엘본가평설악아파트",
+        "경기도",
+        "가평군",
+        "설악면 신천리",
+        "911"
+      ],
+      "name": "디엘본가평설악아파트",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000006307715",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 가평군 설악면 신천리 911번지",
+        "newPlatPlc": "경기도 가평군 신천중앙로 103 (설악면 신천리)",
+        "bldNm": "디엘본가평설악아파트",
+        "sigunguCd": "41820",
+        "bjdongCd": "31021",
+        "platGbCd": "0",
+        "bun": "0911",
+        "ji": "0000",
+        "platArea": "20175",
+        "archArea": "3732.23",
+        "bcRat": "18.5",
+        "totArea": "71378.89",
+        "vlRatEstmTotArea": "45069.26",
+        "vlRat": "223.39",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "420",
+        "mainBldCnt": "6",
+        "atchBldCnt": "10",
+        "atchBldArea": "26708.84",
+        "useAprDay": "",
+        "crtnDay": "20250806"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4182031021109110000",
+        "address": "경기도 가평군 설악면 신천리 911",
+        "parcelAreaSqm": 20175.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4182031021109110000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "힐스테이트삼송더카운티",
+        "경기도",
+        "고양덕양구",
+        "신원동",
+        "591"
+      ],
+      "name": "힐스테이트삼송더카운티",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000006693921",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 고양시 덕양구 신원동 591번지",
+        "newPlatPlc": "경기도 고양시 덕양구 신원로 109 (신원동)",
+        "bldNm": "힐스테이트 삼송더카운티",
+        "sigunguCd": "41281",
+        "bjdongCd": "10300",
+        "platGbCd": "0",
+        "bun": "0591",
+        "ji": "0000",
+        "platArea": "20992.9",
+        "archArea": "7218.675",
+        "bcRat": "34.39",
+        "totArea": "16831.0064",
+        "vlRatEstmTotArea": "15714.4077",
+        "vlRat": "74.86",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "107",
+        "mainBldCnt": "21",
+        "atchBldCnt": "1",
+        "atchBldArea": "887.8994",
+        "useAprDay": "20251028",
+        "crtnDay": "20251111"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4128110300105910000",
+        "address": "경기도 고양시 덕양구 신원동 591",
+        "parcelAreaSqm": 5546.9,
+        "zoneNames": [
+          "제1종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(삼송택지개발)"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128110300105910000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "부영사랑으로",
+        "경기도",
+        "남양주시",
+        "진접읍 금곡리",
+        "1107"
+      ],
+      "name": "부영사랑으로",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "11101100193659",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 남양주시 진접읍 금곡리 1107번지",
+        "newPlatPlc": "경기도 남양주시 해밀예당3로 38 (진접읍 금곡리)",
+        "bldNm": "부영사랑으로",
+        "sigunguCd": "41360",
+        "bjdongCd": "25328",
+        "platGbCd": "0",
+        "bun": "1107",
+        "ji": "0000",
+        "platArea": "70300.7",
+        "archArea": "11725.7208",
+        "bcRat": "16.68",
+        "totArea": "161381.0063",
+        "vlRatEstmTotArea": "126373.9329",
+        "vlRat": "179.76",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1080",
+        "mainBldCnt": "23",
+        "atchBldCnt": "14",
+        "atchBldArea": "34772.1889",
+        "useAprDay": "20090925",
+        "crtnDay": "20220909"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4136025328111070000",
+        "address": "경기도 남양주시 진접읍 금곡리 1107",
+        "parcelAreaSqm": 70300.7,
+        "zoneNames": [
+          "농림지역",
+          "보전관리지역",
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(진접택지지구)"
+        ],
+        "checkedAt": "2026-11-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025328111070000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false,
+        "observedAt": "2026-11-17T16:38:50.019318+00:00"
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "빌리브센트하이",
+        "경기도",
+        "남양주시",
+        "화도읍 마석우리",
+        "295-32"
+      ],
+      "name": "빌리브센트하이",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000006523980",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 남양주시 화도읍 마석우리 295-32번지",
+        "newPlatPlc": "경기도 남양주시 마석로 33 (화도읍 마석우리)",
+        "bldNm": "빌리브 센트하이",
+        "sigunguCd": "41360",
+        "bjdongCd": "25621",
+        "platGbCd": "0",
+        "bun": "0295",
+        "ji": "0032",
+        "platArea": "4969",
+        "archArea": "3546.646",
+        "bcRat": "71.38",
+        "totArea": "60774.804",
+        "vlRatEstmTotArea": "40606.793",
+        "vlRat": "817.2",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "250",
+        "mainBldCnt": "4",
+        "atchBldCnt": "0",
+        "atchBldArea": "0",
+        "useAprDay": "20250925",
+        "crtnDay": "20250929"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4136025621102950032",
+        "address": "경기도 남양주시 화도읍 마석우리 295-32",
+        "parcelAreaSqm": 4969.0,
+        "zoneNames": [
+          "일반상업지역",
+          "준주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025621102950032&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "반월역동문디이스트",
+        "경기도",
+        "안산상록구",
+        "건건동",
+        "995"
+      ],
+      "name": "반월역동문디이스트",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005672790",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 안산시 상록구 건건동 995번지",
+        "newPlatPlc": "경기도 안산시 상록구 건건1길 16 (건건동)",
+        "bldNm": "반월역 동문 디 이스트",
+        "sigunguCd": "41271",
+        "bjdongCd": "11100",
+        "platGbCd": "0",
+        "bun": "0995",
+        "ji": "0000",
+        "platArea": "5725.57",
+        "archArea": "1989.9493",
+        "bcRat": "34.76",
+        "totArea": "21491.8161",
+        "vlRatEstmTotArea": "13157.8549",
+        "vlRat": "229.81",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "133",
+        "mainBldCnt": "3",
+        "atchBldCnt": "8",
+        "atchBldArea": "8875.5422",
+        "useAprDay": "20241108",
+        "crtnDay": "20250515"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4127111100109950000",
+        "address": "경기도 안산시 상록구 건건동 995",
+        "parcelAreaSqm": 5725.6,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(산호연립)"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4127111100109950000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "안성공도센트럴카운티에듀파크아파트",
+        "경기도",
+        "안성시",
+        "공도읍 용두리",
+        "763"
+      ],
+      "name": "안성공도센트럴카운티에듀파크아파트",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000004096255",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 안성시 공도읍 용두리 763번지",
+        "newPlatPlc": "경기도 안성시 서동대로 4057-52 (공도읍 용두리)",
+        "bldNm": "안성공도 센트럴카운티 에듀파크 아파트",
+        "sigunguCd": "41550",
+        "bjdongCd": "25025",
+        "platGbCd": "0",
+        "bun": "0763",
+        "ji": "0000",
+        "platArea": "23548.6",
+        "archArea": "3158.7996",
+        "bcRat": "13.41",
+        "totArea": "66379.3052",
+        "vlRatEstmTotArea": "48876.6378",
+        "vlRat": "207.56",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "433",
+        "mainBldCnt": "5",
+        "atchBldCnt": "7",
+        "atchBldArea": "18271.9397",
+        "useAprDay": "20240725",
+        "crtnDay": "20240726"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4155025025107630000",
+        "address": "경기도 안성시 공도읍 용두리 763",
+        "parcelAreaSqm": 23548.6,
+        "zoneNames": [
+          "자연녹지지역(2024-04-05)",
+          "제2종일반주거지역(2024-04-05)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4155025025107630000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false,
+        "observedAt": "2026-11-17T16:42:34.366727+00:00"
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "전곡제일풍경채리버파크",
+        "경기도",
+        "연천군",
+        "전곡읍 전곡리",
+        "82"
+      ],
+      "name": "전곡제일풍경채리버파크",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000004861612",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 연천군 전곡읍 전곡리 82번지",
+        "newPlatPlc": "경기도 연천군 전곡로6번길 28-11 (전곡읍 전곡리)",
+        "bldNm": "전곡 제일풍경채 리버파크",
+        "sigunguCd": "41800",
+        "bjdongCd": "25321",
+        "platGbCd": "0",
+        "bun": "0082",
+        "ji": "0000",
+        "platArea": "51534.3",
+        "archArea": "8268.1361",
+        "bcRat": "16.04",
+        "totArea": "141225.9075",
+        "vlRatEstmTotArea": "100902.7892",
+        "vlRat": "195.8",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "845",
+        "mainBldCnt": "11",
+        "atchBldCnt": "7",
+        "atchBldArea": "41722.3804",
+        "useAprDay": "20241220",
+        "crtnDay": "20241224"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4180025321100820000",
+        "address": "경기도 연천군 전곡읍 전곡리 82",
+        "parcelAreaSqm": 51534.3,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(수정)"
+        ],
+        "checkedAt": "2026-11-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4180025321100820000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false,
+        "observedAt": "2026-11-17T16:45:08.425185+00:00"
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "힐스테이트몬테로이1단지",
+        "경기도",
+        "용인처인구",
+        "모현읍 왕산리",
+        "953"
+      ],
+      "name": "힐스테이트몬테로이1단지",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000004756768",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 용인시 처인구 모현읍 왕산리 953번지",
+        "newPlatPlc": "경기도 용인시 처인구 왕산로 13 (모현읍 왕산리)",
+        "bldNm": "힐스테이트 몬테로이 1단지",
+        "sigunguCd": "41461",
+        "bjdongCd": "25321",
+        "platGbCd": "0",
+        "bun": "0953",
+        "ji": "0000",
+        "platArea": "49430.7",
+        "archArea": "8869.377",
+        "bcRat": "17.943",
+        "totArea": "167872.715",
+        "vlRatEstmTotArea": "113661.066",
+        "vlRat": "229.94",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1043",
+        "mainBldCnt": "12",
+        "atchBldCnt": "16",
+        "atchBldArea": "54786.559",
+        "useAprDay": "20241128",
+        "crtnDay": "20241202"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4146125321109530000",
+        "address": "경기도 용인시 처인구 모현읍 왕산리 953",
+        "parcelAreaSqm": 49430.7,
+        "zoneNames": [
+          "제2종일반주거지역(2024-10-21)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4146125321109530000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false,
+        "observedAt": "2026-11-17T16:39:55.382114+00:00"
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "힐스테이트몬테로이2단지",
+        "경기도",
+        "용인처인구",
+        "모현읍 왕산리",
+        "954"
+      ],
+      "name": "힐스테이트몬테로이2단지",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005022603",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 용인시 처인구 모현읍 왕산리 954번지",
+        "newPlatPlc": "경기도 용인시 처인구 왕산로 14 (모현읍 왕산리)",
+        "bldNm": "힐스테이트 몬테로이 2단지",
+        "sigunguCd": "41461",
+        "bjdongCd": "25321",
+        "platGbCd": "0",
+        "bun": "0954",
+        "ji": "0000",
+        "platArea": "71572.5",
+        "archArea": "12241.561",
+        "bcRat": "17.104",
+        "totArea": "218729.68",
+        "vlRatEstmTotArea": "146582.39",
+        "vlRat": "204.803",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1318",
+        "mainBldCnt": "21",
+        "atchBldCnt": "17",
+        "atchBldArea": "71951.521",
+        "useAprDay": "",
+        "crtnDay": "20250203"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4146125321109540000",
+        "address": "경기도 용인시 처인구 모현읍 왕산리 954",
+        "parcelAreaSqm": 71572.5,
+        "zoneNames": [
+          "제2종일반주거지역(2024-10-21)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4146125321109540000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "힐스테이트몬테로이3단지",
+        "경기도",
+        "용인처인구",
+        "모현읍 왕산리",
+        "955"
+      ],
+      "name": "힐스테이트몬테로이3단지",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000004757271",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 용인시 처인구 모현읍 왕산리 955번지",
+        "newPlatPlc": "경기도 용인시 처인구 왕산로 16 (모현읍 왕산리)",
+        "bldNm": "힐스테이트 몬테로이 3단지",
+        "sigunguCd": "41461",
+        "bjdongCd": "25321",
+        "platGbCd": "0",
+        "bun": "0955",
+        "ji": "0000",
+        "platArea": "63212.3",
+        "archArea": "10553.163",
+        "bcRat": "16.695",
+        "totArea": "215293.823",
+        "vlRatEstmTotArea": "145371.549",
+        "vlRat": "229.974",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1370",
+        "mainBldCnt": "14",
+        "atchBldCnt": "16",
+        "atchBldArea": "69683.005",
+        "useAprDay": "20241129",
+        "crtnDay": "20241202"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4146125321109550000",
+        "address": "경기도 용인시 처인구 모현읍 왕산리 955",
+        "parcelAreaSqm": 63212.3,
+        "zoneNames": [
+          "제2종일반주거지역(2024-10-21)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4146125321109550000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false,
+        "observedAt": "2026-11-17T16:39:56.591047+00:00"
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "용인경남아너스빌디센트1단지",
+        "경기도",
+        "용인처인구",
+        "양지읍 남곡리",
+        "901"
+      ],
+      "name": "용인경남아너스빌디센트1단지",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005478899",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 용인시 처인구 양지읍 남곡리 901번지",
+        "newPlatPlc": "경기도 용인시 처인구 남곡로 45 (양지읍 남곡리)",
+        "bldNm": "용인 경남아너스빌 디센트 1단지",
+        "sigunguCd": "41461",
+        "bjdongCd": "26222",
+        "platGbCd": "0",
+        "bun": "0901",
+        "ji": "0000",
+        "platArea": "20471.6",
+        "archArea": "3512.0754",
+        "bcRat": "17.16",
+        "totArea": "58231.3227",
+        "vlRatEstmTotArea": "37444.7366",
+        "vlRat": "182.91",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "326",
+        "mainBldCnt": "6",
+        "atchBldCnt": "2",
+        "atchBldArea": "20867.0145",
+        "useAprDay": "20250331",
+        "crtnDay": "20250604"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4146126222109010000",
+        "address": "경기도 용인시 처인구 양지읍 남곡리 901",
+        "parcelAreaSqm": 20471.6,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4146126222109010000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "용인경남아너스빌디센트2단지",
+        "경기도",
+        "용인처인구",
+        "양지읍 남곡리",
+        "902"
+      ],
+      "name": "용인경남아너스빌디센트2단지",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005479295",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 용인시 처인구 양지읍 남곡리 902번지",
+        "newPlatPlc": "경기도 용인시 처인구 남곡로 47 (양지읍 남곡리)",
+        "bldNm": "용인 경남아너스빌 디센트 2단지",
+        "sigunguCd": "41461",
+        "bjdongCd": "26222",
+        "platGbCd": "0",
+        "bun": "0902",
+        "ji": "0000",
+        "platArea": "23508",
+        "archArea": "4897.8022",
+        "bcRat": "20.83",
+        "totArea": "80806.0673",
+        "vlRatEstmTotArea": "51342.6245",
+        "vlRat": "218.4",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "450",
+        "mainBldCnt": "8",
+        "atchBldCnt": "2",
+        "atchBldArea": "29545.7952",
+        "useAprDay": "20250331",
+        "crtnDay": "20250604"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4146126222109020000",
+        "address": "경기도 용인시 처인구 양지읍 남곡리 902",
+        "parcelAreaSqm": 23508.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4146126222109020000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "용인경남아너스빌디센트3단지",
+        "경기도",
+        "용인처인구",
+        "양지읍 남곡리",
+        "903"
+      ],
+      "name": "용인경남아너스빌디센트3단지",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005479772",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 용인시 처인구 양지읍 남곡리 903번지",
+        "newPlatPlc": "경기도 용인시 처인구 남곡로 49 (양지읍 남곡리)",
+        "bldNm": "용인 경남아너스빌 디센트 3단지",
+        "sigunguCd": "41461",
+        "bjdongCd": "26222",
+        "platGbCd": "0",
+        "bun": "0903",
+        "ji": "0000",
+        "platArea": "19738.7",
+        "archArea": "4087.1385",
+        "bcRat": "20.71",
+        "totArea": "68425.621",
+        "vlRatEstmTotArea": "44307.9549",
+        "vlRat": "224.47",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "388",
+        "mainBldCnt": "8",
+        "atchBldCnt": "2",
+        "atchBldArea": "24183.5701",
+        "useAprDay": "20250331",
+        "crtnDay": "20250407"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4146126222109030000",
+        "address": "경기도 용인시 처인구 양지읍 남곡리 903",
+        "parcelAreaSqm": 19738.7,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4146126222109030000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "신안실크밸리더포레",
+        "경기도",
+        "이천시",
+        "백사면 모전리",
+        "1-11"
+      ],
+      "name": "신안실크밸리더포레",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005531370",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 이천시 백사면 모전리 1-11번지",
+        "newPlatPlc": "경기도 이천시 이여로 204 (백사면 모전리)",
+        "bldNm": "신안실크밸리 더 포레",
+        "sigunguCd": "41500",
+        "bjdongCd": "32026",
+        "platGbCd": "0",
+        "bun": "0001",
+        "ji": "0011",
+        "platArea": "43043",
+        "archArea": "7938.978",
+        "bcRat": "18.44",
+        "totArea": "147841.1273",
+        "vlRatEstmTotArea": "90748.462",
+        "vlRat": "210.83",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "880",
+        "mainBldCnt": "12",
+        "atchBldCnt": "9",
+        "atchBldArea": "57209.4006",
+        "useAprDay": "20250411",
+        "crtnDay": "20250416"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4150032026100010011",
+        "address": "경기도 이천시 백사면 모전리 1-11",
+        "parcelAreaSqm": 3296.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4150032026100010011&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "이천자이 더 리체",
+        "경기도",
+        "이천시",
+        "증포동",
+        "323-20"
+      ],
+      "name": "이천자이 더 리체",
+      "households": 558,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007615280",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 이천시 증포동 502번지",
+        "newPlatPlc": "경기도 이천시 증포자이로 22 (증포동)",
+        "bldNm": "이천자이 더 리체",
+        "sigunguCd": "41500",
+        "bjdongCd": "10900",
+        "platGbCd": "0",
+        "bun": "0502",
+        "ji": "0000",
+        "platArea": "28648.8",
+        "archArea": "4616.5194",
+        "bcRat": "16.11",
+        "totArea": "104250.2607",
+        "vlRatEstmTotArea": "64773.2126",
+        "vlRat": "226.09",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "558",
+        "mainBldCnt": "7",
+        "atchBldCnt": "6",
+        "atchBldArea": "39595.7873",
+        "useAprDay": "20260731",
+        "crtnDay": "20260803"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4150010900105020000",
+        "address": "경기도 이천시 증포동 502",
+        "parcelAreaSqm": 28648.8,
+        "zoneNames": [
+          "제1종일반주거지역(2021-11-23)",
+          "제2종일반주거지역(2021-11-23)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4150010900105020000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "운정자이시그니처",
+        "경기도",
+        "파주시",
+        "동패동",
+        "2262"
+      ],
+      "name": "운정자이시그니처",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007141204",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 파주시 동패동 2262번지",
+        "newPlatPlc": "경기도 파주시 물향기1로 160 (동패동)",
+        "bldNm": "운정자이 시그니처",
+        "sigunguCd": "41480",
+        "bjdongCd": "11300",
+        "platGbCd": "0",
+        "bun": "2262",
+        "ji": "0000",
+        "platArea": "65866.1",
+        "archArea": "10889.9886",
+        "bcRat": "16.48",
+        "totArea": "178823.6705",
+        "vlRatEstmTotArea": "118852.9669",
+        "vlRat": "179.89",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "988",
+        "mainBldCnt": "15",
+        "atchBldCnt": "27",
+        "atchBldArea": "62978.1875",
+        "useAprDay": "20260316",
+        "crtnDay": "20260319"
+      },
+      "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
+      "reference": {
+        "pnu": "4148011300122620000",
+        "address": "경기도 파주시 동패동 2262",
+        "parcelAreaSqm": 65866.1,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역(파주운정3지구)",
+          "제1종지구단위계획구역(파주운정지구.)"
+        ],
+        "checkedAt": "2026-11-21",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4148011300122620000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "checkedAt": "2026-11-16",
+  "source": "local report API, production shared replica",
+  "entity": {
+    "apartmentId": "11530100001991",
+    "name": "우성(1058)",
+    "province": "서울특별시",
+    "district": "구로구",
+    "legalDong": "구로동",
+    "jibun": "1058",
+    "cortarNo": null,
+    "approvedAt": "1995-11-16",
+    "buildingAge": 31,
+    "households": 296
+  },
+  "model": {
+    "version": "reconstruction-conditions-v1",
+    "apartmentId": "11530100001991",
+    "identity": {
+      "apartmentId": "11530100001991",
+      "province": "서울특별시",
+      "district": "구로구",
+      "legalDong": "구로동",
+      "jibun": "1058"
+    },
+    "status": "reference_partial",
+    "grade": "unknown",
+    "summary": "",
+    "profile": {
+      "status": "ready",
+      "floorAreaRatio": 294.59,
+      "buildingCoverageRatio": 26.44,
+      "landAreaSqm": 9100.8,
+      "floorAreaForRatioSqm": 26809.98,
+      "households": 296.0,
+      "registerId": "10181598",
+      "registerName": "우성아파트",
+      "approvedAt": " ",
+      "recordCreatedAt": "20241212",
+      "scope": "whole_registered_site",
+      "source": "국토교통부 건축HUB 건축물대장 총괄표제부",
+      "householdScopeDiffers": false,
+      "sourceUrl": "https://www.data.go.kr/data/15134735/openapi.do",
+      "fetchedAt": "2026-11-15T13:34:11.382035+00:00",
+      "reason": ""
+    },
+    "heading": "완화·특례 적용이 확인되지 않아 건축 여력은 판단할 수 없어요",
+    "reason": "대표 지번은 단지 주소로 쓰는 땅이에요. 이 땅의 용도지역(건축 기준을 정하는 땅의 종류)은 준공업지역이에요.",
+    "limitation": "단지 전체 땅이 같은 기준에 해당하는지 아직 확인하지 못해 차이는 계산하지 않았어요. 지구단위계획과 정비계획, 공공기여에 따라 실제 기준은 달라질 수 있어요.",
+    "basis": null,
+    "planningReference": {
+      "kind": "parcel_zoning",
+      "pnu": "1153010200110580000",
+      "zoneName": "준공업지역",
+      "zoneNames": [
+        "준공업지역"
+      ],
+      "parcelAreaSqm": 9100.8,
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153010200110580000&scale=&selGbn=umd",
+      "checkedAt": "2026-11-15",
+      "zoneCoverageVerified": false
+    },
+    "projectPlan": {
+      "status": "not_found",
+      "checkedAt": "2026-11-15T12:35:22.268593+00:00",
+      "sourceUrl": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+    },
+    "sourceRevision": [
+      "reconstruction-conditions-v1",
+      "reconstruction-feasibility-v2",
+      "reconstruction-relief-v1",
+      [
+        1794746008628028758,
+        7351
+      ],
+      [
+        1794797448000000000,
+        13594641
+      ],
+      [
+        1794798178000000000,
+        14944637
+      ],
+      [
+        1794384392634723989,
+        36
+      ],
+      [
+        1794394412532891158,
+        586
+      ],
+      [
+        1794746122000000000,
+        738793
+      ],
+      [
+        1794395163000000000,
+        311
+      ],
+      [
+        "reconstruction-ai-v2",
+        "renewal-comparison-v1",
+        "renewal-rating-v1",
+        [
+          1794805049057204242,
+          9888
+        ],
+        "jev-latest",
+        [
+          1794807807469740339,
+          34024
+        ],
+        [
+          1794807807493095496,
+          9211
+        ],
+        [
+          1794810104742546991,
+          50499584
+        ],
+        [
+          1793385055000000000,
+          20181131
+        ],
+        [
+          1794807385860516833,
+          1792480493365346276,
+          1794807193304778884,
+          1794807059923076124,
+          1793024899855021854,
+          1792383406657629470,
+          1792388493450635327,
+          1792394612978632841,
+          1793003395386568202
+        ]
+      ]
+    ],
+    "reliefReview": {
+      "version": "reconstruction-relief-v1",
+      "rows": [
+        {
+          "scheme": "reconstruction_300",
+          "label": "일반 재건축 300% 완화",
+          "status": "unverified",
+          "reason": "단지 전체에 적용되는 공식 심의·결정과 적용 조건을 확인하지 못했어요.",
+          "ruleSourceUrl": "https://law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1022079913",
+          "ruleCheckedAt": "2026-11-15",
+          "scope": "existing_whole_site",
+          "decision": null,
+          "missingInputs": [
+            "official_site_decision"
+          ]
+        },
+        {
+          "scheme": "small_reconstruction_300",
+          "label": "소규모재건축 300% 완화",
+          "status": "not_applicable",
+          "reason": "현재 단지 전체 규모는 소규모재건축의 1만㎡ 미만·200세대 미만 요건을 넘어요. 일반 재건축은 별도예요.",
+          "ruleSourceUrl": "https://news.seoul.go.kr/citybuild/archives/521863",
+          "ruleCheckedAt": "2026-11-15",
+          "scope": "existing_whole_site",
+          "decision": null,
+          "missingInputs": []
+        },
+        {
+          "scheme": "station_longlease_500",
+          "label": "역세권 장기전세 500% 특례",
+          "status": "unverified",
+          "reason": "역과의 거리만으로 적용할 수 없어요. 사업구역·용도지역 변경·공공기여와 공식 결정을 확인하지 못했어요.",
+          "ruleSourceUrl": "https://news.seoul.go.kr/citybuild/archives/1673",
+          "ruleCheckedAt": "2026-11-15",
+          "scope": "existing_whole_site",
+          "decision": null,
+          "missingInputs": [
+            "platform_and_site_boundary",
+            "zoning_decision",
+            "public_contribution",
+            "official_site_decision"
+          ]
+        },
+        {
+          "scheme": "station_activation_500",
+          "label": "역세권 활성화 500% 특례",
+          "status": "unverified",
+          "reason": "역과의 거리만으로 적용할 수 없어요. 사업구역·용도지역 변경·공공기여와 공식 결정을 확인하지 못했어요.",
+          "ruleSourceUrl": "https://news.seoul.go.kr/citybuild/archives/521155",
+          "ruleCheckedAt": "2026-11-15",
+          "scope": "existing_whole_site",
+          "decision": null,
+          "missingInputs": [
+            "platform_and_site_boundary",
+            "zoning_decision",
+            "public_contribution",
+            "official_site_decision"
+          ]
+        }
+      ],
+      "selectedDecision": null,
+      "status": "unverified",
+      "limitation": "현재 단지 전체 범위의 검토예요. 분할·구역 변경이나 앞으로의 심의 결과를 예측하지 않아요."
+    },
+    "feasibility": {
+      "version": "reconstruction-feasibility-v2",
+      "scope": "construction_conditions",
+      "status": "unknown",
+      "direction": "unknown",
+      "basisKind": null,
+      "headline": "완화·특례 적용이 확인되지 않아 건축 여력은 판단할 수 없어요",
+      "reason": "일반 조례 수치만으로 점수를 매기지 않아요. 이 단지에 적용되는 완화·특례 결정이나 공식 재건축 계획을 확인하지 못했어요.",
+      "financialStatus": "not_assessed",
+      "financialLimitation": "공사비·일반분양 수입·공공기여 비용이 없어 실제 수익성과 추가분담금은 아직 판단할 수 없어요.",
+      "missingFinancialInputs": [
+        "construction_cost",
+        "general_sale_revenue",
+        "public_contribution_cost"
+      ],
+      "comparison": null,
+      "reliefReview": {
+        "version": "reconstruction-relief-v1",
+        "rows": [
+          {
+            "scheme": "reconstruction_300",
+            "label": "일반 재건축 300% 완화",
+            "status": "unverified",
+            "reason": "단지 전체에 적용되는 공식 심의·결정과 적용 조건을 확인하지 못했어요.",
+            "ruleSourceUrl": "https://law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1022079913",
+            "ruleCheckedAt": "2026-11-15",
+            "scope": "existing_whole_site",
+            "decision": null,
+            "missingInputs": [
+              "official_site_decision"
+            ]
+          },
+          {
+            "scheme": "small_reconstruction_300",
+            "label": "소규모재건축 300% 완화",
+            "status": "not_applicable",
+            "reason": "현재 단지 전체 규모는 소규모재건축의 1만㎡ 미만·200세대 미만 요건을 넘어요. 일반 재건축은 별도예요.",
+            "ruleSourceUrl": "https://news.seoul.go.kr/citybuild/archives/521863",
+            "ruleCheckedAt": "2026-11-15",
+            "scope": "existing_whole_site",
+            "decision": null,
+            "missingInputs": []
+          },
+          {
+            "scheme": "station_longlease_500",
+            "label": "역세권 장기전세 500% 특례",
+            "status": "unverified",
+            "reason": "역과의 거리만으로 적용할 수 없어요. 사업구역·용도지역 변경·공공기여와 공식 결정을 확인하지 못했어요.",
+            "ruleSourceUrl": "https://news.seoul.go.kr/citybuild/archives/1673",
+            "ruleCheckedAt": "2026-11-15",
+            "scope": "existing_whole_site",
+            "decision": null,
+            "missingInputs": [
+              "platform_and_site_boundary",
+              "zoning_decision",
+              "public_contribution",
+              "official_site_decision"
+            ]
+          },
+          {
+            "scheme": "station_activation_500",
+            "label": "역세권 활성화 500% 특례",
+            "status": "unverified",
+            "reason": "역과의 거리만으로 적용할 수 없어요. 사업구역·용도지역 변경·공공기여와 공식 결정을 확인하지 못했어요.",
+            "ruleSourceUrl": "https://news.seoul.go.kr/citybuild/archives/521155",
+            "ruleCheckedAt": "2026-11-15",
+            "scope": "existing_whole_site",
+            "decision": null,
+            "missingInputs": [
+              "platform_and_site_boundary",
+              "zoning_decision",
+              "public_contribution",
+              "official_site_decision"
+            ]
+          }
+        ],
+        "selectedDecision": null,
+        "status": "unverified",
+        "limitation": "현재 단지 전체 범위의 검토예요. 분할·구역 변경이나 앞으로의 심의 결과를 예측하지 않아요."
+      },
+      "reliefRequired": true
+    }
+  }
+}

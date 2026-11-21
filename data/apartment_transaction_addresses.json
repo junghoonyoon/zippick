@@ -11,6 +11,17 @@
       "verifiedAt": "2026-10-18",
       "source": "한국부동산원 단지 기본정보와 국토교통부 실거래 주소 대조; 네이버 단지 125441의 1,152세대·2023-06-02 사용승인 정보 일치",
       "sourceUrl": "https://fin.land.naver.com/articles/2531875875"
+    },
+    {
+      "apartmentId": "41590120455122",
+      "name": "동탄 파크아너스",
+      "lawdCd": "41590",
+      "legalDong": "신동",
+      "sourceJibun": "산137-2",
+      "transactionJibun": "815",
+      "verifiedAt": "2026-11-21",
+      "source": "국토교통부 공동주택 단지 식별자료의 단지고유번호 및 변경된 지번",
+      "sourceUrl": "https://www.data.go.kr/data/15106861/fileData.do"
     }
   ]
 }

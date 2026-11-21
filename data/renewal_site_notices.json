@@ -1,0 +1,1468 @@
+{
+  "records": {
+    "11560100001025": {
+      "identity": {
+        "apartmentId": "11560100001025",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "양평동1가",
+        "jibun": "20"
+      },
+      "pnu": "1156012500100200000",
+      "noticeNumber": "서울시 제2026-520호",
+      "publishedAt": "2026-09-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://news.seoul.go.kr/citybuild/archives/542643",
+      "floorAreaRatio": 399.78,
+      "buildingSiteAreaSqm": 20295,
+      "conditions": "공공주택을 포함한 계획이에요. 고시에서 정한 법적 상한을 썼어요."
+    },
+    "11560100000964": {
+      "identity": {
+        "apartmentId": "11560100000964",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "32"
+      },
+      "pnu": "1156011000100320000",
+      "noticeNumber": "서울시 제2025-285호",
+      "publishedAt": "2025-05-22",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://event.seoul.go.kr/snews/data/CN_MST/seoulsibo_20250522081606_39260.pdf#page=311",
+      "floorAreaRatio": 504.54,
+      "buildingSiteAreaSqm": 15537,
+      "conditions": "공공시설과 상가·업무시설을 포함한 건물 전체의 상한이에요."
+    },
+    "11560120396415": {
+      "identity": {
+        "apartmentId": "11560120396415",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "38-1"
+      },
+      "pnu": "1156011000100380001",
+      "noticeNumber": "서울시 제2026-313호",
+      "publishedAt": "2026-06-04",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://news.seoul.go.kr/citybuild/archives/539811",
+      "floorAreaRatio": 597,
+      "buildingSiteAreaSqm": 10167,
+      "conditions": "공공시설과 임대주택 공급을 반영한 정비계획의 상한이에요."
+    },
+    "11560100000969": {
+      "identity": {
+        "apartmentId": "11560100000969",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "54"
+      },
+      "pnu": "1156011000100540000",
+      "noticeNumber": "서울시 제2025-724호",
+      "publishedAt": "2025-12-18",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://event.seoul.go.kr/snews/data/CN_MST/seoulsibo_20251217162958_75587.pdf#page=555",
+      "floorAreaRatio": 504.95,
+      "buildingSiteAreaSqm": 15628.4,
+      "conditions": "임대주택과 업무시설을 포함한 건물 전체의 상한이에요."
+    },
+    "11200120141466": {
+      "identity": {
+        "apartmentId": "11200120141466",
+        "province": "서울특별시",
+        "district": "성동구",
+        "legalDong": "성수동1가",
+        "jibun": "685-696"
+      },
+      "pnu": "1120011400106850696",
+      "kind": "district_plan",
+      "noticeNumber": "서울시 제2021-366호",
+      "publishedAt": "2021-07-15",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/DS/11000UQ161PS201912150182/ST/%EB%9A%9D%EC%84%AC_%EA%B2%B0%EC%A0%95%EC%A1%B0%EC%84%9C%28%EC%84%9C%EA%B3%A02021-366%29.pdf",
+      "floorAreaRatio": 400,
+      "conditions": "뚝섬 특별계획구역 Ⅰ의 허용용적률이에요. 추가로 받을 수 있는 용적률은 공공시설 제공 조건에 따라 달라져요."
+    },
+    "11200120414401": {
+      "identity": {
+        "apartmentId": "11200120414401",
+        "province": "서울특별시",
+        "district": "성동구",
+        "legalDong": "성수동1가",
+        "jibun": "685-700"
+      },
+      "pnu": "1120011400106850700",
+      "kind": "district_plan",
+      "noticeNumber": "서울시 제2021-366호",
+      "publishedAt": "2021-07-15",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/DS/11000UQ161PS201912150182/ST/%EB%9A%9D%EC%84%AC_%EA%B2%B0%EC%A0%95%EC%A1%B0%EC%84%9C%28%EC%84%9C%EA%B3%A02021-366%29.pdf",
+      "floorAreaRatio": 600,
+      "conditions": "뚝섬 특별계획구역 Ⅲ의 허용용적률이에요. 추가로 받을 수 있는 용적률은 공공시설 제공 조건에 따라 달라져요."
+    },
+    "41590120448549": {
+      "identity": {
+        "apartmentId": "41590120448549",
+        "province": "경기도",
+        "district": "화성시",
+        "legalDong": "신남리",
+        "jibun": "신남리 산96-8"
+      },
+      "pnu": "4159125622200960008",
+      "kind": "district_plan",
+      "noticeNumber": "화성시 제2025-313호",
+      "publishedAt": "2025-04-11",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=610242",
+      "floorAreaRatio": 200,
+      "buildingSiteAreaSqm": 97925,
+      "conditions": "신남1지구 공동주택용지 A의 고시 기준은 용적률 200% 이하, 건폐율 20% 이하, 최고 24층이에요."
+    },
+    "41610120373137": {
+      "identity": {
+        "apartmentId": "41610120373137",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "신현동",
+        "jibun": "1241"
+      },
+      "pnu": "4161011500112410000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2025-383호",
+      "publishedAt": "2025-09-25",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=618910",
+      "floorAreaRatio": 150,
+      "conditions": "신현2지구 아파트용지 2블록에 적용돼요.",
+      "buildingSiteAreaSqm": 15669.4
+    },
+    "41610120373136": {
+      "identity": {
+        "apartmentId": "41610120373136",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "신현동",
+        "jibun": "1242"
+      },
+      "pnu": "4161011500112420000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2025-383호",
+      "publishedAt": "2025-09-25",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=618910",
+      "floorAreaRatio": 100,
+      "conditions": "신현2지구 아파트용지 3블록에 적용돼요.",
+      "buildingSiteAreaSqm": 24421.8
+    },
+    "41610120373138": {
+      "identity": {
+        "apartmentId": "41610120373138",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "신현동",
+        "jibun": "1243"
+      },
+      "pnu": "4161011500112430000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2025-383호",
+      "publishedAt": "2025-09-25",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=618910",
+      "floorAreaRatio": 100,
+      "conditions": "신현2지구 아파트용지 4블록에 적용돼요.",
+      "buildingSiteAreaSqm": 20888
+    },
+    "41610100008127": {
+      "identity": {
+        "apartmentId": "41610100008127",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "신현동",
+        "jibun": "588-1"
+      },
+      "pnu": "4161011500105880001",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2025-383호",
+      "publishedAt": "2025-09-25",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=618910",
+      "floorAreaRatio": 200,
+      "conditions": "신현2지구 아파트용지 1블록에 적용돼요.",
+      "buildingSiteAreaSqm": 18733
+    },
+    "41610120009779": {
+      "identity": {
+        "apartmentId": "41610120009779",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 392"
+      },
+      "pnu": "4161025322103920000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2026-354호",
+      "publishedAt": "2026-07-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=638559",
+      "floorAreaRatio": 150,
+      "conditions": "쌍동1지구 아파트용지 6의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 26367
+    },
+    "41610120411466": {
+      "identity": {
+        "apartmentId": "41610120411466",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 395"
+      },
+      "pnu": "4161025322103950000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2026-354호",
+      "publishedAt": "2026-07-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=638559",
+      "floorAreaRatio": 200,
+      "conditions": "쌍동1지구 아파트용지 7의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 33218.3
+    },
+    "41610120444126": {
+      "identity": {
+        "apartmentId": "41610120444126",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 400"
+      },
+      "pnu": "4161025322104000000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2026-354호",
+      "publishedAt": "2026-07-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=638559",
+      "floorAreaRatio": 200,
+      "conditions": "쌍동1지구 아파트용지 1의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 56063.2
+    },
+    "41610120065716": {
+      "identity": {
+        "apartmentId": "41610120065716",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 393"
+      },
+      "pnu": "4161025322103930000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2026-354호",
+      "publishedAt": "2026-07-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=638559",
+      "floorAreaRatio": 150,
+      "conditions": "쌍동1지구 아파트용지 5의 고시 기준이에요. 고시의 획지 면적은 현재 단지 대장 면적과 달라요."
+    },
+    "41610120375886": {
+      "identity": {
+        "apartmentId": "41610120375886",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "문형동",
+        "jibun": "600"
+      },
+      "pnu": "4161011700106000000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2018-200호",
+      "publishedAt": "2018-04-25",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=31706",
+      "floorAreaRatio": 200,
+      "conditions": "문형지구 아파트용지 A-1의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 60796
+    },
+    "41630120452115": {
+      "identity": {
+        "apartmentId": "41630120452115",
+        "province": "경기도",
+        "district": "양주시",
+        "legalDong": "홍죽리",
+        "jibun": "홍죽리 964"
+      },
+      "pnu": "4163025025109640000",
+      "kind": "district_plan",
+      "noticeNumber": "양주시 고시 제2024-236호",
+      "publishedAt": "2024-07-25",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=592215",
+      "floorAreaRatio": 200,
+      "conditions": "홍죽지구 아파트용지 A-1의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 29433.7
+    },
+    "41500100255131": {
+      "identity": {
+        "apartmentId": "41500100255131",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "수하리",
+        "jibun": "수하리 825"
+      },
+      "pnu": "4150031027108250000",
+      "kind": "district_plan",
+      "noticeNumber": "이천시 고시 제2025-321호",
+      "publishedAt": "2025-08-06",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=621068",
+      "floorAreaRatio": 198.05,
+      "conditions": "수하리 지구단위계획의 획지 1에 정해진 계획 용적률이에요.",
+      "buildingSiteAreaSqm": 12348
+    },
+    "41500120349673": {
+      "identity": {
+        "apartmentId": "41500120349673",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "수하리",
+        "jibun": "수하리 826"
+      },
+      "pnu": "4150031027108260000",
+      "kind": "district_plan",
+      "noticeNumber": "이천시 고시 제2025-321호",
+      "publishedAt": "2025-08-06",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=621068",
+      "floorAreaRatio": 149.08,
+      "conditions": "수하리 지구단위계획의 획지 2에 정해진 계획 용적률이에요.",
+      "buildingSiteAreaSqm": 14131.7
+    },
+    "41220100051129": {
+      "identity": {
+        "apartmentId": "41220100051129",
+        "province": "경기도",
+        "district": "평택시",
+        "legalDong": "숙성리",
+        "jibun": "숙성리 977-1"
+      },
+      "pnu": "4122034021109770001",
+      "kind": "district_plan",
+      "noticeNumber": "평택시 고시 제2023-25호",
+      "publishedAt": "2023-01-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=562983",
+      "floorAreaRatio": 180,
+      "conditions": "숙성지구의 그린빌 아파트 용지 A-1에 적용돼요.",
+      "buildingSiteAreaSqm": 7697
+    },
+    "28710120452526": {
+      "identity": {
+        "apartmentId": "28710120452526",
+        "province": "인천광역시",
+        "district": "강화군",
+        "legalDong": "창리",
+        "jibun": "714"
+      },
+      "pnu": "2871031025107140000",
+      "kind": "district_plan",
+      "noticeNumber": "강화군 고시 제2025-52호",
+      "publishedAt": "2025-03-10",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=606068",
+      "floorAreaRatio": 190.44,
+      "conditions": "창리지구 A1-1은 200%, A1-2는 160%예요. 두 획지의 면적을 반영한 단지 전체 비교값이에요.",
+      "buildingSiteAreaSqm": 53271.2
+    },
+    "28710120452527": {
+      "identity": {
+        "apartmentId": "28710120452527",
+        "province": "인천광역시",
+        "district": "강화군",
+        "legalDong": "창리",
+        "jibun": "709"
+      },
+      "pnu": "2871031025107090000",
+      "kind": "district_plan",
+      "noticeNumber": "강화군 고시 제2025-52호",
+      "publishedAt": "2025-03-10",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=606068",
+      "floorAreaRatio": 160,
+      "conditions": "창리지구 공동주택용지 A2의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 17772.4
+    },
+    "41610120451960": {
+      "identity": {
+        "apartmentId": "41610120451960",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 401"
+      },
+      "pnu": "4161025322104010000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-601호",
+      "publishedAt": "2022-12-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=557712",
+      "floorAreaRatio": 200,
+      "conditions": "쌍동4지구 아파트용지 B1의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 30736
+    },
+    "41610120451961": {
+      "identity": {
+        "apartmentId": "41610120451961",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 402"
+      },
+      "pnu": "4161025322104020000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-601호",
+      "publishedAt": "2022-12-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=557712",
+      "floorAreaRatio": 200,
+      "conditions": "쌍동4지구 아파트용지 B2의 고시 기준이에요.",
+      "buildingSiteAreaSqm": 27137
+    },
+    "41610100255294": {
+      "identity": {
+        "apartmentId": "41610100255294",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 389"
+      },
+      "pnu": "4161025322103890000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2024-147호",
+      "publishedAt": "2024-03-19",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "쌍동2지구 아파트용지 B1(쌍동리 389번지)의 기준이에요."
+    },
+    "41610100255295": {
+      "identity": {
+        "apartmentId": "41610100255295",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 390"
+      },
+      "pnu": "4161025322103900000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2024-147호",
+      "publishedAt": "2024-03-19",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "쌍동2지구 아파트용지 B2(쌍동리 390번지)의 기준이에요."
+    },
+    "41610100008128": {
+      "identity": {
+        "apartmentId": "41610100008128",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "능평동",
+        "jibun": "141-2"
+      },
+      "pnu": "4161011600101410002",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-358호",
+      "publishedAt": "2022-07-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "능평지구 아파트용지 B1(능평리 141-2번지)의 기준이에요.",
+      "buildingSiteAreaSqm": 28014
+    },
+    "41610100255291": {
+      "identity": {
+        "apartmentId": "41610100255291",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "삼동",
+        "jibun": "504"
+      },
+      "pnu": "4161010700105040000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2023-404호",
+      "publishedAt": "2023-06-01",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "삼동1지구 아파트용지 B1(삼동 504번지)의 기준이에요."
+    },
+    "41610120446945": {
+      "identity": {
+        "apartmentId": "41610120446945",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "삼동",
+        "jibun": "505"
+      },
+      "pnu": "4161010700105050000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2023-404호",
+      "publishedAt": "2023-06-01",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "삼동1지구 아파트용지 B2의 기준이에요. 고시의 삼동 254-43번지 일원은 현재 삼동 505번지예요.",
+      "buildingSiteAreaSqm": 28477.3
+    },
+    "41610120066029": {
+      "identity": {
+        "apartmentId": "41610120066029",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "도평리",
+        "jibun": "도평리 259"
+      },
+      "pnu": "4161025332102590000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-358호",
+      "publishedAt": "2022-07-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "도평지구 아파트용지 B2(도평리 259번지 일원)의 기준이에요."
+    },
+    "41610112187943": {
+      "identity": {
+        "apartmentId": "41610112187943",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "도평리",
+        "jibun": "도평리 205"
+      },
+      "pnu": "4161025332102050000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-358호",
+      "publishedAt": "2022-07-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "도평리 205번지는 도평지구에서 B1로 합친 아파트용지에 들어가요."
+    },
+    "41610120395850": {
+      "identity": {
+        "apartmentId": "41610120395850",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "추자동",
+        "jibun": "586"
+      },
+      "pnu": "4161011800105860000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-358호",
+      "publishedAt": "2022-07-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "추자지구 아파트용지 R1(옛 추자리 586번지)의 기준이에요.",
+      "buildingSiteAreaSqm": 32447.9
+    },
+    "41610120432841": {
+      "identity": {
+        "apartmentId": "41610120432841",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "대쌍령리",
+        "jibun": "대쌍령리 496"
+      },
+      "pnu": "4161025321104960000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2023-780호",
+      "publishedAt": "2023-12-27",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "대쌍령1지구 아파트용지 B2의 기준이에요. 고시의 대쌍령리 산7-2 일원은 현재 대쌍령리 496번지예요.",
+      "buildingSiteAreaSqm": 47370.8
+    },
+    "41610120373556": {
+      "identity": {
+        "apartmentId": "41610120373556",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "신현동",
+        "jibun": "1236"
+      },
+      "pnu": "4161011500112360000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-358호",
+      "publishedAt": "2022-07-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 190,
+      "conditions": "신현1지구 2-3블록(옛 신현리 1236번지)의 기준이에요.",
+      "buildingSiteAreaSqm": 30325.1
+    },
+    "41610120065715": {
+      "identity": {
+        "apartmentId": "41610120065715",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "쌍동리",
+        "jibun": "쌍동리 394"
+      },
+      "pnu": "4161025322103940000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2026-354호",
+      "publishedAt": "2026-07-09",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=638559",
+      "floorAreaRatio": 150,
+      "conditions": "쌍동리 394번지는 지형도면상 쌍동1지구 아파트용지 5에 들어가요. 393번지와 획지를 공유해요."
+    },
+    "41610112187941": {
+      "identity": {
+        "apartmentId": "41610112187941",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "도평리",
+        "jibun": "도평리 200"
+      },
+      "pnu": "4161025332102000000",
+      "kind": "district_plan",
+      "noticeNumber": "광주시 고시 제2022-358호",
+      "publishedAt": "2022-07-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.gjcity.go.kr/portal/bbs/view.do?bIdx=247247&mId=0301040000&ptIdx=29",
+      "floorAreaRatio": 200,
+      "conditions": "도평리 200번지 단지는 도평지구에서 B1로 합친 아파트용지에 들어가요."
+    },
+    "41830120126517": {
+      "identity": {
+        "apartmentId": "41830120126517",
+        "province": "경기도",
+        "district": "양평군",
+        "legalDong": "병산리",
+        "jibun": "병산리 1205"
+      },
+      "pnu": "4183031021112050000",
+      "kind": "district_plan",
+      "noticeNumber": "양평군 고시 제2025-18호",
+      "publishedAt": "2025-01-24",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=609509",
+      "floorAreaRatio": 150,
+      "conditions": "병산1지구 공동주택 획지 B-2(병산리 1205번지)의 기준이에요."
+    },
+    "41830120126518": {
+      "identity": {
+        "apartmentId": "41830120126518",
+        "province": "경기도",
+        "district": "양평군",
+        "legalDong": "병산리",
+        "jibun": "병산리 1206"
+      },
+      "pnu": "4183031021112060000",
+      "kind": "district_plan",
+      "noticeNumber": "양평군 고시 제2025-18호",
+      "publishedAt": "2025-01-24",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=609509",
+      "floorAreaRatio": 150,
+      "conditions": "병산1지구 공동주택 획지 B-1(병산리 1206번지)의 기준이에요."
+    },
+    "41830120347839": {
+      "identity": {
+        "apartmentId": "41830120347839",
+        "province": "경기도",
+        "district": "양평군",
+        "legalDong": "병산리",
+        "jibun": "병산리 1208"
+      },
+      "pnu": "4183031021112080000",
+      "kind": "district_plan",
+      "noticeNumber": "양평군 고시 제2025-18호",
+      "publishedAt": "2025-01-24",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=609509",
+      "floorAreaRatio": 200,
+      "conditions": "병산1지구 공동주택 획지 C-1의 기준이에요. 고시의 병산리 69-12번지 일원은 현재 병산리 1208번지예요.",
+      "buildingSiteAreaSqm": 22691.9
+    },
+    "41500100008246": {
+      "identity": {
+        "apartmentId": "41500100008246",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "신원리",
+        "jibun": "신원리 558-38"
+      },
+      "pnu": "4150025323105580038",
+      "kind": "district_plan",
+      "noticeNumber": "이천시 고시 제2019-156호",
+      "publishedAt": "2019-07-19",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=42312",
+      "floorAreaRatio": 150,
+      "conditions": "신원지구 도면에서 신원리 558-38번지는 주거용지 R28에 들어가요. 아파트를 새로 지으려면 별도 위원회 심의가 필요해요."
+    },
+    "41500100008247": {
+      "identity": {
+        "apartmentId": "41500100008247",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "신원리",
+        "jibun": "신원리 565-30"
+      },
+      "pnu": "4150025323105650030",
+      "kind": "district_plan",
+      "noticeNumber": "이천시 고시 제2019-156호",
+      "publishedAt": "2019-07-19",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=42312",
+      "floorAreaRatio": 150,
+      "conditions": "신원지구 도면에서 신원리 565-30번지는 주거용지 R27에 들어가요. 아파트를 새로 지으려면 별도 위원회 심의가 필요해요."
+    },
+    "41500100008248": {
+      "identity": {
+        "apartmentId": "41500100008248",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "신원리",
+        "jibun": "신원리 559-1"
+      },
+      "pnu": "4150025323105590001",
+      "kind": "district_plan",
+      "noticeNumber": "이천시 고시 제2019-156호",
+      "publishedAt": "2019-07-19",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=42312",
+      "floorAreaRatio": 150,
+      "conditions": "신원지구 도면에서 신원리 559-1번지는 주거용지 R27에 들어가요. 아파트를 새로 지으려면 별도 위원회 심의가 필요해요."
+    },
+    "41590120455122": {
+      "identity": {
+        "apartmentId": "41590120455122",
+        "province": "경기도",
+        "district": "화성시",
+        "legalDong": "신동",
+        "jibun": "815"
+      },
+      "pnu": "4159710800108150000",
+      "kind": "district_plan",
+      "noticeNumber": "국토교통부 고시 제2023-679호",
+      "publishedAt": "2023-11-30",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=579359",
+      "floorAreaRatio": 135,
+      "conditions": "화성동탄2 신주거문화타운의 공동주택용지 A56에 적용되는 기준이에요."
+    },
+    "11710100002363": {
+      "identity": {
+        "apartmentId": "11710100002363",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "잠실동",
+        "jibun": "27"
+      },
+      "pnu": "1171010100100270000",
+      "kind": "approved_multiple_uses",
+      "noticeNumber": "송파구 제2026-99호",
+      "publishedAt": "2026-08-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.songpa.go.kr/www/selectGosiData.do?key=2776&not_ancmt_mgt_no=33512",
+      "floorAreaRatio": 322.6,
+      "buildingSiteAreaSqm": 273186.2,
+      "conditions": "정정 고시의 건축 대지 273,186.20㎡에 적용돼요. 공동주택과 부대복리·업무·판매·문화시설을 포함한 사업 전체 용적률이에요."
+    },
+    "11230100000190": {
+      "identity": {
+        "apartmentId": "11230100000190",
+        "province": "서울특별시",
+        "district": "동대문구",
+        "legalDong": "청량리동",
+        "jibun": "235-1"
+      },
+      "pnu": "1123010700102350001",
+      "noticeNumber": "서울특별시 제2026-162호",
+      "publishedAt": "2026-11-05",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11230NTC202611110005",
+      "floorAreaRatio": 299.98,
+      "kind": "site_notice"
+    },
+    "11470100003177": {
+      "identity": {
+        "apartmentId": "11470100003177",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "911"
+      },
+      "pnu": "1147010200109110000",
+      "noticeNumber": "서울특별시 제2026-96호",
+      "publishedAt": "2026-10-22",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202610290005",
+      "floorAreaRatio": 299.35,
+      "kind": "site_notice"
+    },
+    "11710100002287": {
+      "identity": {
+        "apartmentId": "11710100002287",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "문정동",
+        "jibun": "150"
+      },
+      "pnu": "1171010800101500000",
+      "noticeNumber": "서울특별시 제2026-567호",
+      "publishedAt": "2026-10-15",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645184",
+      "floorAreaRatio": 297.5,
+      "kind": "site_notice",
+      "financialEstimate": {
+        "proportionalRate": 74.42,
+        "examples": [
+          {
+            "existingAreasSqm": [
+              84.7,
+              84.75
+            ],
+            "newAreaSqm": 84.99,
+            "minimumWon": 366034800,
+            "maximumWon": 391337600
+          }
+        ]
+      }
+    },
+    "11350100050287": {
+      "identity": {
+        "apartmentId": "11350100050287",
+        "province": "서울특별시",
+        "district": "노원구",
+        "legalDong": "상계동",
+        "jibun": "639"
+      },
+      "pnu": "1135010500106390000",
+      "noticeNumber": "서울특별시 제2026-570호",
+      "publishedAt": "2026-10-15",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11350NTC202610300009",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice",
+      "conditions": "고시에서 함께 정비하는 사업구역에 정한 계획 용적률이에요."
+    },
+    "11710100002292": {
+      "identity": {
+        "apartmentId": "11710100002292",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "방이동",
+        "jibun": "217"
+      },
+      "pnu": "1171011100102170000",
+      "noticeNumber": "서울특별시 제2026-112호",
+      "publishedAt": "2026-09-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11710NTC202610270004",
+      "floorAreaRatio": 299.98,
+      "kind": "site_notice"
+    },
+    "11350100002520": {
+      "identity": {
+        "apartmentId": "11350100002520",
+        "province": "서울특별시",
+        "district": "노원구",
+        "legalDong": "상계동",
+        "jibun": "458"
+      },
+      "pnu": "1135010500104580000",
+      "noticeNumber": "서울특별시 제2026-534호",
+      "publishedAt": "2026-09-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11350NTC202610280006",
+      "floorAreaRatio": 299.93,
+      "kind": "site_notice"
+    },
+    "11680100001514": {
+      "identity": {
+        "apartmentId": "11680100001514",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "도곡동",
+        "jibun": "464"
+      },
+      "pnu": "1168011800104640000",
+      "noticeNumber": "서울특별시 제2026-169호",
+      "publishedAt": "2026-09-11",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11680NTC202610160001",
+      "floorAreaRatio": 299.56,
+      "kind": "site_notice"
+    },
+    "11740100001542": {
+      "identity": {
+        "apartmentId": "11740100001542",
+        "province": "서울특별시",
+        "district": "강동구",
+        "legalDong": "명일동",
+        "jibun": "42"
+      },
+      "pnu": "1174010100100420000",
+      "noticeNumber": "서울특별시 제2026-427호",
+      "publishedAt": "2026-07-23",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11740NTC202608070012",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice"
+    },
+    "11650100002842": {
+      "identity": {
+        "apartmentId": "11650100002842",
+        "province": "서울특별시",
+        "district": "서초구",
+        "legalDong": "반포동",
+        "jibun": "60-5"
+      },
+      "pnu": "1165010700100600005",
+      "noticeNumber": "서초구 제2026-424호",
+      "publishedAt": "2026-07-23",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11650NTC202609010002",
+      "floorAreaRatio": 299.97,
+      "kind": "site_notice"
+    },
+    "11170100000883": {
+      "identity": {
+        "apartmentId": "11170100000883",
+        "province": "서울특별시",
+        "district": "용산구",
+        "legalDong": "이태원동",
+        "jibun": "22-2"
+      },
+      "pnu": "1117013000100220002",
+      "noticeNumber": "서울특별시 제2026-349호",
+      "publishedAt": "2026-06-18",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645116",
+      "floorAreaRatio": 232.14,
+      "kind": "site_notice"
+    },
+    "11710100002225": {
+      "identity": {
+        "apartmentId": "11710100002225",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "송파동",
+        "jibun": "166"
+      },
+      "pnu": "1171010400101660000",
+      "noticeNumber": "서울특별시 제2026-71호",
+      "publishedAt": "2026-05-21",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11710NTC202610130007",
+      "floorAreaRatio": 299.98,
+      "kind": "site_notice"
+    },
+    "11680100001380": {
+      "identity": {
+        "apartmentId": "11680100001380",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "대치동",
+        "jibun": "63"
+      },
+      "pnu": "1168010600100630000",
+      "noticeNumber": "서울특별시 제2026-278호",
+      "publishedAt": "2026-05-21",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202607080007",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice",
+      "conditions": "고시에서 함께 정비하는 사업구역에 정한 계획 용적률이에요."
+    },
+    "11680100001377": {
+      "identity": {
+        "apartmentId": "11680100001377",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "대치동",
+        "jibun": "65"
+      },
+      "pnu": "1168010600100650000",
+      "noticeNumber": "서울특별시 제2026-278호",
+      "publishedAt": "2026-05-21",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202607080007",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice",
+      "conditions": "고시에서 함께 정비하는 사업구역에 정한 계획 용적률이에요."
+    },
+    "11680100001381": {
+      "identity": {
+        "apartmentId": "11680100001381",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "대치동",
+        "jibun": "316"
+      },
+      "pnu": "1168010600103160000",
+      "noticeNumber": "서울특별시 제2026-80호",
+      "publishedAt": "2026-04-24",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11680NTC202609290006",
+      "floorAreaRatio": 331.92,
+      "kind": "site_notice"
+    },
+    "11650100002993": {
+      "identity": {
+        "apartmentId": "11650100002993",
+        "province": "서울특별시",
+        "district": "서초구",
+        "legalDong": "방배동",
+        "jibun": "988-1"
+      },
+      "pnu": "1165010100109880001",
+      "noticeNumber": "서울특별시 제2026-61호",
+      "publishedAt": "2026-03-11",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11650NTC202606190007",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice"
+    },
+    "11170100000937": {
+      "identity": {
+        "apartmentId": "11170100000937",
+        "province": "서울특별시",
+        "district": "용산구",
+        "legalDong": "서빙고동",
+        "jibun": "241-21"
+      },
+      "pnu": "1117013300102410021",
+      "noticeNumber": "서울특별시 제2026-83호",
+      "publishedAt": "2026-02-12",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202603170004",
+      "floorAreaRatio": 299.96,
+      "kind": "site_notice"
+    },
+    "11650100002794": {
+      "identity": {
+        "apartmentId": "11650100002794",
+        "province": "서울특별시",
+        "district": "서초구",
+        "legalDong": "잠원동",
+        "jibun": "70"
+      },
+      "pnu": "1165010600100700000",
+      "noticeNumber": "서울특별시 제2026-33호",
+      "publishedAt": "2026-02-05",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11650NTC202602130003",
+      "floorAreaRatio": 299.97,
+      "kind": "site_notice"
+    },
+    "11470100003172": {
+      "identity": {
+        "apartmentId": "11470100003172",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "901"
+      },
+      "pnu": "1147010200109010000",
+      "noticeNumber": "양천구 제2025-673호",
+      "publishedAt": "2025-12-04",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202511240007",
+      "floorAreaRatio": 299.97,
+      "kind": "site_notice"
+    },
+    "11470100003174": {
+      "identity": {
+        "apartmentId": "11470100003174",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "903"
+      },
+      "pnu": "1147010200109030000",
+      "noticeNumber": "서울특별시 제2025-675호",
+      "publishedAt": "2025-12-04",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202504090003",
+      "floorAreaRatio": 299.96,
+      "kind": "site_notice"
+    },
+    "11470100003173": {
+      "identity": {
+        "apartmentId": "11470100003173",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "902"
+      },
+      "pnu": "1147010200109020000",
+      "noticeNumber": "서울특별시 제2025-674호",
+      "publishedAt": "2025-12-04",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202505070001",
+      "floorAreaRatio": 299.77,
+      "kind": "site_notice"
+    },
+    "11680100050343": {
+      "identity": {
+        "apartmentId": "11680100050343",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "대치동",
+        "jibun": "66"
+      },
+      "pnu": "1168010600100660000",
+      "noticeNumber": "송파구 제2025-644호",
+      "publishedAt": "2025-11-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202512190003",
+      "floorAreaRatio": 299.9,
+      "kind": "site_notice"
+    },
+    "11680100001504": {
+      "identity": {
+        "apartmentId": "11680100001504",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "도곡동",
+        "jibun": "934-10"
+      },
+      "pnu": "1168011800109340010",
+      "noticeNumber": "서울특별시 제2025-631호",
+      "publishedAt": "2025-11-13",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202512050005",
+      "floorAreaRatio": 299.86,
+      "kind": "site_notice"
+    },
+    "11470100003276": {
+      "identity": {
+        "apartmentId": "11470100003276",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "325"
+      },
+      "pnu": "1147010100103250000",
+      "noticeNumber": "양천구 제2025-628호",
+      "publishedAt": "2025-11-13",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202509290003",
+      "floorAreaRatio": 299.89,
+      "kind": "site_notice",
+      "conditions": "고시의 두 주택 획지에 계획된 299.90%와 299.88%를 대지면적에 맞춰 합산한 값이에요."
+    },
+    "11740100001546": {
+      "identity": {
+        "apartmentId": "11740100001546",
+        "province": "서울특별시",
+        "district": "강동구",
+        "legalDong": "명일동",
+        "jibun": "56"
+      },
+      "pnu": "1174010100100560000",
+      "noticeNumber": "서울특별시 제2025-613호",
+      "publishedAt": "2025-11-06",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11740NTC202511070001",
+      "floorAreaRatio": 299.97,
+      "kind": "site_notice"
+    },
+    "11740100001541": {
+      "identity": {
+        "apartmentId": "11740100001541",
+        "province": "서울특별시",
+        "district": "강동구",
+        "legalDong": "명일동",
+        "jibun": "44"
+      },
+      "pnu": "1174010100100440000",
+      "noticeNumber": "서울특별시 제2025-614호",
+      "publishedAt": "2025-11-06",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11740NTC202511180001",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice"
+    },
+    "11710100002327": {
+      "identity": {
+        "apartmentId": "11710100002327",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "오금동",
+        "jibun": "164"
+      },
+      "pnu": "1171011200101640000",
+      "noticeNumber": "서울특별시 제2025-553호",
+      "publishedAt": "2025-10-02",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11710NTC202508070001",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice"
+    },
+    "11470100003176": {
+      "identity": {
+        "apartmentId": "11470100003176",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "912"
+      },
+      "pnu": "1147010200109120000",
+      "noticeNumber": "양천구 제2025-494호",
+      "publishedAt": "2025-09-04",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202507230001",
+      "floorAreaRatio": 299.98,
+      "kind": "site_notice"
+    },
+    "11470100003175": {
+      "identity": {
+        "apartmentId": "11470100003175",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "904"
+      },
+      "pnu": "1147010200109040000",
+      "noticeNumber": "서울특별시 제2025-431호",
+      "publishedAt": "2025-08-07",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202308100014",
+      "floorAreaRatio": 299.94,
+      "kind": "site_notice"
+    },
+    "11470100003281": {
+      "identity": {
+        "apartmentId": "11470100003281",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "312"
+      },
+      "pnu": "1147010100103120000",
+      "noticeNumber": "양천구 제2025-419호",
+      "publishedAt": "2025-07-31",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202502040006",
+      "floorAreaRatio": 299.94,
+      "kind": "site_notice"
+    },
+    "11710100002265": {
+      "identity": {
+        "apartmentId": "11710100002265",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "가락동",
+        "jibun": "199"
+      },
+      "pnu": "1171010700101990000",
+      "noticeNumber": "서울특별시 제2025-71호",
+      "publishedAt": "2025-07-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11710NTC202507220002",
+      "floorAreaRatio": 299.91,
+      "kind": "site_notice"
+    },
+    "11680100001385": {
+      "identity": {
+        "apartmentId": "11680100001385",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "대치동",
+        "jibun": "511"
+      },
+      "pnu": "1168010600105110000",
+      "noticeNumber": "서울특별시 제2025-379호",
+      "publishedAt": "2025-07-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202510140003",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice",
+      "conditions": "고시에서 함께 정비하는 사업구역에 정한 계획 용적률이에요."
+    },
+    "11680100053613": {
+      "identity": {
+        "apartmentId": "11680100053613",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "대치동",
+        "jibun": "511"
+      },
+      "pnu": "1168010600105110000",
+      "noticeNumber": "서울특별시 제2025-379호",
+      "publishedAt": "2025-07-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202510140003",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice",
+      "conditions": "고시에서 함께 정비하는 사업구역에 정한 계획 용적률이에요."
+    },
+    "11350100002511": {
+      "identity": {
+        "apartmentId": "11350100002511",
+        "province": "서울특별시",
+        "district": "노원구",
+        "legalDong": "상계동",
+        "jibun": "721"
+      },
+      "pnu": "1135010500107210000",
+      "noticeNumber": "노원구 제2025-72호",
+      "publishedAt": "2025-07-10",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11350NTC202508020001",
+      "floorAreaRatio": 299.73,
+      "kind": "site_notice"
+    },
+    "11680100001502": {
+      "identity": {
+        "apartmentId": "11680100001502",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "도곡동",
+        "jibun": "465"
+      },
+      "pnu": "1168011800104650000",
+      "noticeNumber": "서울특별시 제2025-335호",
+      "publishedAt": "2025-06-26",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11680NTC202507040001",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice"
+    },
+    "11320100000386": {
+      "identity": {
+        "apartmentId": "11320100000386",
+        "province": "서울특별시",
+        "district": "도봉구",
+        "legalDong": "쌍문동",
+        "jibun": "388-33"
+      },
+      "pnu": "1132010500103880033",
+      "noticeNumber": "서울특별시 제2025-216호",
+      "publishedAt": "2025-04-17",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11320NTC202506020002",
+      "floorAreaRatio": 299.78,
+      "kind": "site_notice"
+    },
+    "11470100003278": {
+      "identity": {
+        "apartmentId": "11470100003278",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "327"
+      },
+      "pnu": "1147010100103270000",
+      "noticeNumber": "서울특별시 제2025-122호",
+      "publishedAt": "2025-03-13",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202504090004",
+      "floorAreaRatio": 299.96,
+      "kind": "site_notice"
+    },
+    "11470100003277": {
+      "identity": {
+        "apartmentId": "11470100003277",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "326"
+      },
+      "pnu": "1147010100103260000",
+      "noticeNumber": "서울특별시 제2025-123호",
+      "publishedAt": "2025-03-13",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202504090006",
+      "floorAreaRatio": 299.99,
+      "kind": "site_notice"
+    },
+    "11470100003280": {
+      "identity": {
+        "apartmentId": "11470100003280",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "314"
+      },
+      "pnu": "1147010100103140000",
+      "noticeNumber": "양천구 제2025-121호",
+      "publishedAt": "2025-03-13",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202501220003",
+      "floorAreaRatio": 299.88,
+      "kind": "site_notice"
+    },
+    "11470100003279": {
+      "identity": {
+        "apartmentId": "11470100003279",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "329"
+      },
+      "pnu": "1147010100103290000",
+      "noticeNumber": "서울특별시 제2025-117호",
+      "publishedAt": "2025-03-06",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11470NTC202412240001",
+      "floorAreaRatio": 299.86,
+      "kind": "site_notice"
+    },
+    "11530100001992": {
+      "identity": {
+        "apartmentId": "11530100001992",
+        "province": "서울특별시",
+        "district": "구로구",
+        "legalDong": "구로동",
+        "jibun": "23"
+      },
+      "pnu": "1153010200100230000",
+      "noticeNumber": "서울특별시 제2025-118호",
+      "publishedAt": "2025-03-06",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11530NTC202502030005",
+      "floorAreaRatio": 299.98,
+      "kind": "site_notice"
+    },
+    "11620100002161": {
+      "identity": {
+        "apartmentId": "11620100002161",
+        "province": "서울특별시",
+        "district": "관악구",
+        "legalDong": "신림동",
+        "jibun": "1656"
+      },
+      "pnu": "1162010200116560000",
+      "noticeNumber": "서울특별시 제2024-593호",
+      "publishedAt": "2024-12-05",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11000NTC202412160009",
+      "floorAreaRatio": 299.97,
+      "kind": "site_notice"
+    },
+    "11710100002245": {
+      "identity": {
+        "apartmentId": "11710100002245",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "가락동",
+        "jibun": "192"
+      },
+      "pnu": "1171010700101920000",
+      "noticeNumber": "서울특별시 제2024-98호",
+      "publishedAt": "2024-11-28",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://urban.seoul.go.kr/view/html/PMNU4030100001?noticeCode=11710NTC202411280002",
+      "floorAreaRatio": 299.81,
+      "kind": "site_notice"
+    }
+  }
+}

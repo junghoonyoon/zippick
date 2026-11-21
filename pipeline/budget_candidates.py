@@ -8,6 +8,7 @@ import threading
 
 import config
 import apartment_identity
+import apartment_reconstruction
 import education_environment
 import kakao_station_distances
 import location_scores
@@ -36,7 +37,7 @@ SHORTLIST_EXTENSION_LIMIT = 3
 FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v11: 최근 거래를 제외한 매수 판단 밴드 가격대가 모든 후보 응답에 포함된다.
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
-CANDIDATE_RESULT_SCHEMA_VERSION = 14
+CANDIDATE_RESULT_SCHEMA_VERSION = 16
 _ENTITY_LOOKUP = None
 _PARCEL_LOOKUP = None
 GENERIC_APARTMENT_NAMES = {
@@ -1659,6 +1660,10 @@ def resolve_apartment_identity(
                 for field, value in identities.items()
             )
         ]
+        if named_matches and not _is_generic_apartment_name(name):
+            id_matches = [entity for entity in id_matches if any(
+                not apartment_identity.conflicts(named, entity) for named in named_matches
+            )]
         if len(id_matches) == 1:
             return {
                 "status": "matched",
@@ -1670,6 +1675,12 @@ def resolve_apartment_identity(
             }
 
     matches = _find_entities(name, region, legal_dong, jibun)
+    # A specific known name at another address is an identity conflict.
+    # Generic names such as 현대 still need their exact address to resolve.
+    if named_matches and not _is_generic_apartment_name(name):
+        matches = [entity for entity in matches if any(
+            not apartment_identity.conflicts(named, entity) for named in named_matches
+        )]
     if identities:
         matches = [
             entity for entity in matches
@@ -2498,6 +2509,7 @@ def _finalize_candidate_rows(
     progress_callback=None,
     verified_rows_callback=None,
     first_look_rows=None,
+    defer_report_data=False,
 ):
     """Attach the common display, signal, link and verdict result model."""
     if progress_callback:
@@ -2516,6 +2528,7 @@ def _finalize_candidate_rows(
         map_entity = entity
         row["resultSchemaVersion"] = CANDIDATE_RESULT_SCHEMA_VERSION
         row.update(_candidate_identity_fields(row, entity))
+        apartment_reconstruction.attach(row, entity)
         row["displayName"] = _candidate_display_name(row, entity)
         # 첫 화면부터 검수된 네이버 단지명·직링크를 쓴다. 이 작업은 로컬
         # 연결표만 읽으므로 외부 조회 실패가 후보 이름이나 시세 표시를 바꾸지
@@ -2547,7 +2560,11 @@ def _finalize_candidate_rows(
         except Exception:
             row["lifestyleChange"] = {"status": "error"}
         row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
-        if first_look_ids is not None and id(row) not in first_look_ids:
+        if defer_report_data:
+            # 생활권 분석은 목록의 가격·정렬·점수에 쓰이지 않는다.
+            # 화면에 보이는 후보의 리포트 요청에서만 준비한다.
+            row["futureTransformation"] = {"status": "pending"}
+        elif first_look_ids is not None and id(row) not in first_look_ids:
             row["futureTransformation"] = {"status": "pending"}
             deferred_future.append((row, entity))
         else:
@@ -2901,6 +2918,7 @@ def budget_candidates(
     fast_mode=False,
     progress_callback=None,
     verified_result_callback=None,
+    defer_report_data=False,
 ):
     def progress(stage, *, processed=None, total=None):
         if not progress_callback:
@@ -3492,6 +3510,7 @@ def budget_candidates(
         include_naver_links=False,
         progress_callback=progress,
         verified_rows_callback=emit_verified_result,
+        defer_report_data=defer_report_data,
         # `전체` 목록(서버 순서)과 지금 자금으로 검토 가능한 목록의 첫 페이지.
         first_look_rows=[
             *candidates[:FIRST_LOOK_FUTURE_ROW_LIMIT],

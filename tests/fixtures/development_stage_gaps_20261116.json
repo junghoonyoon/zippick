@@ -1,0 +1,273 @@
+[
+  {
+    "apartmentId": "11710100002363",
+    "name": "잠실주공5단지",
+    "province": "서울특별시",
+    "district": "송파구",
+    "legalDong": "잠실동",
+    "jibun": "27",
+    "households": 3930,
+    "approvedAt": "1978-04-15",
+    "aliases": [
+      "주공5단지",
+      "주공아파트5단지",
+      "주공아파트 507동",
+      "잠실동 주공아파트5단지",
+      "잠실동 주공아파트5",
+      "잠실동 주공아파트 507동",
+      "주공아파트"
+    ]
+  },
+  {
+    "apartmentId": "11305100003352",
+    "name": "번동1단지주공아파트",
+    "province": "서울특별시",
+    "district": "강북구",
+    "legalDong": "번동",
+    "jibun": "242",
+    "households": 1429,
+    "approvedAt": "1991-05-18",
+    "aliases": [
+      "주공1단지",
+      "번동주공아파트1단지",
+      "번동 주공1단지",
+      "번동 주공1"
+    ]
+  },
+  {
+    "apartmentId": "11530100001997",
+    "name": "구로주공아파트",
+    "province": "서울특별시",
+    "district": "구로구",
+    "legalDong": "구로동",
+    "jibun": "685-222",
+    "households": 1400,
+    "approvedAt": "1986-06-30",
+    "aliases": [
+      "주공1",
+      "구로동 주공1"
+    ]
+  },
+  {
+    "apartmentId": "11530100001991",
+    "name": "우성(1058)",
+    "province": "서울특별시",
+    "district": "구로구",
+    "legalDong": "구로동",
+    "jibun": "1058",
+    "households": 296,
+    "approvedAt": "1995-11-16",
+    "aliases": [
+      "우성아파트",
+      "구로동 우성(1058)",
+      "구로동 우성아파트",
+      "구로동 우성"
+    ]
+  },
+  {
+    "apartmentId": "11320100000408",
+    "name": "신동아아파트",
+    "province": "서울특별시",
+    "district": "도봉구",
+    "legalDong": "방학동",
+    "jibun": "271-1",
+    "households": 3169,
+    "approvedAt": "1986-12-31",
+    "aliases": [
+      "신동아아파트1",
+      "방학동 신동아아파트",
+      "방학동 신동아",
+      "방학동 신동아아파트1"
+    ]
+  },
+  {
+    "apartmentId": "11650100002842",
+    "name": "반포미도2차아파트",
+    "province": "서울특별시",
+    "district": "서초구",
+    "legalDong": "반포동",
+    "jibun": "60-5",
+    "households": 435,
+    "approvedAt": "1989-05-13",
+    "aliases": [
+      "반포미도2차아파트,상가"
+    ]
+  },
+  {
+    "apartmentId": "11650100002868",
+    "name": "엠브이아파트",
+    "province": "서울특별시",
+    "district": "서초구",
+    "legalDong": "반포동",
+    "jibun": "46",
+    "households": 154,
+    "approvedAt": "1994-07-28",
+    "aliases": [
+      "반포동 엠브이아파트",
+      "반포동 엠브이"
+    ]
+  },
+  {
+    "apartmentId": "11650100003013",
+    "name": "방배임광3차",
+    "province": "서울특별시",
+    "district": "서초구",
+    "legalDong": "방배동",
+    "jibun": "1010-1",
+    "households": 316,
+    "approvedAt": "1988-04-14",
+    "aliases": [
+      "방배임광아파트",
+      "임광아파트",
+      "방배동 임광아파트",
+      "방배동 임광"
+    ]
+  },
+  {
+    "apartmentId": "11650100002772",
+    "name": "미주파스텔",
+    "province": "서울특별시",
+    "district": "서초구",
+    "legalDong": "잠원동",
+    "jibun": "54",
+    "households": 91,
+    "approvedAt": "2002-07-04",
+    "aliases": [
+      "잠원동 미주파스텔"
+    ]
+  },
+  {
+    "apartmentId": "11650100002813",
+    "name": "한강",
+    "province": "서울특별시",
+    "district": "서초구",
+    "legalDong": "잠원동",
+    "jibun": "49-8",
+    "households": 450,
+    "approvedAt": "1989-06-17",
+    "aliases": [
+      "잠원동 한강"
+    ]
+  },
+  {
+    "apartmentId": "11710100002336",
+    "name": "거여5단지",
+    "province": "서울특별시",
+    "district": "송파구",
+    "legalDong": "거여동",
+    "jibun": "294",
+    "households": 605,
+    "approvedAt": "1997-07-03",
+    "aliases": [
+      "거여5단지아파트"
+    ]
+  },
+  {
+    "apartmentId": "11710100002281",
+    "name": "문정시영",
+    "province": "서울특별시",
+    "district": "송파구",
+    "legalDong": "문정동",
+    "jibun": "145",
+    "households": 1316,
+    "approvedAt": "1989-03-30",
+    "aliases": [
+      "문정시영아파트"
+    ]
+  },
+  {
+    "apartmentId": "11710100002200",
+    "name": "현대아파트",
+    "province": "서울특별시",
+    "district": "송파구",
+    "legalDong": "풍납동",
+    "jibun": "299-1",
+    "households": 104,
+    "approvedAt": "1991-10-18",
+    "aliases": [
+      "강변현대",
+      "풍납동 현대아파트",
+      "풍납동 현대",
+      "풍납동 강변현대"
+    ]
+  },
+  {
+    "apartmentId": "11560100001010",
+    "name": "문래 두산위브",
+    "province": "서울특별시",
+    "district": "영등포구",
+    "legalDong": "문래동5가",
+    "jibun": "14",
+    "households": 383,
+    "approvedAt": "1988-11-08",
+    "aliases": []
+  },
+  {
+    "apartmentId": "11560100001060",
+    "name": "신길우성아파트",
+    "province": "서울특별시",
+    "district": "영등포구",
+    "legalDong": "신길동",
+    "jibun": "102-8",
+    "households": 476,
+    "approvedAt": "1991-05-04",
+    "aliases": [
+      "우성4",
+      "신길동 우성4"
+    ]
+  },
+  {
+    "apartmentId": "11170100000863",
+    "name": "점보",
+    "province": "서울특별시",
+    "district": "용산구",
+    "legalDong": "이촌동",
+    "jibun": "300-10",
+    "households": 144,
+    "approvedAt": "1974-07-08",
+    "aliases": [
+      "이촌동 점보"
+    ]
+  },
+  {
+    "apartmentId": "11140100000123",
+    "name": "남산타운",
+    "province": "서울특별시",
+    "district": "중구",
+    "legalDong": "신당동",
+    "jibun": "844",
+    "households": 3116,
+    "approvedAt": "2002-05-25",
+    "aliases": [
+      "신당동 남산타운"
+    ]
+  },
+  {
+    "apartmentId": "41370100007380",
+    "name": "원리주공아파트",
+    "province": "경기도",
+    "district": "오산시",
+    "legalDong": "원동",
+    "jibun": "299-8",
+    "households": 320,
+    "approvedAt": "1988-10-09",
+    "aliases": [
+      "원동주공"
+    ]
+  },
+  {
+    "apartmentId": "41465100008433",
+    "name": "성복역현대홈타운",
+    "province": "경기도",
+    "district": "용인수지구",
+    "legalDong": "상현동",
+    "jibun": "85-6",
+    "households": 462,
+    "approvedAt": "2001-02-17",
+    "aliases": [
+      "성복역 현대홈타운아파트",
+      "상현동 성복역현대홈타운",
+      "상현동 성복역 현대홈타운아파트"
+    ]
+  }
+]

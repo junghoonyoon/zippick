@@ -265,7 +265,7 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertIn('item.ageDisplayLabel', html)
         self.assertIn('`${Number(item.completionYear)}년 준공`', html)
         self.assertIn('`${Number(item.householdCount).toLocaleString("ko-KR")}세대`', html)
-        self.assertIn('class="leader-meta-detail">${esc(completion)} · ${esc(households)}</span>', html)
+        self.assertIn('class="leader-meta-detail">${location ? `${esc(location)} · ` : ""}${esc(completion)} · ${esc(households)}</span>', html)
         self.assertIn('item.ageBasisLabel || "연식"', html)
         self.assertIn('item.status ? "입주예정월 없음" : "준공일 없음"', html)
         self.assertIn('class="leader-winner-sub">${view.meta}</p>', html)

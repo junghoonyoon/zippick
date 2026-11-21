@@ -1,3 +1,4 @@
+import datetime
 import json
 import sys
 import tempfile
@@ -18,6 +19,8 @@ class EducationEnvironmentTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.data_path = Path(self.temporary.name) / "education.json"
         self.station_path = Path(self.temporary.name) / "station.json"
+        self.overlay_path = Path(self.temporary.name) / "overlay.json"
+        self.records_path = Path(self.temporary.name) / "education-cache.json"
         self.data_patch = mock.patch.object(
             education_environment,
             "DATA_PATH",
@@ -28,8 +31,20 @@ class EducationEnvironmentTest(unittest.TestCase):
             "CACHE_PATH",
             self.station_path,
         )
+        self.overlay_patch = mock.patch.object(
+            education_environment,
+            "OVERLAY_PATH",
+            self.overlay_path,
+        )
+        self.records_patch = mock.patch.object(
+            education_environment,
+            "RECORDS_PATH",
+            self.records_path,
+        )
         self.data_patch.start()
         self.station_patch.start()
+        self.overlay_patch.start()
+        self.records_patch.start()
         education_environment.reset_memory_cache()
         kakao_station_distances.reset_memory_cache()
         self.entity = {
@@ -45,6 +60,8 @@ class EducationEnvironmentTest(unittest.TestCase):
     def tearDown(self):
         education_environment.reset_memory_cache()
         kakao_station_distances.reset_memory_cache()
+        self.records_patch.stop()
+        self.overlay_patch.stop()
         self.station_patch.stop()
         self.data_patch.stop()
         self.temporary.cleanup()
@@ -182,7 +199,7 @@ class EducationEnvironmentTest(unittest.TestCase):
         self.assertEqual(result["academyCount1km"], 12)
         self.assertGreater(result["score"], 60)
 
-        cached = json.loads(self.data_path.read_text(encoding="utf-8"))["records"]
+        cached = json.loads(self.records_path.read_text(encoding="utf-8"))["records"]
         self.assertEqual(len(cached), 1)
         self.assertEqual(next(iter(cached.values()))["basis"], "nearby_school_access")
 
@@ -225,6 +242,88 @@ class EducationEnvironmentTest(unittest.TestCase):
 
         self.assertEqual(result["status"], "unsupported_region")
         self.assertIsNone(result["score"])
+
+
+    def test_base_overlay_and_shared_records_merge_with_newest_value_first(self):
+        self.data_path.write_text(json.dumps({
+            "dataThrough": "2026-10-01",
+            "source": "공식 학구 자료",
+            "sourceUrl": "https://example.test/schools",
+            "records": {"same": {"score": 60}, "base": {"score": 70}},
+            "zones": [{"name": "기준 학구"}],
+            "schools": [{"code": "S1", "name": "기준 학교"}],
+        }), encoding="utf-8")
+        self.overlay_path.write_text(json.dumps({
+            "dataThrough": "2026-10-31",
+            "records": {"same": {"score": 75}, "local-only": {"score": 82}},
+        }), encoding="utf-8")
+        education_environment.reset_memory_cache()
+        collected_on = datetime.date(2026, 11, 1)
+        with mock.patch.object(education_environment.datetime, "date", wraps=datetime.date) as clock:
+            clock.today.return_value = collected_on
+            education_environment._save_precomputed_record(
+                "same",
+                {"status": "ok", "score": 91, "basis": "nearby_school_access"},
+            )
+        dataset = education_environment._load_dataset()
+        self.assertEqual(dataset["records"]["base"]["score"], 70)
+        self.assertEqual(dataset["records"]["local-only"]["score"], 82)
+        self.assertEqual(dataset["records"]["same"]["score"], 91)
+        self.assertEqual(dataset["records"]["same"]["scoreFormulaVersion"],
+                         education_environment.SCORE_FORMULA_VERSION)
+        self.assertEqual(dataset["zones"], [{"name": "기준 학구"}])
+        self.assertIn("S1", dataset["schools"])
+        self.assertEqual(dataset["dataThrough"], collected_on.isoformat())
+
+    def test_legacy_release_records_migrate_to_shared_cache_once(self):
+        releases = Path(self.temporary.name) / "releases"
+        old_release = releases / "old"
+        new_release = releases / "new"
+        old_data = old_release / "data" / self.data_path.name
+        old_data.parent.mkdir(parents=True)
+        new_release.mkdir(parents=True)
+        old_data.write_text(json.dumps({
+            "dataThrough": "2026-10-30",
+            "scoreFormulaVersion": education_environment.SCORE_FORMULA_VERSION,
+            "records": {"kept": {"score": 88}},
+        }), encoding="utf-8")
+        education_environment._migrate_legacy_release_records(releases, new_release)
+        self.assertEqual(
+            json.loads(self.records_path.read_text(encoding="utf-8"))["records"]["kept"]["score"],
+            88,
+        )
+        old_data.write_text(json.dumps({"records": {"later": {"score": 99}}}), encoding="utf-8")
+        education_environment._migrate_legacy_release_records(releases, new_release)
+        self.assertNotIn("later", json.loads(self.records_path.read_text(encoding="utf-8"))["records"])
+
+
+    def test_cache_changes_are_loaded_without_restarting_and_keep_record_source(self):
+        apartment_id = kakao_station_distances.entity_id(self.entity)
+        self.records_path.write_text(json.dumps({"records": {apartment_id: {"score": 70}}}))
+        self.assertEqual(education_environment.education_environment_for_entity(self.entity)["score"], 70)
+        self.records_path.write_text(json.dumps({"records": {apartment_id: {
+            "score": 91, "source": "kakao-local-v2", "basis": "nearby_school_access",
+            "elementaryDistanceMeters": 280, "elementarySchoolNames": ["주변초등학교"]}}}))
+        result = education_environment.education_environment_for_entity(self.entity)
+        self.assertEqual(result["score"], 91)
+        self.assertEqual(result["source"], "kakao-local-v2")
+        self.assertEqual(result["basis"], "nearby_school_access")
+        self.assertEqual(result["elementaryDistanceMeters"], 280)
+
+    def test_geocoded_apartment_does_not_need_a_station_record_for_school_lookup(self):
+        address = kakao_station_distances.entity_address(self.entity)
+        key = kakao_station_distances._coordinate_key(address)
+        self.station_path.write_text(json.dumps({"version": 1, "geocodes": {key: {
+            "address": address, "latitude": 37.5, "longitude": 127.0}}}))
+        self.assertIsNone(kakao_station_distances.cached_station(self.entity))
+        with mock.patch.object(education_environment, "_score_from_nearby_places", return_value={
+            "status": "ok", "score": 80, "basis": "nearby_school_access", "elementaryDistanceMeters": 300,
+        }) as lookup:
+            result = education_environment.education_environment_for_entity(self.entity)
+        lookup.assert_called_once_with(37.5, 127.0)
+        self.assertEqual(result["score"], 80)
+        other = dict(self.entity, jibun="2", address="서울특별시 테스트구 테스트동 2")
+        self.assertIsNone(kakao_station_distances.cached_coordinates(other))
 
 
 if __name__ == "__main__":

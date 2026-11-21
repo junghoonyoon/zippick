@@ -15,12 +15,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 
 import config
+import shared_data
 import molit_transactions
 import real_estate_search
 
 
 API_BASE_URL = "https://dapi.kakao.com/v2/local"
-CACHE_PATH = config.CACHE_DIR / "apartment_station_distances.json"
+CACHE_PATH = shared_data.cache_path("apartment_station_distances.json")
 CACHE_VERSION = 1
 SOURCE_NAME = "kakao-local-v2"
 TERMINAL_STATUSES = {"ok", "no_address", "address_not_found", "station_not_found"}
@@ -41,7 +42,7 @@ class KakaoLocalError(RuntimeError):
 
 
 def configured():
-    return bool(str(config.KAKAO_REST_API_KEY or "").strip())
+    return not shared_data.read_only() and bool(str(config.KAKAO_REST_API_KEY or "").strip())
 
 
 def entity_id(entity):
@@ -132,7 +133,8 @@ def _load_cache():
 
 
 def _save_cache():
-    global _CACHE_LOADED_REVISION
+    shared_data.require_writer()
+    global _CACHE_DATA, _CACHE_LOADED_PATH, _CACHE_LOADED_REVISION
     with _CACHE_LOCK:
         payload = _load_cache()
         payload["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -153,6 +155,7 @@ def _save_if_not_batching():
 
 
 def _merge_records(records):
+    shared_data.require_writer()
     if not records:
         return
     with _CACHE_LOCK:
@@ -247,6 +250,24 @@ def cached_station(entity):
     }
 
 
+def cached_coordinates(entity):
+    """Read verified apartment coordinates even if no station was collected yet."""
+    direct = _valid_coordinates(entity.get("latitude"), entity.get("longitude"))
+    if direct:
+        return {"latitude": direct[0], "longitude": direct[1]}
+    record = cached_record(entity) or {}
+    coordinates = _valid_coordinates(record.get("latitude"), record.get("longitude"))
+    if coordinates:
+        return {"latitude": coordinates[0], "longitude": coordinates[1]}
+    address = entity_address(entity)
+    cached = _load_cache()["geocodes"].get(_coordinate_key(address)) or {}
+    if address and cached.get("address") == address:
+        coordinates = _valid_coordinates(cached.get("latitude"), cached.get("longitude"))
+        if coordinates:
+            return {"latitude": coordinates[0], "longitude": coordinates[1]}
+    return None
+
+
 def cache_stats(entities=None):
     payload = _load_cache()
     records = payload.get("records", {})
@@ -275,6 +296,7 @@ def cache_stats(entities=None):
 
 
 def _request_json(path, params):
+    shared_data.require_writer()
     key = str(config.KAKAO_REST_API_KEY or "").strip()
     if not key:
         raise KakaoLocalError("카카오 REST API 키가 설정되어 있지 않습니다.")
@@ -705,6 +727,7 @@ def enrich_entities(
     }
     if dry_run or not pending:
         return summary
+    shared_data.require_writer()
     if not configured():
         raise KakaoLocalError("KAKAO_REST_API_KEY 또는 카카오REST키를 설정해 주세요.")
     global _ACTIVE_BATCHES
@@ -766,6 +789,8 @@ def main(argv=None):
     parser.add_argument("--workers", type=int)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+    if shared_data.read_only() and not args.dry_run:
+        parser.error("로컬은 공용 원본을 읽어요. 거리 수집은 운영 서버에서 실행해 주세요.")
     if not args.all and (not args.sido or not args.sigungu):
         parser.error("지역 단위 실행에는 --sido와 --sigungu가 필요합니다. 전체 수집은 --all을 사용하세요.")
     entities = entities_for_region(
