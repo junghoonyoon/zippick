@@ -37,6 +37,7 @@ FACT_FILES = (
     "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json",
     "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json",
     "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json",
+    "regional_reconstruction_plans.json",
 )
 REQUIRED_FILES = FACT_FILES[:2]
 _LOCK = threading.RLock()
@@ -161,7 +162,7 @@ def subscribe(callback):
 _MANIFEST_SCRIPT = r'''
 import json, pathlib, re, sys
 root = pathlib.Path(sys.argv[1]).resolve(strict=True)
-names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json"]
+names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json", "regional_reconstruction_plans.json"]
 paths = [root / name for name in names]
 paths += list((root / "molit_transactions").glob("*.json"))
 files = {}
@@ -186,7 +187,7 @@ _CAPTURE_SCRIPT = (
     + "\n".join("    " + line for line in _MANIFEST_SCRIPT.strip().splitlines()[:-1])
     + "\n    return files\n"
     + "root = pathlib.Path(sys.argv[1]).resolve(strict=True)\n"
-    + "selected = ['building_register_records.json', 'reconstruction_planning_records.json', 'building_register_crosschecks.json', 'municipal_reconstruction_plans.json', 'reconstruction_ordinance_verification.json']\n"
+    + "selected = ['building_register_records.json', 'reconstruction_planning_records.json', 'building_register_crosschecks.json', 'municipal_reconstruction_plans.json', 'regional_reconstruction_plans.json', 'reconstruction_ordinance_verification.json']\n"
     + "selected = [name for name in selected if not (root / name).is_file() or (root / name).stat().st_size <= 50000000]\n"
     + "for attempt in range(5):\n"
     + "    before = {}\n"
@@ -209,7 +210,7 @@ _CAPTURE_SCRIPT = (
 )
 
 
-def _ssh_options():
+def _ssh_options(*, fresh=False):
     # Reuse one authenticated connection; every refresh must not open a new login.
     # UNIX socket paths are kept short even when the project path is long.
     digest = hashlib.sha256((str(MIRROR_ROOT) + SOURCE_HOST).encode()).hexdigest()[:10]
@@ -218,8 +219,9 @@ def _ssh_options():
     if directory.is_symlink() or directory.stat().st_uid != os.getuid():
         raise SharedDataError("공용 데이터 연결 보관 위치를 확인해 주세요.")
     directory.chmod(0o700)
-    return ["-oBatchMode=yes", "-oConnectTimeout=8", "-oControlMaster=auto",
-            "-oControlPersist=120", "-oControlPath=" + str(directory / "s"),
+    return ["-oBatchMode=yes", "-oConnectTimeout=8",
+            "-oControlMaster=no" if fresh else "-oControlMaster=auto",
+            "-oControlPersist=120", "-oControlPath=none" if fresh else "-oControlPath=" + str(directory / "s"),
             "-oServerAliveInterval=15", "-oServerAliveCountMax=2"]
 
 
@@ -248,6 +250,20 @@ def _https_manifest():
                                                 MIRROR_ROOT / "current" / "source-manifest.json")
     return _validate_manifest(manifest)
 
+def _retryable_connection_error(exc):
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return True
+    if isinstance(exc, subprocess.CalledProcessError):
+        diagnostic = exc.stderr or ""
+        if isinstance(diagnostic, bytes):
+            diagnostic = diagnostic.decode("utf-8", errors="replace")
+        diagnostic = diagnostic.lower()
+        if any(word in diagnostic for word in ("permission denied", "host key verification failed", "host identification has changed")):
+            return False
+        return exc.returncode in (10, 12, 30, 35, 255) and any(word in diagnostic for word in (
+            "timed out", "connection closed", "connection reset", "broken pipe", "mux_client", "connection refused"))
+    return isinstance(exc, OSError) and not isinstance(exc, (FileNotFoundError, PermissionError))
+
 
 def _source_manifest():
     if not re.fullmatch(r"[A-Za-z0-9_.@-]+", SOURCE_HOST) or SOURCE_HOST.startswith("-"):
@@ -260,14 +276,14 @@ def _source_manifest():
     for attempt in range(2):
         try:
             result = process_runtime.run(
-                ["ssh", *_ssh_options(), SOURCE_HOST, command],
+                ["ssh", *_ssh_options(fresh=bool(attempt)), SOURCE_HOST, command],
                 check=True, capture_output=True, timeout=25, text=True,
             )
             break
         except (OSError, subprocess.SubprocessError) as exc:
+            if not _retryable_connection_error(exc):
+                raise
             if attempt:
-                if _connection_error_reason(exc) not in ('ssh_timeout', 'connection_timeout', 'source_transfer_failed', 'connection_failed'):
-                    raise
                 return _https_manifest()
     return _validate_manifest(json.loads(result.stdout))
 
@@ -298,7 +314,7 @@ def _capture_reconstruction_sources():
         raise SharedDataError('공용 원본 응답 형식이 올바르지 않아요.')
     manifest = _validate_manifest(value.get('manifest'))
     content = value.get('content')
-    expected = {'building_register_records.json', 'reconstruction_planning_records.json', 'building_register_crosschecks.json', 'municipal_reconstruction_plans.json', 'reconstruction_ordinance_verification.json'} & set(manifest)
+    expected = {'building_register_records.json', 'reconstruction_planning_records.json', 'building_register_crosschecks.json', 'municipal_reconstruction_plans.json', 'regional_reconstruction_plans.json', 'reconstruction_ordinance_verification.json'} & set(manifest)
     expected = {name for name in expected if manifest[name][0] <= 50000000}
     if not isinstance(content, dict) or set(content) != expected:
         raise SharedDataError('공용 원본의 재건축 자료를 온전히 받지 못했어요.')
@@ -355,7 +371,13 @@ def _validate_snapshot(directory, manifest, previous=None):
                         or any(not row.get("bsns_name") or not row.get("site_code_nm") or not row.get("basic_info_seq")
                                for row in records.values())))):
                 raise SharedDataError("공용 원본의 서울 정비계획 전체 건수를 확인하지 못했어요.")
-        if name == "building_register_records.json":
+        if name == "regional_reconstruction_plans.json":
+            import regional_reconstruction_plans
+            try:
+                regional_reconstruction_plans.validate(value)
+            except (ValueError, TypeError):
+                raise SharedDataError("공용 원본의 지역 정비계획 전체 건수를 확인하지 못했어요.") from None
+        if name in ("building_register_records.json", "building_register_crosschecks.json"):
             records = value.get("records")
             if not isinstance(records, dict) or any(not isinstance(entry, dict) for entry in records.values()):
                 raise SharedDataError("공용 원본의 건축물대장 기록 형식이 올바르지 않아요.")
@@ -416,13 +438,20 @@ def sync_once():
                     # Reuse the main replica's validated files on the first
                     # sync; the named replica still verifies against primary.
                     previous = config.CACHE_DIR / "shared_source" / "current"
-                transport = shlex.join(["ssh", *_ssh_options()])
-                command = ["rsync", "-a", "--checksum", "--files-from=-", "-e", transport]
-                if previous.exists():
-                    command.append("--link-dest=" + str(previous.resolve()))
-                command += [SOURCE_HOST + ":" + SOURCE_ROOT.rstrip("/") + "/", str(incoming) + "/"]
                 stage = "download"
-                _download_sources(command, sorted(manifest), incoming, previous if previous.exists() else None, manifest)
+                for attempt in range(2):
+                    transport = shlex.join(["ssh", *_ssh_options(fresh=bool(attempt))])
+                    command = ["rsync", "-a", "--checksum", "--files-from=-", "-e", transport]
+                    if previous.exists():
+                        command.append("--link-dest=" + str(previous.resolve()))
+                    command += [SOURCE_HOST + ":" + SOURCE_ROOT.rstrip("/") + "/", str(incoming) + "/"]
+                    try:
+                        _download_sources(command, sorted(manifest), incoming,
+                                          previous if previous.exists() else None, manifest)
+                        break
+                    except (OSError, subprocess.SubprocessError) as exc:
+                        if attempt or not _retryable_connection_error(exc):
+                            raise
                 stage = "verify_source"
                 # Collection can update a few files throughout a long initial
                 # transfer. Catch up only those files, then still require a

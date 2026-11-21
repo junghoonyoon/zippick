@@ -34,8 +34,21 @@ def number(value):
 
 
 def district_plan_name(raw):
-    parts=[x for x in re.findall(r'\(([^()]*)\)',str(raw or '')) if not re.fullmatch(r'\d{4}-\d{1,2}-\d{1,2}',x)]
-    return parts[0] if len(parts)==1 else str(raw or '')
+    text = str(raw or '')
+    depth = 0
+    parts = []
+    for index, character in enumerate(text):
+        if character == '(':
+            if depth == 0:
+                start = index + 1
+            depth += 1
+        elif character == ')' and depth:
+            depth -= 1
+            if depth == 0:
+                part = text[start:index].strip()
+                if part and not re.fullmatch(r'\d{4}-\d{1,2}-\d{1,2}', part):
+                    parts.append(part)
+    return parts[0] if len(parts) == 1 and depth == 0 else text
 
 
 def official(url):

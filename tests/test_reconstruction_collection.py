@@ -284,3 +284,11 @@ def test_building_collection_retries_transient_503_and_keeps_quota_stop(tmp_path
         raise building_hub.BuildingHubError('quota', '429')
     result = buildings.collect([{**ENTITY, 'jibun':'320-12'}], fetcher=limited)
     assert result['stoppedCode'] == '429' and result['requests'] == 1 and result['failed'] == 1
+
+def test_nested_district_plan_name_preserves_the_full_name_and_proposal_marker(source):
+    ref = parcels.parse_public_page(public_html(labels=['제3종일반주거지역',
+        '지구단위계획구역(조계사 주변 지구단위계획(안))']), ENTITY, day=DAY)
+    parcels._save(ENTITY, reference=ref)
+    result = reconstruction.analyze(ENTITY, entry(), day=DAY)
+    assert result['planningReference']['districtPlanName'] == '조계사 주변 지구단위계획(안)'
+    assert result['basis'] is None

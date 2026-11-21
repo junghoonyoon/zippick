@@ -95,7 +95,10 @@ assert.match(html,/role="status"/);
 assert.doesNotMatch(html,/data-reconstruction-retry/);
 item.reconstructionConditions=models[2];
 html=zippickReconstructionHtml(item);
-assert.ok(html.includes(models[2].aiReview.regulatoryComparison.headline));
+const recovered=models[2].aiReview.regulatoryComparison;
+const title=recovered.siteAssessment?.title;
+assert.ok(html.includes(title && recovered.headline.startsWith(title) ? title : recovered.headline));
+assert.match(html,/현재 용적률/);
 assert.doesNotMatch(html,/data-reconstruction-retry|role="status"|최신 원본 연결이 필요해요/);
 ''')
 

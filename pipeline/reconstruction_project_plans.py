@@ -79,9 +79,6 @@ def supply_for_apartment(entity, plan):
     apartment_id = str(entity.get('apartmentId') or '')
     if not apartment_id or entity.get('aggregate') or entity.get('sectionIdentity'):
         return None
-    if plan.get('status') == 'out_of_coverage' and entity.get('province') != '서울특별시':
-        import regional_reconstruction_plans
-        plan = regional_reconstruction_plans.for_apartment(entity)
     notice = _supply_notices(supply_revision()).get(apartment_id)
     if (notice and all(notice[key] == entity.get(key) for key in ('province', 'district', 'legalDong'))
             and notice['jibun'] == identity.entity_parcel(entity)):
@@ -116,7 +113,8 @@ def supply_for_apartment(entity, plan):
 def for_apartment(entity, *, day=None, _source_confirmed=False):
     day = day or dt.date.today()
     if entity.get('province') != '서울특별시':
-        return {'status': 'out_of_coverage'}
+        import regional_reconstruction_plans
+        return regional_reconstruction_plans.for_apartment(entity, day=day)
     apartment_id = str(entity.get('apartmentId') or '')
     district, dong = (str(entity.get(k) or '') for k in ('district', 'legalDong'))
     lot = identity.entity_parcel(entity)

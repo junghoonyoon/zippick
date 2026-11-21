@@ -6,20 +6,22 @@
 접근성을 보조 계산해 공유 캐시에 저장한다. 이 값은 배정학교 확정이 아니므로
 화면에도 주변 접근성 기준이라고 표시한다.
 """
+import argparse
 import datetime
 import json
 import math
 import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import config
 import shared_data
 import kakao_station_distances
 import persistent_json_store
-import shared_data
 
 
+# 기존 파일명과 달리 인천 교육 접근성 기록도 함께 담는다.
 DATA_PATH = config.ROOT / "data" / "education_environment_seoul_gyeonggi.json"
 OVERLAY_PATH = config.ROOT / "data" / "education_environment_extra_records.json"
 RECORDS_PATH = shared_data.cache_path("education_environment_records.json")
@@ -278,7 +280,9 @@ def middle_distance_score(distance_meters):
 
 def _kakao_category_places(category_group_code, lat, lon, radius, max_pages=3):
     if not kakao_station_distances.configured():
-        return []
+        raise kakao_station_distances.KakaoLocalError(
+            "카카오 REST API 키가 설정되어 있지 않습니다."
+        )
     places = []
     seen = set()
     for page in range(1, max_pages + 1):
@@ -493,6 +497,11 @@ def education_environment_for_entity(entity, allow_remote_lookup=True):
     apartment_id = kakao_station_distances.entity_id(entity)
     record = dataset["records"].get(apartment_id)
     if isinstance(record, dict):
+        if (
+            record.get("status") == "no_places"
+            and record.get("scoreFormulaVersion") == SCORE_FORMULA_VERSION
+        ):
+            return _with_metadata(record, dataset)
         scored = _score_from_record(record)
         if scored:
             return _with_metadata(scored, dataset)
@@ -522,6 +531,7 @@ def education_environment_for_entity(entity, allow_remote_lookup=True):
     middle_zone = middle_zones[0] if middle_zones else {}
     distance, schools = _school_distance(dataset, elementary_zone, lat, lon)
     record = {
+        "basis": "official_school_zone",
         "elementaryZoneName": elementary_zone.get("name") or "",
         "elementarySchoolNames": [row["name"] for row in schools if row.get("name")],
         "elementaryDistanceMeters": round(distance) if distance is not None else None,
@@ -552,3 +562,217 @@ def attach_education_environment(rows):
         except Exception:
             row["educationEnvironment"] = {"status": "error", "score": None}
     return rows
+
+
+def _entity_coordinates(entity):
+    station = kakao_station_distances.cached_station(entity) or {}
+    lat = _float_or_none(station.get("latitude"))
+    lon = _float_or_none(station.get("longitude"))
+    if lat is None or lon is None:
+        return None
+    return lat, lon
+
+
+def _collect_batch_targets(entities, retry_unavailable=False):
+    pending = []
+    summary = {
+        "requestedCount": len(entities),
+        "pendingCount": 0,
+        "skippedScoredCount": 0,
+        "skippedZoneCount": 0,
+        "noCoordinatesCount": 0,
+        "noSchoolCount": 0,
+        "unsupportedRegionCount": 0,
+        "failedCount": 0,
+        "apiRequestCount": 0,
+        "failures": [],
+    }
+    for entity in entities:
+        if not _region_supported(entity):
+            summary["unsupportedRegionCount"] += 1
+            continue
+        record = education_environment_for_entity(entity, allow_remote_lookup=False)
+        if record.get("score") is not None:
+            summary["skippedScoredCount"] += 1
+            if record.get("basis") == "official_school_zone":
+                summary["skippedZoneCount"] += 1
+            continue
+        if record.get("status") == "no_coordinates" or _entity_coordinates(entity) is None:
+            summary["noCoordinatesCount"] += 1
+            continue
+        if record.get("status") == "no_places" and not retry_unavailable:
+            summary["noSchoolCount"] += 1
+            continue
+        pending.append(entity)
+    summary["pendingCount"] = len(pending)
+    return pending, summary
+
+
+def enrich_entities(
+    entities,
+    *,
+    retry_unavailable=False,
+    limit=None,
+    workers=None,
+    dry_run=False,
+):
+    entities = list(entities)
+    if limit is not None:
+        entities = entities[:max(0, int(limit))]
+    pending, summary = _collect_batch_targets(entities, retry_unavailable)
+    summary.update({
+        "configured": kakao_station_distances.configured(),
+        "source": "kakao-local-v2",
+        "distanceType": "straight_line",
+        "savedCount": 0,
+        "readyCount": summary["skippedScoredCount"],
+        "dryRun": bool(dry_run),
+    })
+    if dry_run or not pending:
+        summary["cacheRecordCount"] = len(_load_dataset()["records"])
+        return summary
+    if not kakao_station_distances.configured():
+        summary["haltedReason"] = "configuration"
+        summary["failedCount"] = len(pending)
+        summary["failures"].append({"error": "카카오 REST API 키가 설정되어 있지 않습니다."})
+        return summary
+
+    max_workers = max(1, min(int(workers or config.KAKAO_STATION_MAX_WORKERS), 16))
+    updates = {}
+    api_request_counter = [0]
+    api_request_counter_lock = threading.Lock()
+    pending_iter = iter(pending)
+    pool = ThreadPoolExecutor(max_workers=max_workers)
+    future_entities = {}
+    processed_futures = set()
+    halted_error = None
+
+    def submit_next():
+        try:
+            entity = next(pending_iter)
+        except StopIteration:
+            return False
+        future_entities[pool.submit(
+            kakao_station_distances.run_counted_api_call,
+            _score_from_nearby_places,
+            *_entity_coordinates(entity),
+            counter=api_request_counter,
+            counter_lock=api_request_counter_lock,
+        )] = entity
+        return True
+
+    def collect(future):
+        nonlocal halted_error
+        if future.cancelled() or future in processed_futures:
+            return
+        processed_futures.add(future)
+        entity = future_entities[future]
+        try:
+            record = future.result()
+        except Exception as exc:
+            summary["failedCount"] += 1
+            if len(summary["failures"]) < 20:
+                summary["failures"].append({
+                    "apartmentName": entity.get("name"),
+                    "error": str(exc),
+                })
+            if isinstance(exc, (
+                kakao_station_distances.KakaoAuthenticationError,
+                kakao_station_distances.KakaoQuotaError,
+                kakao_station_distances.KakaoNetworkError,
+            )):
+                halted_error = exc
+            return
+        if record is None:
+            record = {
+                "status": "no_places",
+                "score": None,
+                "basis": "nearby_school_access",
+                "scoreFormulaVersion": SCORE_FORMULA_VERSION,
+                "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "source": "kakao-local-v2",
+                "sourceUrl": "https://developers.kakao.com/docs/latest/ko/local/dev-guide",
+            }
+            summary["noSchoolCount"] += 1
+        else:
+            record = {
+                **record,
+                "scoreFormulaVersion": SCORE_FORMULA_VERSION,
+                "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "source": "kakao-local-v2",
+                "sourceUrl": "https://developers.kakao.com/docs/latest/ko/local/dev-guide",
+            }
+            summary["readyCount"] += 1
+        updates[kakao_station_distances.entity_id(entity)] = record
+        summary["savedCount"] += 1
+        if len(updates) >= 250:
+            _save_precomputed_records(updates)
+            updates.clear()
+
+    try:
+        for _ in range(min(max_workers, len(pending))):
+            submit_next()
+        while future_entities:
+            completed, _ = wait(future_entities, return_when=FIRST_COMPLETED)
+            for future in completed:
+                collect(future)
+                future_entities.pop(future, None)
+            if halted_error:
+                remaining = tuple(future_entities)
+                for future in remaining:
+                    future.cancel()
+                pool.shutdown(wait=True, cancel_futures=True)
+                for future in remaining:
+                    collect(future)
+                future_entities.clear()
+                summary["haltedReason"] = (
+                    "quota"
+                    if isinstance(halted_error, kakao_station_distances.KakaoQuotaError)
+                    else "authentication"
+                    if isinstance(halted_error, kakao_station_distances.KakaoAuthenticationError)
+                    else "network"
+                )
+                break
+            for _ in range(len(completed)):
+                if not submit_next():
+                    break
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+        _save_precomputed_records(updates)
+    summary["cacheRecordCount"] = len(_load_dataset()["records"])
+    summary["apiRequestCount"] = api_request_counter[0]
+    return summary
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="역 거리 캐시 좌표와 카카오 Local API로 주변 학교 점수를 저장합니다."
+    )
+    parser.add_argument("--sido", default="")
+    parser.add_argument("--sigungu", default="")
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--retry-unavailable", action="store_true")
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--workers", type=int)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    if not args.all and (not args.sido or not args.sigungu):
+        parser.error("지역 단위 실행에는 --sido와 --sigungu가 필요합니다. 전체 수집은 --all을 사용하세요.")
+    entities = kakao_station_distances.entities_for_region(
+        "" if args.all else args.sido,
+        "" if args.all else args.sigungu,
+    )
+    summary = enrich_entities(
+        entities,
+        retry_unavailable=args.retry_unavailable,
+        limit=args.limit,
+        workers=args.workers,
+        dry_run=args.dry_run,
+    )
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    if summary.get("haltedReason") or summary.get("failedCount"):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

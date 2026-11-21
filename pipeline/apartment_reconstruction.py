@@ -17,8 +17,10 @@ import apartment_identity
 import apartment_development
 import config
 import reconstruction_project_plans
+import regional_reconstruction_plans
 import reconstruction_relief
 import reconstruction_ai
+import remodeling_assessment
 import shared_data
 import building_register_single_site
 import building_register_crosscheck
@@ -133,7 +135,7 @@ def revision(*, include_ai=True):
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
-            _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)),building_register_crosscheck.revision(),municipal_renewal_policy.revision(), reconstruction_project_plans.supply_revision(), remodeling_supply.revision()]
+            _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)),building_register_crosscheck.revision(),municipal_renewal_policy.revision(), reconstruction_project_plans.supply_revision(), remodeling_supply.revision(), regional_reconstruction_plans.stamp(), remodeling_assessment.revision()]
     return sources + [reconstruction_ai.revision()] if include_ai else sources
 
 
@@ -589,7 +591,14 @@ def _legacy_construction_comparison(model):
         result.update(status='unavailable', headline='최신 자료를 확인하지 못해 사업성 판단을 보류했어요')
         return result
     current = number(facts.get('floorAreaRatio'))
-    if not current or facts.get('scope') != 'whole_registered_site':
+    matched_plan = (plan.get('status') == 'ready' and plan.get('apartmentId') == model.get('apartmentId')
+                    and plan.get('identityMatch') == 'district_dong_parcel_and_name'
+                    and number(plan.get('plannedFloorAreaRatio')))
+    inventory_current = (not current and matched_plan and plan.get('subjectHouseholdsMatch') is True
+                         and number(plan.get('existingFloorAreaRatio')))
+    if inventory_current:
+        current = inventory_current
+    if not current or (not inventory_current and facts.get('scope') != 'whole_registered_site'):
         result['headline'] = '현재 용적률을 확인하지 못해 건축 여력은 판단할 수 없어요'
         result['reason'] = '현재 용적률을 확인하지 못해 계획대로 얼마나 더 지을 수 있는지 비교하지 못했어요.'
         return result
@@ -610,9 +619,7 @@ def _legacy_construction_comparison(model):
     elif basis.get('kind') == 'approved_plan' and number(basis.get('floorAreaRatio')):
         target, kind = number(basis['floorAreaRatio']), 'approved_plan'
         scope_verified = True
-    elif (plan.get('status') == 'ready' and plan.get('apartmentId') == model.get('apartmentId')
-          and plan.get('identityMatch') == 'district_dong_parcel_and_name'
-          and number(plan.get('plannedFloorAreaRatio'))):
+    elif matched_plan:
         target, kind, scope_verified = number(plan['plannedFloorAreaRatio']), 'project_plan', False
     else:
         result.update(headline='완화·특례 적용이 확인되지 않아 건축 여력은 판단할 수 없어요',
@@ -650,6 +657,10 @@ def _legacy_construction_comparison(model):
                   classificationNote='차이가 비교 기준의 10% 이내면 여지가 작다고 보는 집픽의 설명 기준이에요. 법적 기준이나 수익률 점수는 아니에요.')
     # A differently bounded project remains a plan reference, not a score for
     # the apartment's actual capacity. Never score a general ordinance ceiling.
+    if inventory_current:
+        result['comparison'].update(currentSource='official_project_inventory', currentSourceDate=plan.get('sourceDate'))
+        result['scopeNote'] = ('건축물대장 총괄자료가 없어 공식 통계의 기존·계획 용적률을 표시해요. '
+                               '단지 주소·이름·기존 세대수를 대조했어요.')
     if not scope_verified:
         return result
     points = {'favorable': 5, 'limited': 3, 'unfavorable': 1}[direction]
@@ -681,6 +692,9 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
         result.update(heading=result['feasibility']['headline'], summary=result['feasibility']['headline'])
     if result['feasibility'].get('reliefRequired') and result['feasibility']['status'] == 'unknown' and number((result.get('profile') or {}).get('floorAreaRatio')):
         result.update(heading=result['feasibility']['headline'], summary='', grade='unknown')
+
+    profile = result['profile'] if result['status'] != 'stale' else {}
+    result['remodelingAssessment'] = remodeling_assessment.evaluate(entity, profile, day=day)
     if proof and proof['revision'] != _confirmation_revision():
         forget_primary_confirmation(entity)
         return analyze(entity, entry, context, day=day)

@@ -18,7 +18,7 @@ DEVELOPMENT_FUNCTIONS = [
     'zippickDevelopmentIdentityKeys', 'zippickDevelopmentOfficialZoneSelfMatch',
     'zippickDevelopmentRatingBasisHtml', 'zippickReconstructionMilestone', 'zippickReconstructionProgressHtml', 'zippickDevelopmentHtml', 'zippickLocationHeading',
     'zippickReconstructionModel', 'zippickReconstructionFeasibility',
-    'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
+    'zippickRemodelingAssessmentHtml', 'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
 ]
 
 
@@ -83,14 +83,10 @@ for (const shift of [-4,0,4,12]) for (const stage of stages) {
  assert.match(updated.summary,/910세대.*광운대역.*347m.*서울녹천초등학교.*261m/);
  assert.ok(zippickLocationHeading(item,updated).includes(copy.detail));
  const section=zippickDevelopmentHtml(item);
- assert.ok(section.includes(`</span> ${copy.sectionHeading}</h5>`));
- const stageBadge=section.match(/<h5><span class="zpr-living-verdict zpr-development-stage">([^<]+)<\/span>/)?.[1];
- assert.equal(stageBadge,stage==='이주'?'이주 단계':stage);
- if(word==='리모델링') {
-  const lead=section.match(/<p class="zpr-insight">(.*?)<\/p>/s)[1];
-  assert.doesNotMatch(lead,/구역 지정에서 입주까지|관리처분 이후 단계/);
-  assert.match(lead,/공사·입주 일정과 추가분담금은 이 자료만으로 알 수 없어요/);
- }
+ assert.ok(section.includes(`<h5>${copy.sectionHeading}</h5>`));
+ assert.ok(section.includes(`<span class="zpr-development-meta">${stage} · 공식 사업장 현황</span>`));
+ assert.match(section,/공식 자료 보기/);
+ if(word==='리모델링') assert.doesNotMatch(section,/재건축 진행 현황/);
  assert.equal(updated.reviewHeadline.split(/\.\s*/).filter(Boolean).length,2);
  assert.equal(zippickDevelopmentRatingView(item).points,item.futureTransformation.ownDevelopment.rating.points);
 }
@@ -143,13 +139,13 @@ for(const word of ['재건축','리모델링']) {
  assert.equal(after.ownDevelopmentCopy.state,'signal');
  assert.match(after.reviewHeadline,/추진 소식만 있고 공식 단계는 확인되지 않았어요/);
  assert.doesNotMatch(after.summary,/승인받|승인을 받/);
- assert.match(zippickDevelopmentHtml(item),/공식 추진 단계는 아직 확인되지 않았습니다/);
+ assert.match(zippickDevelopmentHtml(item),/추진 소식만 있고 공식 단계는 확인되지 않았어요/);
  assert.doesNotMatch(zippickDevelopmentHtml(item),/zpr-development-stage/);
  if(word==='리모델링') assert.doesNotMatch(zippickDevelopmentHtml(item),/재건축 일정/);
  assert.deepEqual(calculation(after),calculation(before));
  attach(item,word);item.futureTransformation.ownDevelopment.status='not_found';
  after=verdict(item);assert.equal(after.ownDevelopmentCopy.state,'signal');
- assert.match(zippickDevelopmentHtml(item),/공식 추진 단계는 아직 확인되지 않았습니다/);
+ assert.match(zippickDevelopmentHtml(item),/추진 소식만 있고 공식 단계는 확인되지 않았어요/);
  delete item.futureTransformation;
  item.relatedNews[0].apartmentId='another';assert.equal(zippickOwnDevelopmentCopy(item),null);
  delete item.relatedNews[0].apartmentId;
@@ -276,15 +272,15 @@ for(const c of cases){
  assert.match(after.reviewHeadline,c.headline);
  assert.match(after.summary,c.detail);
  assert.match(zippickLocationHeading(item,after),c.detail);
- assert.ok(section.includes(`</span> ${after.ownDevelopmentCopy.sectionHeading}</h5>`));
+ assert.ok(section.includes(`<h5>${after.ownDevelopmentCopy.sectionHeading}</h5>`));
  if(c.noEarly){
   assert.doesNotMatch(after.reviewHeadline,/초기/);
   assert.doesNotMatch(after.summary,/초기/);
   assert.doesNotMatch(after.ownDevelopmentCopy.sectionHeading,/초기/);
  }
  if(c.stage==='도시계획심의'){
-  assert.match(section,/집픽 점수표 분류: <b>도시계획 심의<\/b>/);
-  assert.match(section,/자료 표기: 도시계획심의/);
+  assert.match(section,/<b>도시계획 심의<\/b> · 기본 1\.0점/);
+  assert.match(section,/도시계획심의 · 공식 사업장 현황/);
   assert.match(section,/3\.0\/5/);
   assert.doesNotMatch(section,/후보지·대상지 선정/);
  }
@@ -329,7 +325,8 @@ conflict.futureTransformation.ownDevelopment.rating={state:'missing',points:null
 const conflictHtml=zippickDevelopmentHtml(conflict);
 assert.equal(zippickDevelopmentRatingView(conflict).points,null);
 assert.match(conflictHtml,/사업 종류가 서로 달라 단지 변화 점수를 판단할 수 없어요/);
-assert.match(conflictHtml,/사업 종류가 확인되면 해당 단계별 점수표를 보여드려요/);
+assert.match(conflictHtml,/서로 다른 사업 종류가 있어 단계별 점수를 매기지 않았어요/);
+assert.doesNotMatch(conflictHtml,/단지 변화 별점 기준/);
 assert.doesNotMatch(conflictHtml,/이 단지가 리모델링 대상입니다/);
 assert.doesNotMatch(conflictHtml,/zpr-development-stage/);
 ''')
@@ -354,7 +351,7 @@ const html=zippickDevelopmentHtml(item);
 assert.match(html, /<h6>재건축 진행 현황<\/h6>/);
 assert.equal((html.match(/zpr-renewal-progress-number/g)||[]).length,11);
 assert.equal((html.match(/aria-current="step"/g)||[]).length,1);
-const current=html.match(/aria-current="step".*?<\/li>/s)[0];
+const current=html.match(/aria-current="step".*?<\/tr>/s)[0];
 assert.match(current,/사업시행계획인가 신청/);
 assert.match(current,/2025\.07\.03/);
 assert.match(html,/2010\.03\.01/);

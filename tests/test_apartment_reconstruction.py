@@ -33,6 +33,10 @@ def test_reconstruction_sources_reuse_unchanged_files_and_reload_changed_files(t
     assert r._read(str(paths[0]), r._stamp(paths[0]))['records']['key']['value'] == 12345
     r._read.cache_clear()
 
+@pytest.fixture(autouse=True)
+def isolated_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(shared_data, 'cache_path', lambda name: tmp_path / name)
+
 
 def entry(**changes):
     record = {**r.parcel(ENTITY), "regstrKindCd": "1", "mgmBldrgstPk": "example-register",

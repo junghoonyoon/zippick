@@ -35,7 +35,7 @@ assert.match(zippickLocationHeading(missing,{}),/판단할 수 없어요.*자료
 assert.doesNotMatch(zippickLocationHeading(missing,{}),/10m|가까워요|좋아요/);
 assert.match(zippickLocationHeading({...base,locationScore:{score:40,parts:[product]}},{}),/아쉬워요.*39년차/);
 const schoolOnly={...demand,details:[detail('station',null,5,'누락 역 10m',{status:'missing'}),detail('education',3.8,4,'학교 · 261m 거리')]};
-assert.match(zippickLocationHeading({...base,locationScore:{score:76,parts:[schoolOnly]}},{}),/학교까지 261m/);
+assert.match(zippickLocationHeading({...base,locationScore:{score:76,parts:[schoolOnly]}},{}),/학교까지 직선 261m/);
 assert.doesNotMatch(zippickLocationHeading({...base,locationScore:{score:76,parts:[schoolOnly]}},{}),/10m|역은/);
 const weakStation={...demand,points:9,details:[detail('station',1,5,'먼역 · 직선 1,450m')]};
 assert.match(zippickLocationHeading({...base,locationScore:{score:40,parts:[weakStation]}},{}),/아쉬워요.*1,450m.*멀어요/);

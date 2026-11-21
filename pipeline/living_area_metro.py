@@ -206,11 +206,14 @@ def shared_station_center(identity, day):
         return None
     # Provider output must still be in the same province and district. Never
     # use keyword-only matches, which can identify a different complex.
-    address = re.sub(r'\s+', '', str(record.get('matchedAddress') or ''))
-    province = {'서울특별시':'서울', '경기도':'경기'}.get(identity['province'], '')
-    district = identity['district'].replace('시', '')
-    normalized = address.replace('서울특별시', '서울').replace('경기도', '경기').replace('시', '')
-    if not province or not normalized.startswith(province) or district not in normalized:
+    parts = str(record.get('matchedAddress') or '').split()
+    provinces = {'서울특별시': ('서울', '서울특별시'), '경기도': ('경기', '경기도')}
+    if not parts or parts[0] not in provinces.get(identity['province'], ()):
+        return None
+    district = identity['district']
+    readable = re.sub(r'^(수원|성남|안양|안산|고양|용인|부천)(?=.{1,3}구$)', r'\1시 ', district)
+    expected = readable.split()
+    if parts[1:1 + len(expected)] != expected:
         return None
     point = {'latitude': record.get('latitude'), 'longitude': record.get('longitude'),
              'coordinateBasis': 'address_geocode', 'checkedAt': checked.isoformat(),

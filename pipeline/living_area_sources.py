@@ -275,6 +275,7 @@ def revision():
     # record's verified address. Refresh dependent scores when that changes.
     import kakao_station_distances
     import shared_data
+    import regional_reconstruction_plans
     path = Path(DB_PATH)
     context_paths = [config.ROOT / 'data' / name for name in (
         'living_area_apartment_points.json', 'living_area_official_context.json',
@@ -293,5 +294,5 @@ def revision():
         'living_area_map.py', 'living_area_reference_points.py', 'redevelopment_occupancy.py', 'redevelopment_completion.py'))
     context_paths.append(config.ROOT / 'pipeline/cache/living_area_audited_centers.json')
     return digest({'registry': REGISTRY, 'bundle': BUNDLED_PATH.stat().st_mtime_ns if BUNDLED_PATH.exists() else None, 'store': path.stat().st_mtime_ns if path.exists() else None,
-                   'sharedRevision': shared_data.revision(), 'stationRevision': kakao_station_distances.cache_revision(),
+                   'regionalPlans': regional_reconstruction_plans.stamp(), 'sharedRevision': shared_data.revision(), 'stationRevision': kakao_station_distances.cache_revision(),
                    'context': {p.name: p.stat().st_mtime_ns if p.exists() else None for p in context_paths}})

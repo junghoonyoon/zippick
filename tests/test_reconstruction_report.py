@@ -71,7 +71,8 @@ assert.match(missing,/250%/);assert.doesNotMatch(missing,/단순 차이|NaN/);
 
 def test_official_project_plan_displays_its_own_scope_without_implying_an_approved_ceiling():
     run_js(NAMES, HARNESS + """
-item.reconstructionConditions=model({projectPlan:{status:'ready',projectName:'예시3단지',stageLabel:'구역지정',
+item.reconstructionConditions=model({projectPlan:{status:'ready',apartmentId:item.apartmentId,identityMatch:'district_dong_parcel_and_name',
+ projectName:'예시3단지',stageLabel:'구역지정',
  stageAsOf:'2026-10-01',plannedFloorAreaRatio:280,plannedBuildingCoverageRatio:25,plannedHouseholds:1000,
  projectAreaSqm:50000,sourceUrl:'https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do'}});
 let html=zippickReconstructionHtml(item);
@@ -224,8 +225,9 @@ function comparisonModel({current=229.25, target=250, verified=true, direction='
   profile:{scope:'whole_registered_site',floorAreaRatio:current,buildingCoverageRatio:20.49,
    households:1656,landAreaSqm:84419.1},
   planningReference:{kind:'parcel_zoning',zoneName:'제3종일반주거지역',floorAreaRatio:target},
-  feasibility:{version:'reconstruction-feasibility-v2',status:verified?'assessed':'conditional',
+  feasibility:{version:'reconstruction-feasibility-v2',assessmentScope:'verified_facts_only',status:verified?'assessed':'conditional',
    direction,basisKind:verified?'current_limit':'parcel_ordinance',headline:'기존 공통 판단',
+   scopeNote:verified ? '' : '두 수치가 같은 땅 범위에 적용되는지는 확인되지 않았어요.',
    financialLimitation:'공사비와 분양 수입이 없어 실제 사업성은 판단할 수 없어요.',
    comparison:{currentFloorAreaRatio:current,referenceFloorAreaRatio:target,
     siteScopeVerified:verified,differencePp:verified?Math.round((target-current)*100)/100:null}}});
@@ -263,7 +265,7 @@ for(const kind of ['parcel_ordinance','project_plan']) {
  const html=zippickReconstructionHtml(item);
  assert.match(html,/91\.7%/);
  assert.match(html,/단지 전체 적용 미확인/);
- assert.match(html,/단지 전체에 적용할 수 있는지는 아직 확인되지/);
+ assert.match(html,/같은 땅 범위에 적용되는지는 확인되지|땅 범위가 다를 수 있어요|단지 전체에 적용할 수 있는지는 아직 확인되지/);
  assert.doesNotMatch(html,/20\.75|용적률 차이<|%p/);
  assert.match(html,kind==='project_plan'?/계획 용적률/:/조례상 참고 기준/);
 }
@@ -342,4 +344,20 @@ assert.match(html,/1\. 생활권 변화/);assert.match(html,/2\. 단지 변화/)
 assert.match(html,/· 재건축 사업성 검토/);assert.match(html,/단지 변화 별점/);
 assert.doesNotMatch(html,/data-zpr-step/);
 assert.match(zippickOptionalSectionHtml(source),/· 재건축 사업성 검토/);
+
+''')
+
+
+def test_remodeling_keeps_current_building_facts_without_reconstruction_claims():
+    run_js(NAMES + ["zippickOwnDevelopmentModel"], HARNESS + r'''
+item.futureTransformation={ownDevelopment:{version:'apartment-development-v1',apartmentId:item.apartmentId,
+ identity:{legalDong:item.legalDong,jibun:item.jibun},status:'confirmed',projects:[{projectTypeLabel:'리모델링'}],
+ rating:{projectType:'remodeling',state:'ready',sourceStage:'도시계획심의'}}};
+item.reconstructionConditions=model({status:'reference_partial',projectPlan:{status:'not_found'}});
+const before=JSON.stringify(item),html=zippickReconstructionHtml(item);
+assert.match(html,/현재 건물의 규모를 확인했어요/);
+assert.match(html,/160%/);assert.match(html,/18%/);assert.match(html,/40,000㎡/);
+assert.match(html,/리모델링 후 늘어날 면적이나 추가분담금을 뜻하지 않아요/);
+assert.doesNotMatch(html,/재건축|사업성에 유리/);
+assert.equal(JSON.stringify(item),before);
 ''')

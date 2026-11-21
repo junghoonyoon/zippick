@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>집픽 | 내 예산으로 살 수 있는 집, 한 번에 찾기</title>
   <meta name="description" content="내 예산으로 살 수 있는 집을 계산하고, 조건에 맞는 매물 후보까지 한 번에 찾아보세요.">
+  <link rel="icon" type="image/svg+xml" href="assets/zippick-symbol-v2.svg">
   <style>
     :root {
       --ink:#1d1d1f; --body:#5f6368; --muted:#8b9098; --line:#e5e5ea;
@@ -403,19 +404,8 @@
       letter-spacing:0; cursor:pointer;
     }
     .brand:hover { background:transparent }
-    .brand-mark {
-      position:relative; display:grid; place-items:center; width:30px; height:22px;
-      border-radius:8px / 7px; background:var(--blue); color:#fff; font-size:17px; font-weight:900;
-      line-height:1; box-shadow:0 7px 16px rgba(0,113,227,.16);
-    }
-    .brand-mark::before {
-      content:""; position:absolute; inset:1px 2px 2px; border-radius:9px / 7px;
-      background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0));
-      pointer-events:none;
-    }
-    .brand-mark span { position:relative; z-index:1; display:grid; place-items:center }
-    .brand-mark svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
-    .brand-name { white-space:nowrap; transform:translateY(1px) }
+    .brand-logo { display:block; width:96px; height:auto; flex:none }
+    .brand:focus-visible { outline:2px solid var(--blue); outline-offset:6px; border-radius:4px }
     .view-tabs {
       display:flex; gap:3px; padding:3px; border:1px solid #e7eaf0; border-radius:999px;
       background:#f5f6f8;
@@ -3719,7 +3709,6 @@
       background:rgba(245,247,249,.96); backdrop-filter:saturate(140%) blur(14px);
     }
     .brand { gap:10px; font-size:21px; font-weight:800 }
-    .brand-mark { width:34px; height:26px; border-radius:9px / 8px; font-size:19px }
     .view-tabs { gap:4px; padding:4px; border-color:#e2e6eb; background:#ebeef2 }
     .view-tab { min-height:40px; padding:0 18px; font-size:15px; font-weight:800 }
     .view-tab.active { color:#111827; box-shadow:0 1px 4px rgba(20,28,45,.08) }
@@ -5571,6 +5560,12 @@
     .comparison-consultation-funding { margin:18px 0 0; border-left:3px solid #e5e8eb; padding:8px 12px; color:#4e5968; background:#f7f8fa; font-size:14px; font-weight:400; line-height:1.7; word-break:keep-all; overflow-wrap:anywhere }
     .comparison-consultation-funding > span { display:block; margin-bottom:3px; font-weight:650 }
     .comparison-consultation-funding.is-short { border-left-color:#e7bc98; color:#8c4826; background:#fff9f2 }
+    @media (max-width:360px) {
+      .brand-logo { width:72px }
+      .app-header .view-tabs { gap:2px }
+      .app-header .view-tab { padding:0 2px; font-size:13px }
+      .app-header .apt-search { flex-basis:36px; width:36px; max-width:36px }
+    }
   </style>
   <link rel="stylesheet" href="/assets/market-flow.css">
   <script src="/assets/market-flow-map.js"></script>
@@ -5578,9 +5573,8 @@
 <body class="condition-stage-power">
   <main class="page">
     <header class="app-header">
-      <button class="brand" type="button" id="homeButton" aria-label="첫 화면으로 이동">
-        <span class="brand-mark" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M9.5 19.5v-6h5v6"/></svg></span></span>
-        <span class="brand-name">집픽</span>
+      <button class="brand" type="button" id="homeButton" aria-label="집픽 첫 화면으로 이동">
+        <img class="brand-logo" src="assets/zippick-logo-v2.svg" alt="집픽" width="96" height="34" decoding="async">
       </button>
       <nav class="view-tabs" role="tablist" aria-label="집 찾기 방식">
         <button class="view-tab active" id="budgetViewTab" type="button" role="tab" data-view="condition" aria-selected="true" aria-controls="conditionView" aria-label="내 예산으로 찾기">
@@ -20046,15 +20040,44 @@
     }
 
     function zippickOwnDevelopmentModel(item) {
-      const model = item?.futureTransformation?.ownDevelopment;
-      if (model?.version !== "apartment-development-v1" || !item?.apartmentId
-          || String(model.apartmentId) !== String(item.apartmentId)) return null;
-      for (const key of ["province", "legalDong", "jibun"]) {
-        if (item[key] && model.identity?.[key] && String(item[key]) !== String(model.identity[key])) return null;
-      }
+      if (!item?.apartmentId) return null;
+      const model = item.futureTransformation?.ownDevelopment;
       const district = item.district || item.region;
-      if (district && model.identity?.district && !String(district).endsWith(model.identity.district)) return null;
-      return model;
+      const verified = model?.version === "apartment-development-v1"
+        && String(model.apartmentId) === String(item.apartmentId)
+        && ["province", "legalDong", "jibun"].every(key =>
+          !item[key] || !model.identity?.[key] || String(item[key]) === String(model.identity[key]))
+        && (!district || !model.identity?.district || String(district).endsWith(model.identity.district));
+      if (verified && model.status !== "not_found") return model;
+
+      const conditions = item.reconstructionConditions;
+      const plan = conditions?.projectPlan;
+      if (conditions?.version !== "reconstruction-conditions-v1"
+          || String(conditions.apartmentId) !== String(item.apartmentId)
+          || !["legalDong", "jibun"].every(key => item[key] && String(conditions.identity?.[key]) === String(item[key]))
+          || plan?.status !== "ready" || String(plan.apartmentId) !== String(item.apartmentId)
+          || plan.identityMatch !== "district_dong_parcel_and_name"
+          || !/재건축/.test(plan.projectType || "")) return verified ? model : null;
+
+      const sourceUrl = plan.stageSourceUrl || plan.sourceUrl;
+      try {
+        const url = new URL(sourceUrl);
+        if (url.protocol !== "https:" || url.username || url.password
+            || !/(^|\.)(go\.kr|seoul\.kr)$/.test(url.hostname)) return verified ? model : null;
+      } catch {
+        return verified ? model : null;
+      }
+      const sourceStage = String(plan.stageLabel || "");
+      const stage = ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.find(row => row.stages.includes(sourceStage.replace(/\s+/g, "")));
+      const stageSourceDate = plan.stageAsOf || plan.stageSourceDate;
+      const project = {name:plan.projectName || item.name, projectTypeLabel:plan.projectType, stageLabel:sourceStage,
+        stageAsOf:plan.stageAsOf, sourceDate:stageSourceDate, sourceUrl, checkedAt:plan.checkedAt};
+      const rating = {state:stage ? "ready" : "missing", version:"own-development-stage-v3", projectType:"reconstruction",
+        sourceStage, sourceDate:stageSourceDate, sourceUrl, checkedAt:plan.checkedAt};
+      if (stage) Object.assign(rating, {stageLabel:stage.label, points:stage.points, ratio:stage.points / 5,
+        stars:stage.points.toFixed(1), scoreText:`${stage.points.toFixed(1)}/5`});
+      return {version:"apartment-development-v1", apartmentId:item.apartmentId, status:"confirmed",
+        identity:conditions.identity, projects:[project], rating};
     }
 
     function zippickOwnDevelopmentZones(item, officialZones = []) {
@@ -20606,6 +20629,7 @@
     // 상세 '단지 변화'와 같은 단지 식별·공식 단계 판정을 사용한다. 주변 사업은 포함하지 않는다.
     function zippickOwnDevelopmentCopy(item) {
       if (!item?.futureTransformation?.ownDevelopment && !item?.futureTransformation?.subjectZoneReferences?.length
+          && item?.reconstructionConditions?.projectPlan?.status !== "ready"
           && !item?.zippickDevelopmentInsight?.zones?.length && !item?.newsCatalyst && !item?.relatedNews?.length) return null;
       const model = zippickOwnDevelopmentModel(item);
       if (item?.futureTransformation?.ownDevelopment && !model) return null;
@@ -20956,10 +20980,48 @@
       return model.feasibility;
     }
 
+    function zippickRemodelingAssessmentHtml(assessment) {
+      if (assessment?.version !== "remodeling-site-v1") return "";
+      const coverage = assessment.buildingCoverage;
+      const floor = assessment.highestResidentialFloors;
+      const rated = assessment.status === "rated" && Number.isInteger(assessment.stars)
+        && assessment.stars >= 1 && assessment.stars <= 5;
+      const facts = [
+        floor ? `주거동 최고 ${floor.value}층` : "",
+        coverage ? `건폐율 ${coverage.value.toLocaleString("ko-KR", {maximumFractionDigits:2})}%${coverage.estimated ? " (추정)" : ""}` : ""
+      ].filter(Boolean);
+      const sources = [
+        [floor?.sourceUrl, floor?.method],
+        ...(coverage?.sourceUrls || []).map((url, idx) => [url, idx === 0 ? "건폐율 자료" : "건폐율 보조 자료"]),
+        [assessment.legalSourceUrl, "수직증축 기준"],
+        [assessment.ageSourceUrl, "사용승인 연한 기준"]
+      ].filter(([url]) => /^https:\/\//.test(url || ""));
+      const links = sources.map(([url, label]) =>
+        `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`).join(" · ");
+      return `<div class="zpr-reconstruction" data-zpr-remodeling-assessment aria-label="리모델링 증축 여건">
+        <h6>${esc(assessment.title)}</h6>
+        ${rated ? `<div class="zpr-renewal-stage"><span>리모델링 증축 여건 별점${coverage?.estimated ? " · 추정치 반영" : ""}</span><strong><span aria-hidden="true">${"★".repeat(assessment.stars) + "☆".repeat(5 - assessment.stars)}</span> ${assessment.stars}/5</strong></div>` : ""}
+        ${facts.length ? `<p class="zpr-insight">${esc(facts.join(" · "))}</p>` : ""}
+        <p class="zpr-score-note">${esc(assessment.reason)}</p>
+        <details class="zpr-details"><summary>리모델링 자료와 별점 기준</summary>
+          ${coverage?.method ? `<p>건폐율 근거 · ${esc(coverage.method)}</p>` : ""}
+          <p>기본 3점에 건폐율과 가장 높은 동에서 더 올릴 수 있는 층의 비율을 각각 반영해요. 건폐율이 19% 이하면 1점을 더하고, 49% 이상이면 1점을 빼요. 층수 증가 비율이 20% 이상이면 1점을 더하고, 10% 이하면 1점을 빼요.</p>
+          <p>${links}</p>
+        </details>
+      </div>`;
+    }
+
     function zippickReconstructionHtml(item, {summarized = false, officialNote = ""} = {}) {
       const own = typeof zippickOwnDevelopmentModel === "function" ? zippickOwnDevelopmentModel(item) : null;
       const model = zippickReconstructionModel(item);
-      if (!model) return "";
+      if (!model) {
+        const fallback = item?.reconstructionConditions?.remodelingAssessment;
+        const sameAddress = !item?.apartmentId && !item?.reconstructionConditions?.apartmentId
+          && ["name", "province", "district", "legalDong", "jibun"].every(
+            key => item?.[key] && String(item[key]).trim() === String(fallback?.addressIdentity?.[key] || "").trim()
+          );
+        return sameAddress ? zippickRemodelingAssessmentHtml(fallback) : "";
+      }
       const supply = model.reconstructionSupply;
       const reconstructionSupply = (() => {
         if (!Number.isInteger(supply?.plannedHouseholds) || supply.plannedHouseholds <= 0) return "";
@@ -21248,8 +21310,27 @@
         }
         return comparisonHtml;
       }
-      if (own?.status === "confirmed") return "";
-      if (model.aiReview?.rating?.status === "official_project") return "";
+      const assessmentHtml = model.remodelingAssessment
+        ? zippickRemodelingAssessmentHtml(model.remodelingAssessment) : "";
+      if (own?.status === "confirmed" && own.rating?.code !== "project_type_conflict"
+          && own.rating?.projectType === "remodeling") {
+        const facts = model.profile || {};
+        const number = (value, unit) => Number.isFinite(value) && value > 0
+          ? value.toLocaleString("ko-KR", {maximumFractionDigits:2}) + unit : "";
+        const rows = [["현재 용적률", number(facts.floorAreaRatio, "%")],
+          ["건폐율", number(facts.buildingCoverageRatio, "%")],
+          ["대지면적", number(facts.landAreaSqm, "㎡")]]
+          .filter(([, value]) => value);
+        const current = rows.length ? `<div class="zpr-reconstruction" aria-label="현재 건축 정보">
+          <h6>현재 건물의 규모를 확인했어요</h6>
+          <dl class="zpr-reconstruction-facts">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+          <p class="zpr-score-note">현재 수치는 리모델링 후 늘어날 면적이나 추가분담금을 뜻하지 않아요.</p></div>` : "";
+        return assessmentHtml + remodelingPlan + current;
+      }
+      const matchedPlan = ["ready", "stale"].includes(model.projectPlan?.status)
+        && String(model.projectPlan.apartmentId) === String(item.apartmentId)
+        && model.projectPlan.identityMatch === "district_dong_parcel_and_name";
+      if ((own?.status === "confirmed" || model.aiReview?.rating?.status === "official_project") && !matchedPlan) return "";
       if (remodelingPlan) return `<div class="zpr-reconstruction"><section class="zpr-renewal-option" aria-label="리모델링 계획">${remodelingPlan}</section></div>`;
       const assessment = zippickReconstructionFeasibility(item);
       const assessed = ["assessed", "conditional"].includes(assessment?.status);
@@ -21301,9 +21382,9 @@
         ? `<a href="${esc(reference.districtPlanUrl)}" target="_blank" rel="noopener noreferrer">지구단위계획 자료 ↗</a>` : "";
       const retry = model.status !== "loading" && (["connection_error", "stale", "not_collected", "access_denied", "invalid_source"].includes(model.status)
         || ["connection_error", "stale", "not_collected"].includes(plan?.status));
-      const planReady = ["ready", "stale"].includes(plan?.status);
+      const planReady = matchedPlan;
       const planStatus = ({not_collected:model.status === "loading" ? "정비계획 자료를 불러오고 있어요." : "정비계획 자료는 아직 수집되지 않았어요.",
-        not_found:"연결한 서울시 자료에서 이 단지의 재건축 계획을 찾지 못했어요. 다른 자료에는 있을 수 있어요.",
+        not_found:"연결한 공식 자료에서 이 단지의 재건축 계획을 찾지 못했어요. 다른 자료에는 있을 수 있어요.",
         ambiguous:"같은 주소에 연결되는 사업이 여러 개여서 계획 수치를 정하지 못했어요.",
         identity_unverified:"단지 주소를 확인하지 못해 정비계획을 연결하지 못했어요.",
         connection_error:"정비계획 자료를 불러오지 못했어요. 다시 불러올 수 있어요.",
@@ -21442,7 +21523,7 @@
           && ai.rating.routeDecision?.status === "deferred" && ai.rating.possibilityDecision?.scope === "remodeling_only") {
         conclusionReasons.unshift("<b>방식 선택 보류</b> · 재건축과 리모델링 중 더 맞는 방식은 아직 고르지 않았어요. 이 별점은 확인된 리모델링 조건만 평가한 점수예요.");
       }
-      return `<div class="zpr-reconstruction" aria-label="재건축 여건">
+      return `${assessmentHtml}<div class="zpr-reconstruction" aria-label="재건축 여건">
         ${reconstructionSupply}
         ${aiComparison ? `<div class="zpr-renewal-conclusion" aria-label="${ai?.method === "common_rules" ? "재건축·리모델링 공통 기준 비교" : "재건축·리모델링 AI 비교"}">${ageContext ? `<p class="zpr-score-note">${esc(ageContext)}</p>` : ""}${aiComparison.status === "ready" ? `<h5>${esc(aiComparison.conclusionTitle || aiComparison.headline)}</h5>${aiComparison.conclusionSubtitle ? `<p class="zpr-renewal-subtitle">${esc(aiComparison.conclusionSubtitle)}</p>` : ""}` : `<h6>${esc(aiComparison.headline)}</h6>`}${conclusionReasons.length ? `<ul class="zpr-renewal-reasons">${conclusionReasons.map(reason => `<li>${reason}</li>`).join("")}</ul>` : `<p class="zpr-insight">${esc(aiComparison.reason)}</p>`}${officialNote ? `<p class="zpr-renewal-official-note">공식 사업 미확인 · ${ai?.method === "common_rules" ? ai.rating?.partial ? "확인된 조건 부분 평가" : "사전 검토" : "AI 잠정평가"}</p>` : ""}${(ai?.rating?.evidenceSources || ai?.rating?.zoningReview?.sources)?.length ? `<p class="zpr-score-note">${(ai.rating.evidenceSources || ai.rating.zoningReview.sources).filter(source => /^https:\/\//.test(source.url || "")).map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join(" · ")}</p>` : ""}</div>` : ""}
         ${ai?.rating?.version === "renewal-rating-v3" && ["ready","insufficient"].includes(ai.rating.status) && ai.rating.methods?.some(method => method.dimensions?.length) ? `<div class="zpr-reconstruction-evidence"><h6>${ai?.method === "common_rules" ? "두 방식의 별점" : "두 방식의 AI 별점"}</h6><table class="zpr-reconstruction-table zpr-renewal-rating-table" aria-label="재건축·리모델링 별점 근거"><thead><tr><th>평가 항목</th><th>재건축${ai?.rating?.routeDecision?.method === "reconstruction" ? " · 선택" : ""}</th><th>리모델링${ai?.rating?.routeDecision?.method === "remodeling" ? " · 선택" : ""}</th></tr></thead><tbody>${["fit","improvement","progress","constraints"].map(key => {const dims = ai.rating.methods.map(method => method.dimensions.find(d => d.key === key));return `<tr><th>${esc(dims[0]?.label || key)} · ${Math.round((dims[0]?.weight || 0)*100)}%</th>${dims.map(d => `<td>${d?.points == null ? "미수집" : `${Number(d.points).toFixed(1)}/5${d.capExplanation ? `<small class="zpr-score-note" style="display:block">${esc(d.capExplanation)}</small>` : ""}`}</td>`).join("")}</tr>`;}).join("")}<tr><th>${ai?.method === "common_rules" ? ai.rating.partial ? "확인된 조건 별점 · 부분 평가" : "사전 검토 별점" : "AI 잠정 별점"}</th>${ai.rating.methods.map(method => `<td>${method.points == null ? "자료 부족" : `${Number(method.points).toFixed(1)}/5${method.partial ? " · 부분 평가" : ""}`}</td>`).join("")}</tr></tbody></table><p class="zpr-score-note">${esc(ai.rating.limitation)} 수집된 항목의 비중만 다시 맞춰 계산했어요.</p>${ai.rating.ruleSummary?.length ? `<details class="zpr-details"><summary>가능성 검토의 공통 기준</summary>${ai.rating.ruleSummary.map(text => `<p>${esc(text)}</p>`).join("")}</details>` : ""}</div>` : ""}
@@ -21458,7 +21539,7 @@
         ${reference?.lawAsOf || reference?.landAsOf ? `<p class="zpr-score-note">${[reference.lawAsOf ? `법령·조례 기준일 ${esc(reference.lawAsOf)}` : "", reference.landAsOf ? `면적 기준일 ${esc(reference.landAsOf)}` : ""].filter(Boolean).join(" · ")}</p>` : ""}
         ${source || basisLink || referenceLink || ordinanceLink || planLink ? `<p class="zpr-score-note">${[source, basisLink, referenceLink, ordinanceLink, planLink].filter(Boolean).join(" · ")}${facts.fetchedAt ? ` · 건축물대장 조회 ${esc(String(facts.fetchedAt).slice(0,10))}` : ""}${reference?.checkedAt ? ` · 토지이음 조회 ${esc(reference.checkedAt)}` : ""}</p>` : ""}
         ${wholeSite && (numeric(facts.floorAreaRatio) || numeric(facts.buildingCoverageRatio)) ? `<details class="zpr-details"><summary>용적률·건폐율은 어떤 뜻인가요?</summary>${numeric(facts.floorAreaRatio) ? `<p>용적률: ${farMeaning}</p>` : ""}${numeric(facts.buildingCoverageRatio) ? `<p>건폐율: ${coverageMeaning}</p>` : ""}${reference?.zoneName ? "<p>용도지역은 단지 주소로 쓰는 땅의 건축 기준을 정하는 구분이에요.</p>" : ""}</details>` : ""}
-        ${planReady ? `<div class="zpr-reconstruction-plan"><h6>${plan.status === "stale" ? "마지막으로 확인한 재건축 계획이에요" : "서울시 자료에서 재건축 계획을 확인했어요"}</h6>
+        ${planReady ? `<div class="zpr-reconstruction-plan"><h6>${plan.status === "stale" ? "마지막으로 확인한 재건축 계획이에요" : "공식 자료에서 재건축 계획을 확인했어요"}</h6>
           <p class="zpr-insight">${esc(plan.projectName || "재건축 사업")} · ${esc(plan.stageLabel || "단계 미확인")}${plan.stageAsOf ? ` · ${esc(plan.stageAsOf)} 기준` : ""}</p>
           <dl class="zpr-reconstruction-facts">
             ${numeric(plan.plannedFloorAreaRatio) ? `<div><dt>계획 용적률</dt><dd>${percent(plan.plannedFloorAreaRatio)}</dd></div>` : ""}
@@ -21467,7 +21548,7 @@
             ${numeric(plan.projectAreaSqm) ? `<div><dt>정비사업 범위</dt><dd>${Number(plan.projectAreaSqm).toLocaleString("ko-KR")}㎡</dd></div>` : ""}
           </dl>
           <p class="zpr-score-note">${esc(assessment?.basisKind === "project_plan" ? assessment.scopeNote + " 계획은 달라질 수 있어요." : "사업 범위와 단지 전체 땅의 범위가 다를 수 있어 현재 수치와 차이를 계산하지 않았어요. 계획은 달라질 수 있어요.")}</p>
-          ${/^https:\/\//.test(plan.sourceUrl || "") ? `<p class="zpr-score-note"><a href="${esc(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">서울시 정비사업 자료 ↗</a>${plan.checkedAt ? ` · 자료 조회 ${esc(plan.checkedAt)}` : ""}</p>` : ""}
+          ${/^https:\/\//.test(plan.sourceUrl || "") ? `<p class="zpr-score-note"><a href="${esc(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(plan.sourceLabel || (plan.sourceUrl.includes("data.seoul.go.kr") ? "서울시 정비사업 자료" : "공식 정비사업 자료"))} ↗</a>${plan.checkedAt ? ` · 자료 조회 ${esc(plan.checkedAt)}` : ""}</p>` : ""}
         </div>` : planStatus ? `<p class="zpr-score-note">${esc(planStatus)}</p>` : ""}
         ${assessment?.classificationNote ? `<details class="zpr-details"><summary>사업성 건축 조건 판단 기준</summary><p>단지 전체에 적용되는 기준을 먼저 비교해요. 범위를 확인하지 못하면 공식 계획이나 대표 지번의 조례를 참고해요. 건폐율과 오래된 연식만으로 좋다고 판단하지 않아요.</p><p>${esc(assessment.classificationNote)}</p><p>건축 여력 점수는 비교 기준보다 10% 넘게 낮으면 5점, 10% 이내로 낮으면 3점, 기준 이상이면 1점이에요. 단지 전체 적용이 미확인이면 참고 점수예요. 재건축 자격·사업 단계·수익성은 뜻하지 않아요.</p><p>계획 세대수에서 기존 세대수를 뺀 값은 일반분양 물량이 아니에요. 조합원·임대주택 물량과 공사비를 따로 확인해야 해요.</p></details>` : ""}
         ${retry ? `<button type="button" class="candidate-analysis-action" data-reconstruction-retry>${!facts.scope ? "건축물대장" : ["connection_error", "stale", "not_collected"].includes(plan?.status) && !["connection_error", "stale", "not_collected", "access_denied", "invalid_source"].includes(model.status) ? "정비계획" : "건축 기준"} 다시 불러오기</button>` : ""}
@@ -23453,9 +23534,9 @@
       };
       if (part?.key === "demand") {
         const station = distance(detail("station")), school = distance(detail("education"));
-        if (positive && station && school) return `역은 직선 ${station}m, 학교는 ${school}m로 가까워요`;
+        if (positive && station && school) return `역은 직선 ${station}m, 학교는 직선 ${school}m로 가까워요`;
         if (station) return positive ? `역까지 직선 ${station}m로 가까워요` : `역까지 직선 ${station}m로 거리가 멀어요`;
-        if (school) return positive ? `학교까지 ${school}m로 가까워요` : `학교까지 ${school}m로 통학 거리가 긴 편이에요`;
+        if (school) return positive ? `학교까지 직선 ${school}m로 가까워요` : `학교까지 직선 ${school}m로 통학 거리가 긴 편이에요`;
         const commute = detail("commute");
         const match = /(광화문|강남|여의도)\s*(\d+)분/.exec(String(commute?.reason || ""));
         if (match) return `${match[1]}까지 약 ${match[2]}분${positive ? "으로 이동시간이 짧은 편이에요" : "이 걸려요"}`;

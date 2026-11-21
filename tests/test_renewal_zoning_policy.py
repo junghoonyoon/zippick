@@ -130,7 +130,7 @@ def test_stars_never_become_a_financial_grade(score,expected):
     assert view['points'] is None
 
 
-def test_one_batched_inference_is_reused_for_59_84_59_and_real_frontend_displays_its_reasons(monkeypatch):
+def test_reused_inference_does_not_override_the_official_parcel_comparison(monkeypatch):
     calls=[]
     def fake(items):
         calls.append(items)
@@ -151,7 +151,9 @@ def test_one_batched_inference_is_reused_for_59_84_59_and_real_frontend_displays
     renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(entity,ensure_ascii=False)+');'
                 'item.reconstructionConditions='+json.dumps(model,ensure_ascii=False)+';'+r'''
 const html=zippickDevelopmentHtml(item);
-assert.match(html,/250%/);assert.match(html,/400%/);assert.doesNotMatch(html,/105.41%p/);
+assert.match(html,/현재 용적률<\/dt><dd><strong>294\.59%/);
+assert.match(html,/재건축에 적용할 용적률은 별도 확인이 필요해요/);
+assert.doesNotMatch(html,/250%|400%|105\.41%p/);
 assert.doesNotMatch(html,/사업 조건은.*더 맞는|재건축 용적률 완화 적용은 확인되지/);
-assert.doesNotMatch(html,/두 방식의 별점/);assert.match(html,/단지 전체에 적용된 승인값으로 쓰지 않았고/);
+assert.doesNotMatch(html,/두 방식의 별점/);
 ''')
