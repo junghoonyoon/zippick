@@ -38,7 +38,8 @@ def test_actual_seventeen_gaps_have_source_bound_stars_and_render_without_compar
   assert.doesNotMatch(html,/재건축·리모델링 비교|두 방식의 AI 별점/);
   if(rating.usesCompletedHistory){
    assert.ok(html.includes(rating.sourceStage));
-   assert.equal(html.match(/class="zpr-living-verdict zpr-development-stage">([^<]+)<\/span>/)?.[1],rating.sourceStage);
+   assert.ok(html.includes(rating.ratedSourceStage));
+   assert.ok(html.includes(rating.ratedStageDate));
    assert.match(html,/접수·신청은 승인 완료로 계산하지 않아요/);
   }
  }

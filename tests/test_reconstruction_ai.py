@@ -83,9 +83,13 @@ def evaluate(monkeypatch):
 
 def test_haengdang_rules_keep_physical_capacity_and_scores_distinct(monkeypatch):
     before,after,result,mock=evaluate(monkeypatch)
-    review=after['aiReview'];metrics=review['comparison']['capacityMetrics']
+    review=after['aiReview'];comparison=review['comparison']
+    assert comparison['capacityMetrics'] is None
+    metrics=comparison['capacityReference']
     assert review['status']=='ready' and review['method']=='common_rules'
-    assert metrics['differencePp']==5.4 and metrics['current']==294.6 and metrics['target']==300
+    assert metrics['differencePp'] is None and metrics['current']==294.6 and metrics['target']==300
+    assert metrics['siteScopeVerified'] is False
+    assert review['regulatoryComparison']['capacityReview']['differencePp'] == 5.4
     assert metrics['beforePublicHousingAndContribution'] is True
     assert after['feasibility']==before['feasibility'] and 'rating' not in after['feasibility']
     assert review['approvalProbability'] is None and review['affectsScore'] is False
@@ -127,7 +131,8 @@ def test_cached_model_uncertainty_cannot_change_the_common_rule_result(monkeypat
     m=model();expected=ai.review(FIXTURE['entity'],m,day=DAY)
     monkeypatch.setattr(ai,'_cached',lambda p: {'error':'http_402'})
     assert ai.review(FIXTURE['entity'],m,day=DAY)==expected
-    assert expected['comparison']['capacityMetrics']['beforePublicHousingAndContribution'] is True
+    assert expected['comparison']['capacityMetrics'] is None
+    assert expected['comparison']['capacityReference']['beforePublicHousingAndContribution'] is True
 
 
 
@@ -160,8 +165,10 @@ def test_planning_identity_failure_preserves_independent_building_evidence():
     m=model();m['status']='not_collected';m['planningSourceStatus']='identity_unverified'
     review=ai.review(FIXTURE['entity'],m,day=DAY)
     assert review['comparison']['capacityMetrics'] is None
-    assert review['rating']['status']=='ready'
-    assert m['planningSourceStatus']=='identity_unverified' 
+    assert review['rating']['status']=='insufficient'
+    assert review['rating']['points'] is None
+    assert review['remodelingConditions']['observed']['floorAreaRatio'] == 294.6
+    assert m['planningSourceStatus']=='identity_unverified'
 
 
 
@@ -249,7 +256,8 @@ def test_http_and_common_attachment_share_ai_judgment_for_59_84_59(monkeypatch):
                     'region':'서울특별시 성동구','legal_dong':entity['legalDong'],'jibun':entity['jibun'],'area_label':size}
             with urlopen(f'http://127.0.0.1:{server.server_address[1]}/api/apartment-reconstruction?'+urlencode(params),timeout=5) as stream:
                 actual=json.load(stream)['reconstructionConditions']
-            assert actual['aiReview']==ai.review(entity,expected)
+            common = json.loads(json.dumps(ai.review(entity, expected)))
+            assert actual['aiReview'] == common
             assert actual['feasibility']==expected['feasibility']
     finally:
         server.shutdown();server.server_close()
@@ -266,7 +274,7 @@ assert.doesNotMatch(html,/AI 잠정|AI가|두 방식의 AI 별점|승인 확률 
 
 
 
-def test_ai_only_timeout_preserves_validated_source_and_offers_retry():
+def test_legacy_ai_timeout_keeps_building_facts_and_offers_current_source_refresh():
     run_js(NAMES,HARNESS+r'''
 const normalSetTimeout=global.setTimeout;
 global.setTimeout=(fn,ms)=>normalSetTimeout(fn,ms===1500?0:ms);
@@ -278,6 +286,10 @@ assert.equal(item.reconstructionConditions.status,'basis_missing');
 assert.equal(item.reconstructionConditions.profile.floorAreaRatio,160);
 assert.equal(item.reconstructionConditions.aiReview.rows[0].status,'error');
 assert.doesNotMatch(zippickReconstructionHtml(item),/role="status"/);
-assert.match(zippickReconstructionHtml(item),/AI 판단 다시 불러오기/);
+const html=zippickReconstructionHtml(item);
+assert.match(html,/data-reconstruction-retry/);
+assert.match(html,/이전 가능성 평가는 사용하지 않아요/);
+assert.match(html,/160%/);
+assert.doesNotMatch(html,/AI 판단 다시 불러오기/);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 ''')

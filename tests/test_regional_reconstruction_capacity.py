@@ -44,54 +44,55 @@ def parcel_context(entity,zone='제3종일반주거지역',plan='분당'):
 
 
 def test_hansol_uses_official_apartment_326_not_city_average_315_or_unverified_378(source):
-    e=H['entity'];m=r.analyze(e,H['entry'],parcel_context(e),day=DAY);v=m['aiReview'];cap=v['comparison']['capacityMetrics']
-    assert m['profile']['buildingUse']=='아파트'
-    assert m['planningReference']['floorAreaRatio']==280
-    assert m['planningReference']['reconstructionFloorAreaRatio']==300
-    assert m['regionalPlan']['target']==cap['target']==326
-    assert cap['current']==148.11 and cap['differencePp']==177.89
-    assert cap['increasePercentOfCurrent']==pytest.approx(120.1067)
-    assert cap['kind']=='official_master_plan_reference' and cap['siteScopeVerified'] is False
-    assert v['routeDecision']['method']=='reconstruction' and v['routeDecision']['status']=='selected'
-    assert v['rating']['points']==v['possibilityDecision']['points']==3.6
-    assert v['rating']['partial'] and v['possibilityDecision']['level']=='high'
-    assert '공식 기본계획' in v['headline'] and '높게' in v['headline']
-    assert v['rating']['conclusionTitle']==v['comparison']['conclusionTitle']=='확인된 조건으로 보면 재건축 가능성은 높은 편이에요.'
-    assert '148.11%' in v['rating']['conclusionSubtitle'] and '326%' in v['rating']['conclusionSubtitle']
-    assert '120.1%' in v['rating']['conclusionSubtitle']
-    assert '%' not in v['rating']['conclusionTitle']
-    assert v['rating']['businessAssessment']['level'] is None and v['paidCalls']==0
-    reasons=str(v['rating']['conclusionReasons'])
-    assert all(x in reasons for x in ['326%','177.89%p','120.1%','특별정비계획','승인됐다는 뜻은 아니에요'])
-    assert '378%' not in reasons
-    renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(e,ensure_ascii=False)+');item.reconstructionConditions='+json.dumps(m,ensure_ascii=False)+r''';
-const html=zippickDevelopmentHtml(item),stars=zippickSectionRatingData(item,'단지 변화',{});
-assert.match(html,/<h5>확인된 조건으로 보면 재건축 가능성은 높은 편이에요.<\/h5>/);
-assert.match(html,/<p class="zpr-renewal-subtitle">확인된 증가 여력·규모 조건에서는/);
-assert.equal(stars.points,3.6);assert.match(stars.scoreText,/부분 평가/);
-assert.ok(html.includes(item.reconstructionConditions.aiReview.rating.conclusionTitle || item.reconstructionConditions.aiReview.rating.headline));
-assert.match(html,/공식 기본계획 아파트 기준<\/span><strong>326%<\/strong>/);
-assert.match(html,/대표 지번 조례 용적률<\/th><td>280%<\/td>/);
-assert.match(html,/177.89%p/);assert.match(html,/120.1%/);
-assert.doesNotMatch(html,/서울 외 지역은 계획 용적률|방식 선택 보류/);
-''',extra=['zippickSectionRatingData'])
+    e = H['entity']
+    model = r.analyze(e, H['entry'], parcel_context(e), day=DAY)
+    review = model['aiReview']
+    comparison = review['comparison']
+    capacity = comparison['capacityReference']
+    regulatory = review['regulatoryComparison']
+    assert model['profile']['buildingUse'] == '아파트'
+    assert model['planningReference']['floorAreaRatio'] == 280
+    assert model['planningReference']['reconstructionFloorAreaRatio'] == 300
+    assert comparison['capacityMetrics'] is None
+    assert model['regionalPlan']['target'] == capacity['target'] == 326
+    assert capacity['current'] == 148.11 and capacity['differencePp'] is None
+    assert capacity['kind'] == 'official_master_plan_reference' and capacity['siteScopeVerified'] is False
+    assert regulatory['capacityReview']['differencePp'] == 177.89
+    assert review['routeDecision']['status'] == 'deferred'
+    assert review['rating']['points'] is review['possibilityDecision']['points'] is None
+    assert review['rating']['businessAssessment']['level'] is None and review['paidCalls'] == 0
+    renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(e,ensure_ascii=False)
+                +');item.reconstructionConditions='+json.dumps(model,ensure_ascii=False)+r''' ;
+const html=zippickDevelopmentHtml(item);
+assert.equal(zippickSectionRatingData(item,'단지 변화',{}),null);
+assert.match(html,/지역 기본계획의 326%를 참고/);
+assert.match(html,/단지별 승인 용적률은 따로 정해져요/);
+assert.match(html,/177\.89%p/);
+assert.doesNotMatch(html,/378%|재건축 가능성은 높은 편|두 방식의 별점/);
+''')
 
 
 def test_unnamed_or_wrong_plan_falls_back_to_reviewed_city_reconstruction_exception(source):
-    e=H['entity']
-    for name in ['', '판교', '지구단위계획구역']:
-        m=r.analyze(e,H['entry'],parcel_context(e,plan=name),day=DAY);v=m['aiReview'];cap=v['comparison']['capacityMetrics']
-        assert cap['target']==300 and cap['kind']=='municipal_reconstruction_ordinance'
-        assert cap['increasePercentOfCurrent']==pytest.approx(102.5522)
-        assert v['routeDecision']['method']=='reconstruction'
-        assert '정비사업 조례' in v['headline']
+    e = H['entity']
+    for name in ('', '판교', '지구단위계획구역'):
+        model = r.analyze(e, H['entry'], parcel_context(e, plan=name), day=DAY)
+        review = model['aiReview']
+        comparison = review['comparison']
+        assert comparison['capacityMetrics'] is None
+        capacity = comparison['capacityReference']
+        assert capacity['target'] == 300 and capacity['kind'] == 'municipal_reconstruction_ordinance'
+        assert capacity['differencePp'] is capacity['increasePercentOfCurrent'] is None
+        assert review['routeDecision']['status'] == 'deferred'
+        assert review['regulatoryComparison']['capacityReview'] is None
 
 
 def test_date_annotation_does_not_drop_a_named_district_plan(source):
-    e=H['entity'];c=parcel_context(e);c['parcelReference']['districtPlans']=['지구단위계획구역(2020-10-31)(분당)']
-    m=r.analyze(e,H['entry'],c,day=DAY)
-    assert m['planningReference']['districtPlanName']=='분당'
-    assert m['aiReview']['comparison']['capacityMetrics']['target']==326
+    e = H['entity']
+    context = parcel_context(e)
+    context['parcelReference']['districtPlans'] = ['지구단위계획구역(2020-10-31)(분당)']
+    model = r.analyze(e, H['entry'], context, day=DAY)
+    assert model['planningReference']['districtPlanName'] == '분당'
+    assert model['aiReview']['comparison']['capacityReference']['target'] == 326
 
 
 @pytest.mark.parametrize('change',['city','scope','draft','stale','source','use','zone','conflicting_plan'])

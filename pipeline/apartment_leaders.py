@@ -81,6 +81,7 @@ LEADER_PRICE_AREA_EXPONENT = None
 LEADER_PRICE_LOOKBACK_MONTHS = 6
 NATIONAL_AREA_LABEL = LEADER_AREA_PROFILES[NATIONAL_AREA_BUCKET]["label"]
 RANKABLE_PRESALE_STATUSES = frozenset(molit_transactions.PRESALE_STATUSES)
+RANKABLE_STATUSES = RANKABLE_PRESALE_STATUSES | {"", "사용승인", "준공"}
 
 
 def _load_settings():
@@ -484,7 +485,7 @@ def matching_entities(sido, sigungu):
         status = str(entity.get("status") or "").strip()
         if (
             entity.get("aggregate")
-            or (status and status not in RANKABLE_PRESALE_STATUSES)
+            or status not in RANKABLE_STATUSES
             or not _region_matches(entity.get("province"), sido)
             or not _region_matches(entity.get("district"), sigungu)
         ):
@@ -501,7 +502,7 @@ def leader_regions():
     grouped = {}
     for entity in real_estate_search.APARTMENT_MASTER:
         status = str(entity.get("status") or "").strip()
-        if entity.get("aggregate") or (status and status not in RANKABLE_PRESALE_STATUSES):
+        if entity.get("aggregate") or status not in RANKABLE_STATUSES:
             continue
         sido = str(entity.get("province") or "").strip()
         sigungu = str(entity.get("district") or "").strip()

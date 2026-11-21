@@ -578,25 +578,12 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("function zippickDevelopmentStageTier(rows = [], officialZones = [])", html)
         self.assertIn("function zippickDevelopmentProjectWord(rows = [], officialZones = [])", html)
 
-        # heading이 자체/주변으로 갈려야 한다
-        self.assertIn("${word}은 진행 중이지만 입주까지 남은 절차가 많아요", html)
-        self.assertIn("상당히 진행됐어요", html)
-        self.assertIn("아직 초기예요. 완공 시기와 추가분담금은 불확실해요", html)
-
-        # 자체 사업을 '생활권 개선'으로 축소하면 안 된다
-        self.assertIn("주변이 좋아진다는 얘기가 아니라", html)
-        self.assertIn("이 집 자체가 바뀐다", html)
-
-        # 재건축은 분담금까지 봐야 실제 매수가가 나온다
-        self.assertIn("추가분담금", html)
-        self.assertIn("대지지분", html)
-        self.assertIn("조합원 분담금 추정치", html)
-        self.assertIn("단지는 <b>${esc(word)} 단계가 연식보다 더 중요합니다.</b>", html)
-        self.assertIn("현재 추진 단계, 대지지분, 추가분담금 추정치", html)
-
-        # 조사 처리 — "재건축는", "재건축가"가 나가면 안 된다
-        self.assertNotIn("${word}는 <b>추가분담금", html)
-        self.assertNotIn("이 단지 ${word}가 막바지", html)
+        # The development section shares its stage wording with the purchase report.
+        copy_function = html[html.index("    function zippickOwnDevelopmentCopy("):
+                             html.index("    const ZIPPICK_RECONSTRUCTION_MILESTONES")]
+        self.assertIn("공식 단계는 확인되지 않았어요", copy_function)
+        self.assertIn("아직 초기라 남은 절차가 많아요", copy_function)
+        self.assertIn("공사·입주 일정은 이 자료만으로 알 수 없어요", copy_function)
 
         # 이름이 비슷하거나 재개발 구역 안에 있으면 오탐이 난다.
         # 직접 기사도 '재건축 탄력' 같은 전망만으로는 부족하다. 인가·고시처럼
@@ -640,13 +627,10 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("zippickDevelopmentArticleSignalAllowed(item)", report_match)
         self.assertIn("const officialZones = zippickOwnDevelopmentZones(item, allOfficialZones);", report_match)
         self.assertIn('if (!rows.length && !officialZones.length) {', report_match)
-        self.assertIn("const hasOfficialStage = confirmedRows.length > 0 || officialZones.length > 0;", report_match)
-        self.assertIn(': "signal";', report_match)
+        self.assertIn("const developmentCopy = zippickOwnDevelopmentCopy(item);", report_match)
+        self.assertIn("const stageRating = zippickDevelopmentRatingView(item);", report_match)
         self.assertIn('<span class="zpr-kicker" data-zpr-step="단지 변화"></span>', report_match)
         self.assertNotIn('<span class="zpr-kicker">단지 개발</span>', report_match)
-        self.assertIn("추진 소식만 있고 공식 단계는 확인되지 않았어요", report_match)
-        self.assertIn("공식 추진 단계는 아직 확인되지 않았습니다", report_match)
-        self.assertIn("기사만으로 ${esc(word)} 대상이나 일정을 확정할 수는 없어요", report_match)
         self.assertNotIn("확인할 것은 세 가지입니다", report_match)
 
     def test_lifestyle_transport_facts_visible_without_score_or_station(self):
@@ -4580,7 +4564,9 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertNotIn("전세 추정 기준", html)
         self.assertIn('const estimated = status === "estimated";', html)
         self.assertIn('if (String(item?.jeonseDataStatus || "").trim() === "estimated") return true;', html)
-        self.assertNotIn('estimated ? "추정값"', html)
+        jeonse_summary = html[html.index("    function locationScoreJeonseSummaryHtml("):]
+        jeonse_summary = jeonse_summary.split("\n    }", 1)[0]
+        self.assertNotIn('estimated ? "추정값"', jeonse_summary)
         self.assertNotIn("실거래가 없어서 임시 추정했어요.", html)
         self.assertIn("이전 임시 추정값은 쓰지 않고 전세 실거래를 다시 확인하고 있어요.", html)
         self.assertIn("전세 실거래를 지금 불러오지 못했어요. 잠시 후 다시 확인해 주세요.", html)

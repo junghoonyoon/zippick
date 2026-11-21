@@ -1,4 +1,6 @@
+import datetime as dt
 import json
+import os
 import zipfile
 from pathlib import Path
 
@@ -17,6 +19,8 @@ def test_bulk_import_preserves_newer_source_and_rejects_damaged_archive(tmp_path
     archive = tmp_path / 'data.zip'
     with zipfile.ZipFile(archive, 'w') as z:
         z.writestr('mart_djy_02.txt', '|'.join(values) + '\n')
+    download = dt.datetime(2026, 11, 10, tzinfo=dt.timezone.utc)
+    os.utime(archive, (download.timestamp(), download.timestamp()))
     destination = tmp_path / 'records.json'
     monkeypatch.setattr(bulk.shared_data, 'require_writer', lambda: None)
     monkeypatch.setattr(bulk.shared_data, 'cache_path', lambda _: destination)
@@ -24,7 +28,9 @@ def test_bulk_import_preserves_newer_source_and_rejects_damaged_archive(tmp_path
     assert result['inserted'] == 1
     stored = json.loads(destination.read_text())['records'][reconstruction.parcel_key(entity)]
     assert reconstruction.profile(entity, stored)['floorAreaRatio'] == 294.6
-    assert stored['snapshot']['fetchedAt'].startswith('2026-09-30')
+    assert stored['snapshot']['fetchedAt'] == download.isoformat()
+    assert stored['snapshot']['referenceMonth'] == '2026-09'
+    assert stored['snapshot']['referenceDatePrecision'] == 'day'
     newer = {'version': 1, 'records': {reconstruction.parcel_key(entity): fixture['entry']}}
     destination.write_text(json.dumps(newer))
     assert bulk.import_archive(archive, [entity], '2026-09-30')['preserved'] == 1

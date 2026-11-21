@@ -54,7 +54,7 @@ def test_shared_ai_output_preserves_age_screening_without_selecting_or_scoring_a
 
 
 @pytest.mark.parametrize('approved', ['2006-11-16', '1992-04-27'])
-def test_actual_renderer_leads_with_missing_design_and_keeps_age_as_evidence(approved,monkeypatch):
+def test_actual_renderer_keeps_age_and_missing_design_as_evidence(approved,monkeypatch):
     e=copy.deepcopy(FIXTURE['entity']);e['approvedAt']=approved
     model=copy.deepcopy(FIXTURE['model']);model['profile']['buildingCoverageRatio']=None
     monkeypatch.setattr(ai,'_development',lambda *a,**k:{'status':'not_found','projects':[]})
@@ -64,8 +64,9 @@ def test_actual_renderer_leads_with_missing_design_and_keeps_age_as_evidence(app
 const item=oldApartment();Object.assign(item,ENTITY);item.reconstructionConditions=MODEL;
 for(const areaLabel of ['59','84','59']){
  const selected={...item,areaLabel},html=zippickDevelopmentHtml(selected);
- assert.ok(html.includes(MODEL.aiReview.rating.conclusionTitle));
- assert.match(html,/15년 연한/);assert.match(html,/구조 안전/);
+ assert.match(html,/증축형 리모델링 연한/);
+ assert.match(html,/연한 조건은 지났어요/);
+ assert.match(html,/구조 안전과 증축 설계/);
  assert.doesNotMatch(html,/추진 가능성은 낮게|추진 가능성은 높게|두 방식의 별점/);
  assert.equal(zippickSectionRatingData(selected,'단지 변화',{}),null);
 }

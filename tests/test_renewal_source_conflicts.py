@@ -42,9 +42,10 @@ def test_reported_hansol4_conflict_keeps_original_values_and_no_score():
     assert '현재 용적률이 없어요' not in text
     renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(FIXTURE['entity'],ensure_ascii=False)+');item.reconstructionConditions='+json.dumps(m,ensure_ascii=False)+r''';
 const html=zippickReconstructionHtml(item);
-assert.match(html,/판단할 수 없어요/);
-assert.match(html,/148.11%.*14.89%/s);
-assert.match(html,/13.15%.*1.32%/s);
+assert.match(html,/대장에 적힌 용적률.*평가에서 제외했어요/s);
+assert.doesNotMatch(html,/595,923㎡|재건축 건축 여력 별점/);
+assert.match(html,/148\.11%.*14\.89%/s);
+assert.match(html,/13\.15%.*1\.32%/s);
 assert.doesNotMatch(html,/현재 용적률이 없어요|0\.0\/5/);
 assert.ok(zippickSectionRatingData(item,'단지 변화',{})?.points==null);
 ''',extra=['zippickSectionRatingData'])

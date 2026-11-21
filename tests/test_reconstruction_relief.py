@@ -117,9 +117,9 @@ def test_real_haengdang_source_cannot_keep_the_previous_one_star():
     run_js(NAMES,HARNESS+'item.apartmentId='+json.dumps(fixture['entity']['apartmentId'])+';item.jibun="346";item.legalDong="행당동";item.reconstructionConditions='+json.dumps(m,ensure_ascii=False)+r''';
 const html=zippickReconstructionHtml(item);
 assert.equal(item.reconstructionConditions.feasibility.direction,'not_assessed');
-assert.doesNotMatch(html,/두 방식의 별점|리모델링이 더 맞는 검토 방향/);assert.match(html,/판단할 수 없어요/);
-assert.match(html,/일반 재건축 300%/);assert.match(html,/역세권 장기전세 500%/);
-assert.match(html,/77,198.8/);assert.match(html,/현재 단지 전체 대지는/);
+assert.doesNotMatch(html,/두 방식의 별점|리모델링이 더 맞는 검토 방향/);
+assert.match(html,/예상 용적률 300%/);assert.match(html,/역세권 장기전세 500%/);
+assert.match(html,/77,198\.8/);assert.match(html,/확인된 역세권 완화 결정이 없어 별점에 가산하지 않았어요/);
 assert.doesNotMatch(html,/사업성에 불리|같은 기준으로 더 짓기는 어려워요|건축 여력 1.0/);
 ''')
 

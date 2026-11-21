@@ -110,6 +110,7 @@ def test_changed_code_is_used_by_the_real_report_http_collector(tmp_path,monkeyp
 
 
 def test_bulk_month_archive_preserves_reference_month_and_imports_exact_new_code(tmp_path,monkeypatch):
+    import os
     import zipfile,shared_data,import_building_register_bulk as bulk
     monkeypatch.setenv('ZIPPICK_DATA_MODE','isolated');monkeypatch.setattr(shared_data,'cache_path',lambda name:tmp_path/name)
     p=bridge.variants(HW,r.parcel(HW),day=DAY)[-1]
@@ -177,6 +178,7 @@ def test_one_registered_title_does_not_establish_the_floors_of_two_physical_buil
 
 
 def test_complete_title_archive_uses_new_lookup_code_and_preserves_earlier_success(tmp_path,monkeypatch):
+    import os
     import zipfile,shared_data,import_building_register_bulk as bulk
     monkeypatch.setenv('ZIPPICK_DATA_MODE','isolated');monkeypatch.setattr(shared_data,'cache_path',lambda name:tmp_path/name)
     p=bridge.variants(HW,r.parcel(HW),day=DAY)[-1];values=['']*77
@@ -184,6 +186,8 @@ def test_complete_title_archive_uses_new_lookup_code_and_preserves_earlier_succe
     for i,k in bulk.TITLE_FIELDS.items():values[i]=str(record.get(k,''))
     archive=tmp_path/'title.zip'
     with zipfile.ZipFile(archive,'w') as z:z.writestr('mart_djy_03.txt','|'.join(values)+'\n')
+    download = dt.datetime.combine(DAY, dt.time(), tzinfo=dt.timezone.utc).timestamp()
+    os.utime(archive, (download, download))
     dest=tmp_path/single.FILE;dest.write_text(json.dumps({'records':{}}))
     result=bulk.import_title_archive(archive,[HW],'2026-09');assert result['inserted']==1
     saved=json.loads(dest.read_text())['records'][HW['apartmentId']]

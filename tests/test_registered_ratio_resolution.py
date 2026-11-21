@@ -106,16 +106,17 @@ def test_hansol_real_sources_feed_one_partial_conclusion_star_and_explanation(mo
     assert p['originalLandAreaSqm']==595923
     assert v['routeDecision']['status']=='deferred' # no verified rebuilding ceiling; no forced relative choice
     assert rating['points'] is v['possibilityDecision']['points'] is None
-    assert not rating['partial'] and '판단할 수 없어요' in rating['headline']
+    assert not rating['partial'] and '재건축에 적용할 용적률은 별도 확인이 필요해요' in rating['headline']
     assert v['paidCalls']==0 and v['method']=='common_rules'
     renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(H['entity'],ensure_ascii=False)+');item.reconstructionConditions='+json.dumps(m,ensure_ascii=False)+r''';
 const html=zippickDevelopmentHtml(item),stars=zippickSectionRatingData(item,'단지 변화',{});
 assert.equal(stars,null);
-assert.doesNotMatch(html,/이 별점은 확인된 리모델링 조건만/);assert.match(html,/판단할 수 없어요/);
+assert.doesNotMatch(html,/이 별점은 확인된 리모델링 조건만/);
+assert.match(html,/재건축에 적용할 용적률은 별도 확인이 필요해요/);
 assert.match(html,/148.11%/);assert.match(html,/13.15%/);
 assert.match(html,/기재값/);assert.match(html,/대지·연면적은 계산에서 제외/);
 assert.doesNotMatch(html,/595,923㎡|원본 용적률 148.11%가 면적으로/);
-assert.ok(html.includes(item.reconstructionConditions.aiReview.rating.headline));
+assert.doesNotMatch(html,/재건축 건축 여력 별점/);
 ''',extra=['zippickSectionRatingData'])
 
 

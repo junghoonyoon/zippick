@@ -311,7 +311,10 @@ def _facts(model):
     observed = {k: number(profile.get(k)) for k in fields if k not in invalid}
     if observed.get("buildingCoverageRatio", 0) and observed["buildingCoverageRatio"] > 100:
         observed.pop("buildingCoverageRatio")
-    if profile.get("areaIntegrity", {}).get("status") == "unresolved":
+    area_conflict = any(issue.get("code") == "area_ratio_mismatch" for issue in excluded)
+    crosscheck = profile.get("crosscheck") or {}
+    if ((profile.get("areaIntegrity") or {}).get("status") == "unresolved"
+            or (area_conflict and "landAreaSqm" not in crosscheck.get("verifiedFields", []))):
         observed.pop("landAreaSqm", None)
     far, coverage = observed.get("floorAreaRatio"), observed.get("buildingCoverageRatio")
     floors = observed.get("maxFloors") if profile.get("floorScope") == "all_residential_buildings" else None
@@ -1325,6 +1328,17 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         sources.append({"label": "이 단지 필지의 토지이용계획", "url": reference["sourceUrl"]})
         if reference.get("registerSourceUrl"):
             sources.append({"label": "대표 필지를 확인한 건축물대장", "url": reference["registerSourceUrl"]})
+    if not source_failed:
+        confirmed_ratios = [
+            label for field, label in (("floorAreaRatio", "용적률"), ("buildingCoverageRatio", "건폐율"))
+            if observed.get(field) and (profile.get("fieldSources", {}).get(field) or {}).get("kind")
+            == "registered_attribute_confirmation"
+        ]
+        if confirmed_ratios:
+            reasons.append({"label": "공식 대장 대조",
+                            "text": f"{'·'.join(confirmed_ratios)}은 두 공식 대장의 기재값이 일치해 표시했어요."})
+        if (profile.get("areaIntegrity") or {}).get("status") == "unresolved":
+            reasons.append({"label": "면적 확인", "text": "대지·연면적은 계산에서 제외했어요. 대장에 적힌 면적과 비율이 서로 맞지 않아요."})
     if observed and _source(profile.get("sourceUrl")):
         sources.append({"label": "건축물대장", "url": profile["sourceUrl"]})
     age_met = None
@@ -1375,7 +1389,14 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
     if names and not ordinance_rows:
         missing.append({"code": "municipal_clause", "text": "이 용도지역에 적용되는 현행 지역 조례 수치를 확인하지 못했어요."})
     for issue in issues:
-        missing.append({"code": "conflicting_" + str(issue.get("field")), "text": "대장 수치가 충돌해 " + str(issue.get("field")) + " 값을 비교에서 제외했어요."})
+        field = issue.get("field")
+        label = {"floorAreaRatio": "용적률", "buildingCoverageRatio": "건폐율"}.get(field)
+        reported, calculated = number(issue.get("reportedValue")), number(issue.get("calculatedValue"))
+        if label and reported is not None and calculated is not None:
+            text = f"대장에 적힌 {label} {reported:g}%와 면적으로 계산한 {calculated:g}%가 달라 평가에서 제외했어요."
+        else:
+            text = f"대장 수치가 충돌해 {label or '해당'} 값을 비교에서 제외했어요."
+        missing.append({"code": "conflicting_" + str(field), "text": text})
     legal = data.get("nationalRules") or {}
     legal_current = (fresh(legal.get("checkedAt"), day) and legal.get("validFrom", "9999") <= day.isoformat()
                      <= legal.get("validThrough", "0000"))

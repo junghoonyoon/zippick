@@ -132,8 +132,10 @@ def test_actual_report_shows_facts_and_no_speculative_stars(monkeypatch):
 const item=oldApartment();Object.assign(item,ENTITY);item.reconstructionConditions=MODEL;
 const html=zippickDevelopmentHtml(item),stars=zippickSectionRatingData(item,'단지 변화',{});
 assert.equal(stars,null);
-assert.ok(html.includes(MODEL.aiReview.rating.conclusionTitle));
-for(const fact of ['254.2%','22.87%','2,399세대','주건축물 41개'])assert.ok(html.includes(fact),fact);
+assert.match(html,/재건축에 적용할 용적률은 별도 확인이 필요해요/);
+assert.match(html,/구조 안전과 증축 설계/);
+for(const fact of ['254.2%','22.87%','2,399세대'])assert.ok(html.includes(fact),fact);
+assert.match(html,/<dt>주건축물<\/dt><dd>41개<\/dd>/);
 assert.doesNotMatch(html,/더 넓히는 부담|옆으로 넓힐 여건은|두 방식의 별점|사업성에 유리|사업성에 불리/);
 assert.match(html,/판단 기준과 한계/);
 '''.replace('ENTITY',json.dumps(e,ensure_ascii=False)).replace('MODEL',json.dumps(m,ensure_ascii=False)),extra=['zippickSectionRatingData'])

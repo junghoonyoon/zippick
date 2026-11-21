@@ -20881,7 +20881,7 @@
         : word === "재건축" ? "https://cleanup.seoul.go.kr/cleanup/view/rebuild.do"
         : "https://cleanup.seoul.go.kr/cleanup/view/redevelop.do";
       const basis = rating.state === "ready"
-        ? `${rating.sourceDate ? `자료 기준일 ${esc(rating.sourceDate)}` : rating.checkedAt ? `공식 현황 확인일 ${esc(rating.checkedAt)}` : ""}${rating.usesCompletedHistory ? `<br>별점은 ${esc(rating.ratedStageDate)}의 <b>${esc(rating.ratedSourceStage)}</b> 완료까지 반영했어요.` : ""}`
+        ? `${rating.sourceDate ? `자료 기준일 ${esc(rating.sourceDate)}` : rating.checkedAt ? `공식 현황 확인일 ${esc(rating.checkedAt)}` : ""}${rating.usesCompletedHistory ? `<br>별점은 ${esc(rating.ratedStageDate)}의 <b>${esc(rating.ratedSourceStage)}</b> 완료까지 반영했어요. 접수·신청은 승인 완료로 계산하지 않아요.` : ""}`
         : esc(rating.reason);
       if (!showScale) return basis ? `<p class="zpr-score-note">${basis}</p>` : "";
       const formula = rating.state === "ready"
@@ -21089,6 +21089,7 @@
           && ["reconstruction", "redevelopment", "재건축", "재개발"].includes([...projectKinds][0]);
         const activeRemodeling = own?.status === "confirmed" && own.rating?.code !== "project_type_conflict"
           && zippickDevelopmentPolicyKind(own.projects || []) === "remodeling";
+        if (!own && model.aiReview?.rating?.status === "official_project") return "";
         const ratioEvidence = regulatory.ratioEvidence || {};
         const numberText = value => Number.isFinite(value) && value > 0 ? Number(value).toLocaleString("ko-KR", {maximumFractionDigits:2}) : null;
         const connectionPending = model.status === "loading" || regulatory.sourceState === "loading";

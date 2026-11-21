@@ -19,6 +19,7 @@ DEVELOPMENT_FUNCTIONS = [
     'zippickDevelopmentRatingBasisHtml', 'zippickReconstructionMilestone', 'zippickReconstructionProgressHtml', 'zippickDevelopmentHtml', 'zippickLocationHeading',
     'zippickReconstructionModel', 'zippickReconstructionFeasibility',
     'zippickRemodelingAssessmentHtml', 'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
+    'zippickSectionRatingData', 'zippickSectionRatingHtml',
 ]
 
 
@@ -59,7 +60,7 @@ function calculation(v){
  return rest;
 }
 '''
-    run('\n'.join(constants)+fixture+script, extra=[*DEVELOPMENT_FUNCTIONS,*extra])
+    run('\n'.join(constants)+fixture+script, extra=list(dict.fromkeys([*DEVELOPMENT_FUNCTIONS,*extra])))
 
 
 @pytest.mark.parametrize('word', ['재건축', '리모델링'])

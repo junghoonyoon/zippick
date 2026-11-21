@@ -688,11 +688,6 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
         result['reconstructionSupply'] = supply
     if supply := remodeling_supply.review(entity):
         result['remodelingPlan'] = supply
-    if result['feasibility']['status'] in ('assessed', 'conditional'):
-        result.update(heading=result['feasibility']['headline'], summary=result['feasibility']['headline'])
-    if result['feasibility'].get('reliefRequired') and result['feasibility']['status'] == 'unknown' and number((result.get('profile') or {}).get('floorAreaRatio')):
-        result.update(heading=result['feasibility']['headline'], summary='', grade='unknown')
-
     profile = result['profile'] if result['status'] != 'stale' else {}
     result['remodelingAssessment'] = remodeling_assessment.evaluate(entity, profile, day=day)
     if proof and proof['revision'] != _confirmation_revision():
@@ -700,7 +695,9 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
         return analyze(entity, entry, context, day=day)
     if proof:
         result['sourceVerification'] = {'method': 'primary_api_same_snapshot', 'checkedAt': proof['checkedAt']}
-    result.update(grade='not_assessed', summary='', heading=result['feasibility']['headline'])
+    result.update(grade='not_assessed', summary='')
+    if result['feasibility']['status'] in ('assessed', 'conditional'):
+        result['heading'] = result['feasibility']['headline']
     result['aiReview'] = reconstruction_ai.review(entity, result, day=day)
     return result
 

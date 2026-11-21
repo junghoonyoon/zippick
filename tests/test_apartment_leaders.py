@@ -61,7 +61,7 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertEqual(set(by_parcel), {"462", "331-1"})
         self.assertEqual(by_parcel["462"]["name"], "리버센SK뷰롯데캐슬")
         self.assertEqual(by_parcel["462"]["households"], 1055)
-        self.assertEqual(by_parcel["462"]["status"], "")
+        self.assertEqual(by_parcel["462"]["status"], "사용승인")
         self.assertEqual(by_parcel["331-1"]["status"], "분양권")
 
     def test_region_prefetches_apartment_and_presale_feeds_separately(self):
