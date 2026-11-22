@@ -21660,14 +21660,17 @@
         ${officialZones.map(zone => {
           const distance = zippickDevelopmentDistanceText(zone.distanceMeters);
           const meta = [distance, zone.stage, zone.source].filter(Boolean).join(" · ");
-          const sourceUrl = /^https:\/\//.test(zone.sourceUrl || "") ? zone.sourceUrl : "";
+          const sourceUrl = zone.stageCollection?.historyUrl || zone.sourceUrl;
+          const officialUrl = /^https?:\/\//.test(String(sourceUrl || "")) ? String(sourceUrl) : "";
           return `<div class="zpr-development-item">
             <span class="zpr-development-top">
               <span class="zpr-development-badge">${esc(zippickDevelopmentOfficialType(zone.projectType))}</span>
               <span class="zpr-development-title">${esc(zone.name || "정비구역")}</span>
             </span>
             ${meta ? `<span class="zpr-development-meta">${esc(meta)}</span>` : ""}
-            ${sourceUrl ? `<span class="zpr-development-meta"><a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 자료 보기 ↗</a></span>` : ""}
+            ${zone.stageEventLabel ? `<span class="zpr-development-meta">${esc(zone.stageEventLabel)}${zone.stageEventDate ? ` · ${esc(zone.stageEventDate)}` : ""}${zone.noticeNumber ? ` · ${esc(zone.noticeNumber)}` : ""}</span>` : ""}
+            ${zone.stageNote ? `<span class="zpr-development-meta">${esc(zone.stageNote)}</span>` : ""}
+            ${officialUrl ? `<span class="zpr-development-meta"><a href="${esc(officialUrl)}" target="_blank" rel="noopener noreferrer">공식 자료 보기 ↗</a></span>` : ""}
           </div>`;
         }).join("")}
       </div>` : "";
@@ -22810,25 +22813,6 @@
         if (zippickOwnDevelopmentModel(item)?.status === "confirmed") return stage;
         // Physical ratios do not establish a calibrated feasibility rating.
         return null;
-        const ai = zippickReconstructionModel(item)?.aiReview;
-        const aiRating = ai?.rating;
-        if (ai?.comparison?.version === "renewal-comparison-v3" && ai.comparison.status === "ready"
-            && ai.comparison.routeDecision?.status === "deferred" && ai.comparison.possibilityDecision?.scope !== "remodeling_only") return null;
-        if (aiRating?.method === "common_rules") return aiRating;
-        if (aiRating?.version === "renewal-rating-v3" && aiRating.status === "ready") return aiRating;
-        if (aiRating?.version === "renewal-rating-v3" && aiRating.status === "insufficient")
-          return {...stage, points:null, state:"missing", title:aiRating.title, scoreText:aiRating.scoreText || "추진 가능성 자료 부족"};
-        if (aiRating?.status === "ready" && aiRating.version !== "renewal-rating-v3")
-          return {...stage, points:null, state:"missing", title:"재건축·리모델링 AI 추진 여건", scoreText:"새 기준으로 별점 계산 필요"};
-        if (aiRating?.status === "pending") return {...stage, title:"재건축·리모델링 AI 추진 여건", scoreText:"AI 별점 계산 중"};
-        if (aiRating?.status === "error") return {...stage, title:"재건축·리모델링 AI 추진 여건", scoreText:aiRating.scoreText};
-        const assessment = zippickReconstructionFeasibility(item);
-        if (["assessed", "conditional"].includes(assessment?.status)
-            && assessment.rating?.version === "construction-headroom-v2"
-            && assessment.rating.state === "ready") return assessment.rating;
-        if (ai?.version === "reconstruction-ai-v2" && ai.opinions?.some(opinion => opinion.method === "typesafe_jev"))
-          return {...stage, title:"재건축·리모델링 AI 검토 의견", scoreText:"AI 검토 의견"};
-        return assessment?.reliefRequired ? {...stage, title:"건축 여력 · 적용 기준 미확인", scoreText:"적용 미확인"} : stage;
       }
       if (!title || !Number.isFinite(points) || !Number.isFinite(maxPoints) || maxPoints <= 0) return null;
       const ratio = Math.max(0, Math.min(1, points / maxPoints));

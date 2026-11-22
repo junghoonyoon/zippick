@@ -322,15 +322,15 @@ def test_policy_matches_frontend_and_every_audited_confirmed_apartment_renders()
            'zippickConfirmedOwnDevelopmentRows','zippickDevelopmentStageTier','zippickDevelopmentProjectWord','zippickDevelopmentPolicyKind',
            'zippickOwnDevelopmentCopy', 'zippickDevelopmentRatingView','zippickDevelopmentRatingBasisHtml','zippickDevelopmentHtml',
            'zippickSectionRatingData','zippickSectionRatingHtml','zippickNumberSteps',
-           'zippickReconstructionMilestone','zippickReconstructionProgressHtml']
+           'zippickReconstructionMilestone','zippickReconstructionProgressHtml',
+           'zippickReconstructionModel','zippickReconstructionFeasibility','zippickReconstructionConclusion']
     code='\n'.join(re.search(r'    function '+name+r'\(.*?\n    \}',html,re.S).group() for name in names)
-    code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_MILESTONES = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_DEVELOPMENT_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_MILESTONES = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_REMODELING_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+'\n'.join(re.findall(r'    const ZIPPICK_(?:DEVELOPMENT_PATTERN|DEVELOPMENT_EXCLUDED_PATTERN|MINIMUM_ARTICLE_RECONSTRUCTION_AGE) = .*?;',html))
-    cases_path=Path('/tmp/zippick-development-render-cases.json')
+    cases_path=Path(os.environ.get('ZIPPICK_DEVELOPMENT_RENDER_CASES', '/tmp/zippick-development-render-cases.json'))
     if not cases_path.exists():
         pytest.skip('Run scripts/audit-apartment-development.py for full-catalog render verification')
     cases=json.loads(cases_path.read_text())

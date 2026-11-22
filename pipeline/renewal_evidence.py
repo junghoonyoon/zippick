@@ -177,7 +177,8 @@ def review(entity,model,prepared):
             reasons.append({'label':'용도지역 참고 기준','text':' · '.join(reference_parts)+'. 단지 전체에 적용된 승인값으로 쓰지 않았고, 증축 가능 면적도 계산하지 않았어요.'})
     missing=[] if active else [r['text'] for r in reasons if r['label'] in ('판단에 필요한 자료','사용하지 않은 자료') or '확인하지 못했어요' in r['text'] or '사용하지 않았어요' in r['text']]
     methods=[] if active else [method_view(m,age,age_review,observed,metrics) for m in ('reconstruction','remodeling')]
-    fingerprint=hashlib.sha256(json.dumps([VERSION,p,state['identity'],observed,age_review,metrics,own,source_issue],sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
+    fingerprint=hashlib.sha256(json.dumps([VERSION,p,state['identity'],observed,age_review,metrics,reference,
+        prepared['state']['zoning'],prepared['state']['projectPlan'],own,source_issue],sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
     selection={'version':'renewal-comparison-v3','status':'not_required' if active else 'pending' if source_issue=='loading' else 'unavailable' if source_issue else 'ready',
         'method':'common_rules','calculationVersion':VERSION,'fingerprint':fingerprint,'headline':headline,'conclusionTitle':headline,
         'conclusionSubtitle':None,'reason':route['reason'],'routeDecision':route,'possibilityDecision':possibility,
