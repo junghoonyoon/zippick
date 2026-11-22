@@ -20,6 +20,7 @@ DEVELOPMENT_FUNCTIONS = [
     'zippickReconstructionModel', 'zippickReconstructionFeasibility',
     'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
     'zippickReconstructionConclusion', 'zippickReconstructionReportHtml',
+    'zippickSectionRatingHtml',
 ]
 
 
@@ -29,10 +30,12 @@ def renewal_run(script):
     constants.append(re.search(r'    const ZIPPICK_DEVELOPMENT_STAGE_RATINGS = \[.*?\n    \];', source, re.S).group())
     constants.append(re.search(r'    const ZIPPICK_RECONSTRUCTION_STAGE_RATINGS = \[.*?\n    \];', source, re.S).group())
     constants.append(re.search(r'    const ZIPPICK_REMODELING_STAGE_RATINGS = \[.*?\n    \];', source, re.S).group())
+    constants.append(re.search(r'^    const compactText = .*?;', source, re.M).group())
     fixture = r'''
-const esc=String, compactText=value=>String(value||'').replace(/\s+/g,''), candidateDisplayName=item=>item.name;
+const esc=String, candidateDisplayName=item=>item.name;
 const zpJosa=(word,a,b)=>word+a, zippickDevelopmentDistanceText=()=>'', zippickDevelopmentOfficialType=String;
 const candidateNewsSourceLabel=()=>'', zippickDevelopmentBadge=()=>'';
+const zippickSectionRatingData=(item)=>zippickDevelopmentRatingView(item);
 function oldApartment(){
  const item=base();
  Object.assign(item,{apartmentId:'11350100002615',name:'검증아파트',province:'서울특별시',
@@ -68,7 +71,7 @@ def test_all_stages_reach_headline_summary_and_detail_without_changing_any_calcu
 const word=WORD;
 const stages=word==='리모델링'?['추진위원회승인','조합설립인가','안전진단(1차)',
  '도시계획심의','건축심의','사업계획승인(리모델링허가)','이주','착공']
- :['추진위원회승인','조합설립인가','사업시행인가','관리처분인가','이주','착공'];
+ :['현지조사통과','추진위원회승인','정비구역지정(추진위승인)','조합설립인가','사업시행인가','관리처분인가','이주','착공'];
 for (const shift of [-4,0,4,12]) for (const stage of stages) {
  const item=oldApartment();item.priceComparison.shiftPp=shift;
  const original=verdict(item), originalScores=JSON.stringify(item.locationScore);
@@ -84,11 +87,11 @@ for (const shift of [-4,0,4,12]) for (const stage of stages) {
  assert.ok(zippickLocationHeading(item,updated).includes(copy.detail));
  const section=zippickDevelopmentHtml(item);
  assert.ok(section.includes(`<h5>${copy.sectionHeading}</h5>`));
- if(word==='리모델링') {
-  const lead=section.match(/<p class="zpr-insight">(.*?)<\/p>/s)[1];
-  assert.doesNotMatch(lead,/구역 지정에서 입주까지|관리처분 이후 단계/);
-  assert.match(lead,/공사·입주 일정과 추가분담금은 이 자료만으로 알 수 없어요/);
- }
+ if(stage==='추진위원회승인') assert.match(section,new RegExp(`<h5>${word} 추진위원회 승인을 받았어요`));
+ if(stage==='정비구역지정(추진위승인)') assert.match(section,/<h5>재건축 정비구역이 지정됐고 추진위원회도 승인을 받았어요/);
+ if(stage==='현지조사통과') assert.match(section,/<h5>재건축 현지조사를 통과했어요/);
+ assert.doesNotMatch(section,/이 집 자체가 바뀐다|10년을 넘기는|추가분담금|기대가 이미 값에/);
+ assert.match(section,/공식 현황 확인일 2026-10-20/);
  assert.equal(updated.reviewHeadline.split(/\.\s*/).filter(Boolean).length,2);
  assert.equal(zippickDevelopmentRatingView(item).points,item.futureTransformation.ownDevelopment.rating.points);
 }
@@ -141,12 +144,12 @@ for(const word of ['재건축','리모델링']) {
  assert.equal(after.ownDevelopmentCopy.state,'signal');
  assert.match(after.reviewHeadline,/추진 소식만 있고 공식 단계는 확인되지 않았어요/);
  assert.doesNotMatch(after.summary,/승인받|승인을 받/);
- assert.match(zippickDevelopmentHtml(item),/공식 추진 단계는 아직 확인되지 않았습니다/);
+ assert.match(zippickDevelopmentHtml(item),/공식 단계는 확인되지 않았어요/);
  if(word==='리모델링') assert.doesNotMatch(zippickDevelopmentHtml(item),/재건축 일정/);
  assert.deepEqual(calculation(after),calculation(before));
  attach(item,word);item.futureTransformation.ownDevelopment.status='not_found';
  after=verdict(item);assert.equal(after.ownDevelopmentCopy.state,'signal');
- assert.match(zippickDevelopmentHtml(item),/공식 추진 단계는 아직 확인되지 않았습니다/);
+ assert.match(zippickDevelopmentHtml(item),/공식 단계는 확인되지 않았어요/);
  delete item.futureTransformation;
  item.relatedNews[0].apartmentId='another';assert.equal(zippickOwnDevelopmentCopy(item),null);
  delete item.relatedNews[0].apartmentId;
@@ -154,6 +157,70 @@ for(const word of ['재건축','리모델링']) {
  item.relatedNews[0].scope='complex';item.relatedNews[0].title+= ' 취소';
  assert.equal(zippickOwnDevelopmentCopy(item),null);
 }
+''')
+
+
+@pytest.mark.parametrize("has_score", [True, False])
+def test_active_remodeling_combines_stage_and_its_own_assessment(has_score):
+    renewal_run(r'''
+const item=attach(oldApartment(),'리모델링','조합설립인가');
+const identity=Object.fromEntries(['apartmentId','province','district','legalDong','jibun'].map(key=>[key,item[key]]));
+const assessment=HAS_SCORE
+ ? {title:'리모델링은 증축 여건이 보통이에요.',stars:3,reason:'최고 층수와 건폐율을 반영했어요.'}
+ : {title:'리모델링은 증축 여건을 평가할 자료가 부족해요.',reason:'주거동 최고 층수 자료가 필요해요.'};
+item.reconstructionConditions={version:'reconstruction-conditions-v1',...identity,identity,
+ remodelingPlan:{existingHouseholds:605,plannedHouseholds:695,addedHouseholds:90,growthPercent:14.9,
+  sourceUrl:'https://www.songpa.go.kr/www/contents.do?key=5851',sourceLabel:'송파구 건축계획안',
+  comparison:{region:'송파구',count:4,medianGrowthPercent:11.6,direction:'higher',
+   sizeMarginPercent:30,peers:[]}},
+ aiReview:{regulatoryComparison:{version:'renewal-regulatory-v1',identity,
+  headline:'재건축 사업성은 좋은 편이에요.',
+  siteAssessment:{title:'재건축 사업성은 좋은 편이에요.',stars:5},
+  remodelingAssessment:{...assessment,
+    highestResidentialFloors:{value:18,method:'주거동 대조',sourceUrl:'https://www.data.go.kr/data/15106866/fileData.do'}},
+  sources:[{label:'주거동 층수',url:'https://www.data.go.kr/data/15106866/fileData.do'}]}}};
+const html=zippickDevelopmentHtml(item);
+assert.match(html,/<summary>리모델링 평가 근거 보기<\/summary>[\s\S]*주거동 최고 층수 18층[\s\S]*https:\/\/www.data.go.kr\/data\/15106866\/fileData.do/);
+assert.match(html,/<article class="zpr-active-renewal">[\s\S]*추진 단계[\s\S]*조합 설립[\s\S]*리모델링 평가[\s\S]*추진 경과와 공식 자료[\s\S]*공식 자료 보기[\s\S]*<\/article>/);
+assert.match(html,/90세대\(14\.9%\)[\s\S]*605 → 695세대[\s\S]*송파구 단지 4곳의 중간값\(11\.6%\)보다 높아요/);
+assert.doesNotMatch(html,/일반분양 예정/);
+assert.ok(html.includes(assessment.title) && html.includes(assessment.reason));
+assert.equal(html.includes('리모델링 증축 여건 별점 5점 만점에 3점'),HAS_SCORE);
+assert.doesNotMatch(html,/재건축 평가|재건축 사업성|재건축과 리모델링 적용 기준 비교/);
+'''.replace('HAS_SCORE', 'true' if has_score else 'false'))
+
+
+def test_active_reconstruction_combines_stage_and_business_assessment():
+    renewal_run(r'''
+const item=attach(oldApartment(),'재건축','정비구역지정(추진위승인)');
+item.futureTransformation.ownDevelopment.projects[0].stageHistory=[
+ {stageLabel:'안전진단통과',date:'2023-01'},
+ {stageLabel:'정비구역지정고시',date:'2026-01-15'},
+ {stageLabel:'추진위원회승인',date:'2025-12-24',sourceUrl:'https://example.com/approval'},
+ {stageLabel:'추진위원회승인',event:'승인 신청',date:'2026-02-28'},
+];
+const identity=Object.fromEntries(['apartmentId','province','district','legalDong','jibun'].map(key=>[key,item[key]]));
+item.reconstructionConditions={version:'reconstruction-conditions-v1', ...identity, identity,
+ aiReview:{regulatoryComparison:{version:'renewal-regulatory-v1',identity,
+  headline:'재건축 건축 여력은 좋은 편이에요. 현재 용적률은 150%예요.',
+  siteAssessment:{title:'재건축 건축 여력은 좋은 편이에요.',stars:5},
+  ratioEvidence:{floorAreaRatio:{value:150,method:'건축물대장'}},
+  capacityReview:{basisKind:'site_notice',targetFar:297.5,rows:[],sources:[],
+    financialEstimate:{proportionalRate:74.42,publishedAt:'2026-10-15',noticeNumber:'2026-567',
+      sourceUrl:'https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645184',
+      examples:[{existingAreasSqm:[84.70,84.75],newAreaSqm:84.99,minimumWon:366034800,maximumWon:391337600}]}}}}};
+
+const html=zippickDevelopmentHtml(item);
+assert.match(html,/<article class="zpr-active-renewal">\s*<div class="zpr-active-summary">[\s\S]*추진 단계[\s\S]*2\.5\/5[\s\S]*zpr-development-stage">정비구역 지정<\/span>[\s\S]*정비구역이 지정됐고 추진위원회도 승인을 받았어요[\s\S]*건축 여력 별점 5점 만점에 5점[\s\S]*건축 여력은 좋은 편이에요[\s\S]*<summary>건축 여력 근거 보기<\/summary>[\s\S]*<section class="zpr-density-criteria" aria-label="고시에 나온 추정분담금">[\s\S]*74\.42%[\s\S]*3\.66억~3\.91억 원[\s\S]*<section class="zpr-active-progress" aria-label="추진 경과와 공식 자료">[\s\S]*공식 자료 보기[\s\S]*<\/article>/);
+assert.equal((html.match(/<details\b/g) || []).length,1);
+const table=html.match(/<table class="zpr-renewal-progress-table"[^>]*>[\s\S]*?<\/table>/)[0];
+assert.equal((table.match(/scope="row"/g) || []).length,11);
+assert.match(table,/<tr aria-current="step">\s*<td><span class="zpr-renewal-progress-number">4<\/span><\/td>\s*<th scope="row"><span class="zpr-renewal-progress-label">현재 단계<\/span>정비구역 지정\s*<\/th>\s*<td><time datetime="2026-01-15">2026\.01\.15<\/time>/);
+assert.match(table,/<tr>\s*<td><span class="zpr-renewal-progress-number">3<\/span><\/td>\s*<th scope="row">추진위원회 승인\s*<\/th>\s*<td><a href="https:\/\/example\.com\/approval"[^>]*><time datetime="2025-12-24">2025\.12\.24<\/time>/);
+assert.match(table,/<time datetime="2023-01">2023\.01<\/time>/);
+assert.doesNotMatch(table,/2026\.02\.28/);
+item.futureTransformation.ownDevelopment.status='not_found';
+assert.doesNotMatch(zippickDevelopmentHtml(item),/zpr-active-renewal/);
 ''')
 
 
@@ -242,8 +309,8 @@ for(const c of cases){
   assert.doesNotMatch(after.ownDevelopmentCopy.sectionHeading,/초기/);
  }
  if(c.stage==='도시계획심의'){
-  assert.match(section,/집픽 점수표 분류: <b>도시계획 심의<\/b>/);
-  assert.match(section,/자료 표기: 도시계획심의/);
+  assert.match(section,/<h5>리모델링은 도시계획 심의 단계예요<\/h5>/);
+  assert.match(section,/공식 현황 확인일 2026-10-20/);
   assert.match(section,/3\.0\/5/);
   assert.doesNotMatch(section,/후보지·대상지 선정/);
  }
@@ -288,6 +355,6 @@ conflict.futureTransformation.ownDevelopment.rating={state:'missing',points:null
 const conflictHtml=zippickDevelopmentHtml(conflict);
 assert.equal(zippickDevelopmentRatingView(conflict).points,null);
 assert.match(conflictHtml,/사업 종류가 서로 달라 단지 변화 점수를 판단할 수 없어요/);
-assert.match(conflictHtml,/사업 종류가 확인되면 해당 단계별 점수표를 보여드려요/);
+assert.doesNotMatch(conflictHtml,/단지 변화 별점 기준/);
 assert.doesNotMatch(conflictHtml,/이 단지가 리모델링 대상입니다/);
 ''')

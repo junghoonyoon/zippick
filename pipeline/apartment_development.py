@@ -14,6 +14,7 @@ import config
 
 VERSION = 'apartment-development-v1'
 PATH = config.ROOT / 'data/apartment_development_sources.json'
+STAGE_UPDATES = config.ROOT / 'data/apartment_development_stage_updates.json'
 POLICY = config.ROOT / 'data/apartment_development_policy.json'
 
 
@@ -162,7 +163,7 @@ def policy():
 
 def revision():
     import regional_reconstruction_plans
-    paths = [PATH, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
+    paths = [PATH, STAGE_UPDATES, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
              config.ROOT/'data/redevelopment_zones.geojson', config.ROOT/'data/map_zone_stage_codes.json',
              config.ROOT/'data/redevelopment_occupancy_overrides.json',
              config.ROOT/'data/living_area_apartment_points.json']
@@ -178,6 +179,8 @@ def _index(revisions):
     rows.extend(regional_reconstruction_plans.development_records())
     if PATH.exists():
         rows.extend(json.loads(PATH.read_text())['projects'])
+    if STAGE_UPDATES.exists():
+        rows.extend(json.loads(STAGE_UPDATES.read_text())['projects'])
     for project in metro.catalog().get('projects', []):
         if project.get('sourceId') not in ('seoul-plan-renewal', 'gg-quarter'):
             continue
@@ -324,7 +327,11 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
         published = date(row.get('sourceDate'))
         if published and published > day:
             continue
-        name_match = bool(keys & row['keys'])
+        reviewed_subject = row.get('reviewedSubject')
+        if reviewed_subject and (row not in address_candidates or
+                reviewed_subject != {'apartmentId':apartment_id, 'name':entity.get('name')}):
+            continue
+        name_match = bool(reviewed_subject or keys & row['keys'])
         address_match = row in address_candidates
         if not name_match and address_match:
             # Joined names such as 극동건영벽산 need the same complete parcel.
@@ -360,6 +367,12 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
     # Preserve all original evidence and make the precedence reviewable.
     best_priority = max(row['sourcePriority'] for row in matches)
     selected = [row for row in matches if row['sourcePriority'] == best_priority]
+    # The business register sometimes identifies the project but leaves the stage blank.
+    if all(not row.get('stageLabel') and project_kind(row) == 'remodeling' for row in selected):
+        updates = [row for row in matches if row.get('reviewedSubject') and project_kind(row) == 'remodeling'
+                   and row.get('stageLabel')]
+        if updates:
+            selected = updates
     latest = max(str(row.get('sourceDate') or row.get('checkedAt') or '') for row in selected)
     selected = [row for row in selected if str(row.get('sourceDate') or row.get('checkedAt') or '') == latest]
     unique = {row['id']:row for row in selected}

@@ -5337,16 +5337,20 @@
     {
       "id": "cleanup:jggreen",
       "name": "중계그린아파트 재건축사업",
+      "reviewedSubject": {
+        "apartmentId": "11350100002592",
+        "name": "시영아파트1단지"
+      },
       "province": "서울특별시",
       "district": "노원구",
       "address": "중계동 502-1",
       "projectTypeLabel": "재건축",
       "stageLabel": "추진위원회승인",
       "sourceId": "cleanup-business",
-      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jggreen",
+      "sourceUrl": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=350900001410n14",
       "inventoryUrl": "https://cleanup.seoul.go.kr/cleanup/bsnssttus/lscrMainIndx.do?cpage=1&pageSize=2000",
-      "sourceDate": null,
-      "checkedAt": "2026-10-20",
+      "sourceDate": "2026-05-20",
+      "checkedAt": "2026-11-21",
       "sourcePriority": 100
     },
     {

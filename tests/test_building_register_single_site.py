@@ -1,4 +1,4 @@
-"""A sole complete official title can identify a site; mixed/missing scopes cannot."""
+"""Complete official titles can identify a site; mixed or partial scopes cannot."""
 import copy
 import datetime as dt
 import json
@@ -35,6 +35,62 @@ def test_complete_single_title_supplies_only_the_reported_whole_site_ratios():
     assert p['scope']=='whole_registered_site' and p['recordType']=='title'
     assert p['fieldSources']['floorAreaRatio']['scope']=='sole_main_building_whole_site'
     assert p['floorAreaForRatioSqm']==20000 and p['landAreaSqm']==10000
+
+
+def multi_title_source():
+    entry = source()
+    snapshot = entry['snapshot']
+    row = snapshot['records'][0]
+    row.update(dongNm='101동', hhldCnt=60, vlRat=120, bcRat=12,
+               archArea=1200, vlRatEstmTotArea=12000)
+    snapshot['records'].append({
+        **row, 'dongNm': '102동', 'mgmBldrgstPk': 'title-2', 'hhldCnt': 40,
+        'vlRat': 70, 'bcRat': 8, 'archArea': 800, 'vlRatEstmTotArea': 7000,
+        'grndFlrCnt': 8,
+    })
+    snapshot['totalCount'] = 2
+    pnu = '1135010200103200011'
+    reference = {
+        'kind': 'parcel_zoning', 'zoneCoverageVerified': False, 'pnu': pnu,
+        'sourceUrl': f'https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?pnu={pnu}',
+        'checkedAt': DAY.isoformat(), 'parcelAreaSqm': 10000,
+    }
+    return entry, reference
+
+
+def test_complete_titles_use_the_shared_parcel_area_once():
+    entry, reference = multi_title_source()
+    result = single.profile(ENTITY, r.parcel(ENTITY), entry, day=DAY, parcel_reference=reference)
+    assert result['floorAreaRatio'] == 190
+    assert result['buildingCoverageRatio'] == 20
+    assert result['landAreaSqm'] == 10000
+    assert result['residentialBuildingCount'] == 2
+    assert (result['minFloors'], result['maxFloors']) == (8, 10)
+    assert result['fieldSources']['floorAreaRatio']['registerIds'] == ['title-1', 'title-2']
+
+
+@pytest.mark.parametrize('field,value', [
+    ('hhldCnt', 39),
+    ('ji', '0012'),
+    ('bldNm', '검증4차'),
+    ('dongNm', '101 동'),
+    ('mgmBldrgstPk', 'title-1'),
+    ('bylotCnt', 1),
+    ('platArea', 10001),
+    ('vlRat', 0),
+    ('vlRat', 68),
+])
+def test_multiple_titles_require_every_building_to_match(field, value):
+    entry, reference = multi_title_source()
+    entry['snapshot']['records'][1][field] = value
+    assert single.profile(ENTITY, r.parcel(ENTITY), entry, day=DAY, parcel_reference=reference) is None
+
+
+def test_multiple_titles_require_the_independent_parcel_area():
+    entry, reference = multi_title_source()
+    assert single.profile(ENTITY, r.parcel(ENTITY), entry, day=DAY) is None
+    reference['parcelAreaSqm'] = 10001
+    assert single.profile(ENTITY, r.parcel(ENTITY), entry, day=DAY, parcel_reference=reference) is None
 
 
 @pytest.mark.parametrize('change',[

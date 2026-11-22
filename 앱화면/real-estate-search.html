@@ -1505,6 +1505,93 @@
     .zippick-report > .zpr-section { padding-top:32px; border-top:1px solid #e5e8eb }
     .zpr-section-top { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:7px 10px }
     .zpr-section-rating { display:inline-flex; align-items:center; gap:7px; color:#6b7684; font-size:13px; font-weight:750; line-height:1.3 }
+    .zpr-site-reason { margin:0; color:#333d4b; font-size:17px; font-weight:700; line-height:1.6; overflow-wrap:anywhere }
+    [data-renewal-regulatory] { gap:24px; margin-top:0 }
+    .zpr-renewal-option { display:grid; gap:8px; min-width:0 }
+    [aria-label="재건축과 리모델링 적용 기준 비교"] { gap:20px }
+    .zpr-renewal-option + .zpr-renewal-option { padding-top:20px; border-top:1px solid #e5e8eb }
+    .zpr-renewal-option > h5 { margin:0 }
+    .zpr-remodeling-supply { display:grid; gap:8px; min-width:0 }
+    .zpr-remodeling-supply > .zpr-site-heading { margin:0 }
+    .zpr-remodeling-supply > .zpr-details { margin:0; padding:0; border:0 }
+    .zpr-remodeling-supply a { color:#1b64da }
+    .zpr-renewal-evidence { display:grid; gap:16px }
+    .zpr-renewal-option > .zpr-details { border:0; padding:0 }
+    .zpr-renewal-option > .zpr-details > summary { color:#1b64da }
+    .zpr-active-renewal { display:grid; min-width:0; gap:24px }
+    .zpr-active-summary {
+      display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0
+    }
+    .zpr-active-summary > header { display:grid; gap:8px; min-width:0 }
+    .zpr-active-summary > .zpr-reconstruction { margin:0; border-top:1px solid #e5e8eb; padding-top:16px }
+    .zpr-active-summary .zpr-active-label,
+    .zpr-active-summary .zpr-renewal-option .zpr-section-rating > span:first-child {
+      margin:0; color:#333d4b; font-size:14px; font-weight:700
+    }
+    .zpr-active-summary .zpr-section-rating { gap:8px; color:#4e5968; font-size:14px; font-weight:600 }
+    .zpr-active-summary .zpr-section-rating .zpr-section-stars { font-size:16px }
+    .zpr-active-summary > header .zpr-section-top,
+    .zpr-active-summary .zpr-renewal-option > .zpr-section-rating { min-height:22px; align-items:center }
+    .zpr-active-summary > header > h5,
+    .zpr-active-summary .zpr-site-heading {
+      margin:0; color:#191f28; font-size:19px; font-weight:750; line-height:1.5;
+      overflow-wrap:anywhere; word-break:keep-all
+    }
+    .zpr-active-summary .zpr-renewal-option .zpr-site-reason { font-size:14px; line-height:1.65 }
+    .zpr-active-summary .zpr-details summary { width:fit-content; max-width:100%; min-height:44px; padding:10px 0; color:#1b64da }
+    .zpr-active-progress { display:grid; gap:12px; min-width:0; border-top:1px solid #e5e8eb; padding-top:20px }
+    .zpr-active-renewal .zpr-development-stage {
+      margin:0; border:1px solid #d6e4f7; background:none; color:#1253b3;
+      font-size:13px; max-width:100%; overflow-wrap:anywhere;
+    }
+    @media (max-width:600px) {
+      .zpr-active-renewal { gap:18px }
+      .zpr-active-progress { padding-top:16px }
+    }
+    .zpr-renewal-option .zpr-section-rating { justify-self:start; font-size:14px; font-weight:600; gap:9px; color:#4e5968 }
+    .zpr-renewal-option .zpr-section-rating > span:first-child { margin-right:3px; color:#333d4b; font-size:15px; font-weight:700 }
+    .zpr-renewal-option .zpr-section-stars { font-size:17px }
+    .zpr-renewal-option > h5 { color:#191f28; font-size:21px; line-height:1.5; font-weight:750; letter-spacing:-.4px; text-wrap:pretty }
+    .zpr-renewal-option .zpr-site-reason { margin:0; max-width:68ch; color:#4e5968; font-size:16px; font-weight:500; line-height:1.8; word-break:keep-all; overflow-wrap:anywhere }
+    .zpr-density-criteria { padding-top:12px; border-top:1px solid #e5e8eb; color:#4e5968; font-size:14px; line-height:1.65; word-break:keep-all }
+    .zpr-density-criteria h6 { margin:0 0 6px; color:#333d4b; font-size:inherit }
+    .zpr-density-criteria p { margin:0 0 8px }
+    .zpr-density-criteria dl { display:grid; gap:4px; margin:0 }
+    .zpr-density-criteria dl > div { display:grid; grid-template-columns:3em minmax(0,1fr); gap:4px 10px }
+    .zpr-density-criteria dt { color:#333d4b; font-weight:650 }
+    .zpr-density-criteria dd { margin:0 }
+    .zpr-density-criteria .zpr-capacity-rows > div { display:block; margin-top:8px }
+    .zpr-capacity-rows dd { margin:2px 0 0 }
+    .zpr-renewal-basis { display:grid; gap:14px; padding-top:4px }
+    .zpr-renewal-basis h6 { margin:0; color:#333d4b; font-size:14px; font-weight:650 }
+    .zpr-density-summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; margin:0 }
+    .zpr-density-summary > div { display:flex; align-items:baseline; gap:4px; white-space:nowrap }
+    .zpr-density-summary > div + div::before { content:"·"; margin-right:4px; color:#6b7684 }
+    .zpr-density-summary dt { color:#4e5968; font-size:14px; font-weight:650 }
+    .zpr-density-summary dd { margin:0; color:#191f28; line-height:1.3; font-variant-numeric:tabular-nums }
+    .zpr-density-summary strong { font-size:16px; font-weight:750 }
+    .zpr-density-summary small { color:#4e5968; font-size:13px }
+    .zpr-table.zpr-rebuild-summary th, .zpr-table.zpr-rebuild-summary td { padding:8px 10px; min-width:0; overflow-wrap:anywhere }
+    .zpr-table.zpr-rebuild-summary th { width:min(9em, 40%); color:#4e5968; font-weight:650 }
+    .zpr-table.zpr-rebuild-summary td { color:#191f28; font-variant-numeric:tabular-nums }
+    .zpr-table.zpr-rebuild-summary small { display:inline; margin-top:0 }
+    .zpr-renewal-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 28px; margin:0 }
+    .zpr-renewal-metrics > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:14px; line-height:1.5 }
+    .zpr-renewal-metrics dt { color:#6b7684 }
+    .zpr-renewal-metrics dd { margin:0; color:#4e5968; font-weight:500; font-variant-numeric:tabular-nums; text-align:right }
+    [data-renewal-regulatory] > .zpr-evidence-details { border-top:1px solid #e5e8eb; padding-top:18px }
+    [data-renewal-regulatory] > .zpr-evidence-details summary { color:#4e5968; font-size:14px; font-weight:600; cursor:pointer }
+    [data-renewal-regulatory] > .zpr-evidence-details[open] { display:grid; gap:18px }
+    [data-renewal-regulatory] > .zpr-score-note { margin:0; color:#6b7684; font-size:13px; font-weight:400; line-height:1.7 }
+    @media (max-width:600px) {
+      [aria-label="재건축과 리모델링 적용 기준 비교"] { gap:16px }
+      .zpr-renewal-option + .zpr-renewal-option { padding-top:16px }
+      .zpr-renewal-option > h5 { font-size:19px }
+      .zpr-renewal-option .zpr-site-reason { font-size:15px; line-height:1.8 }
+      .zpr-renewal-metrics { gap:12px 20px }
+      .zpr-renewal-metrics > div { flex-direction:column; gap:2px; font-size:13px }
+      .zpr-renewal-metrics dd { text-align:left }
+    }
     .zpr-section-rating.is-missing { color:#8b95a1; font-weight:650 }
     .zpr-section-rating.is-error { color:#9a6700; font-weight:800 }
     .zpr-section-stars { position:relative; display:inline-block; color:#e1e5ea; font-size:15px; letter-spacing:1px; line-height:1; white-space:nowrap }
@@ -1631,6 +1718,31 @@
     .zpr-development-zone-link:focus-visible { outline:2px solid #1b64da; outline-offset:3px; border-radius:2px }
     .zpr-development-meta { font-size:12px; font-weight:750; color:#8b95a1; line-height:1.55 }
     .zpr-development-meta a { color:#1b64da; text-decoration:underline; text-underline-offset:2px }
+    .zpr-renewal-progress { margin:16px 0; min-width:0 }
+    .zpr-active-progress .zpr-renewal-progress { margin:0 }
+    .zpr-renewal-progress > h6 { margin:0 0 10px; color:#191f28; font-size:16px }
+    .zpr-renewal-progress-frame { border:1px solid #dce1e7; border-radius:12px; overflow:hidden }
+    .zpr-renewal-progress-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; line-height:1.45; color:#333d4b }
+    .zpr-renewal-progress-table th, .zpr-renewal-progress-table td { padding:9px 12px; text-align:left; vertical-align:middle }
+    .zpr-renewal-progress-table thead th { background:#f7f8fa; color:#4e5968; font-size:13px; font-weight:650 }
+    .zpr-renewal-progress-table tr > :first-child { width:56px; padding-inline:4px; text-align:center; box-sizing:border-box }
+    .zpr-renewal-progress-table tr > :last-child { width:116px; text-align:right; color:#4e5968; box-sizing:border-box }
+    .zpr-renewal-progress-table tbody tr > * { border-top:1px solid #e5e8eb }
+    .zpr-renewal-progress-table tbody th { font-weight:500; word-break:keep-all; overflow-wrap:anywhere }
+    .zpr-renewal-progress-table tbody tr[aria-current="step"] > * { background:#eef6ff }
+    .zpr-renewal-progress-table tr[aria-current="step"] th { color:#1253b3; font-weight:750 }
+    .zpr-renewal-progress-number { display:inline-grid; place-items:center; vertical-align:middle; width:28px; height:28px; border-radius:50%; color:#4e5968; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums }
+    .zpr-renewal-progress-table tr[aria-current="step"] .zpr-renewal-progress-number { background:#1b64da; color:#fff }
+    .zpr-renewal-progress-label, .zpr-renewal-progress-detail { display:block; font-size:13px }
+    .zpr-renewal-progress-detail { color:#4e5968; font-weight:500 }
+    .zpr-renewal-progress-table td a { color:#1b64da; text-underline-offset:2px }
+    .zpr-renewal-progress-table time { font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap }
+    .zpr-renewal-progress .zpr-score-note { margin:8px 0 }
+    @media (max-width:600px) {
+      .zpr-renewal-progress-table th, .zpr-renewal-progress-table td { padding-inline:8px }
+      .zpr-renewal-progress-table tr > :first-child { width:44px }
+      .zpr-renewal-progress-table tr > :last-child { width:90px }
+    }
     .zpr-development-impact { font-size:13px; font-weight:400; color:#4e5968; line-height:1.6 }
     .zpr-development-effects { display:grid; gap:7px; margin:12px 0 }
     .zpr-development-effects p { margin:0; font-size:13.5px; font-weight:400; color:#4e5968; line-height:1.65 }
@@ -20192,6 +20304,7 @@
           "계획검토",
           "정비계획수립",
           "정비계획입안",
+          "현지조사통과",
           "안전진단",
           "안전진단통과",
           "재건축진단통과",
@@ -20594,7 +20707,15 @@
         : phase === "approved" ? approvedHeadline
         : phase === "construction" ? `${word} 공사가 진행 중이에요`
         : `${word}은 ${stageLabel} 단계예요`;
-      const progress = /^(추진위원회(?:구성)?승인|추진위승인)$/.test(stage) ? `${word} 추진위원회 승인을 받았지만`
+      const districtAndCommittee = stage === "정비구역지정(추진위승인)";
+      const committeeApproved = /^(추진위원회(?:구성)?승인|추진위승인)$/.test(stage);
+      const earlyStageHeadline = districtAndCommittee ? "재건축 정비구역이 지정됐고 추진위원회도 승인을 받았어요"
+        : committeeApproved ? `${word} 추진위원회 승인을 받았어요`
+        : stage === "현지조사통과" ? "재건축 현지조사를 통과했어요"
+        : `${word}은 ${stageLabel} 단계예요`;
+      const progress = committeeApproved ? `${word} 추진위원회 승인을 받았지만`
+        : districtAndCommittee ? "재건축 정비구역이 지정됐고 추진위원회도 승인을 받았지만"
+        : stage === "현지조사통과" ? "재건축 현지조사를 통과했지만"
         : stage === "조합설립인가" ? `${word} 조합 설립을 승인받았지만`
         : ["안전진단통과", "재건축진단통과"].includes(stage) ? `${word} 안전진단을 통과했지만`
         : phase === "approved" ? executionApproval ? `${word} ${stageLabel}를 받았지만`
@@ -20610,15 +20731,132 @@
         : phase === "approved" ? `${progress} 공사·입주 일정은 이 자료만으로 알 수 없어요`
         : phase === "management" ? `${progress} 이주·공사 일정은 이 자료만으로 알 수 없어요`
         : `${progress} 입주 시기는 이 자료만으로 알 수 없어요`;
-      const sectionHeading = remodelingReview ? `${word}은 ${stageLabel} 단계예요. 공사·입주 일정과 추가분담금은 불확실해요`
-        : remodelingSafety ? `${safetyPassed ? `${word} 1차 안전진단을 통과했어요` : `${word}은 ${stageLabel} 단계예요`}. 공사·입주 일정과 추가분담금은 불확실해요`
-        : tier === "early" ? `${word}은 아직 초기예요. 완공 시기와 추가분담금은 불확실해요`
-        : tier === "mid" ? `${word}은 진행 중이지만 입주까지 남은 절차가 많아요. ${detail}`
-        : `${word}은 상당히 진행됐어요. ${detail}`;
+      const sectionHeading = tier === "early" ? earlyStageHeadline
+        : safetyPassed ? `${word} 1차 안전진단을 통과했어요`
+        : phase === "approved" ? approvedHeadline
+        : phase === "construction" ? `${word} 공사가 진행 중이에요`
+        : `${word}은 ${stageLabel} 단계예요`;
       return {word, state:"confirmed", tier, headline, detail, sectionHeading};
     }
 
-    function zippickDevelopmentRatingBasisHtml(item) {
+    const ZIPPICK_RECONSTRUCTION_MILESTONES = [
+      {key:"plan", label:"기본계획 수립", aliases:/^(기본계획수립|도시[·ㆍ]주거환경정비기본계획수립)$/},
+      {key:"diagnosis", label:"안전진단", aliases:/^(현지조사통과|(안전진단|재건축진단)(\([12]차\))?(실시|통과|완료|면제)?)$/},
+      {key:"designation", label:"정비구역 지정", aliases:/^정비구역지정(고시|\(추진위승인\))?$/},
+      {key:"committee", label:"추진위원회 승인", aliases:/^(조합설립추진위원회승인|추진위원회승인|추진위승인|추진위원회구성승인)$/},
+      {key:"association", label:"조합 설립 인가", aliases:/^(조합설립인가|사업시행자지정(\(신탁사\))?)$/},
+      {key:"approval", label:"사업시행 인가", aliases:/^(사업시행(계획)?인가|통합심의|건축위원회심의)$/},
+      {key:"disposal", label:"관리처분 인가", aliases:/^관리처분(계획)?인가$/},
+      {key:"demolition", label:"이주·철거", aliases:/^(철거신고|이주철거)$/},
+      {key:"construction", label:"착공 신고", aliases:/^(착공|착공신고|철거및착공)$/},
+      {key:"sale", label:"일반분양 승인", aliases:/^(분양|일반분양|일반분양승인|입주자모집공고(승인)?)$/},
+      {key:"completion", label:"준공 인가", aliases:/^(준공|준공인가|부분준공인가|준공인가및고시)$/},
+    ];
+
+    function zippickReconstructionMilestone(value) {
+      const stage = String(value || "").replace(/\s+/g, "");
+      const direct = ZIPPICK_RECONSTRUCTION_MILESTONES.find(row => row.aliases.test(stage));
+      if (direct) return direct.key;
+      const normalized = stage.replace(/(?:\((?:신청|접수|예정|준비|신청접수|완료)\)|(?:신청접수|신청|접수|예정|준비|완료))$/, "");
+      const grouped = ZIPPICK_RECONSTRUCTION_MILESTONES.find(row => row.aliases.test(normalized));
+      if (grouped) return grouped.key;
+      const policy = ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.find(row => row.stages.includes(stage));
+      return ({planning:"designation", designation:"designation", committee:"committee",
+        association:stage === "건축심의" ? "approval" : "association", approved:"approval",
+        management:"disposal", move:"demolition", construction:"construction"})[policy?.phase] || "";
+    }
+
+    function zippickReconstructionProgressHtml(item) {
+      const model = zippickOwnDevelopmentModel(item);
+      if (model?.status !== "confirmed" || !zippickDevelopmentArticleSignalAllowed(item)
+          || zippickDevelopmentPolicyKind(model.projects || []) !== "reconstruction") return "";
+      const today = new Date().toISOString().slice(0, 10);
+      const eventDate = value => {
+        if (typeof value !== "string" || !/^\d{4}-\d{2}(-\d{2})?$/.test(value)) return false;
+        const day = value.length === 7 ? value + "-01" : value;
+        return day <= today && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day;
+      };
+      return model.projects.map(project => {
+        const current = String(project.stageLabel || "").trim();
+        const currentKey = zippickReconstructionMilestone(current);
+        const history = new Map();
+        const stageText = compactText(current);
+        const designationWithCommittee = stageText === "정비구역지정추진위승인";
+        const matchesCurrentStage = label => {
+          const stage = compactText(label);
+          return stage === stageText
+            || (currentKey === "designation" && /^(정비구역지정|정비구역지정고시)$/.test(stage));
+        };
+        const pending = /접수|신청|예정|자문|검토\s*중/;
+        for (const record of project.stageHistory || []) {
+          const key = zippickReconstructionMilestone(record.stageLabel);
+          if (!key || !eventDate(record.date)) continue;
+          const event = record.event || record.stageLabel;
+          if (key === currentKey && !matchesCurrentStage(record.stageLabel)) continue;
+          if (pending.test(event) && !(key === currentKey && compactText(event) === stageText)) continue;
+          if (!history.has(key) || record.date > history.get(key).date) history.set(key, record);
+        }
+        const currentIndex = ZIPPICK_RECONSTRUCTION_MILESTONES.findIndex(row => row.key === currentKey);
+        let hasOfficialHistory = false;
+        for (const record of project.officialStageHistory || []) {
+          const key = zippickReconstructionMilestone(record.stageLabel);
+          const index = ZIPPICK_RECONSTRUCTION_MILESTONES.findIndex(row => row.key === key);
+          const committeeAlreadyApproved = designationWithCommittee && key === "committee";
+          if (index < 0 || (currentIndex >= 0 && index > currentIndex && !committeeAlreadyApproved)
+              || !eventDate(record.date)) continue;
+          const equivalentCurrent = matchesCurrentStage(record.stageLabel)
+            || stageText.replace("계획인가", "인가") === compactText(record.stageLabel);
+          if (key === currentKey && !equivalentCurrent) continue;
+          history.set(key, {...record, fromOfficialHistory:true});
+          hasOfficialHistory = true;
+        }
+        const date = project.stageEventDate || (designationWithCommittee ? "" : project.stageAsOf);
+        const eventLabel = project.stageEventLabel || (designationWithCommittee ? "" : current);
+        if (currentKey && eventDate(date) && matchesCurrentStage(eventLabel)
+            && (!history.has(currentKey) || history.get(currentKey).fromOfficialHistory || date > history.get(currentKey).date)) {
+          history.set(currentKey, {stageLabel:current, date});
+        }
+        // Keep undated rows in their usual positions and order dated rows by official dates.
+        const datedMilestones = ZIPPICK_RECONSTRUCTION_MILESTONES.filter(({key}) => history.has(key))
+          .sort((a, b) => history.get(a.key).date.localeCompare(history.get(b.key).date))
+          .values();
+        const milestones = ZIPPICK_RECONSTRUCTION_MILESTONES.map(row =>
+          history.has(row.key) ? datedMilestones.next().value : row);
+        return `<section class="zpr-renewal-progress" aria-label="재건축 진행 현황">
+          <h6>재건축 진행 현황</h6>
+          ${model.projects.length > 1 && project.name ? `<p class="zpr-score-note">${esc(project.name)}</p>` : ""}
+          ${currentKey ? "" : '<p class="zpr-score-note">공식 자료에서 전체 절차 중 현재 위치를 확인하지 못했어요.</p>'}
+          <div class="zpr-renewal-progress-frame">
+            <table class="zpr-renewal-progress-table" aria-label="재건축 진행 현황">
+              <thead><tr><th scope="col">순서</th><th scope="col">절차</th><th scope="col">단계 날짜</th></tr></thead>
+              <tbody>
+                ${milestones.map(({key, label}, index) => {
+                  const active = key === currentKey;
+                  const record = history.get(key);
+                  const sourceStage = active ? (designationWithCommittee ? label : current) : record?.fromOfficialHistory && key !== "demolition" ? label : record?.stageLabel;
+                  const readableStage = ({사업시행계획인가:"사업시행 인가", 관리처분계획인가:"관리처분 인가"})[compactText(sourceStage)] || sourceStage;
+                  const showSourceStage = readableStage && compactText(readableStage) !== compactText(label);
+                  const dateHtml = record
+                    ? `<time datetime="${esc(record.date)}">${esc(record.date.replaceAll("-", "."))}</time>` : "—";
+                  const sourceUrl = /^https:\/\//.test(record?.sourceUrl || "") ? record.sourceUrl : "";
+                  return `<tr${active ? ' aria-current="step"' : ""}>
+                    <td><span class="zpr-renewal-progress-number">${index + 1}</span></td>
+                    <th scope="row">${active ? '<span class="zpr-renewal-progress-label">현재 단계</span>' : ""}${esc(label)}
+                      ${showSourceStage ? `<span class="zpr-renewal-progress-detail">${esc(readableStage)}</span>` : ""}</th>
+                    <td>${sourceUrl ? `<a href="${esc(sourceUrl)}" aria-label="${esc(label + " 날짜 출처")}" target="_blank" rel="noopener noreferrer">${dateHtml}</a>` : dateHtml}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+          <p class="zpr-score-note">공식 자료에 나온 단계 날짜예요. —는 날짜를 확인하지 못한 단계예요.</p>
+          ${hasOfficialHistory && /^https:\/\/cleanup\.seoul\.go\.kr\/cafe\/mainIndx\/cleanup-prtnelapse\/vscr\.do\?/.test(project.officialStageHistoryUrl || "")
+            ? `<p class="zpr-score-note"><a href="${esc(project.officialStageHistoryUrl)}" target="_blank" rel="noopener noreferrer">단계별 날짜 출처 · 공식 추진경과 ↗</a></p>` : ""}
+        </section>`;
+      }).join("");
+    }
+
+    function zippickDevelopmentRatingBasisHtml(item, {showScale = true} = {}) {
       const rating = zippickDevelopmentRatingView(item);
       const zones = zippickOwnDevelopmentZones(item, item?.zippickDevelopmentInsight?.zones || []);
       const kind = rating.projectType || zippickDevelopmentPolicyKind(zones);
@@ -20629,23 +20867,35 @@
         : word === "재건축" ? "https://cleanup.seoul.go.kr/cleanup/view/rebuild.do"
         : "https://cleanup.seoul.go.kr/cleanup/view/redevelop.do";
       const basis = rating.state === "ready"
-        ? `집픽 점수표 분류: <b>${esc(rating.stageLabel)}</b> · 기본 1.0점 + 단계 가점 ${(rating.points - 1).toFixed(1)}점 = <b>${esc(rating.scoreText)}</b><br>자료 표기: ${esc(rating.sourceStage)} · ${rating.sourceDate ? `자료 기준일 ${esc(rating.sourceDate)}` : `공식 현황 확인일 ${esc(rating.checkedAt)}`}`
+        ? `${rating.sourceDate ? `자료 기준일 ${esc(rating.sourceDate)}` : rating.checkedAt ? `공식 현황 확인일 ${esc(rating.checkedAt)}` : ""}`
         : esc(rating.reason);
-      return `<p class="zpr-score-note">${basis}</p>
-        <details class="zpr-details"><summary>단지 변화 별점 기준</summary>
-          <p>${kind === "remodeling" ? "리모델링" : kind === "reconstruction" ? "재건축" : "정비사업"}의 공식 진행 단계에 가점을 더해요. 집픽의 단계 비교용 점수예요.${kind === "remodeling" ? " 사업 방식에 따라 일부 절차는 다를 수 있어요." : ""}</p>
+      if (!showScale) return basis ? `<p class="zpr-score-note">${basis}</p>` : "";
+      const formula = rating.state === "ready"
+        ? `<p><b>${esc(rating.stageLabel)}</b> · 기본 1.0점 + 단계 가점 ${(rating.points - 1).toFixed(1)}점 = <b>${esc(rating.scoreText)}</b></p>` : "";
+      return `${basis ? `<p class="zpr-score-note">${basis}</p>` : ""}
+        ${stages.length || procedureUrl || rating.sourceUrl ? `<details class="zpr-details"><summary>단지 변화 별점 기준</summary>
+          ${formula}
           ${stages.length ? `<table class="zpr-table"><thead><tr><th>확인한 단계</th><th>별점</th></tr></thead><tbody>
             ${stages.map(stage => `<tr><td>${esc(stage.label)}</td><td>${stage.points.toFixed(1)} / 5</td></tr>`).join("")}
-          </tbody></table>` : "<p>사업 종류가 확인되면 해당 단계별 점수표를 보여드려요.</p>"}
-          <p>분담금·사업성·가격 상승 가능성은 이 별점에 넣지 않았어요. 준공된 사업은 앞으로의 단지 변화에서 제외해요.</p>
+          </tbody></table>` : ""}
           <p>${procedureUrl ? `<a href="${procedureUrl}" target="_blank" rel="noopener">서울시 ${kind === "remodeling" ? "리모델링" : word === "재건축" ? "재건축" : "정비사업"} 절차 안내 ↗</a>` : ""}${rating.sourceUrl ? `${procedureUrl ? " · " : ""}<a href="${esc(rating.sourceUrl)}" target="_blank" rel="noopener">현재 단계의 공식 자료 ↗</a>` : ""}</p>
-        </details>`;
+        </details>` : ""}`;
     }
 
     function zippickReconstructionModel(item) {
       const model = item?.reconstructionConditions;
-      if (model?.version !== "reconstruction-conditions-v1" || !item?.apartmentId
-          || String(model.apartmentId) !== String(item.apartmentId)) return null;
+      if (model?.version !== "reconstruction-conditions-v1") return null;
+      if (item.apartmentId || model.apartmentId) {
+        if (!item.apartmentId || String(model.apartmentId) !== String(item.apartmentId)) return null;
+      } else {
+        const subject = model.aiReview?.regulatoryComparison?.catalogueSubject;
+        if (!subject || !subject.name || item.name !== subject.name) return null;
+        for (const key of ["province", "district", "legalDong", "jibun"]) {
+          if (String(item[key] || "") !== String(subject[key] || "")) return null;
+        }
+        if (!subject.jibun && String(subject.address || "") !== String(item.address || "")) return null;
+        if (!subject.district && !["search_name_only", "separate_complexes"].includes(model.aiReview.regulatoryComparison.status)) return null;
+      }
       if (["legalDong", "jibun"].some(key => item[key] && String(model.identity?.[key] || "") !== String(item[key]))) return null;
       return model;
     }
@@ -20770,20 +21020,430 @@
     function zippickReconstructionReportHtml(item) {
       const conclusion = zippickReconstructionConclusion(item);
       if (!conclusion) return "";
+      const reconstruction = zippickReconstructionHtml(item, {summarized:true, stageExplanation:conclusion.confirmed ? "" : conclusion.stageLine});
       return `<section class="zpr-section" data-zpr-reconstruction-section>
-        <span class="zpr-kicker" data-zpr-step="단지 변화"></span>
-        <h5>${esc(conclusion.headline)}</h5>
+        <span class="zpr-kicker" data-zpr-step="재건축·리모델링 가능성 검토"></span>
+        ${reconstruction.includes('data-reconstruction-funding-rated') ? "" : `<h5>${esc(conclusion.headline)}</h5>`}
         ${conclusion.confirmed ? `<div class="zpr-renewal-stage"><span>재건축 추진 단계</span><strong>${esc(conclusion.stage?.stageLabel || "단계 미확인")}</strong><p>${esc(conclusion.stageLine)}</p></div>` : ""}
-        ${Number.isFinite(conclusion.stage?.points) ? `<details class="zpr-details"><summary>단지 변화 별점 기준</summary><p>재건축의 공식 진행 단계에 가점을 더해요. 분담금·사업성·가격 상승 가능성은 이 별점에 넣지 않았어요.</p><table class="zpr-table"><thead><tr><th>확인한 단계</th><th>별점</th></tr></thead><tbody>${ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.map(stage => `<tr><td>${esc(stage.label)}</td><td>${stage.points.toFixed(1)} / 5</td></tr>`).join("")}</tbody></table><p><a href="https://cleanup.seoul.go.kr/cleanup/view/rebuild.do" target="_blank" rel="noopener">서울시 재건축 절차 안내 ↗</a></p></details>` : ""}
-        ${zippickReconstructionHtml(item, {summarized:true, stageExplanation:conclusion.confirmed ? "" : conclusion.stageLine})}
+        ${Number.isFinite(conclusion.stage?.points) ? `<details class="zpr-details"><summary>단지 변화 별점 기준</summary><table class="zpr-table"><thead><tr><th>확인한 단계</th><th>별점</th></tr></thead><tbody>${ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.map(stage => `<tr><td>${esc(stage.label)}</td><td>${stage.points.toFixed(1)} / 5</td></tr>`).join("")}</tbody></table><p><a href="https://cleanup.seoul.go.kr/cleanup/view/rebuild.do" target="_blank" rel="noopener">서울시 재건축 절차 안내 ↗</a></p></details>` : ""}
+        ${reconstruction}
       </section>`;
     }
 
     function zippickReconstructionHtml(item, {summarized = false, stageExplanation = ""} = {}) {
       const model = zippickReconstructionModel(item);
       if (!model) return "";
-      const assessment = zippickReconstructionFeasibility(item);
       const own = zippickOwnDevelopmentModel(item);
+      const supply = model.reconstructionSupply;
+      const projectMetric = (label, value, note = "") => `<tr><th scope="row">${label}</th><td><strong>${value}</strong>${note}</td></tr>`;
+      const reconstructionSupplyHtml = (compact = false) => {
+        if (!Number.isInteger(supply?.plannedHouseholds) || supply.plannedHouseholds <= 0) return "";
+        const count = value => value.toLocaleString("ko-KR");
+        const ratio = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
+        const hasExisting = Number.isInteger(supply.existingHouseholds) && supply.existingHouseholds > 0;
+        const added = supply.plannedHouseholds - supply.existingHouseholds;
+        const rate = (Math.abs(added) * 100 / supply.existingHouseholds).toLocaleString("ko-KR", {maximumFractionDigits:1});
+        const generalSaleLabel = supply.allocationEstimated ? "일반분양 추정" : "일반분양 계획";
+        const generalSale = Number.isInteger(supply.generalSaleHouseholds)
+          ? `<p class="zpr-site-reason"><strong>${generalSaleLabel} ${count(supply.generalSaleHouseholds)}세대</strong></p>` : "";
+        if (compact) {
+          const totals = hasExisting && added !== 0 ? `${count(supply.existingHouseholds)} → ${count(supply.plannedHouseholds)}세대` : `총 ${count(supply.plannedHouseholds)}세대`;
+          const change = hasExisting && added !== 0
+            ? ` <small>${count(Math.abs(added))}세대 ${added > 0 ? "증가" : "감소"}(${rate}%)</small>` : "";
+          return projectMetric("세대수 계획", totals, change + (supply.stale ? " <small>마지막 확인 자료</small>" : ""));
+        }
+        const title = hasExisting && added !== 0
+          ? `재건축하면 기존 ${count(supply.existingHouseholds)}세대에서 <strong>${count(Math.abs(added))}세대(${rate}%)</strong> ${added > 0 ? "늘리는" : "줄이는"} 계획이에요.`
+          : `재건축 후 <strong>총 ${count(supply.plannedHouseholds)}세대</strong>로 계획돼 있어요.`;
+        return `<div class="zpr-remodeling-supply">
+          <h6 class="zpr-site-heading">${title}</h6>
+          ${Number.isFinite(supply.plannedFloorAreaRatio) ? `<p class="zpr-site-reason">건축계획 용적률 <strong>${ratio(supply.plannedFloorAreaRatio)}%</strong>${Number.isFinite(supply.zoningPlanFloorAreaRatioLimit) ? ` · 정비계획 상한 ${ratio(supply.zoningPlanFloorAreaRatioLimit)}%` : ""}</p>` : ""}
+          <p class="zpr-site-reason">${hasExisting && added !== 0 ? `계획 총 ${count(supply.plannedHouseholds)}세대 · ` : ""}
+            <a href="${esc(supply.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(supply.sourceLabel)} ↗</a>${supply.stale ? " · 마지막 확인 자료" : ""}</p>
+          ${generalSale}
+        </div>`;
+      };
+      const reconstructionSupply = reconstructionSupplyHtml();
+      function zippickRemodelingPlanHtml(plan) {
+        if (!plan || !Number.isInteger(plan.addedHouseholds)) return "";
+        const count = value => value.toLocaleString("ko-KR");
+        const rate = value => value.toFixed(1);
+        const comparison = plan.comparison;
+        const verdict = {higher:"보다 높아요", similar:"와 비슷해요", lower:"보다 낮아요"};
+        const source = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+        const generalSale = plan.generalSale;
+        const saleText = generalSale
+          ? `<p class="zpr-site-reason"><strong>${esc(generalSale.label || "일반분양 예정")} ${count(generalSale.households)}세대</strong> · ${source(generalSale.sourceUrl, generalSale.sourceLabel)}</p>`
+          : "";
+        const gain = plan.addedHouseholds
+          ? `${plan.historical ? "당시 계획은" : "리모델링하면"} 기존 ${count(plan.existingHouseholds)}세대에서 <strong>${count(plan.addedHouseholds)}세대(${rate(plan.growthPercent)}%)</strong> 늘리는 ${plan.historical ? "안이었어요." : "계획이에요."}`
+          : plan.historical ? "당시 계획은 세대수를 유지하는 안이었어요." : "세대수가 그대로인 계획이에요.";
+        const comparisonText = comparison
+          ? `비슷한 ${esc(comparison.region)} 단지 ${comparison.count}곳의 중간값(${rate(comparison.medianGrowthPercent)}%)${verdict[comparison.direction]}.`
+          : "규모가 비슷한 단지의 공개 계획이 적어 증가율을 비교하기 어려워요.";
+        return `<div class="zpr-remodeling-supply">
+          <h6 class="zpr-site-heading">${gain}</h6>
+          ${plan.projectScope ? `<p class="zpr-site-reason">${esc(plan.projectScope)} 전체 사업 기준이에요.</p>` : ""}
+          <p class="zpr-site-reason">${count(plan.existingHouseholds)} → ${count(plan.plannedHouseholds)}세대 · ${source(plan.sourceUrl, plan.sourceLabel)}</p>
+          ${plan.historical ? '<p class="zpr-site-reason">당시 공개 자료이며 이후 계획이 바뀌었을 수 있어요.</p>' : ""}
+          <p class="zpr-site-reason">${comparisonText}</p>
+          ${saleText}
+          ${comparison ? `<details class="zpr-details"><summary>비교 단지 보기</summary>
+            <p>기존 세대수 차이가 ${comparison.sizeMarginPercent}% 이내인 단지의 ${plan.historical ? "당시" : "공개"} 계획을 비교했어요.</p>
+            <ul class="zpr-renewal-reasons">${comparison.peers.map(peer => `<li>${source(peer.sourceUrl, peer.name)} · 기존 ${count(peer.existingHouseholds)}세대 · ${rate(peer.growthPercent)}% 증가</li>`).join("")}</ul>
+          </details>` : ""}
+        </div>`;
+      }
+      const remodelingPlan = zippickRemodelingPlanHtml(model.remodelingPlan);
+      const regulatory = model.aiReview?.regulatoryComparison;
+      // Render the server's scoped conclusion. The browser never chooses a method.
+      if (regulatory?.version === "renewal-regulatory-v1"
+          && ["apartmentId", "province", "district", "legalDong", "jibun"].every(key => String(regulatory.identity?.[key] || "") === String(model.identity?.[key] || ""))) {
+        const ageRange = model.aiReview?.remodelingAge?.yearsSinceApprovalRange;
+        const knownAge = Array.isArray(ageRange) && ageRange.length === 2
+          && ageRange.every(value => Number.isFinite(value) && value >= 0);
+        // Use the upper bound for brief views, so an uncertain date cannot hide
+        // a complex that may already be in the next age band.
+        const age = knownAge ? ageRange[1] : null;
+        const projectKinds = new Set((own?.projects || []).map(project =>
+          project.projectType || project.projectTypeLabel).filter(Boolean));
+        const activeProject = own?.status === "confirmed" && own.rating?.code !== "project_type_conflict"
+          && projectKinds.size === 1
+          && ["reconstruction", "redevelopment", "재건축", "재개발"].includes([...projectKinds][0]);
+        const activeRemodeling = own?.status === "confirmed" && own.rating?.code !== "project_type_conflict"
+          && zippickDevelopmentPolicyKind(own.projects || []) === "remodeling";
+        const ratioEvidence = regulatory.ratioEvidence || {};
+        const numberText = value => Number.isFinite(value) && value > 0 ? Number(value).toLocaleString("ko-KR", {maximumFractionDigits:2}) : null;
+        const connectionPending = model.status === "loading" || regulatory.sourceState === "loading";
+        const connectionFailed = !connectionPending && regulatory.status === "source_unavailable";
+        const current = regulatory.observed || {};
+        const densityMetrics = [["floorAreaRatio", "현재 용적률"], ["buildingCoverageRatio", "건폐율"]]
+          .filter(([field]) => numberText(current[field]));
+        const densitySummary = densityMetrics
+          .map(([field, label]) => {
+            const value = numberText(current[field]);
+            return `<div><dt>${label}</dt><dd><strong>${esc(value)}%</strong>${ratioEvidence[field]?.estimated ? " <small>추정</small>" : ""}</dd></div>`;
+          }).join("");
+        const densitySummaryHtml = densitySummary ? `<dl class="zpr-density-summary">${densitySummary}</dl>` : "";
+        const renewalCapacity = regulatory.capacityReview;
+        const forecast = renewalCapacity?.basisKind === "seoul_far_estimate";
+        const localCapacity = forecast || renewalCapacity?.basisKind === "site_notice";
+        const forecastHtml = forecast
+          ? `<p class="zpr-site-reason"><b>예상 용적률 ${esc(renewalCapacity.targetFar)}%</b> · ${esc(renewalCapacity.reason)}</p>`
+          : "";
+        const hasRatioEvidence = Object.keys(ratioEvidence).length > 0;
+        const hasRebuildReview = regulatory.capacityReview?.targetFar || hasRatioEvidence || Number.isInteger(regulatory.siteAssessment?.stars);
+        const safeSources = (regulatory.sources || []).filter(source => {
+          try { const url = new URL(source.url); return url.protocol === "https:" && (url.hostname.endsWith(".go.kr") || ["nowon.kr", "www.nowon.kr"].includes(url.hostname)); } catch { return false; }
+        });
+        const remodeling = regulatory.remodelingAssessment;
+        const floorProof = remodeling?.highestResidentialFloors;
+        const coverageProof = remodeling?.buildingCoverage;
+        const remodelingBasis = (regulatory.criteria || []).find(row => row.key === "remodeling_site");
+        const remodelingProof = [
+          ["주거동 최고 층수", floorProof?.value, "층", floorProof?.method, [floorProof?.sourceUrl]],
+          ["단지 건폐율", coverageProof?.value, coverageProof?.estimated ? "% · 추정" : "%", coverageProof?.method, coverageProof?.sourceUrls || []],
+        ].filter(([, value]) => numberText(value));
+        const remodelingProofHtml = remodelingProof.length || remodelingBasis
+          ? `<details class="zpr-details"><summary>리모델링 평가 근거 보기</summary>
+              <dl class="zpr-capacity-rows">${remodelingProof.map(([label, value, unit, method, urls]) =>
+                `<div><dt><b>${label} ${esc(numberText(value))}${unit}</b></dt>
+                  <dd>${[method ? esc(method) : "", ...safeSources.filter(source => urls.includes(source.url)).map(source =>
+                    `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">공식 자료 ↗</a>`)].filter(Boolean).join(" · ")}</dd></div>`).join("")}</dl>
+              ${remodelingBasis ? `<p>${esc(remodelingBasis.text)}</p>` : ""}
+            </details>` : "";
+        const ordinanceOnly = ["apartment_ordinance", "commercial_zoning_reference"].includes(regulatory.capacityReview?.basisKind);
+        const briefNewBuild = !reconstructionSupply && !remodelingPlan && !activeProject && !activeRemodeling
+          && age !== null && age < 10 && (!hasRebuildReview || ordinanceOnly || forecast);
+        const landPerHome = (regulatory.siteAssessment?.indicators || []).find(row => row.key === "landPerHome")?.value;
+        const factRows = [["세대당 대지", landPerHome, "㎡"], ["전체 대지", current.landAreaSqm, "㎡"],
+          ["세대수", current.households, "세대"], ["주건축물", current.mainBuildingCount, "개"],
+          ["최고 층수", current.maxFloors, "층"]].filter(row => numberText(row[1]));
+        const facts = factRows.map(([label, value, unit]) =>
+          `<div><dt>${esc(label)}</dt><dd>${esc(numberText(value))}${unit}</dd></div>`).join("");
+        const reasons = (regulatory.reasons || []).filter(row => !["현재 건물", "규모·층수"].includes(row.label));
+        const methods = (regulatory.methods || []).map(row => `<tr><th scope="row">${esc(row.label)}</th><td>${esc(row.summary)}</td></tr>`).join("");
+        const criteria = (regulatory.criteria || []).map(row => `<li><b>${esc(row.label)}</b> · ${esc(row.text)}</li>`).join("");
+        const missing = (regulatory.missingEvidence || []).map(row => `<li>${esc(row.text)}</li>`).join("");
+        const ratingHtml = (method, assessment, label = method, basis = method === "리모델링" ? "증축 여건" : "건축 여력") => {
+          if (connectionPending || connectionFailed && !assessment?.referenceRating || !Number.isInteger(assessment?.stars)
+              || assessment.stars < 1 || assessment.stars > 5) return "";
+          return `<span class="zpr-section-rating" role="img" aria-label="${method} ${basis} 별점 5점 만점에 ${assessment.stars}점">
+            <span>${label}</span><span class="zpr-section-stars" aria-hidden="true" style="--zpr-rating-fill:${assessment.stars * 20}%">★★★★★</span>
+            <span aria-hidden="true">${assessment.stars}/5</span></span>`;
+        };
+        if (activeRemodeling) {
+          const assessment = !connectionPending && !connectionFailed && remodeling;
+          const ageConflict = (regulatory.methods || []).some(row => row.method === "remodeling" && row.ageStatus === "not_yet");
+          const title = (!ageConflict && assessment?.title) || "리모델링 증축 여건은 아직 판단하기 어려워요.";
+          const reason = connectionPending ? "증축 여건을 판단할 자료를 불러오고 있어요."
+            : ageConflict ? "공식 추진 현황과 건축물대장에 기록된 연식을 대조해야 해요."
+            : assessment?.reason || "현재 건물과 증축 기준을 확인할 자료가 부족해요.";
+          const plan = model.remodelingPlan || model.remodelingScenario;
+          const knownRatio = value => numberText(value) ? `${numberText(value)}%` : "자료 부족";
+          const planHomes = plan ? `${numberText(plan.existingHouseholds)} → ${numberText(plan.plannedHouseholds)}세대` : "자료 부족";
+          const saleEstimate = plan?.generalSaleEstimate;
+          const sales = plan?.generalSale?.households ?? saleEstimate?.households;
+          const metrics = [
+            projectMetric("현재 용적률", knownRatio(current.floorAreaRatio), ratioEvidence.floorAreaRatio?.estimated ? " <small>추정</small>" : ""),
+            projectMetric("건폐율", knownRatio(current.buildingCoverageRatio), ratioEvidence.buildingCoverageRatio?.estimated ? " <small>추정</small>" : ""),
+            projectMetric("주거동 최고 층수", floorProof?.value ? `${numberText(floorProof.value)}층` : plan?.referenceFloor ? `${numberText(plan.referenceFloor.value)}층` : "자료 부족", !floorProof?.value && plan?.referenceFloor ? " <small>단지 자료로 추정</small>" : ""),
+            projectMetric("세대수 계획", planHomes, plan?.reported ? " <small>조합 총회 보도 기준</small>" : plan?.peerCount ? " <small>비슷한 사업으로 추정</small>" : plan?.historical ? " <small>당시 계획</small>" : ""),
+            projectMetric("일반분양", Number.isInteger(sales) ? `${sales.toLocaleString("ko-KR")}세대` : "자료 부족", saleEstimate ? (plan?.historical ? " <small>당시 계획으로 추정</small>" : " <small>공개 사례로 추정</small>") : plan?.reported ? " <small>조합 총회 보도 기준</small>" : ""),
+          ].join("");
+          return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-active>
+            <section class="zpr-renewal-option" aria-label="리모델링 평가">
+              ${ratingHtml("리모델링", assessment, "증축 여건") || '<span class="zpr-section-rating">증축 여건</span>'}
+              <h6 class="zpr-site-heading">${esc(title)}</h6>
+              <table class="zpr-table zpr-rebuild-summary" aria-label="리모델링 주요 수치"><tbody>${metrics}</tbody></table>
+              <details class="zpr-details"><summary>리모델링 근거 보기</summary>
+                <p>${esc(reason)}</p>${remodelingPlan}
+                ${plan?.peerCount ? `<p>${esc(plan.peerRegion)}에서 기존 세대수가 30% 이내로 비슷한 리모델링 ${plan.peerCount}곳의 ${plan.includesHistorical ? "과거와 현재 공개 계획" : "공개 계획"}을 봤어요. 세대수 증가율의 중간값 ${plan.growthPercent}%를 적용했어요.</p>` : ""}
+                ${!floorProof?.value && plan?.referenceFloor ? `<p>${esc(plan.referenceFloor.method)} <a href="${esc(plan.referenceFloor.sourceUrl)}" target="_blank" rel="noopener noreferrer">층수 자료 ↗</a></p>` : ""}
+                ${plan?.reported ? `<p>임대주택을 제외한 분양주택 기준이에요. <a href="${esc(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(plan.sourceLabel)} ↗</a></p>` : ""}
+                ${saleEstimate ? `<p>일반분양 물량이 공개된 ${saleEstimate.peerCount}개 사업에서 늘어난 집 중 일반분양 비율의 중간값은 ${saleEstimate.sharePercent}%였어요. 이 비율로 추정했어요.</p>` : ""}
+                ${assessment ? remodelingProofHtml : ""}
+              </details>
+              ${connectionFailed ? '<button type="button" class="candidate-analysis-action" data-reconstruction-retry>건축 자료 다시 불러오기</button>' : ""}
+            </section>
+          </div>`;
+        }
+        const site = regulatory.siteAssessment;
+        const ratioEvidenceHtml = !connectionPending && !connectionFailed && hasRatioEvidence
+          ? `<div class="zpr-density-criteria">
+              <h6>${site?.usesEstimatedRatios ? "추정값을 반영한 참고 별점" : "현재 용적률·건폐율 자료"}</h6>
+              <dl class="zpr-capacity-rows">${[["floorAreaRatio", "용적률"], ["buildingCoverageRatio", "건폐율"]].map(([field, label]) => {
+                const row = ratioEvidence[field];
+                if (!row) return "";
+                const [low, high] = row.indicativeRange || [];
+                const range = Number.isFinite(low) && Number.isFinite(high) ? ` · 참고 범위 ${numberText(low)}~${numberText(high)}%` : "";
+                const links = (row.sourceUrls || []).filter(link => {
+                  try { const url = new URL(link); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; }
+                }).map((link, index) => `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">원본 ${index + 1} ↗</a>`).join(" · ");
+                return `<div><dt>${label} ${esc(numberText(row.value))}% · ${row.estimated ? "추정값" : row.origin === "register_calculation" ? "면적 계산값" : "수집값"}</dt>
+                  <dd>${esc(row.method)}${esc(range)}${links ? ` · ${links}` : ""}</dd></div>`;
+              }).join("")}</dl>
+            </div>` : "";
+        const hasSiteHeading = !connectionPending && !connectionFailed && site?.title && regulatory.headline.startsWith(site.title);
+        const rated = hasSiteHeading && Number.isInteger(site.stars) && site.stars >= 1 && site.stars <= 5;
+        const compactProject = Boolean(reconstructionSupply);
+        const plannedRatio = compactProject ? numberText(supply.plannedFloorAreaRatio) : null;
+        const funding = item.reconstructionFunding;
+        const fundingTarget = (!supply?.stale && supply?.plannedFloorAreaRatio) || renewalCapacity?.targetFar || null;
+        const fundingMatches = funding?.method === "reconstruction-sale-coverage-v1" && !connectionPending
+          && (funding.reportedTargetFar === undefined ? funding.targetFar : funding.reportedTargetFar) === fundingTarget
+          && (funding.reportedCurrentFar === undefined ? funding.currentFar : funding.reportedCurrentFar) === (current.floorAreaRatio || null);
+        const fundingRated = fundingMatches && funding.status === "estimated";
+        const comparableCost = fundingMatches && funding.comparableCost;
+        const estimates = new Set(fundingMatches ? funding.estimatedFields || [] : []);
+        const missingMetric = label => projectMetric(label, connectionPending ? "불러오는 중" : "자료 부족");
+        const ratioBasis = rated && site.targetFar ? site.scoreBasis : renewalCapacity?.basisKind;
+        const referenceFar = fundingMatches && funding.targetFar || (rated && site.targetFar ? site.targetFar : renewalCapacity?.targetFar);
+        const referenceRatio = numberText(referenceFar);
+        const currentFar = fundingMatches ? funding.currentFar : current.floorAreaRatio;
+        const currentCoverage = fundingMatches && funding.buildingCoverage !== undefined ? funding.buildingCoverage : current.buildingCoverageRatio;
+        const referenceLabel = {
+          seoul_far_estimate: "예상 용적률",
+          site_notice: "건축계획 용적률",
+          approved_plan: "건축계획 용적률",
+          published_project: "건축계획 용적률",
+          approved_relief: "공식 완화 용적률",
+          district_plan_reference: "지구단위계획 용적률",
+          apartment_ordinance: "공동주택 조례 기준",
+          commercial_zoning_reference: "용도지역 조례 기준",
+          reconstruction_reference: "재건축 참고 용적률",
+          mixed_ordinary_upper_reference: "용도지역 중 가장 높은 조례 기준",
+          verified_mixed_zone_plan: "건축계획 용적률",
+        }[ratioBasis];
+        const shortVerdict = rated && plannedRatio ? (site.stars >= 4 ? "좋은 편이에요" : site.stars <= 2 ? "불리한 편이에요" : "보통이에요") : "";
+        const siteHeading = shortVerdict ? `재건축 건축 여력은 ${shortVerdict}.` : hasSiteHeading ? site.title : regulatory.headline;
+        const targetLabel = referenceLabel || "예상 용적률";
+        const plannedDensity = plannedRatio ? projectMetric("건축계획 용적률", `${esc(plannedRatio)}%`, supply.stale ? " <small>마지막 확인 자료</small>" : "")
+          : referenceRatio ? projectMetric(targetLabel, `${esc(referenceRatio)}%`, estimates.has("targetFar") ? " <small>비슷한 단지 기준 가정</small>" : "")
+            : missingMetric("예상 용적률");
+        const comparisonFar = plannedRatio ? supply.plannedFloorAreaRatio : referenceFar;
+        const forecastGap = numberText(comparisonFar) && numberText(currentFar)
+          ? Number((comparisonFar - currentFar).toFixed(2)) : null;
+        const gapLabel = plannedRatio || targetLabel.includes("계획") ? "계획 용적률과 차이" : "예상 용적률과 차이";
+        const gapMetric = forecastGap === null ? missingMetric(gapLabel) : projectMetric(gapLabel,
+          `${Math.abs(forecastGap).toLocaleString("ko-KR", {maximumFractionDigits:2})}%p`,
+          ` <small>${forecastGap > 0 ? "여유" : forecastGap < 0 ? "현재가 예상값을 초과" : "여유 없음"}</small>`);
+        const areaGrowthMetric = forecastGap === null ? missingMetric("연면적 증가 여유") : projectMetric("연면적 증가 여유",
+          forecastGap > 0 ? `약 ${((comparisonFar - currentFar) / currentFar * 100).toLocaleString("ko-KR", {maximumFractionDigits:1})}%` : "0%",
+          " <small>같은 대지에서 용적률에 포함되는 면적 기준</small>");
+        const densityMetric = (label, value, field, estimatedKey) => numberText(value)
+          ? projectMetric(label, `${esc(numberText(value))}%`, estimates.has(estimatedKey)
+              ? " <small>비슷한 단지로 추정</small>" : ratioEvidence[field]?.estimated ? " <small>추정</small>" : "")
+          : missingMetric(label);
+        const currentMetrics = densityMetric("현재 용적률", currentFar, "floorAreaRatio", "currentFar") + gapMetric + areaGrowthMetric
+          + densityMetric("건폐율", currentCoverage, "buildingCoverageRatio", "buildingCoverage");
+        const fundingNumber = value => value.toLocaleString("ko-KR", {maximumFractionDigits:1});
+        const reliefAllocation = fundingMatches && funding.reliefAllocation;
+        const useOfHeadroom = reliefAllocation ? projectMetric("용적률 여유 사용",
+          `공공주택 약 ${fundingNumber(reliefAllocation.publicPp)}%p · 조합원 집 확대 약 ${fundingNumber(reliefAllocation.memberExpansionPp)}%p · 일반분양 약 ${fundingNumber(reliefAllocation.generalSalePp)}%p`,
+          " <small>300% 완화 가정</small>") : "";
+        const fundingRange = (low, high) => low === high ? fundingNumber(low) : `${fundingNumber(low)}~${fundingNumber(high)}`;
+        const coverageRange = fundingRated ? fundingRange(funding.coverageLow, funding.coverageHigh) : "";
+        const fundingVerdict = {"좋음":"좋은 편이에요", "보통":"보통이에요", "불리":"불리한 편이에요"};
+        const fundingHeadline = fundingRated && fundingVerdict[funding.grade]
+          ? `${funding.referenceRating ? "추정한 조건에서 " : ""}재건축 여력은 ${fundingVerdict[funding.grade]}. ${funding.grade === "불리"
+              ? `일반분양 수입이 공사비의 약 ${coverageRange}%에 그쳐 공사비를 충당할 여력이 적어요.`
+              : `일반분양으로 공사비의 약 ${coverageRange}%를 마련하면 조합원 분담금 부담을 덜 수 있어요.`}`
+          : "";
+        const fundingMoney = won => fundingNumber(won / 100000000);
+        const fundingRows = (fundingRated
+          ? projectMetric("공사비 충당률", `${esc(funding.grade)} · 약 ${coverageRange}%`, " <small>일반분양 수입 기준</small>")
+          : missingMetric("공사비 충당률"))
+          + (fundingMatches && Number.isFinite(funding.costLowWon) && Number.isFinite(funding.costHighWon)
+              ? projectMetric(funding.contractDate ? "공개 공사 계약금액" : "공사비 추정", funding.contractDate
+                  ? `약 ${fundingMoney(funding.costLowWon)}억 원`
+                  : funding.costLowWon >= 1e12 ? `약 ${fundingRange(funding.costLowWon / 1e12, funding.costHighWon / 1e12)}조 원`
+                    : `약 ${fundingRange(funding.costLowWon / 1e8, funding.costHighWon / 1e8)}억 원`,
+                  funding.contractDate ? ` <small>${esc(funding.contractDate)} 계약 기준</small>`
+                    : comparableCost ? ` <small>서울 재건축 계약 ${comparableCost.cases.length}곳 비교</small>` : "")
+              : missingMetric("공사비 추정"));
+        const costBasisHtml = comparableCost ? `<p>${comparableCost.subjectContractChecked ? "이 단지의 공개 시공 계약금액은 확인되지 않았어요. " : ""}서울 아파트 재건축 계약 ${comparableCost.cases.length}곳의 단가를 ${esc(comparableCost.indexMonth)} 공사비지수로 맞췄어요. 3.3㎡당 중간값은 약 <strong>${fundingNumber(comparableCost.unitCostMedianWon / 1e4)}만 원</strong>이에요.</p>
+          <table class="zpr-table" aria-label="재건축 공사비 비교 계약">
+            <thead><tr><th scope="col">단지</th><th scope="col">계약일</th><th scope="col">보정 전 → 후 · 만 원/3.3㎡</th></tr></thead>
+            <tbody>${comparableCost.cases.map(row => `<tr>
+              <th scope="row">${esc(row.name)}<br><small>${row.sources.map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join(" · ")}</small></th>
+              <td>${esc(row.date)}</td><td>${fundingNumber(row.unitCostWon / 1e4)} → <strong>${fundingNumber(row.adjustedUnitCostWon / 1e4)}</strong></td></tr>`).join("")}</tbody>
+          </table>
+          <p class="zpr-score-note">계약 단가는 공개된 3.3㎡당 금액을 쓰거나 계약금액을 공개 연면적으로 나눴어요. 현장별 마감과 철거 범위, 부가세 조건이 달라 가장 낮은 단가부터 가장 높은 단가까지 범위로 봤어요.</p>` : "";
+        const peerBasis = fundingMatches && funding.peers;
+        const peerHtml = peerBasis ? `<p>${funding.registerScopeDiffers ? "건축물대장과 단지 목록의 세대수가 달라 건물 비율을 다시 추정했어요. " : ""}빠진 수치는 ${esc(peerBasis.region)} 단지 ${fundingNumber(peerBasis.count)}곳${peerBasis.filters.length ? `(${esc(peerBasis.filters.join(" · "))})` : ""}으로 추정했어요.${estimates.has("currentFar") || estimates.has("buildingCoverage") ? " 현재 건물의 빠진 비율은 비교 단지의 중간값을 썼어요." : ""}${estimates.has("targetFar") ? " 예상 용적률은 비교 단지의 용적률을 낮은 순서로 놓았을 때 75% 지점으로 가정했어요." : ""}${estimates.has("land") ? ` 대지는 ${peerBasis.landWidened ? `${esc(peerBasis.landRegion)}에서 범위를 넓혀 고른 ` : ""}${fundingNumber(peerBasis.landSampleCount)}곳의 세대당 대지 중간값에 현재 세대수를 곱했어요.` : ""}${estimates.has("currentHouseholds") ? " 기존 세대수는 대지면적을 비교 단지의 세대당 대지 중간값으로 나눴어요." : ""}</p>` : "";
+        const fundingDetails = fundingMatches ? `<section class="zpr-density-criteria" aria-label="공사비 충당률 계산">
+          <h6>공사비 충당률 계산</h6>
+          ${funding.allocation === "area_scenario"
+            ? `<p>${reliefAllocation ? "정비계획 용적률이 확인되기 전이라, 현재보다 늘어나는 용적률을 모두 완화분으로 보고 절반을 공공주택에 배정했어요. " : ""}${funding.memberGrowthPercent ? `조합원 집을 ${funding.memberGrowthPercent}% 넓힌다고 보고 남는 면적을 평균 집 크기로 나눴어요.` : ""}${!reliefAllocation && funding.publicExtraSharePercent && (estimates.has("publicHousingHouseholds") || !funding.estimatedFields) ? ` 공공주택 몫은 늘어난 면적의 ${funding.publicExtraSharePercent}%로 가정했어요.` : ""}</p>`
+            : funding.allocation === "household_scenario" ? `<p>${fundingNumber(funding.plannedHouseholds)}세대 중 공공주택 ${fundingNumber(funding.publicHousingHouseholds)}세대를 빼고, 기존 주택 한 채당 새 주택 한 채를 배정한다고 가정했어요. 남은 ${fundingNumber(funding.generalSaleHouseholds)}세대를 일반분양으로 추정했어요.</p>`
+            : funding.allocation === "published_total_scenario" ? `<p>공식 계획의 전체 세대수를 기준으로 봤어요.${estimates.has("planScope") ? " 주소와 단지명이 일치해 현재 단지와 같은 범위라고 가정했어요." : ""}${estimates.has("memberHouseholds") ? " 기존 주택 한 채당 새 주택 한 채를 배정한다고 가정했어요." : ""}${estimates.has("publicHousingHouseholds") ? " 조합원 몫을 뺀 세대의 30%를 공공주택으로 가정했어요." : ""}</p>`
+            : Number.isFinite(funding.plannedHouseholds) ? `<p>공식 공급 계획의 ${fundingNumber(funding.plannedHouseholds)}세대를 기준으로 봤어요.</p>` : ""}
+          ${peerHtml}
+          ${funding.priceLabel ? `<p>세대당 ${fundingMoney(funding.salePriceWon)}억 원을 적용했어요. ${esc(funding.priceLabel)}.</p>` : ""}
+          ${fundingRated ? `<p>일반분양 수입 약 <strong>${fundingMoney(funding.revenueWon)}억 원</strong>을 공사비 약 <strong>${fundingRange(funding.costLowWon / 1e8, funding.costHighWon / 1e8)}억 원</strong>으로 나눴어요.</p>` : `<p>${esc(funding.reason || "공사비 충당률을 계산할 자료가 부족해요.")}</p>`}
+          ${Number.isFinite(funding.grossBuildingAreaSqm) ? `<p>지하 포함 공사면적 ${funding.grossAreaIsEstimate ? "추정 " : ""}${fundingNumber(Math.round(funding.grossBuildingAreaSqm))}㎡ 기준이에요.${funding.grossAreaIsEstimate ? " 지하 등을 포함해 용적률에 들어가는 면적에 35%를 더했어요." : ""}</p>` : ""}
+          ${costBasisHtml}
+          ${Number.isInteger(funding.stars) ? `<p class="zpr-score-note">공사비가 낮아도 ${funding.veryLowCoverage}% 미만이면 1점, ${funding.veryLowCoverage}% 이상 ${funding.fairCoverage}% 미만이면 2점이에요. 공사비가 높아도 ${funding.goodCoverage}% 이상이면 4점, ${funding.highCoverage}% 이상이면 5점이에요. 그 사이는 3점이에요.</p>` : ""}
+          <p class="zpr-score-note">금융비용과 실제 조합원 분담금은 별도로 계산해야 해요.</p>
+          ${(funding.sources || []).length ? `<p class="zpr-score-note">${funding.sources.map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join(" · ")}</p>` : ""}
+        </section>` : "";
+        const supplyFacts = fundingMatches ? funding : {};
+        const existingHomes = supply?.existingHouseholds || supplyFacts.currentHouseholds || item.households;
+        const plannedHomes = supply?.plannedHouseholds || supplyFacts.plannedHouseholds;
+        const officialPlan = reconstructionSupplyHtml(true);
+        const hypotheticalTotal = numberText(plannedHomes) ? projectMetric("세대수 계획",
+          numberText(existingHomes) ? `${numberText(existingHomes)}${estimates.has("currentHouseholds") ? "(추정)" : ""} → ${numberText(plannedHomes)}세대` : `총 ${numberText(plannedHomes)}세대`,
+          forecastGap < 0 ? " <small>기존 세대 유지 가정</small>" : " <small>추정</small>") : numberText(existingHomes) ? projectMetric("세대수 계획", `현재 ${numberText(existingHomes)}세대`, " <small>계획은 자료 부족</small>") : missingMetric("세대수 계획");
+        const allocationParts = [["공공주택", "publicHousingHouseholds"], ["조합원", "memberHouseholds"], ["일반분양", "generalSaleHouseholds"]]
+          .map(([label, key]) => {
+            const value = supply?.[key] ?? supplyFacts[key];
+            if (!Number.isInteger(value)) return `${label} 미확인`;
+            const publicFar = key === "publicHousingHouseholds" && numberText(supply?.publicHousingRequiredFarPp);
+            const estimateLabel = key !== "publicHousingHouseholds" && supply?.allocationEstimated
+              ? key === "memberHouseholds" ? " 가정" : " 추정"
+              : estimates.has(key) || key === "generalSaleHouseholds" && !Number.isInteger(supply?.[key]) ? " 추정" : "";
+            return `${label} ${fundingNumber(value)}세대${publicFar ? `(의무 몫 ${publicFar}%p)` : estimateLabel}`;
+          });
+        const householdRows = (officialPlan || hypotheticalTotal) + (connectionPending ? missingMetric("주택 배분 계획")
+          : projectMetric("주택 배분 계획", allocationParts.join(" · ")));
+        const projectDensityHtml = `<table class="zpr-table zpr-rebuild-summary" aria-label="재건축 주요 수치"><tbody>
+          ${plannedDensity}${currentMetrics}${useOfHeadroom}${householdRows}${fundingRows}
+        </tbody></table>`;
+        const siteReason = hasSiteHeading ? regulatory.headline.slice(site.title.length).trim() : "";
+        const siteHeadingTag = activeProject ? "h6" : "h5";
+        const peerComparison = hasSiteHeading && site.peerComparison?.summary;
+        const capacity = localCapacity || (!connectionPending && !connectionFailed) ? renewalCapacity : null;
+        const financial = capacity?.financialEstimate;
+        const contributionExamples = (financial?.examples || []).filter(row =>
+          numberText(row.newAreaSqm) && row.existingAreasSqm?.every(area => numberText(area))
+          && Number.isFinite(row.minimumWon) && Number.isFinite(row.maximumWon) && row.maximumWon >= row.minimumWon);
+        const financeHtml = financial && (numberText(financial.proportionalRate) || contributionExamples.length)
+          ? `<section class="zpr-density-criteria" aria-label="고시에 나온 추정분담금">
+              <h6>고시에 나온 추정분담금</h6>
+              ${numberText(financial.proportionalRate) ? `<p>추정비례율 <strong>${esc(numberText(financial.proportionalRate))}%</strong></p>` : ""}
+              ${contributionExamples.map(row => {
+                const amount = won => `${numberText(Math.abs(won) / 100000000) || "0"}억`;
+                const range = row.minimumWon === row.maximumWon ? amount(row.minimumWon)
+                  : `${amount(row.minimumWon)}~${amount(row.maximumWon)}`;
+                const sign = row.maximumWon < 0 ? " 환급" : row.minimumWon < 0
+                  ? " (앞 금액은 환급, 뒤 금액은 추가 납부)" : "";
+                return `<p>기존 전용 ${row.existingAreasSqm.map(area => esc(numberText(area))).join("·")}㎡ → 새 전용 ${esc(numberText(row.newAreaSqm))}㎡ 예시
+                  <strong>약 ${esc(range)} 원${sign}</strong></p>`;
+              }).join("")}
+              <p class="zpr-score-note">정비계획 단계 추산이에요. 실제 분담금은 감정평가와 분양가에 따라 달라져요.
+                · ${esc(financial.publishedAt)} ${esc(financial.noticeNumber)}
+                ${/^https:\/\/(?:[a-z0-9.-]+\.)?go\.kr\//i.test(financial.sourceUrl) ? ` · <a href="${esc(financial.sourceUrl)}" target="_blank" rel="noopener noreferrer">고시 원문 ↗</a>` : ""}
+              </p>
+            </section>` : "";
+        const capacityHtml = capacity ? `<div class="zpr-density-criteria">
+              <h6>${forecast ? "예상 용적률을 계산한 근거" : "재건축하면 얼마나 더 지을 수 있나요?"}</h6>
+              <p>${esc(capacity.summary)}</p>
+              <dl class="zpr-capacity-rows">${capacity.rows.map(row => `<div><dt>${esc(row.label)}</dt><dd>${esc(row.text)}</dd></div>`).join("")}</dl>
+              ${capacity.sources.length ? `<p class="zpr-score-note">${capacity.sources.filter(source => /^https:\/\/(?:[a-z0-9.-]+\.)?go\.kr\//i.test(source.url)).map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join(" · ")}</p>` : ""}
+            </div>` : "";
+        const densityCriteria = peerComparison
+          ? `<div class="zpr-density-criteria">
+              <h6>${site.peerComparison?.coverageFallback ? "건폐율 비교 기준" : "비슷한 단지의 용적률·건폐율"}</h6>
+              <p>${esc(peerComparison)}</p>
+              ${site.densityCriteria?.length ? `<dl>${site.densityCriteria.map(row => `<div><dt>${esc(row.label)}</dt><dd>${esc(row.ranges)}</dd></div>`).join("")}</dl>` : ""}
+            </div>`
+          : "";
+        const summaryReason = forecast ? renewalCapacity.reason : !densitySummaryHtml ? siteReason : "";
+        const detailReason = siteReason && siteReason !== summaryReason ? siteReason : "";
+        const scoreReason = rated ? site.scoreReason : "";
+        const projectSource = compactProject ? `<p class="zpr-score-note">${numberText(supply.zoningPlanFloorAreaRatioLimit) ? `정비계획 상한 ${numberText(supply.zoningPlanFloorAreaRatioLimit)}% · ` : ""}<a href="${esc(supply.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(supply.sourceLabel)} ↗</a></p>` : "";
+        const coverageImpact = rated && site.coverageImpact;
+        const siteEvidence = `${shortVerdict || (fundingRated && rated) || detailReason || scoreReason || coverageImpact || summaryReason ? `<div class="zpr-density-criteria"><h6>${fundingRated ? "용적률과 건폐율 참고 평가" : "건축 여력 별점 근거"}</h6>
+          ${shortVerdict || (fundingRated && rated) ? `<p>${esc(site.title)}</p>` : ""}
+          ${detailReason ? `<p>${esc(detailReason)}</p>` : ""}
+          ${scoreReason ? `<p>${esc(scoreReason)}</p>` : ""}
+          ${summaryReason ? `<p>${esc(summaryReason)}</p>` : ""}
+          ${coverageImpact ? `<p>${esc(coverageImpact)}</p>` : ""}</div>` : ""}${projectSource}${capacityHtml}${ratioEvidenceHtml}${densityCriteria}`;
+        const detailsHtml = siteEvidence || financeHtml || fundingDetails ? `<div class="zpr-renewal-evidence">${fundingDetails}${siteEvidence}${financeHtml}</div>` : "";
+        const reconstructionOption = `<section class="zpr-renewal-option" aria-label="재건축 평가"${fundingHeadline ? " data-reconstruction-funding-rated" : ""}>
+            ${fundingRated ? ratingHtml("재건축", funding, funding.referenceRating ? "일반분양 여력 · 참고" : "일반분양 여력", "일반분양 여력")
+              : rated ? ratingHtml("재건축", site, activeProject ? "건축 여력" : "재건축 건축 여력")
+                : `<span class="zpr-section-rating">${activeProject ? "건축 여력" : "재건축 건축 여력"}</span>`}
+            <${siteHeadingTag} class="zpr-site-heading">${esc(fundingHeadline || siteHeading)}</${siteHeadingTag}>
+            ${projectDensityHtml}
+            ${detailsHtml && activeProject ? `<details class="zpr-details"><summary>건축 여력 근거 보기</summary>${detailsHtml}</details>` : ""}
+          </section>`;
+        if (activeProject) return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-active>${reconstructionOption}</div>`;
+        const comparisonHtml = `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" aria-label="재건축과 리모델링 적용 기준 비교">
+          ${reconstructionOption}
+          ${remodelingPlan || (!connectionPending && !connectionFailed && regulatory.remodelingAssessment)
+            ? `<section class="zpr-renewal-option" aria-label="리모델링 평가">
+                ${ratingHtml("리모델링", regulatory.remodelingAssessment) || '<span class="zpr-section-rating">리모델링</span>'}
+                ${remodelingPlan}
+                ${remodeling ? `<h5>${esc(remodeling.title)}</h5><p class="zpr-site-reason">${esc(remodeling.reason)}</p>` : ""}
+                ${remodelingProofHtml}
+              </section>` : ""}
+          ${connectionPending ? '<p role="status" class="zpr-score-note">건축물대장과 필지 자료를 운영 원본과 대조하고 있어요.</p>' : ""}
+          <details class="zpr-evidence-details"><summary>건축 여력 근거 보기</summary>
+            ${detailsHtml}
+            ${facts ? `<div class="zpr-renewal-basis"><h6>평가에 쓴 단지 정보</h6><dl class="zpr-renewal-metrics">${facts}</dl></div>` : ""}
+            ${reasons.length ? `<ul class="zpr-renewal-reasons">${reasons.filter(row => !facts || row.label !== "평가에 쓴 수치").map(row => `<li><b>${esc(row.label)}</b> · ${esc(row.text)}</li>`).join("")}</ul>` : ""}
+            <table class="zpr-reconstruction-table zpr-regulatory-methods" aria-label="현재 기준으로 비교한 두 방식"><tbody>${methods}</tbody></table>
+            ${criteria ? `<ul class="zpr-renewal-reasons">${criteria}</ul>` : ""}
+            ${missing ? `<p><b>더 나은 쪽을 정하는 데 필요한 자료</b></p><ul class="zpr-renewal-reasons">${missing}</ul>` : ""}
+            <p class="zpr-score-note">${safeSources.map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join(" · ")}</p>
+            <p class="zpr-score-note">${esc(regulatory.limitation)}</p>
+            <p class="zpr-score-note">기준 확인일 ${esc(regulatory.checkedAt)}</p>
+          </details>
+          ${connectionFailed ? '<button type="button" class="candidate-analysis-action" data-reconstruction-retry>건축 자료 다시 불러오기</button>' : ""}
+        </div>`;
+        if (!reconstructionSupply && !remodelingPlan && age !== null && age < 20) {
+          const context = ageRange[0] === age ? String(age) : `${ageRange[0]}~${age}`;
+          return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-display="${briefNewBuild ? "new" : "expandable"}">
+            <p class="zpr-insight">${briefNewBuild ? `준공 ${context}년차로 연식은 강점이에요. 현재 주거 상태와 관리 여건을 중심으로 볼 시기예요.` : `준공 ${context}년차예요. 앞으로의 리모델링과 재건축 조건을 함께 살펴볼 수 있어요.`}</p>${briefNewBuild ? densitySummaryHtml : forecastHtml}
+            <details class="zpr-evidence-details"><summary>재건축·리모델링 조건 비교 보기</summary>${comparisonHtml}</details>
+          </div>`;
+        }
+        return comparisonHtml;
+      }
+      if (remodelingPlan) return `<div class="zpr-reconstruction"><section class="zpr-renewal-option" aria-label="리모델링 계획">${remodelingPlan}</section></div>`;
+      const assessment = zippickReconstructionFeasibility(item);
       const isRemodeling = own?.status === "confirmed" && own.rating?.projectType === "remodeling";
       const assessed = ["assessed", "conditional"].includes(assessment?.status);
       const facts = model.profile || {};
@@ -20839,6 +21499,7 @@
       const referenceRows = reference ? `${reference.zoneName && (assessment || !String(model.reason || "").includes(reference.zoneName)) ? `<div><dt>대표 지번 용도지역</dt><dd>${esc(reference.zoneName)}</dd><dd class="zpr-zone-explain">단지 주소로 쓰는 땅의 건축 기준을 정하는 구분이에요.</dd></div>` : ""}${numeric(reference.floorAreaRatio) ? `<div><dt>대표 지번 조례 용적률</dt><dd>${percent(reference.floorAreaRatio)}</dd></div>` : ""}${model.differencePp != null && Number.isFinite(Number(model.differencePp)) ? `<div><dt>조례 기준과 단순 차이</dt><dd>${Number(model.differencePp).toLocaleString("ko-KR", {maximumFractionDigits:2})}%p</dd></div>` : ""}${numeric(reference.buildingCoverageRatio) ? `<div><dt>대표 지번 조례 건폐율</dt><dd>${percent(reference.buildingCoverageRatio)}</dd></div>` : ""}${reference.districtPlanName ? `<div><dt>지구단위계획 구역</dt><dd>${esc(reference.districtPlanName)}</dd><dd class="zpr-zone-explain">동네별 세부 건축 기준을 따로 정하는 구역이에요.</dd></div>` : ""}` : "";
       return `<div class="zpr-reconstruction" aria-label="${isRemodeling ? "현재 건축 정보" : "재건축 여건"}">
         ${summarized ? "" : `<h6>${esc(assessed ? assessment.headline : displayHeading)}</h6>`}
+        ${isRemodeling ? "" : reconstructionSupply}
         ${model.status === "loading" ? `<p role="status">${spinnerHtml("default")} ${esc(model.reason)}</p>` : summarized ? assessed ? `<p class="zpr-insight">${esc([assessment.evidenceHeading, assessment.reason].filter(Boolean).join(". "))}</p>` : !facts.scope ? `<p class="zpr-insight">${esc(model.reason)}</p>` : "" : `<p class="zpr-insight">${esc(assessed ? `${assessment.evidenceHeading ? assessment.evidenceHeading + ". " : ""}${assessment.reason}` : displayReason)}</p>`}
         ${facts.scope || reference ? `<dl class="zpr-reconstruction-facts">
           ${facts.scope ? `<div class="zpr-reconstruction-density"><dt>현재 용적률 · 땅에 비해 지어진 층 면적</dt><dd>${percent(facts.floorAreaRatio)}</dd>${farVisual}</div>
@@ -20861,7 +21522,7 @@
             ${numeric(plan.existingFloorAreaRatio) ? `<div><dt>공식 통계 기존 용적률</dt><dd>${percent(plan.existingFloorAreaRatio)}</dd></div>` : ""}
             ${numeric(plan.plannedFloorAreaRatio) ? `<div><dt>계획 용적률</dt><dd>${percent(plan.plannedFloorAreaRatio)}</dd></div>` : ""}
             ${numeric(plan.plannedBuildingCoverageRatio) ? `<div><dt>계획 건폐율</dt><dd>${percent(plan.plannedBuildingCoverageRatio)}</dd></div>` : ""}
-            ${numeric(plan.plannedHouseholds) ? `<div><dt>계획 세대수</dt><dd>${Number(plan.plannedHouseholds).toLocaleString("ko-KR")}세대</dd></div>` : ""}
+            ${!reconstructionSupply && numeric(plan.plannedHouseholds) ? `<div><dt>계획 세대수</dt><dd>${Number(plan.plannedHouseholds).toLocaleString("ko-KR")}세대</dd></div>` : ""}
             ${numeric(plan.projectAreaSqm) ? `<div><dt>정비사업 범위</dt><dd>${Number(plan.projectAreaSqm).toLocaleString("ko-KR")}㎡</dd></div>` : ""}
           </dl>
           <p class="zpr-score-note">${esc(assessment?.basisKind === "project_plan" ? assessment.scopeNote + " 계획은 달라질 수 있어요." : "사업 범위와 단지 전체 땅의 범위가 다를 수 있어 현재 수치와 차이를 계산하지 않았어요. 계획은 달라질 수 있어요.")}</p>
@@ -20908,8 +21569,14 @@
 
 
     function zippickDevelopmentHtml(item) {
+      const progressHtml = zippickReconstructionProgressHtml(item);
+      const display = item?.reconstructionConditions?.aiReview?.regulatoryComparison
+        ? zippickReconstructionHtml(item) : "";
+      if (/data-renewal-display="(?:new|expandable)"/.test(display)) {
+        return `<section class="zpr-section zpr-development-section"><span class="zpr-kicker" data-zpr-step="재건축·리모델링 가능성 검토"></span>${display}</section>`;
+      }
       const conclusion = item?.reconstructionConditions ? zippickReconstructionReportHtml(item) : "";
-      if (conclusion) return conclusion;
+      if (conclusion && !display.includes("data-renewal-active")) return conclusion;
       const model = zippickOwnDevelopmentModel(item);
       const assessment = item?.reconstructionConditions ? zippickReconstructionFeasibility(item) : null;
       const combineConclusion = model?.status === "confirmed" && model.rating?.state === "ready"
@@ -20928,72 +21595,30 @@
       if (!rows.length && !officialZones.length) {
         if (!["unresolved", "building_age_unresolved", "error"].includes(model?.status)) return conditionsOnly;
         return `<section class="zpr-section"><span class="zpr-kicker" data-zpr-step="단지 변화"></span>
-          <h5>이 단지의 정비사업은 판단할 수 없어요. 공식 사업 여부를 확인하지 못했어요</h5><p class="zpr-insight">${esc(model.errorReason || "공식 사업목록과 단지의 주소·연식을 더 확인해야 해요. 확인 전에는 이 단지의 사업이나 별점으로 표시하지 않아요.")}</p>${reconstruction}</section>`;
+          <h5>이 단지의 정비사업은 판단할 수 없어요. 공식 사업 여부를 확인하지 못했어요</h5><p class="zpr-insight">${esc(model.errorReason || "공식 사업목록과 단지의 주소·연식을 더 확인해야 해요.")}</p>${reconstruction}</section>`;
       }
-      const confirmedRows = zippickConfirmedOwnDevelopmentRows(rows);
-      const hasOfficialStage = confirmedRows.length > 0 || officialZones.length > 0;
       const developmentCopy = zippickOwnDevelopmentCopy(item);
-      const tier = developmentCopy ? developmentCopy.tier : hasOfficialStage
-        ? zippickDevelopmentStageTier(model ? [] : confirmedRows, officialZones)
-        : "signal";
-      const word = zippickDevelopmentProjectWord(rows, officialZones);
-
-      // ── 단지 자체 사업 ──
-      // "생활권 개선에 도움이 될 수 있습니다"로 넘길 사안이 아니다.
-      // 내 집이 새 아파트로 바뀌는 문제이고, 동시에 분담금이 붙는 문제다.
-      // 단계별로 남은 시간이 크게 달라서 그것부터 못 박는다.
-      const selfLead = developmentCopy?.state === "conflict"
-        ? "공식 자료에 서로 다른 종류의 사업이 있어 이 단지의 사업과 단계별 점수를 판단할 수 없어요."
-        : developmentCopy?.state === "stale"
-        ? "이 단지의 공식 사업 자료는 있지만, 단계 점수를 다시 불러와야 해요. 리포트를 닫고 다시 열어 주세요."
-        : tier === "signal"
-        ? [
-            `<b>이 단지의 ${esc(word)} 추진 소식이 있습니다.</b> 다만 <b>공식 추진 단계는 아직 확인되지 않았습니다.</b>`,
-            `기사만으로 ${esc(word)} 대상이나 일정을 확정할 수는 없어요. 구청 고시에서 정비계획, 안전진단, 조합설립 여부를 확인하세요.`,
-            `${esc(zpJosa(word, "이", "가"))} 실제로 진행되면 <b>추가분담금</b>이 생길 수 있습니다.`,
-          ].join(" ")
-        : [
-            `<b>이 단지가 ${esc(word)} 대상입니다.</b> 주변이 좋아진다는 얘기가 아니라, <b>이 집 자체가 바뀐다</b>는 뜻이에요.`,
-            word === "리모델링" && developmentCopy?.state === "confirmed"
-              ? "추진 단계는 확인됐지만, <b>공사·입주 일정과 추가분담금은 이 자료만으로 알 수 없어요.</b>"
-              : tier === "late"
-              ? "<b>관리처분 이후 단계</b>라 일정이 어느 정도 보이는 구간입니다. 대신 그만큼 <b>기대가 이미 값에 들어가 있을 가능성</b>이 큽니다."
-              : tier === "mid"
-                ? "<b>조합설립·사업시행 단계</b>입니다. 여기서 입주까지는 보통 <b>몇 년이 더</b> 걸리고, <b>분담금 규모와 이주 시기</b>가 다음 관문이에요."
-                : tier === "early"
-                  ? "다만 <b>아직 초기 단계</b>입니다. 구역 지정에서 입주까지 <b>10년을 넘기는 경우도 흔합니다.</b> 지금 값에 기대가 얼마나 얹혔는지부터 보셔야 합니다."
-                  : "다만 <b>추진 단계가 확인되지 않았습니다.</b> 단계에 따라 남은 기간이 10년 가까이 갈리니, 현재 단계부터 확인하세요.",
-            `${esc(zpJosa(word, "은", "는"))} <b>추가분담금</b>이 붙습니다. <b>매매가만으로는 실제로 얼마에 사는 건지 알 수 없어요.</b> 대지지분과 조합원 분담금 추정치를 함께 보셔야 합니다.`,
-          ].join(" ");
-
-      const lead = combineConclusion && developmentCopy?.state === "confirmed"
-        ? `<b>${esc(assessment.evidenceHeading)}.</b> ${esc(assessment.reason)} ${tier === "early" ? "아직 초기라 입주까지 오래 걸릴 수 있어요. " : ""}재건축 기대가 현재 가격에 반영돼 있을 수 있으므로 매수가와 추가분담금을 함께 봐야 해요.`
-        : selfLead;
-
       const stageRating = zippickDevelopmentRatingView(item);
-      let heading = developmentCopy?.sectionHeading || (tier === "signal" ? `${word} 진행은 판단할 수 없어요. 추진 소식만 있고 공식 단계는 확인되지 않았어요`
-        : tier === "late" ? `${word}은 상당히 진행됐어요. ${stageRating.state === "ready" ? `현재 ${stageRating.stageLabel} 단계예요` : "관리처분 이후 단계예요"}`
-        : tier === "mid" ? `${word}은 진행 중이지만 입주까지 남은 절차가 많아요. ${stageRating.state === "ready" ? `현재 ${stageRating.stageLabel} 단계예요` : "조합설립·사업시행 단계예요"}`
-        : tier === "early" ? `${word}은 아직 초기예요. 완공 시기와 추가분담금은 불확실해요`
-        : `${word} 대상은 확인됐지만, 진행 정도는 판단할 수 없어요`);
-      if (combineConclusion && developmentCopy?.state === "confirmed" && stageRating.state === "ready") {
-        const progress = tier === "early" ? "재건축은 아직 초기예요" : developmentCopy?.headline || heading.split(". ")[0];
-        heading = `${progress}. ${assessment.headline}`;
-      }
+      const word = zippickDevelopmentProjectWord(rows, officialZones);
+      let heading = developmentCopy?.sectionHeading || (stageRating.state === "ready"
+        ? `${word}은 ${stageRating.stageLabel} 단계예요`
+        : `${word}의 공식 추진 단계는 확인되지 않았어요`);
+      const assessmentEvidence = combineConclusion && developmentCopy?.state === "confirmed" && stageRating.state === "ready"
+        ? [assessment.evidenceHeading, assessment.reason].filter(Boolean).join(" · ") : "";
+      if (assessmentEvidence) heading += `. ${assessment.headline}`;
 
-      const note = tier === "signal"
-        ? `현재는 기사에서 추진 움직임만 확인된 상태입니다. <b>공식 고시가 나오기 전에는 ${esc(word)} 일정과 분담금을 확정할 수 없습니다.</b>`
-        : "";
       const officialHtml = officialZones.length ? `<div class="zpr-development-list">
         ${officialZones.map(zone => {
           const distance = zippickDevelopmentDistanceText(zone.distanceMeters);
           const meta = [distance, zone.stage, zone.source].filter(Boolean).join(" · ");
+          const sourceUrl = /^https:\/\//.test(zone.sourceUrl || "") ? zone.sourceUrl : "";
           return `<div class="zpr-development-item">
             <span class="zpr-development-top">
               <span class="zpr-development-badge">${esc(zippickDevelopmentOfficialType(zone.projectType))}</span>
               <span class="zpr-development-title">${esc(zone.name || "정비구역")}</span>
             </span>
             ${meta ? `<span class="zpr-development-meta">${esc(meta)}</span>` : ""}
+            ${sourceUrl ? `<span class="zpr-development-meta"><a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 자료 보기 ↗</a></span>` : ""}
           </div>`;
         }).join("")}
       </div>` : "";
@@ -21015,14 +21640,45 @@
             : `<div class="zpr-development-item">${body}</div>`;
         }).join("")}
       </div>` : "";
+      if (display.includes("data-renewal-active") && officialZones.length) {
+        const stageStars = zippickSectionRatingHtml(item, "단지 변화");
+        const stageLabels = officialZones.map(zone => String(zone.stageLabel || zone.stage || "").trim());
+        const officialStages = new Set(stageLabels.map(compactText));
+        const [officialStage] = officialStages;
+        const stageLabel = officialStages.size === 1 && officialStage
+          && !/^(알수없음|미상|미확인|미정|없음|단계미확인|unknown|-|null)$/i.test(officialStage)
+          && stageRating.code !== "project_type_conflict"
+          ? ["정비구역지정", "정비구역지정추진위승인"].includes(officialStage) ? "정비구역 지정"
+            : stageRating.state === "ready" && compactText(stageRating.sourceStage) === officialStage
+              ? stageRating.stageLabel : stageLabels[0]
+          : "";
+        return `<section class="zpr-section zpr-development-section">
+          <span class="zpr-kicker" data-zpr-step="${esc(word)} 진행 현황과 평가"></span>
+          <article class="zpr-active-renewal">
+            <div class="zpr-active-summary">
+              <header>
+                <div class="zpr-section-top"><span class="zpr-active-label">추진 단계</span>${stageStars}
+                  ${stageLabel ? `<span class="zpr-living-verdict zpr-development-stage">${esc(stageLabel)}</span>` : ""}</div>
+                <h5>${esc(developmentCopy?.sectionHeading || heading)}</h5>
+              </header>
+              ${display}
+            </div>
+            <section class="zpr-active-progress" aria-label="추진 경과와 공식 자료">
+              ${progressHtml}${zippickDevelopmentRatingBasisHtml(item, {showScale:false})}
+              ${officialHtml}
+              ${newsHtml}
+            </section>
+          </article>
+        </section>`;
+      }
       return `<section class="zpr-section">
         <span class="zpr-kicker" data-zpr-step="단지 변화"></span>
         <h5>${esc(heading)}</h5>
+        ${progressHtml}
         ${zippickDevelopmentRatingBasisHtml(item)}
-        <p class="zpr-insight">${lead}</p>
+        ${assessmentEvidence ? `<p class="zpr-insight">${esc(assessmentEvidence)}</p>` : ""}
         ${officialHtml}
         ${newsHtml}
-        ${note ? `<div class="zpr-note">${note}</div>` : ""}
         ${reconstruction}
       </section>`;
     }
@@ -22106,6 +22762,7 @@
     }
 
     function zippickSectionRatingHtml(item, label, reportScores) {
+      if (label === "재건축·리모델링 가능성 검토") return "";
       const rating = zippickSectionRatingData(item, label, reportScores);
       if (!rating) return "";
       const { title, ratio, stars } = rating;
@@ -23907,8 +24564,11 @@
       const otherRegion = String(report.region || "").replace(/\s/g, "");
       const sameAddress = item.legalDong && item.jibun && item.legalDong === report.legalDong && String(item.jibun) === String(report.jibun)
         && region && otherRegion && (region.endsWith(otherRegion) || otherRegion.endsWith(region));
-      if (!sameId && !sameAddress) return;
+      const subjectModel = report.reconstructionConditions?.aiReview?.regulatoryComparison?.catalogueSubject
+        && zippickReconstructionModel({...item, reconstructionConditions:report.reconstructionConditions});
+      if (!sameId && !sameAddress && !subjectModel) return;
       if (report.reconstructionConditions) item.reconstructionConditions = report.reconstructionConditions;
+      if (report.reconstructionFunding) item.reconstructionFunding = report.reconstructionFunding;
       const parts = item.locationScore?.parts;
       let demand = report.locationScore?.parts?.find(part => part.key === "demand");
       if (!Array.isArray(parts) || !demand || demand.score == null) return;
@@ -24020,6 +24680,7 @@
           item.peers = Array.isArray(data?.report?.peers) ? data.report.peers : [];
           item.priceComparison = report.priceComparison || {status:"unavailable"};
           if (report.priceDataCollection) item.priceDataCollection = report.priceDataCollection;
+          item.reportScope = report.reportScope;
           const identityFields = ["apartmentId", "kaptCode", "complexNo", "legalDong", "jibun"];
           const identityConflict = identityFields.some(key => item[key] && report[key] && String(item[key]) !== String(report[key]));
           const sameId = identityFields.slice(0, 3).some(key => item[key] && String(item[key]) === String(report[key]));
@@ -24061,21 +24722,28 @@
       }
     }
 
-    async function refreshZippickReconstruction(item, onUpdate = () => {}, isCurrent = () => true) {
-      if (!item?.apartmentId) return;
-      const identity = String(item.apartmentId);
+    async function refreshZippickReconstruction(item, onUpdate = () => {}, isCurrent = () => true, {force = false} = {}) {
+      if (!item) return;
+      const conditions = item.reconstructionConditions;
+      const regulatory = conditions?.aiReview?.regulatoryComparison;
+      if (!force && item.priceDataCollection?.sourceStatus === "ready" && regulatory
+          && !regulatory.sourceState && item.reconstructionFunding?.status === "estimated") return;
+      const identity = String(item.apartmentId || "");
+      const subjectKey = () => JSON.stringify([item.name, item.province, item.district, item.region, item.legalDong, item.jibun, item.address]);
+      const catalogueKey = subjectKey();
+      if (!identity && (!(item.district || item.region) || !item.name || zippickReconstructionModel(item))) return;
       const request = (item.reconstructionRequest || 0) + 1;
       item.reconstructionRequest = request;
-      const current = () => isCurrent() && item.reconstructionRequest === request && String(item.apartmentId) === identity;
-      const params = new URLSearchParams({apartment_id:identity, name:item.name || "", region:item.region || "",
+      const current = () => isCurrent() && item.reconstructionRequest === request && (identity ? String(item.apartmentId) === identity : !item.apartmentId && subjectKey() === catalogueKey);
+      const params = new URLSearchParams({apartment_id:identity, name:item.name || "", region:item.region || [item.province, item.district].filter(Boolean).join(" "),
         legal_dong:item.legalDong || "", jibun:item.jibun || ""});
-      const publish = model => {
+      const publish = (model, fundingChanged = false) => {
         const changed = JSON.stringify(item.reconstructionConditions) !== JSON.stringify(model);
         item.reconstructionConditions = model;
         for (const row of candidateRowsForLookup()) {
           if (zippickReconstructionModel({...row, reconstructionConditions:model})) row.reconstructionConditions = model;
         }
-        if (changed) onUpdate();
+        if (changed || fundingChanged) onUpdate();
       };
       try {
         for (let attempt = 0; attempt < 30; attempt++) {
@@ -24088,13 +24756,21 @@
           const model = payload?.reconstructionConditions;
           if (!zippickReconstructionModel({...item, reconstructionConditions:model})) throw new Error("identity mismatch");
           // 건축물대장 수치는 평형에 관계없이 같은 단지의 모든 카드가 공유한다.
-          publish(model);
+          const funding = payload?.reconstructionFunding;
+          const previousFunding = item.reconstructionFunding;
+          if (funding?.method === "reconstruction-sale-coverage-v1" && model.status !== "loading"
+              && (previousFunding?.status !== "estimated" || previousFunding.referenceRating
+                || previousFunding.reportedCurrentFar !== funding.reportedCurrentFar
+                || previousFunding.reportedTargetFar !== funding.reportedTargetFar)) {
+            item.reconstructionFunding = funding;
+          }
+          publish(model, previousFunding !== item.reconstructionFunding);
           if (model.status !== "loading") return;
           await new Promise(resolve => setTimeout(resolve, 1500));
         }
         throw new Error("collection timeout");
       } catch (_) {
-        if (!current()) return;
+        if (!current() || !identity) return;
         const old = item.reconstructionConditions || {};
         publish({...old, version:"reconstruction-conditions-v1", apartmentId:identity,
           identity:{legalDong:item.legalDong || "", jibun:item.jibun || ""}, status:old.profile?.scope ? "stale" : "connection_error",
@@ -25255,12 +25931,12 @@
       }
       const updatedSlot = sheet.querySelector("[data-signal-report]");
       if (updatedSlot) updatedSlot.innerHTML = candidateZippickReportHtml(item);
-      downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready"; });
+      downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready" || item.reportScope === "renewal_only"; });
       // Delegate on the sheet so a background chart refresh cannot remove retry handling.
       sheet.onclick = event => {
         if (handleZippickReportScoreClick(event, item)) return;
         if (event.target.closest("[data-candidate-report-retry]")) void loadCandidateReportSheet(sheet, item);
-        if (event.target.closest("[data-reconstruction-retry]")) void refreshZippickReconstruction(item, refreshConditions, current);
+        if (event.target.closest("[data-reconstruction-retry]")) void refreshZippickReconstruction(item, refreshConditions, current, {force:true});
       };
       const refreshConditions = () => {
         if (!current()) return;
@@ -25273,6 +25949,11 @@
     }
 
     function candidateZippickReportHtml(item) {
+      if (item?.reportScope === "renewal_only" && zippickReconstructionModel(item)) {
+        return `<div class="zpr-report"><section class="zpr-section"><span class="zpr-kicker">재건축·리모델링 비교</span>
+          ${zippickReconstructionHtml(item)}</section><p class="zpr-score-note" role="status">실거래 자료를 불러오지 못해 가격 비교는 표시할 수 없어요.</p>
+          <button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button></div>`;
+      }
       if (["pending", "loading", "error"].includes(item?.reportPeerState)) return zippickReportLoadStateHtml(item);
       if (candidateShouldWaitForScores(item)) return candidateScorePendingHtml();
       const verdict = zippickCommonPurchaseVerdict(item);
@@ -29011,7 +29692,13 @@
           if (!["queued", "collecting"].includes(state?.status)) break;
           await new Promise(resolve => setTimeout(resolve, 3000));
           const progress = (await fetchBounded(`/api/apartment-price-source?${sourceParams.toString()}`))?.priceDataCollection;
-          if (progress?.status === "error") throw new Error(progress.message || "실거래를 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.");
+          if (progress?.status === "error") {
+            if (!context.apartmentId) {
+              const partial = await fetchBounded(`/api/apartment-report?${sourceParams.toString()}`);
+              if (partial?.report?.reportScope === "renewal_only") return partial;
+            }
+            throw new Error(progress.message || "실거래를 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.");
+          }
           if (!["ready", "queued", "collecting"].includes(progress?.status)) throw new Error("실거래 수집 상태를 확인하지 못했어요. 다시 불러와 주세요.");
           if (progress?.status === "ready") {
             data = await fetchBounded(`/api/apartment-report?${params.toString()}`);
@@ -30382,6 +31069,23 @@
       syncCandidateDetailScrollLock();
     }
 
+    function localApartmentReportTarget(search, hostname) {
+      if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(hostname)) return null;
+      const params = new URLSearchParams(search);
+      if (params.get("apartment_report") !== "1") return null;
+      const apartmentId = (params.get("apartment_id") || "").trim();
+      const name = (params.get("name") || "").trim();
+      const region = (params.get("region") || "").trim();
+      const legalDong = (params.get("legal_dong") || "").trim();
+      const jibun = (params.get("jibun") || "").trim();
+      const area = (params.get("area") || "").trim();
+      if (!/^\d{8,32}$/.test(apartmentId) || name.length < 2 || name.length > 120 ||
+          !region || !legalDong || region.length > 80 || legalDong.length > 80 ||
+          (jibun && !/^(?:산)?\d{1,4}(?:-\d{1,4})?$/.test(jibun)) ||
+          !/^\d+(?:\.\d+)?$/.test(area) || Number(area) <= 0 || Number(area) > 1000) return null;
+      return {name, region, context:{apartmentId, legalDong, jibun, areaLabel:`${Number(area)}㎡`}};
+    }
+
     async function openAptReport(name, region = "", candidate = null, context = {}) {
       const requestId = ++aptReportRequestId;
       const areaKey = candidate ? zippickReportAreaKey(candidate) : "";
@@ -30413,8 +31117,10 @@
             return;
           }
           if (report.reportPeerState !== "ready") throw new Error(report.reportPeerError || "선택한 평형의 리포트 자료를 불러오지 못했어요.");
-          refreshAptSearchTrendCandidate(report);
-          syncCandidateReportScores(report);
+          if (report.reportScope !== "renewal_only") {
+            refreshAptSearchTrendCandidate(report);
+            syncCandidateReportScores(report);
+          }
         } else {
           const data = await fetchAptReport(name, region, context);
           if (!stillSelected()) {
@@ -30424,7 +31130,7 @@
           report = data.report || {};
         }
         currentAptReportItem = report;
-        syncCandidateReportScores(report);
+        if (report.reportScope !== "renewal_only") syncCandidateReportScores(report);
         if (!Array.isArray(report.peers)) report.peers = [];
         aptReportTitle.innerHTML = candidateDetailTitleHtml(report, name);
         const metaParts = [
@@ -30437,19 +31143,24 @@
         aptReportMeta.hidden = !metaParts.length;
         const rerender = () => {
           if (stillSelected() && currentAptReportItem === report) {
-            syncCandidateReportScores(report);
+            if (report.reportScope !== "renewal_only") syncCandidateReportScores(report);
             aptReportContent.innerHTML = `<div data-signal-report>${candidateZippickReportHtml(report)}</div>`;
             scheduleZippickReportMaps(aptReportContent);
           }
         };
         rerender();
-        setAptReportDownloadReady(true);
+        setAptReportDownloadReady(report.reportScope !== "renewal_only");
         void refreshZippickReconstruction(report, rerender, stillSelected);
         aptReportReconstructionEvents.abort();
         aptReportReconstructionEvents = new AbortController();
         aptReportContent.addEventListener("click", event => {
-          if (event.target.closest("[data-reconstruction-retry]") && stillSelected()) void refreshZippickReconstruction(report, rerender, stillSelected);
+          if (event.target.closest("[data-candidate-report-retry]") && stillSelected()) {
+            if (candidate) candidate.reportPeerState = "pending";
+            void openAptReport(name, region, candidate, context);
+          }
+          if (event.target.closest("[data-reconstruction-retry]") && stillSelected()) void refreshZippickReconstruction(report, rerender, stillSelected, {force:true});
         }, {signal:aptReportReconstructionEvents.signal});
+        if (report.reportScope === "renewal_only") return;
         void refreshLocationScoreSheet(report, null, {force:true, onRefresh:rerender});
         ensureZippickDevelopmentInsight(report, rerender);
         void enrichNewsCatalysts([report], rerender);
@@ -30942,10 +31653,11 @@
     renderPreferenceSinglePickers();
     renderMultiPickers();
     setConditionStage("power", false);
-    const restoredNaverReturn = restoreNaverReturnState();
+    const localReportTarget = localApartmentReportTarget(window.location.search, window.location.hostname);
+    const restoredNaverReturn = !localReportTarget && restoreNaverReturnState();
     if (restoredNaverReturn) {
       try { sessionStorage.removeItem(refreshPageStateKey); } catch (_) {}
-    } else {
+    } else if (!localReportTarget) {
       void restoreRefreshPageState();
     }
     window.addEventListener("pagehide", saveRefreshPageState);
@@ -30956,7 +31668,11 @@
     renderFlowView();
     void loadFlowData();
     renderRegionTabs();
-    void restoreListingReportFromUrl();
+    if (localReportTarget) {
+      void openAptReport(localReportTarget.name, localReportTarget.region, null, localReportTarget.context);
+    } else {
+      void restoreListingReportFromUrl();
+    }
   </script>
 </body>
 </html>

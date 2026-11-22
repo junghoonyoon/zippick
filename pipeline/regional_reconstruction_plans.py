@@ -210,7 +210,7 @@ def for_apartment(entity, *, day=None):
                       sourceDistrict=row['district'], apartmentDistrict=entity.get('district'),
                       districtMatchSourceUrl=DISTRICT_CHANGE_URL)
     for field in ('plannedFloorAreaRatio', 'plannedBuildingCoverageRatio', 'plannedHouseholds', 'projectAreaSqm',
-                  'existingFloorAreaRatio', 'existingHouseholds'):
+                  'existingFloorAreaRatio', 'existingHouseholds', 'generalSaleHouseholds'):
         result[field] = plan.get(field)
     result['subjectHouseholdsMatch'] = (number(entity.get('households')) is not None
                                        and number(entity.get('households')) == number(result.get('existingHouseholds')))

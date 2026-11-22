@@ -18,6 +18,9 @@ def run(script, extra=()):
              'zippickBuyBandTier', 'zippickValuationMatchesTrade', 'candidateSignalNumber',
              'candidateSignalDataUnavailable', 'candidateLocationScoreNumber', 'zippickBandPriceEvidence', 'zippickPriceComparisonStars', *extra]
     functions = re.findall(r'^    const ZP_LIQ_\w+ = .*?;', source, re.M)
+    if 'zippickDevelopmentHtml' in extra:
+        names.extend(['zippickReconstructionMilestone', 'zippickReconstructionProgressHtml'])
+        functions.append(re.search(r'    const ZIPPICK_RECONSTRUCTION_MILESTONES = \[.*?\n    \];', source, re.S).group())
     for name in names:
         match = re.search(r'^    (?:async )?function ' + name + r'\(.*?^    \}', source, re.M | re.S)
         assert match, name

@@ -1,0 +1,91 @@
+{
+  "11710100002287": {
+    "province": "서울특별시",
+    "district": "송파구",
+    "legalDong": "문정동",
+    "checkedAt": "2026-11-22",
+    "contractSource": {
+      "label": "올림픽훼밀리타운 시공 계약 공개 내역",
+      "url": "https://cleanup.seoul.go.kr/service/opendata/othbcDocSumry/lscr.do?cafeId=710900001358O47&publicManage=101"
+    },
+    "indexLabel": "한국건설기술연구원 건설공사비 총지수",
+    "indexMonth": "2026-09",
+    "indexByMonth": {
+      "2025-02": 131.02,
+      "2025-04": 131.06,
+      "2025-08": 130.91,
+      "2026-03": 134.53,
+      "2026-04": 137.12,
+      "2026-08": 139.1,
+      "2026-09": 139.48
+    },
+    "indexSources": [
+      {"label": "한국건설기술연구원 월별 원자료", "url": "https://filecdn.kosca.or.kr/common/ftpDownload?filename=26%EB%85%84+7%EC%9B%94.zip&filepath=bbs%2FBBS000425%2F04F44ECFB1784A4991B56B75C9CE5BF0.zip"},
+      {"label": "2026년 9월 지수와 8월 확정 지수 · 건설산업연구원", "url": "https://www.cerik.re.kr/uploads/report/3143/%EC%9B%94%EA%B0%84%20%EA%B1%B4%EC%84%A4%EC%8B%9C%EC%9E%A5%EB%8F%99%ED%96%A5%202026%EB%85%84%2011%EC%9B%94%ED%98%B8.pdf"}
+    ],
+    "cases": [
+      {
+        "name": "잠실우성4차",
+        "subject": {"apartmentId": "11710100002359", "province": "서울특별시", "district": "송파구", "legalDong": "잠실동", "jibun": "320"},
+        "date": "2025-02-28",
+        "contractWon": 381687000000,
+        "grossSqm": 155794,
+        "sources": [
+          {"label": "DL 분기보고서", "url": "https://kind.krx.co.kr/external/2026/05/15/002469/20260515005562/11013.htm"},
+          {"label": "서울시 사업 개요", "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=710900000108s28&div=sumry&stepSeCode=102"}
+        ]
+      },
+      {
+        "name": "도곡개포한신",
+        "subject": {"apartmentId": "11680100001514", "province": "서울특별시", "district": "강남구", "legalDong": "도곡동", "jibun": "464"},
+        "date": "2025-04-30",
+        "contractWon": 429218000000,
+        "grossSqm": 154345.433,
+        "sources": [
+          {"label": "DL 분기보고서", "url": "https://kind.krx.co.kr/external/2026/05/15/002469/20260515005562/11013.htm"},
+          {"label": "조합 공고문 건축연면적", "url": "https://work.00data.kr/projects/R26BK01800526"}
+        ]
+      },
+      {
+        "name": "신반포4차",
+        "subject": {"apartmentId": "11650100002794", "province": "서울특별시", "district": "서초구", "legalDong": "잠원동", "jibun": "70"},
+        "date": "2025-08-05",
+        "contractWon": 1031000000000,
+        "grossSqm": 367344.36,
+        "sources": [
+          {"label": "삼성물산 계약 발표", "url": "https://news.samsungcnt.com/ko/%EC%A0%84%EC%B2%B4%EA%B8%B0%EC%82%AC/%EA%B1%B4%EC%84%A4%EB%B6%80%EB%AC%B8/2025-08-%EC%82%BC%EC%84%B1%EB%AC%BC%EC%82%B0-%EC%8B%A0%EB%B0%98%ED%8F%AC4%EC%B0%A8-%EC%9E%AC%EA%B1%B4%EC%B6%95-%EA%B3%B5%EC%82%AC-%EB%8F%84%EA%B8%89%EA%B3%84%EC%95%BD-%EC%B2%B4%EA%B2%B0/"},
+          {"label": "서울시 사업 개요", "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=650900000560N91&div=sumry&stepSeCode=102"}
+        ]
+      },
+      {
+        "name": "압구정2구역",
+        "date": "2026-03-30",
+        "contractWon": 2748850000000,
+        "unitCostWon": 11500000,
+        "sources": [
+          {"label": "현대건설 계약 공시", "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260330801083"},
+          {"label": "같은 금액 시공 제안의 평당 단가", "url": "https://m.skyedaily.com/pdf_view.html?pdf_url=%2Fdata%2Fskyn_pdf%2F2025%2F20250813%2Fweb%2F20250813-08"}
+        ]
+      },
+      {
+        "name": "방배15구역",
+        "date": "2026-04-08",
+        "contractWon": 755300000000,
+        "unitCostWon": 7820000,
+        "sources": [
+          {"label": "조합장 계약 단가 공개 · 공사비 협상사 자료", "url": "https://nrglobal.co.kr/news/?bmode=view&idx=175076227&q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&t=board"}
+        ]
+      },
+      {
+        "name": "압구정4구역",
+        "date": "2026-08-31",
+        "contractWon": 2115400000000,
+        "unitCostWon": 12448000,
+        "sources": [
+          {"label": "삼성물산 계약 공시", "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260831800689"},
+          {"label": "체결 당일 공개 단가", "url": "https://news.mtn.co.kr/news-detail/2026083110582568005"}
+        ]
+      }
+    ]
+  }
+}

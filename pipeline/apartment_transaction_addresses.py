@@ -27,7 +27,8 @@ def expand_source_rows(rows):
             if str(row.get("단지고유번호") or "") != entry.get("apartmentId"):
                 continue
             code = str(row.get("필지고유번호") or row.get("법정동코드") or row.get("lawdCd") or "")[:5]
-            if code != entry.get("lawdCd") or row.get("법정동") != entry.get("legalDong"):
+            legal_dong = str(row.get("법정동") or row.get("읍면동") or "").strip()
+            if code != entry.get("lawdCd") or legal_dong != entry.get("legalDong"):
                 continue
             if apartment_identity.parcel_key(row.get("지번")) != apartment_identity.parcel_key(entry.get("sourceJibun")):
                 continue

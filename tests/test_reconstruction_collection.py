@@ -15,6 +15,30 @@ import shared_data
 from test_apartment_reconstruction import ENTITY, DAY, entry, ordinance_context
 
 
+def test_reconstruction_supply_keeps_counts_with_their_verified_scope():
+    family = {'apartmentId': '11710100002287', 'province': '서울특별시',
+              'district': '송파구', 'legalDong': '문정동', 'jibun': '150'}
+    supply = plans.supply_for_apartment(family, {})
+    assert (supply['existingHouseholds'], supply['plannedHouseholds']) == (4494, 6787)
+    assert (supply['plannedFloorAreaRatio'], supply['zoningPlanFloorAreaRatioLimit']) == (297.5, 247.6)
+    assert (supply['memberHouseholds'], supply['publicHousingHouseholds'], supply['generalSaleHouseholds']) == (4494, 798, 1495)
+    assert supply['publicHousingRequiredFarPp'] == 24.9
+    assert plans.supply_for_apartment({**family, 'jibun': '151'}, {}) is None
+
+    plan = {'status': 'ready', 'apartmentId': ENTITY['apartmentId'],
+            'identityMatch': 'district_dong_parcel_and_name', 'projectType': '재건축',
+            'plannedHouseholds': '1,200', 'existingHouseholds': 900, 'generalSaleHouseholds': 200,
+            'sourceUrl': plans.SOURCE_URL}
+    supply = plans.supply_for_apartment(ENTITY, plan)
+    assert supply['plannedHouseholds'] == 1200
+    assert supply['generalSaleHouseholds'] == 200
+    assert 'existingHouseholds' not in supply
+    plan['subjectHouseholdsMatch'] = True
+    assert plans.supply_for_apartment(ENTITY, plan)['existingHouseholds'] == 900
+    plan['generalSaleHouseholds'] = 1201
+    assert 'generalSaleHouseholds' not in plans.supply_for_apartment(ENTITY, plan)
+
+
 def public_html(address='서울특별시 노원구 월계동 320-11', labels=None):
     labels = labels or ['도시지역', '제3종일반주거지역', '제1종지구단위계획구역(월계3택지)']
     anchors = ''.join(f'<a onclick="openLandLayer(\'visible\')">{label}</a>' for label in labels)

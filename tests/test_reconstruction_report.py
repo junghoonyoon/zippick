@@ -20,6 +20,87 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 """
 
 
+def test_household_plan_covers_growth_total_only_and_general_sale():
+    run_js(NAMES, HARNESS + """
+const supply={existingHouseholds:4494,plannedHouseholds:6787,
+ plannedFloorAreaRatio:297.5,zoningPlanFloorAreaRatioLimit:247.6,
+ sourceUrl:'https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645184',sourceLabel:'서울시 고시'};
+item.reconstructionConditions=model({reconstructionSupply:supply});
+let html=zippickReconstructionHtml(item);
+assert.match(html,/기존 4,494세대에서 <strong>2,293세대\\(51%\\)<\\/strong> 늘리는 계획이에요/);
+assert.ok(html.includes('건축계획 용적률 <strong>297.5%</strong> · 정비계획 상한 247.6%'));
+assert.doesNotMatch(html,/일반분양 계획/);
+item.reconstructionConditions=model({reconstructionSupply:{...supply,existingHouseholds:undefined,generalSaleHouseholds:1200}});
+html=zippickReconstructionHtml(item);
+assert.match(html,/재건축 후 <strong>총 6,787세대<\\/strong>로 계획돼 있어요/);
+assert.match(html,/일반분양 계획 1,200세대/);
+assert.doesNotMatch(html,/늘리는 계획/);
+const zippickDevelopmentPolicyKind=()=> 'reconstruction';
+const identity={apartmentId:item.apartmentId,legalDong:item.legalDong,jibun:item.jibun};
+item.futureTransformation={ownDevelopment:{version:'apartment-development-v1',apartmentId:item.apartmentId,
+ status:'confirmed',identity,projects:[{projectType:'reconstruction'}]}};
+const title='재건축 건축 여력은 공식 용적률 297.5%를 적용하면 좋은 편이에요.';
+item.reconstructionConditions=model({identity,reconstructionSupply:supply,
+ aiReview:{rating:{calculationVersion:'renewal-evidence-rules-v3'},regulatoryComparison:{version:'renewal-regulatory-v1',identity,headline:title,
+ observed:{floorAreaRatio:231.7,buildingCoverageRatio:19},
+ siteAssessment:{title,stars:4,coverageImpact:'건폐율을 함께 반영해 4점이 됐어요.'}}}});
+html=zippickReconstructionHtml(item);
+const [summary,evidence]=html.split('<summary>건축 여력 근거 보기</summary>');
+assert.match(summary,/재건축 건축 여력은 좋은 편이에요/);
+assert.match(summary,/건축계획 용적률.*297.5%/);
+const metrics=summary.split('aria-label="재건축 주요 수치"')[1].split('</table>')[0];
+assert.ok(metrics.includes('<th scope="row">세대수 계획</th><td><strong>4,494 → 6,787세대</strong> <small>2,293세대 증가(51%)</small>'));
+assert.doesNotMatch(summary,/서울시 고시|건폐율을 함께 반영/);
+assert.match(evidence,/서울시 고시/);
+assert.match(evidence,/건폐율을 함께 반영/);
+item.reconstructionConditions.reconstructionSupply={...supply,memberHouseholds:4494,publicHousingHouseholds:798,
+  publicHousingRequiredFarPp:24.9,generalSaleHouseholds:1495};
+assert.ok(zippickReconstructionHtml(item).includes('공공주택 798세대(의무 몫 24.9%p) · 조합원 4,494세대 · 일반분양 1,495세대'));
+item.reconstructionConditions.reconstructionSupply=supply;
+item.futureTransformation.ownDevelopment.status='not_found';
+html=zippickReconstructionHtml(item);
+assert.equal(html.split('<summary>건축 여력 근거 보기</summary>').length,2);
+assert.match(html,/aria-label="재건축 주요 수치"/);
+delete item.reconstructionConditions.reconstructionSupply;
+const regulatory=item.reconstructionConditions.aiReview.regulatoryComparison;
+regulatory.siteAssessment={title,stars:3,targetFar:300,scoreBasis:'seoul_far_estimate'};
+regulatory.capacityReview={basisKind:'seoul_far_estimate',targetFar:300,reason:'예상 기준',rows:[],sources:[]};
+regulatory.observed.floorAreaRatio=245.9;
+html=zippickReconstructionHtml(item);
+const forecastMetrics=html.split('aria-label="재건축 주요 수치"')[1].split('</table>')[0];
+assert.ok(forecastMetrics.includes('<th scope="row">예상 용적률</th><td><strong>300%</strong>'));
+assert.ok(!forecastMetrics.includes('건축계획 용적률'));
+assert.ok(forecastMetrics.includes('<th scope="row">예상 용적률과 차이</th><td><strong>54.1%p</strong> <small>여유</small>'));
+regulatory.observed.floorAreaRatio=269.77;
+assert.ok(zippickReconstructionHtml(item).includes('<th scope="row">연면적 증가 여유</th><td><strong>약 11.2%</strong> <small>같은 대지에서 용적률에 포함되는 면적 기준</small>'));
+regulatory.observed.floorAreaRatio=305.5;
+assert.ok(zippickReconstructionHtml(item).includes('5.5%p</strong> <small>현재가 예상값을 초과'));
+assert.match(zippickReconstructionHtml(item), /연면적 증가 여유<\\/th><td><strong>0%/);
+regulatory.observed.floorAreaRatio=300;
+assert.ok(zippickReconstructionHtml(item).includes('0%p</strong> <small>여유 없음'));
+regulatory.observed.floorAreaRatio=269.77;
+item.reconstructionFunding={method:'reconstruction-sale-coverage-v1',status:'estimated',currentFar:269.77,targetFar:300,
+ grade:'불리',stars:1,coverageLow:1.124,coverageHigh:1.546,allocation:'area_scenario',generalSaleHouseholds:6,
+ reliefAllocation:{publicPp:15.115,memberExpansionPp:13.4885,generalSalePp:1.6265},
+ memberGrowthPercent:5,publicExtraSharePercent:50,memberAreaSqm:125483.8,publicAreaSqm:6696,generalSaleAreaSqm:720.5,
+ salePriceWon:1100000000,priceLabel:'인근 분양 사례',revenueWon:6600000000,costLowWon:426000000000,
+ costHighWon:587000000000,grossAreaIsEstimate:true,grossBuildingAreaSqm:179415,veryLowCoverage:10,fairCoverage:15,goodCoverage:30,highCoverage:50,sources:[]};
+html=zippickReconstructionHtml(item);
+assert.match(html,/재건축 여력은 불리한 편이에요[.] 일반분양 수입이 공사비의 약 1[.]1~1[.]5%에 그쳐 공사비를 충당할 여력이 적어요/);
+assert.ok(html.includes('재건축 일반분양 여력 별점 5점 만점에 1점'));
+assert.ok(!html.includes('재건축 건축 여력 별점 5점 만점에 3점'));
+assert.match(html,/공사비 충당률<\\/th><td><strong>불리 · 약 1[.]1~1[.]5%/);
+assert.match(html,/일반분양 6세대 추정/);
+assert.match(html,/<th scope="row">예상 용적률<\\/th>[\\s\\S]*건폐율<\\/th>[\\s\\S]*용적률 여유 사용<\\/th>[\\s\\S]*세대수 계획<\\/th>[\\s\\S]*주택 배분 계획<\\/th>[\\s\\S]*공사비 충당률<\\/th>[\\s\\S]*공사비 추정<\\/th>/);
+assert.ok(html.includes('공공주택 약 15.1%p · 조합원 집 확대 약 13.5%p · 일반분양 약 1.6%p'));
+assert.match(html.split('<summary>건축 여력 근거 보기</summary>')[1],/모두 완화분으로 보고 절반을 공공주택에 배정/);
+delete regulatory.observed.floorAreaRatio;
+html=zippickReconstructionHtml(item);
+assert.match(html, /예상 용적률과 차이<\\/th><td><strong>자료 부족/);
+assert.ok(!html.includes('일반분양 6세대 추정'));
+""")
+
+
 def test_rendered_current_values_unknown_limit_and_retry_states():
     run_js(NAMES, HARNESS + """
 item.reconstructionConditions=model();

@@ -1,8 +1,4 @@
-"""Use a sole complete registered title with exact parcel and total households.
-
-This does not combine per-building ratios. A missing/conflicting recap never
-allows a multi-building title snapshot to stand in for a whole-site register.
-"""
+"""Recover whole-site facts from complete official titles on one parcel."""
 import datetime as dt
 import json
 import math
@@ -16,7 +12,7 @@ import apartment_identity
 import building_register_identity
 
 FILE = 'building_register_crosschecks.json'
-VERSION = 'single-building-site-v1'
+VERSION = 'single-parcel-site-v2'
 
 
 def _number(value):
@@ -88,6 +84,70 @@ def _single_parcel_land(entity,parcel,reference,day):
     return _number(reference.get('parcelAreaSqm')) if 0<=(day-checked).days<=180 else None
 
 
+def _main_residential_title(row, parcel):
+    return (isinstance(row, dict) and bool(row.get('mgmBldrgstPk'))
+            and str(row.get('regstrKindCd')) in ('2', '3')
+            and str(row.get('mainAtchGbCd')) == '0' and row.get('mainPurpsCdNm') == '공동주택'
+            and all(_zero(row.get(k)) for k in ('bylotCnt', 'atchBldCnt', 'atchBldArea'))
+            and all(str(row.get(k, '')).zfill(len(v)) == v for k, v in parcel.items()))
+
+
+def _canonical_name(text):
+    return re.sub(r'[^0-9A-Za-z가-힣]', '', str(text or '')).removesuffix('아파트')
+
+
+def _multi_title_profile(entity, rows, snapshot, land, parcel_reference):
+    name = _canonical_name(entity.get('name'))
+    households = _number(entity.get('households'))
+    if not name or not households or not land:
+        return None
+    ids = {str(row['mgmBldrgstPk']) for row in rows}
+    buildings = {_canonical_name(row.get('dongNm')) for row in rows}
+    if len(ids) != len(rows) or len(buildings) != len(rows) or '' in buildings:
+        return None
+    floor_area = footprint = registered_households = 0
+    building_floors = []
+    for row in rows:
+        if _canonical_name(row.get('bldNm')) != name or _number(row.get('platArea')) != land:
+            return None
+        units, area, base, far, coverage, floors = (
+            _number(row.get(key)) for key in
+            ('hhldCnt', 'vlRatEstmTotArea', 'archArea', 'vlRat', 'bcRat', 'grndFlrCnt'))
+        if (not all((units, area, base, far, coverage, floors)) or not units.is_integer()
+                or not floors.is_integer() or floors > 200
+                or abs(far - area / land * 100) > 0.1
+                or abs(coverage - base / land * 100) > 0.1):
+            return None
+        registered_households += units
+        floor_area += area
+        footprint += base
+        building_floors.append(int(floors))
+    if registered_households != households or footprint > land:
+        return None
+    provenance = {
+        'sourceUrl': snapshot['sourceUrl'], 'fetchedAt': snapshot['fetchedAt'],
+        'registerIds': sorted(ids), 'scope': 'whole_registered_site',
+        'method': 'sum_of_verified_title_areas_over_one_parcel',
+        'parcelAreaSourceUrl': parcel_reference['sourceUrl'], 'pnu': parcel_reference['pnu'],
+    }
+    return {
+        'status': 'ready', 'scope': 'whole_registered_site', 'recordType': 'title',
+        'scopeVerification': 'complete_residential_titles_same_registered_land',
+        'floorAreaRatio': round(floor_area / land * 100, 4),
+        'buildingCoverageRatio': round(footprint / land * 100, 4),
+        'landAreaSqm': land, 'floorAreaForRatioSqm': round(floor_area, 4),
+        'households': households, 'registeredTitleCount': len(rows),
+        'residentialBuildingCount': len(rows), 'minFloors': min(building_floors),
+        'maxFloors': max(building_floors), 'floorScope': 'all_residential_buildings',
+        'source': snapshot.get('source'), 'sourceUrl': snapshot['sourceUrl'],
+        'fetchedAt': snapshot['fetchedAt'], 'referenceMonth': snapshot.get('referenceMonth'),
+        'fieldIssues': [], 'fieldSources': {
+            key: dict(provenance) for key in ('floorAreaRatio', 'buildingCoverageRatio', 'landAreaSqm')
+        },
+        'reason': '단지 전체 세대수와 대지면적이 일치해, 모든 주거동의 면적을 합쳐 용적률과 건폐율을 계산했어요.',
+    }
+
+
 def profile(entity, parcel, entry, *, day, parcel_reference=None):
     if not isinstance(entry, dict) or entry.get('status') != 'ok' or entry.get('lastError'):
         return None
@@ -122,18 +182,16 @@ def profile(entity, parcel, entry, *, day, parcel_reference=None):
     parcel = snapshot['parcel']
     rows = snapshot.get('records')
     if (snapshot.get('recordType') not in (None, 'title') or not isinstance(rows, list)
-            or len(rows) != 1 or snapshot.get('totalCount') != 1 or not isinstance(rows[0], dict)):
+            or not rows or snapshot.get('totalCount') != len(rows)
+            or not all(_main_residential_title(row, parcel) for row in rows)):
         return None
+    if len(rows) > 1:
+        land = _single_parcel_land(entity, original_parcel, parcel_reference, day)
+        return _multi_title_profile(entity, rows, snapshot, land, parcel_reference)
     row = rows[0]
-    if (not row.get('mgmBldrgstPk') or str(row.get('regstrKindCd')) not in ('2', '3')
-            or str(row.get('mainAtchGbCd')) != '0' or row.get('mainPurpsCdNm') != '공동주택'
-            or not all(_zero(row.get(k)) for k in ('bylotCnt', 'atchBldCnt', 'atchBldArea'))
-            or any(str(row.get(k, '')).zfill(len(v)) != v for k,v in parcel.items())):
-        return None
-    canonical = lambda text: re.sub(r'[^0-9A-Za-z가-힣]', '', str(text or '')).removesuffix('아파트')
-    names = {canonical(x) for x in (entity.get('name'), *(entity.get('aliases') or []))} - {''}
+    names = {_canonical_name(x) for x in (entity.get('name'), *(entity.get('aliases') or []))} - {''}
     households = _number(entity.get('households'))
-    if canonical(row.get('bldNm')) not in names:
+    if _canonical_name(row.get('bldNm')) not in names:
         if str(row.get('bldNm') or '').strip() or not households or not _basic_identity(entity,original_parcel,entry,households,day):return None
     if not households or _number(row.get('hhldCnt')) != households:
         return None

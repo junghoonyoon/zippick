@@ -109,6 +109,13 @@ def _normal(value):
     return re.sub(r'\s+', '', str(value or '')).replace('번지', '')
 
 
+def _zone_name(label):
+    # The text after the first parenthesis can contain nested conditions.
+    # Use the leading name for classification and keep the full label in the record.
+    compact = re.sub(r'\s+', '', label)
+    return compact.split('(', 1)[0]
+
+
 def _expected_addresses(entity):
     """Use catalogue-backed spellings, while keeping dong and parcel exact."""
     lot = apartment_identity.entity_parcel(entity)
@@ -166,7 +173,7 @@ def parse_public_page(raw, entity, *, day=None):
         raise PlanningError('invalid_source', 'zoning_missing')
     zones = [name for name in parser.labels if re.fullmatch(
         r'(?:제[123]종)?(?:전용주거|일반주거)지역|준주거지역|(?:중심|일반|근린|유통)상업지역|(?:전용|일반|준)공업지역|(?:보전|생산|자연)녹지지역|(?:보전|생산|계획)관리지역|농림지역|자연환경보전지역',
-        re.sub(r'\([^()]*\)$', '', re.sub(r'\s+', '', name)))]
+        _zone_name(name))]
     plans = [name for name in parser.labels if '지구단위계획구역' in name]
     if not zones:
         raise PlanningError('no_records', 'no_zoning')

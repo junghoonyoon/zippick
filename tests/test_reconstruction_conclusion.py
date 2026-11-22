@@ -10,6 +10,7 @@ FUNCTIONS = NAMES + ['zippickReconstructionConclusion','zippickReconstructionRep
                      'zippickDevelopmentHtml','zippickDevelopmentRatingView','zippickSectionRatingHtml','zippickVerdictTitle']
 SETUP = HARNESS + 'const ZIPPICK_DEVELOPMENT_STAGE_RATINGS=' + json.dumps(STAGES, ensure_ascii=False) + ';const ZIPPICK_RECONSTRUCTION_STAGE_RATINGS=' + json.dumps(POLICY['reconstructionStages'], ensure_ascii=False) + ';' + r'''
 const zippickSectionRatingData=(item,label)=>zippickDevelopmentRatingView(item);
+const zippickReconstructionProgressHtml=()=>''; // The timeline is covered by the report integration test.
 const condition=(direction='favorable',kind='project_plan')=>({version:'reconstruction-feasibility-v1',
  status:'conditional',direction,basisKind:kind,headline:'건축 조건 판단',reason:'주택을 더 지을 여지가 있어요.',
  scopeNote:'단지 전체에 적용할 수 있는지는 아직 확인되지 않았어요.',

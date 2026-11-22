@@ -18,6 +18,9 @@ import apartment_development
 import config
 import reconstruction_project_plans
 import regional_reconstruction_plans
+import remodeling_age
+import remodeling_supply
+import renewal_regulatory_assessment
 import shared_data
 import building_register_single_site
 import building_register_crosscheck
@@ -131,7 +134,9 @@ def revision():
             _stamp(Path(building_register_single_site.__file__)), building_register_crosscheck.revision(),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
-            _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)), regional_reconstruction_plans.stamp()]
+            _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)), regional_reconstruction_plans.stamp(),
+            reconstruction_project_plans.supply_revision(), remodeling_supply.revision(),
+            renewal_regulatory_assessment.revision()]
 
 
 @lru_cache(maxsize=12)
@@ -455,6 +460,16 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
     else:
         entry = entry or {}
         facts = alternative
+    if (alternative is None and facts.get("status") in ("no_records", "identity_unverified")
+            and not entry.get("lastError")
+            and (not shared_data.read_only() or source_confirmed or shared_data.status().get("status") == "ready")):
+        # An "ok" response can still contain no matching recap. Try the same
+        # strict, complete single-building proof used for an absent response.
+        title_profile = building_register_single_site.for_entity(
+            entity, parcel(entity), day=day, parcel_reference=parcel_reference)
+        if title_profile:
+            facts = title_profile
+            entry = {}
     result.update(profile=facts, status=facts["status"])
     if facts["status"] not in ("ready", "partial"):
         result["reason"] = facts["reason"]
@@ -655,11 +670,22 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
     proof = _current_confirmation(entity) if entry is None and context is None else None
     result = _conditions(entity, entry, context, day=day, source_confirmed=_source_confirmed or bool(proof))
     result['feasibility'] = feasibility(result)
+    if supply := reconstruction_project_plans.supply_for_apartment(entity, result.get('projectPlan') or {}):
+        result['reconstructionSupply'] = supply
+    if supply := remodeling_supply.review(entity):
+        result['remodelingPlan'] = supply
+    elif scenario := remodeling_supply.reference_plan(entity):
+        result['remodelingScenario'] = scenario
     if proof and proof['revision'] != _confirmation_revision():
         forget_primary_confirmation(entity)
         return analyze(entity, entry, context, day=day)
     if proof:
         result['sourceVerification'] = {'method': 'primary_api_same_snapshot', 'checkedAt': proof['checkedAt']}
+    day = day or dt.date.today()
+    result['aiReview'] = {
+        'remodelingAge': remodeling_age.review(entity, day=day),
+        'regulatoryComparison': renewal_regulatory_assessment.evaluate(entity, result, day=day),
+    }
     return result
 
 

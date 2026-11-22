@@ -50,6 +50,30 @@ class MolitTransactionsTest(unittest.TestCase):
             {"name": "현대", "legalDong": "이문동", "jibun": "54"},
         ))
 
+    def test_entity_source_rows_keep_both_verified_transaction_parcels(self):
+        row = {
+            "단지고유번호": "41590120455122",
+            "시군구": "화성시",
+            "읍면동": "신동",
+            "지번": "산137-2",
+            "필지고유번호": "4159013300201370002",
+        }
+        entity = {
+            "apartmentId": "41590120455122",
+            "name": "동탄 파크아너스",
+            "legalDong": "신동",
+            "lawdCd": "41590",
+            "jibun": "815",
+        }
+        index = ([row], {molit_transactions.compact(entity["name"]): [row]})
+        with mock.patch.object(molit_transactions, "_source_row_index", return_value=index):
+            matches = molit_transactions.source_rows_for_entity(entity)
+            self.assertEqual([match["지번"] for match in matches], ["산137-2", "815"])
+            self.assertEqual(
+                molit_transactions.source_rows_for_entity({**entity, "apartmentId": ""}),
+                [],
+            )
+
     def test_entity_without_address_still_matches_its_legal_dong(self):
         source_row = {
             "법정동": "개봉동",

@@ -1013,11 +1013,17 @@ def _row_matches_entity(row, entity):
     row_jibun = apartment_identity.parcel_key(_source_jibun(row))
     if dong_key and row_dong != dong_key:
         return False
-    if entity_jibun and row_jibun != entity_jibun:
-        return False
     lawd_cd = str(entity.get("lawdCd") or "").strip()[:5]
     if lawd_cd and _row_lawd_cd(row) != lawd_cd:
         return False
+    if entity_jibun and row_jibun != entity_jibun:
+        if not entity_id or source_id != entity_id:
+            return False
+        return any(
+            apartment_identity.parcel_key(_source_jibun(alias)) == entity_jibun
+            for alias in apartment_transaction_addresses.expand_source_rows([row])
+            if alias.get("transactionAddressCorrection")
+        )
     return True
 
 

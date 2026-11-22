@@ -2,6 +2,8 @@
 import datetime as dt
 import json
 from functools import lru_cache
+from pathlib import Path
+from urllib.parse import urlsplit
 
 import apartment_development as development
 import apartment_identity as identity
@@ -10,6 +12,7 @@ import shared_data
 FILE = 'seoul_reconstruction_plans.json'
 SOURCE_URL = 'https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do'
 MAX_AGE_DAYS = 120
+SUPPLY_NOTICES = Path(__file__).resolve().parents[1] / 'data' / 'reconstruction_supply.json'
 
 
 def _stamp(path):
@@ -49,6 +52,67 @@ def _number(value, *, maximum=None):
         return result if 0 < result <= (maximum or 10**10) else None
     except (TypeError, ValueError, OverflowError):
         return None
+
+
+def supply_revision():
+    return _stamp(SUPPLY_NOTICES)
+
+
+@lru_cache(maxsize=2)
+def _supply_notices(stamp):
+    if not stamp:
+        return {}
+    try:
+        return json.loads(SUPPLY_NOTICES.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def _households(value, *, allow_zero=False):
+    if allow_zero and type(value) is int and value == 0:
+        return 0
+    number = _number(value)
+    return int(number) if number and number.is_integer() else None
+
+
+def supply_for_apartment(entity, plan):
+    apartment_id = str(entity.get('apartmentId') or '')
+    if not apartment_id or entity.get('aggregate') or entity.get('sectionIdentity'):
+        return None
+    notice = _supply_notices(supply_revision()).get(apartment_id)
+    if (notice and all(notice[key] == entity.get(key) for key in ('province', 'district', 'legalDong'))
+            and notice['jibun'] == identity.entity_parcel(entity)):
+        source = notice
+    elif (plan.get('status') in ('ready', 'stale') and plan.get('apartmentId') == apartment_id
+            and plan.get('identityMatch') == 'district_dong_parcel_and_name'
+            and '재건축' in (plan.get('projectType') or '')):
+        source = plan
+    else:
+        return None
+    url = urlsplit(source.get('sourceUrl') or '')
+    planned = _households(source.get('plannedHouseholds'))
+    if not planned or url.scheme != 'https' or url.username or not (url.hostname or '').endswith('.go.kr'):
+        return None
+    result = {'plannedHouseholds': planned, 'sourceUrl': source['sourceUrl'],
+              'sourceLabel': source.get('sourceLabel') or '공식 정비사업 자료',
+              'stale': source.get('status') == 'stale'}
+    for field, maximum in (('plannedFloorAreaRatio', 1500), ('zoningPlanFloorAreaRatioLimit', 1500),
+                           ('publicHousingRequiredFarPp', 1500),
+                           ('buildingSiteAreaSqm', None), ('grossBuildingAreaSqm', None)):
+        if value := _number(source.get(field), maximum=maximum):
+            result[field] = value
+    # A linked project's total may cover neighbors as well. Compare only
+    # counts explicitly describing the same project boundary.
+    existing = _households(source.get('existingHouseholds'))
+    if existing and (source is notice or source.get('subjectHouseholdsMatch') is True):
+        result['existingHouseholds'] = existing
+    for field in ('generalSaleHouseholds', 'memberHouseholds', 'publicHousingHouseholds'):
+        count = _households(source.get(field), allow_zero=True)
+        if count is not None and count <= planned:
+            result[field] = count
+    if source is notice and source.get('allocationEstimated') is True:
+        result['allocationEstimated'] = True
+    return result
 
 
 def for_apartment(entity, *, day=None, _source_confirmed=False):

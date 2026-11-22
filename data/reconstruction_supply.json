@@ -1,0 +1,20 @@
+{
+  "11710100002287": {
+    "province": "서울특별시",
+    "district": "송파구",
+    "legalDong": "문정동",
+    "jibun": "150",
+    "existingHouseholds": 4494,
+    "plannedHouseholds": 6787,
+    "memberHouseholds": 4494,
+    "publicHousingHouseholds": 798,
+    "publicHousingRequiredFarPp": 24.9,
+    "generalSaleHouseholds": 1495,
+    "allocationEstimated": true,
+    "buildingSiteAreaSqm": 289128.2,
+    "plannedFloorAreaRatio": 297.5,
+    "zoningPlanFloorAreaRatioLimit": 247.6,
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645184",
+    "sourceLabel": "서울특별시 고시 제2026-567호"
+  }
+}

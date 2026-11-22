@@ -80,6 +80,21 @@ def test_official_current_business_stage_outranks_old_inventory():
     assert len(result['evidence'])==2
 
 
+def test_junggye_green_official_stage_binds_to_the_exact_catalogue_complex():
+    source = json.loads((ROOT / 'data/apartment_development_sources.json').read_text())
+    record = next(row for row in source['projects'] if row['id'] == 'cleanup:jggreen')
+    subject = {**SUBJECT, 'apartmentId':'11350100002592', 'name':'시영아파트1단지',
+               'aliases':['중계그린1단지', '중계그린아파트'], 'legalDong':'중계동', 'jibun':'502-1'}
+    data = registry(project(**{**record, 'legalDong':'중계동', 'jibun':'502-1'}))
+    day = dt.date(2026, 11, 21)
+    result = development.for_apartment(subject, day=day, registry=data)
+    assert result['status'] == 'confirmed'
+    assert result['rating']['points'] == 2.5
+    assert result['rating']['sourceStage'] == '추진위원회승인'
+    for change in ({'apartmentId':'another'}, {'jibun':'502-2'}, {'name':'그린1단지'}):
+        assert development.for_apartment({**subject, **change}, day=day, registry=data)['status'] != 'confirmed'
+
+
 @pytest.mark.parametrize('label',['조합해산','준공인가','조합청산','이전고시','해제','취소'])
 def test_completed_or_cancelled_evidence_cannot_revive_old_project(label):
     result=development.for_apartment(SUBJECT,day=DAY,registry=registry(project(stageLabel=label),
@@ -100,6 +115,7 @@ def test_unknown_or_young_building_and_unconfirmed_stages_are_not_positive():
 
 @pytest.mark.parametrize('kind,stage,points,label',[
     ('재건축','안전진단',1.0,'계획 검토·진단'),
+    ('재건축','현지조사 통과',1.0,'계획 검토·진단'),
     ('재건축','도시계획심의',1.5,'도시계획 심의'),
     ('재건축','추진위구성',2.0,'추진위원회 구성'),
     ('재건축','추진위원회승인',2.5,'추진위원회 승인'),
@@ -273,8 +289,10 @@ def test_policy_matches_frontend_and_every_audited_confirmed_apartment_renders()
            'zippickOwnDevelopmentRows','zippickOwnDevelopmentModel','zippickOwnDevelopmentZones',
            'zippickConfirmedOwnDevelopmentRows','zippickDevelopmentStageTier','zippickDevelopmentProjectWord','zippickDevelopmentPolicyKind',
            'zippickOwnDevelopmentCopy', 'zippickDevelopmentRatingView','zippickDevelopmentRatingBasisHtml','zippickDevelopmentHtml',
-           'zippickSectionRatingData','zippickSectionRatingHtml','zippickNumberSteps']
+           'zippickSectionRatingData','zippickSectionRatingHtml','zippickNumberSteps',
+           'zippickReconstructionMilestone','zippickReconstructionProgressHtml']
     code='\n'.join(re.search(r'    function '+name+r'\(.*?\n    \}',html,re.S).group() for name in names)
+    code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_MILESTONES = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_DEVELOPMENT_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_REMODELING_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()

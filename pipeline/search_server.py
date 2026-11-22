@@ -20,6 +20,8 @@ import config
 import shared_data
 import price_data_collection
 import apartment_reconstruction
+import reconstruction_funding
+import apartment_identity
 import reconstruction_refresh
 import apartment_leaders
 import apartment_reconstruction
@@ -1157,6 +1159,26 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
         return json.loads(json.dumps(payload, ensure_ascii=False)), 200
 
 
+def _reconstruction_funding(row, entity, *, lookup_trade=False):
+    reconstruction = row["reconstructionConditions"]
+    day = datetime.date.today()
+    price = reconstruction_funding.local_price(entity) or reconstruction_funding.trade_price(row, day=day)
+    result = reconstruction_funding.estimate(reconstruction, entity, price)
+    if not result.get("priceRequired"):
+        return result
+    if lookup_trade and molit_transactions.configured():
+        try:
+            trade = molit_transactions.latest_transaction_for_apartment(
+                row["name"], region=row["region"], area_label="84㎡", lookback_months=12,
+                skip_months=0, entity=entity,
+            )
+            price = reconstruction_funding.trade_price(trade, day=day)
+        except Exception:
+            _record_operation("externalDataFallbacks")
+    price = price or reconstruction_funding.reference_price(entity, day=day)
+    return reconstruction_funding.estimate(reconstruction, entity, price) if price else result
+
+
 def _apartment_report(name, region, target_households=0, target_price_eok=0, area_label="", legal_dong="", jibun="", entity_override=None):
     """예산 흐름 없이 단지 하나의 상승 흐름 리포트를 만든다.
 
@@ -1378,6 +1400,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
                           "exclusiveArea": row.get("latestDealExclusiveArea"),
                           "floor": row.get("latestDealFloor")}
     row["latestTradeStatus"] = "available" if row.get("latestDealPriceEok") else latest_lookup_status
+    row["reconstructionFunding"] = _reconstruction_funding(row, entity, lookup_trade=True)
     try:
         price_valuation.attach_valuations([row])
     except Exception:
@@ -1437,6 +1460,7 @@ def _apartment_location_score(arguments):
         },
         "name": entity.get("name") or name,
         "displayName": arguments.get("displayName") or entity.get("name") or name,
+        "address": entity.get("address") or arguments.get("address") or "",
         "region": entity.get("district") or region,
         "province": entity.get("province") or arguments.get("province") or "",
         "city": entity.get("city") or arguments.get("city") or "",
@@ -1485,6 +1509,9 @@ def _apartment_location_score(arguments):
             "name": row["name"],
             "displayName": row["displayName"],
             "region": row["region"],
+            "province": row.get("province") or "",
+            "district": row.get("district") or "",
+            "address": row.get("address") or "",
             "legalDong": row.get("legalDong") or "",
             "jibun": row.get("jibun") or "",
             "apartmentId": row.get("apartmentId") or "",
@@ -4034,6 +4061,19 @@ class Handler(BaseHTTPRequestHandler):
             region = params.get("region", [""])[0].strip()
             legal_dong = params.get("legal_dong", [""])[0].strip()
             jibun = params.get("jibun", [""])[0].strip()
+            if not apartment_id and name and region:
+                resolved = budget_candidates.resolve_apartment_identity(
+                    name, region, legal_dong, jibun, allow_semantic=False)
+                entity = resolved.get("entity")
+                if (entity and not entity.get("apartmentId") and not entity.get("aggregate")
+                        and entity.get("district") and entity.get("name") == name
+                        and apartment_identity.region_matches(region, entity)
+                        and (not legal_dong or entity.get("legalDong") == legal_dong)
+                        and (not jibun or entity.get("jibun") == jibun)):
+                    result = apartment_reconstruction.analyze(entity)
+                    self._json({"reconstructionConditions": result,
+                                "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity)})
+                    return
             matches = budget_candidates._find_entities(name, region, legal_dong, jibun) if apartment_id else []
             entity = next((e for e in matches if str(e.get("apartmentId")) == apartment_id
                            and not e.get("aggregate")), None)
@@ -4042,6 +4082,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             result = reconstruction_refresh.refresh(entity)
             self._json({"reconstructionConditions": result,
+                        "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity),
                         "sharedData": reconstruction_refresh.shared_data.status()})
             return
         if parsed.path in ("/api/apartment-report", "/api/apartment-price-source"):
@@ -4081,6 +4122,21 @@ class Handler(BaseHTTPRequestHandler):
                 matched, retry=params.get("retry", [""])[0] == "1")
             if parsed.path == "/api/apartment-price-source":
                 self._json({"priceDataCollection": collection})
+                return
+            if (collection.get("status") == "error" and matched and not matched.get("aggregate")
+                    and (any(identities.values()) or (legal_dong or jibun or region)
+                         and budget_candidates.resolve_apartment_identity(
+                             name, region, legal_dong, jibun, identities=identities,
+                             allow_semantic=False).get("entity") == matched)):
+                # Price collection and building age have independent evidence.
+                row = {k: matched.get(k) for k in ("name", "aliases", "province", "district", "legalDong",
+                       "jibun", "address", "apartmentId", "kaptCode", "complexNo", "households", "status")}
+                row.update(region=matched.get("district"), reportScope="renewal_only",
+                           priceDataCollection=collection, priceComparison={"status": "unavailable"},
+                           **budget_candidates._building_profile(matched))
+                apartment_reconstruction.attach(row, matched)
+                row["reconstructionFunding"] = _reconstruction_funding(row, matched)
+                self._json({"report": row})
                 return
             if collection.get("status") == "error":
                 self._json({"error": collection.get("message") or "실거래 원본을 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.",
