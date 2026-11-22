@@ -19,9 +19,9 @@ import config
 import reconstruction_relief
 import reconstruction_project_plans
 import regional_reconstruction_plans
-import remodeling_age
+import reconstruction_ai
+import remodeling_assessment
 import remodeling_supply
-import renewal_regulatory_assessment
 import shared_data
 import building_register_single_site
 import building_register_crosscheck
@@ -136,9 +136,8 @@ def revision(*, include_ai=True):
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
-            _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)), regional_reconstruction_plans.stamp(),
-            reconstruction_project_plans.supply_revision(), remodeling_supply.revision(),
-            renewal_regulatory_assessment.revision()]
+            _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)),building_register_crosscheck.revision(),municipal_renewal_policy.revision(), reconstruction_project_plans.supply_revision(), remodeling_supply.revision(), regional_reconstruction_plans.stamp(), remodeling_assessment.revision()]
+    return sources + [reconstruction_ai.revision()] if include_ai else sources
 
 
 @lru_cache(maxsize=12)
@@ -692,16 +691,17 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
         result['remodelingPlan'] = supply
     elif scenario := remodeling_supply.reference_plan(entity):
         result['remodelingScenario'] = scenario
+    profile = result['profile'] if result['status'] != 'stale' else {}
+    result['remodelingAssessment'] = remodeling_assessment.evaluate(entity, profile, day=day)
     if proof and proof['revision'] != _confirmation_revision():
         forget_primary_confirmation(entity)
         return analyze(entity, entry, context, day=day)
     if proof:
         result['sourceVerification'] = {'method': 'primary_api_same_snapshot', 'checkedAt': proof['checkedAt']}
-    day = day or dt.date.today()
-    result['aiReview'] = {
-        'remodelingAge': remodeling_age.review(entity, day=day),
-        'regulatoryComparison': renewal_regulatory_assessment.evaluate(entity, result, day=day),
-    }
+    result.update(grade='not_assessed', summary='')
+    if result['feasibility']['status'] in ('assessed', 'conditional'):
+        result['heading'] = result['feasibility']['headline']
+    result['aiReview'] = reconstruction_ai.review(entity, result, day=day)
     return result
 
 

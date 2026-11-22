@@ -769,6 +769,15 @@ def _attach_renewal_sections(entities):
 
 
 _CSV_APARTMENT_MASTER = _load_apartment_csv_entities()
+# The general-sale name in the remodeling notice belongs to the existing site.
+# https://snvision.seongnam.go.kr/13870
+for _catalogue_row in _CSV_APARTMENT_MASTER:
+    if (_catalogue_row.get("apartmentId") == "41135100050169"
+            and _catalogue_row.get("district") == "성남분당구"
+            and _catalogue_row.get("legalDong") == "구미동"
+            and _catalogue_row.get("jibun") == "220"):
+        _catalogue_row["aliases"] = [*(_catalogue_row.get("aliases") or []), "더샵 분당 센트로"]
+        break
 APARTMENT_MASTER = [catalogue_approvals.with_approval(row) for row in _merge_entities(
     _link_manual_apartments_to_source(MANUAL_APARTMENT_MASTER, _CSV_APARTMENT_MASTER),
     _CSV_APARTMENT_MASTER,

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from renewal_ratio_supplement import ADDRESS_FIELDS, identity_key
+from renewal_zoning_policy import zone_parts
 
 
 PATH = Path(__file__).resolve().parents[1] / "data/seoul_reconstruction_far.json.gz"
@@ -43,7 +44,7 @@ def _load(revision_token):
     return "", {}
 
 
-def for_entity(entity):
+def parcel_record(entity):
     if entity.get("province") != "서울특별시" or entity.get("sectionIdentity") or entity.get("aggregate"):
         return None
     boundary_date, records = _load(revision())
@@ -60,6 +61,17 @@ def for_entity(entity):
         if not record or record["identity"]["apartmentId"]:
             return None
 
+    return boundary_date, record
+
+
+def for_entity(entity, parcel=None):
+    matched = parcel if parcel is not None else parcel_record(entity)
+    if not matched:
+        return None
+    boundary_date, record = matched
+    names, uncertain = zone_parts(record["zones"])
+    if names != ["제3종일반주거지역"] or uncertain:
+        return None
     sources = [{"label": "대표 필지 토지이용계획", "url": record["parcelSource"]}]
     rows = [{"label": "대표 지번 용도지역", "text": " · ".join(record["zones"])}]
     for field, (label, dataset_id) in LAYERS.items():
@@ -82,10 +94,6 @@ def for_entity(entity):
         target, kind = 250, "overlay"
         reason = (f"대표 위치가 {'·'.join(constrained)}에 걸려 높이와 배치가 제한될 수 있어요. "
                   "300%까지 짓는다고 가정하기 어려워 서울 3종 기본 기준인 250%로 계산했어요.")
-    elif len(record["zones"]) > 1:
-        target, kind = 250, "mixed"
-        reason = ("대표 필지에 서로 다른 용도지역이 표시돼요. "
-                  "전체에 3종 완화를 적용하기 어려워 별점에는 250%를 가정했어요.")
     elif not record["pointMatched"]:
         target, kind = 250, "unmapped"
         reason = ("대표 지번은 3종이에요. 지도에서 위치를 대조하지 못해 "

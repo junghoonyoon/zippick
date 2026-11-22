@@ -754,6 +754,24 @@
       "floorAreaRatio": 135,
       "conditions": "화성동탄2 신주거문화타운의 공동주택용지 A56에 적용되는 기준이에요."
     },
+    "11710100002363": {
+      "identity": {
+        "apartmentId": "11710100002363",
+        "province": "서울특별시",
+        "district": "송파구",
+        "legalDong": "잠실동",
+        "jibun": "27"
+      },
+      "pnu": "1171010100100270000",
+      "kind": "approved_multiple_uses",
+      "noticeNumber": "송파구 제2026-99호",
+      "publishedAt": "2026-08-20",
+      "checkedAt": "2026-11-21",
+      "sourceUrl": "https://www.songpa.go.kr/www/selectGosiData.do?key=2776&not_ancmt_mgt_no=33512",
+      "floorAreaRatio": 322.6,
+      "buildingSiteAreaSqm": 273186.2,
+      "conditions": "정정 고시의 건축 대지 273,186.20㎡에 적용돼요. 공동주택과 부대복리·업무·판매·문화시설을 포함한 사업 전체 용적률이에요."
+    },
     "11230100000190": {
       "identity": {
         "apartmentId": "11230100000190",

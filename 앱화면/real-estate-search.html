@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>집픽 | 내 예산으로 살 수 있는 집, 한 번에 찾기</title>
   <meta name="description" content="내 예산으로 살 수 있는 집을 계산하고, 조건에 맞는 매물 후보까지 한 번에 찾아보세요.">
+  <link rel="icon" type="image/svg+xml" href="assets/zippick-symbol-v2.svg">
   <style>
     :root {
       --ink:#1d1d1f; --body:#5f6368; --muted:#8b9098; --line:#e5e5ea;
@@ -403,19 +404,8 @@
       letter-spacing:0; cursor:pointer;
     }
     .brand:hover { background:transparent }
-    .brand-mark {
-      position:relative; display:grid; place-items:center; width:30px; height:22px;
-      border-radius:8px / 7px; background:var(--blue); color:#fff; font-size:17px; font-weight:900;
-      line-height:1; box-shadow:0 7px 16px rgba(0,113,227,.16);
-    }
-    .brand-mark::before {
-      content:""; position:absolute; inset:1px 2px 2px; border-radius:9px / 7px;
-      background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0));
-      pointer-events:none;
-    }
-    .brand-mark span { position:relative; z-index:1; display:grid; place-items:center }
-    .brand-mark svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
-    .brand-name { white-space:nowrap; transform:translateY(1px) }
+    .brand-logo { display:block; width:96px; height:auto; flex:none }
+    .brand:focus-visible { outline:2px solid var(--blue); outline-offset:6px; border-radius:4px }
     .view-tabs {
       display:flex; gap:3px; padding:3px; border:1px solid #e7eaf0; border-radius:999px;
       background:#f5f6f8;
@@ -1371,8 +1361,56 @@
     .zpr-score-vl { font-size:24px; font-weight:900; letter-spacing:-.8px; line-height:1.25 }
     .zpr-score-tag { font-size:11.5px; font-weight:850; color:#4e5968; font-style:normal }
     .zpr-score-note { margin:-4px 0 0; color:#4e5968; font-size:13px; line-height:1.6 }
-    .zpr-reconstruction { display:grid; gap:12px; margin-top:12px; min-width:0 }
+    .zpr-reconstruction { display:grid; gap:16px; margin-top:12px; min-width:0 }
     .zpr-reconstruction h6 { margin:0; font-size:17px; line-height:1.55; color:#191f28; overflow-wrap:anywhere }
+    .zpr-reconstruction > h6 { font-size:20px; font-weight:700; letter-spacing:-.4px }
+    .zpr-renewal-conclusion { display:grid; gap:12px; min-width:0 }
+    .zpr-renewal-subtitle { margin:0; color:#4e5968; font-size:16px; font-weight:400; line-height:1.65; overflow-wrap:anywhere }
+    .zpr-renewal-reasons { display:grid; gap:8px; margin:0; padding-left:20px; color:#4e5968; font-size:15px; line-height:1.65 }
+    .zpr-renewal-reasons b { color:#333d4b; font-weight:600 }
+    .zpr-renewal-conclusion .zpr-renewal-official-note { margin:0; color:#6b7684; font-size:14px; line-height:1.65 }
+
+    .zpr-reconstruction > [aria-label$=" AI 의견"] { display:grid; gap:8px }
+    .zpr-reconstruction > [aria-label$=" AI 의견"] h6 { font-size:20px; font-weight:700; letter-spacing:-.4px }
+    .zpr-reconstruction > [aria-label$=" AI 의견"] p { margin:0; color:#6b7684; font-size:14px; line-height:1.65 }
+    .zpr-reconstruction > .zpr-insight { margin:0; color:#6b7684; font-size:14px; line-height:1.65 }
+    .zpr-reconstruction-comparison { display:grid; gap:18px; min-width:0; margin-top:8px; padding-top:26px; border-top:1px solid #edf0f3 }
+    .zpr-reconstruction-values { display:flex; justify-content:space-between; align-items:flex-end; gap:16px }
+    .zpr-reconstruction-values > div { display:grid; gap:4px; min-width:0 }
+    .zpr-reconstruction-values > div:last-child { text-align:right }
+    .zpr-reconstruction-values span { color:#6b7684; font-size:13px; line-height:1.5 }
+    .zpr-reconstruction-values strong { color:#191f28; font-size:28px; font-weight:700; line-height:1.3; font-variant-numeric:tabular-nums }
+    .zpr-reconstruction-values > div:last-child strong { color:#6b7684; font-size:21px; font-weight:600 }
+    .zpr-reconstruction-track { position:relative; height:24px; overflow:hidden; border-radius:8px; background:#f2f4f6 }
+    .zpr-reconstruction-fill { height:100%; width:var(--zpr-far-fill); background:#3182f6 }
+    .zpr-reconstruction-reference-mark { position:absolute; inset:0 auto 0 var(--zpr-far-reference); border-left:2px dashed #fff }
+    .zpr-reconstruction-legend { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; color:#6b7684; font-size:13px; line-height:1.55 }
+    .zpr-reconstruction-legend span { display:flex; align-items:baseline; gap:8px; min-width:0 }
+    .zpr-reconstruction-legend i { flex:none; width:10px; height:10px; border-radius:2px; background:#3182f6 }
+    .zpr-reconstruction-legend span:last-child i { background:#f2f4f6; border:1px solid #e5e8eb }
+    .zpr-reconstruction-reading { display:grid; gap:6px; margin:8px 0 4px; padding:0 12px }
+    .zpr-reconstruction-reading p { margin:0; color:#6b7684; font-size:14px; line-height:1.65 }
+    .zpr-reconstruction-reading strong { color:#191f28; font-size:15px; font-weight:500; line-height:1.6 }
+    .zpr-reconstruction-evidence { display:grid; gap:16px; min-width:0; margin-top:12px }
+    .zpr-reconstruction-ai { display:grid; gap:16px; min-width:0; margin-top:12px }
+    .zpr-reconstruction-ai .zpr-reconstruction-table tr > :nth-child(2) { text-align:left }
+    .zpr-reconstruction-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; line-height:1.55 }
+    .zpr-reconstruction-table col:nth-child(1) { width:36% }
+    .zpr-reconstruction-table col:nth-child(2) { width:23% }
+    .zpr-reconstruction-table col:nth-child(3) { width:41% }
+    .zpr-reconstruction-table th, .zpr-reconstruction-table td { padding:10px 8px; border-bottom:1px solid #edf0f3; overflow-wrap:anywhere; vertical-align:top; text-align:left; font-weight:400 }
+    .zpr-reconstruction-table thead th { color:#6b7684; font-size:13px }
+    .zpr-reconstruction-table tr > :first-child { padding-left:0 }
+    .zpr-reconstruction-table tr > :nth-child(2) { text-align:right; font-variant-numeric:tabular-nums }
+    .zpr-reconstruction-table td:last-child { padding-right:0; color:#6b7684; font-size:13px }
+    .zpr-reconstruction-table b { color:#4e5968; font-weight:500 }
+    .zpr-regulatory-methods th { width:80px; font-weight:600 }
+    .zpr-regulatory-methods td:last-child { text-align:left; color:inherit; font-size:inherit }
+    [data-renewal-regulatory] details > summary { cursor:pointer; padding:12px 0; font-weight:600 }
+
+    .zpr-renewal-rating-table tr > :first-child { width:52% }
+    .zpr-renewal-rating-table tr > :nth-child(n+2) { width:24%; text-align:right; font-variant-numeric:tabular-nums }
+    .zpr-reconstruction-table.zpr-renewal-rating-table td:nth-child(n+2) { color:inherit; font-size:inherit }
     .zpr-reconstruction [data-reconstruction-retry] { justify-self:start; min-height:44px; padding:10px 14px; border:1px solid #d6e4f7; border-radius:10px; background:#fff; color:#2563a6; font:inherit; font-size:14px; font-weight:600; cursor:pointer }
     .zpr-reconstruction-facts { display:grid; gap:10px; margin:0; font-size:14px }
     .zpr-reconstruction-facts > div { display:grid; grid-template-columns:minmax(0,1fr) fit-content(60%); gap:4px 16px; align-items:baseline }
@@ -1503,6 +1541,8 @@
     }
     .zpr-section { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:20px }
     .zippick-report > .zpr-section { padding-top:32px; border-top:1px solid #e5e8eb }
+    .zpr-development-section > .zpr-reconstruction { margin-top:0 }
+    .zpr-kicker-detail { color:#6b7684; font-weight:400; letter-spacing:0 }
     .zpr-section-top { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:7px 10px }
     .zpr-section-rating { display:inline-flex; align-items:center; gap:7px; color:#6b7684; font-size:13px; font-weight:750; line-height:1.3 }
     .zpr-site-reason { margin:0; color:#333d4b; font-size:17px; font-weight:700; line-height:1.6; overflow-wrap:anywhere }
@@ -1937,6 +1977,15 @@
       .zpr-map-canvas { height:214px; border-radius:12px }
       .zpr-table { font-size:13px }
       .zpr-table th, .zpr-table td { padding:10px 8px }
+      .zpr-reconstruction > h6 { font-size:19px }
+      .zpr-reconstruction-values strong { font-size:26px }
+      .zpr-reconstruction-values > div:last-child strong { font-size:20px }
+      .zpr-reconstruction-reading { padding:0 }
+      .zpr-reconstruction-table { font-size:13px }
+      .zpr-reconstruction-table col:nth-child(1) { width:29% }
+      .zpr-reconstruction-table col:nth-child(2) { width:28% }
+      .zpr-reconstruction-table col:nth-child(3) { width:43% }
+      .zpr-reconstruction-table th, .zpr-reconstruction-table td { padding:9px 5px }
     }
     .zpr-legacy { display:grid; gap:22px; margin-top:4px; padding-top:22px; border-top:1px solid #e5e8eb }
     .zpr-coach { margin:0; font-size:15px; font-weight:750; color:#2b3440; line-height:1.72 }
@@ -3664,7 +3713,6 @@
       background:rgba(245,247,249,.96); backdrop-filter:saturate(140%) blur(14px);
     }
     .brand { gap:10px; font-size:21px; font-weight:800 }
-    .brand-mark { width:34px; height:26px; border-radius:9px / 8px; font-size:19px }
     .view-tabs { gap:4px; padding:4px; border-color:#e2e6eb; background:#ebeef2 }
     .view-tab { min-height:40px; padding:0 18px; font-size:15px; font-weight:800 }
     .view-tab.active { color:#111827; box-shadow:0 1px 4px rgba(20,28,45,.08) }
@@ -5320,8 +5368,6 @@
     .zpr-living-compact .zpr-living-map-legend { font-size:12px; line-height:1.6; color:#6b7684; }
     .zpr-living-news { margin:10px 0 0; font-size:14px; line-height:1.6; color:#4e5968; }
     .zpr-living-news span { margin-right:4px; font-weight:800; color:#2469d2; }
-    .zpr-living-keys { margin:14px 0 0; }
-    .zpr-future-section .zpr-living-keys-title { margin:0 0 8px; font-size:15px; font-weight:800; color:#191f28; }
     .zpr-living-key { padding:12px 14px; border:1px solid #eef0f3; border-radius:12px; break-inside:avoid; }
     .zpr-living-key + .zpr-living-key { margin-top:8px; }
     .zpr-future-section .zpr-living-key h6 { margin:0; font-size:15px; font-weight:800; line-height:1.4; color:#191f28; }
@@ -5334,8 +5380,14 @@
     .pdf-export-root .zpr-living-all-projects { display:none !important; }
     .pdf-export-root .zpr-living-compact .zpr-living-methods .zpr-living-score-inputs,
     .pdf-export-root .zpr-living-compact .zpr-living-methods .zpr-living-brief-group { display:none !important; }
-    .zpr-living-folds { margin-top:12px; border-top:1px solid #eef0f3; }
-    .zpr-living-folds > details { border-bottom:1px solid #eef0f3; }
+    .zpr-living-folds { margin:12px 0 0; border-block:1px solid #eef0f3; }
+    .zpr-living-folds > summary { padding:11px 0; font-size:15px; line-height:22px; font-weight:800; color:#191f28; cursor:pointer; }
+    .zpr-living-folds > div { margin:0 0 16px; }
+    .zpr-living-folds > div + div, .zpr-living-folds > p + div { padding-top:16px; border-top:1px solid #eef0f3; }
+    .zpr-future-section .zpr-living-fold-heading { margin:0 0 8px; font-size:15px; font-weight:800; color:#191f28; }
+    .zpr-living-folds > .zpr-living-news { margin:0 0 16px; }
+    .pdf-export-root .zpr-living-folds > summary { display:none; }
+    .pdf-export-root .zpr-living-folds { border-block:0; }
     .zpr-living-fold-note { font-size:13px; color:#6b7684; }
     .zpr-living-footnote { margin:10px 0 0; font-size:12px; color:#8b95a1; }
     @media(max-width:360px) { .zpr-living-facts { grid-template-columns:1fr; } }
@@ -5512,40 +5564,21 @@
     .comparison-consultation-funding { margin:18px 0 0; border-left:3px solid #e5e8eb; padding:8px 12px; color:#4e5968; background:#f7f8fa; font-size:14px; font-weight:400; line-height:1.7; word-break:keep-all; overflow-wrap:anywhere }
     .comparison-consultation-funding > span { display:block; margin-bottom:3px; font-weight:650 }
     .comparison-consultation-funding.is-short { border-left-color:#e7bc98; color:#8c4826; background:#fff9f2 }
-    .zpr-reconstruction { display:grid; gap:12px; margin-top:12px; min-width:0 }
-    .zpr-reconstruction h6 { margin:0; font-size:17px; line-height:1.55; color:#191f28; overflow-wrap:anywhere }
-    .zpr-reconstruction [data-reconstruction-retry] { justify-self:start; min-height:44px; padding:10px 14px; border:1px solid #d6e4f7; border-radius:10px; background:#fff; color:#2563a6; font:inherit; font-size:14px; font-weight:600; cursor:pointer }
-    .zpr-reconstruction-facts { display:grid; gap:10px; margin:0; font-size:14px }
-    .zpr-reconstruction-facts > div { display:grid; grid-template-columns:minmax(0,1fr) fit-content(60%); gap:6px 16px; align-items:baseline }
-    .zpr-reconstruction-facts .zpr-reconstruction-visual { grid-column:1 / -1; width:100%; max-width:none; text-align:left; font-size:13px; font-weight:400; line-height:1.6 }
-    .zpr-density-units { display:flex; gap:5px; max-width:420px; margin:4px 0 7px }
-    .zpr-density-unit { position:relative; flex:1; height:28px; border:1px solid #c8d9ef; border-radius:5px; overflow:hidden; background:#f2f4f6 }
-    .zpr-density-unit i { display:block; height:100%; background:#3182f6 }
-    .zpr-density-caption { color:#6b7684; margin:0 }
-    .zpr-density-caption b { color:#333d4b; font-weight:700 }
-    .zpr-density-limit { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding:10px 12px; border:1px dashed #c8cfd8; border-radius:8px; color:#6b7684; background:#fafbfc }
-    .zpr-density-limit b { color:#4e5968; font-weight:600 }
-    .zpr-coverage-track { height:16px; margin:4px 0 7px; border-radius:4px; overflow:hidden; background:#eef1f4 }
-    .zpr-coverage-track i { display:block; height:100%; background:#3182f6 }
-    .zpr-coverage-key { display:flex; flex-wrap:wrap; gap:5px 18px; margin-bottom:6px; color:#6b7684 }
-    .zpr-coverage-key span::before { content:""; display:inline-block; width:9px; height:9px; margin-right:5px; border-radius:2px; background:#3182f6 }
-    .zpr-coverage-key span + span::before { background:#e5e8eb }
-    .zpr-renewal-stage { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; padding:12px 0; margin:4px 0; border-bottom:1px solid #eef1f4; font-size:14px }
-    .zpr-renewal-stage > span { color:#4e5968 }
-    .zpr-renewal-stage > strong { color:#333d4b; font-weight:600 }
-    .zpr-renewal-stage > p { grid-column:1 / -1; margin:0; color:#6b7684; font-size:13px; line-height:1.6 }
-    .zpr-reconstruction-facts > .zpr-reconstruction-density + div { margin-top:8px }
-    .zpr-reconstruction-facts .zpr-zone-explain { grid-column:1 / -1; margin:0; text-align:left; font-weight:400; color:#6b7684; font-size:13px; line-height:1.6 }
-    .zpr-reconstruction-facts dt { color:#4e5968; overflow-wrap:anywhere }
-    .zpr-reconstruction-facts dd { margin:0; min-width:0; max-width:100%; text-align:right; overflow-wrap:anywhere; font-weight:500; font-variant-numeric:tabular-nums }
+    @media (max-width:360px) {
+      .brand-logo { width:72px }
+      .app-header .view-tabs { gap:2px }
+      .app-header .view-tab { padding:0 2px; font-size:13px }
+      .app-header .apt-search { flex-basis:36px; width:36px; max-width:36px }
+    }
   </style>
+  <link rel="stylesheet" href="/assets/market-flow.css">
+  <script src="/assets/market-flow-map.js"></script>
 </head>
 <body class="condition-stage-power">
   <main class="page">
     <header class="app-header">
-      <button class="brand" type="button" id="homeButton" aria-label="첫 화면으로 이동">
-        <span class="brand-mark" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M9.5 19.5v-6h5v6"/></svg></span></span>
-        <span class="brand-name">집픽</span>
+      <button class="brand" type="button" id="homeButton" aria-label="집픽 첫 화면으로 이동">
+        <img class="brand-logo" src="assets/zippick-logo-v2.svg" alt="집픽" width="96" height="34" decoding="async">
       </button>
       <nav class="view-tabs" role="tablist" aria-label="집 찾기 방식">
         <button class="view-tab active" id="budgetViewTab" type="button" role="tab" data-view="condition" aria-selected="true" aria-controls="conditionView" aria-label="내 예산으로 찾기">
@@ -5668,7 +5701,7 @@
           </div>
           <div class="leader-field" id="leaderSigunguField">
             <label for="leaderSigungu" id="leaderSigunguLabel">시·군·구</label>
-            <select id="leaderSigungu" required aria-label="시·군·구 선택"></select>
+            <select id="leaderSigungu" aria-label="시·군·구 선택"></select>
           </div>
           <div class="leader-field">
             <label for="leaderAreaSelect">면적</label>
@@ -6084,7 +6117,7 @@
 
     <section class="app-view flow-view" id="flowView" role="tabpanel" aria-labelledby="flowEntry" hidden>
       <header class="flow-intro">
-        <h1>온기 확산 지도</h1>
+        <div><p class="flow-intro-eyebrow">지역 흐름 살펴보기</p><h1>온기 확산 지도</h1></div>
         <span class="flow-demo-badge" id="flowDataBadge">실거래 불러오는 중</span>
       </header>
 
@@ -6096,31 +6129,31 @@
             <div class="flow-explore-choices" id="flowExploreChoices"></div>
           </div>
           <div class="flow-selection-copy">
-            <strong id="flowSelectionTitle"></strong>
+            <p class="flow-current-status" id="flowCurrentStatus" hidden></p><strong id="flowSelectionTitle"></strong>
             <p class="flow-decision-reason" id="flowDecisionReason"></p>
-            <p class="flow-sequence" id="flowSequence"></p>
+            <div class="flow-sequence" id="flowSequence"></div>
             <div class="flow-story-wrap">
               <div class="flow-story-rail" id="flowSelectionCopy" role="list" aria-label="선택한 온기 확산 요약"></div>
             </div>
-            <button class="flow-candidate-shortcut" id="flowCandidateShortcut" type="button" hidden></button>
+            <div class="flow-shortcut-row"><button class="flow-candidate-shortcut" id="flowCandidateShortcut" type="button" hidden></button><span class="flow-observed-note">표시된 가격·거래 변화는 모두 과거 실거래예요.</span></div>
           </div>
         </div>
         <div class="flow-live-grid">
           <div class="flow-map-column">
-            <div class="flow-map-shell">
-              <div class="flow-map-canvas" id="flowMapCanvas" role="img" aria-label="서울·경기·인천의 주택 가격 흐름 지도"></div>
+            <div class="flow-map-shell"><div class="flow-boundary-heading"><span>수도권 지역 흐름</span><small>행정구역 경계 지도</small></div>
+              <div class="flow-map-canvas" id="flowMapCanvas" aria-label="서울·경기·인천의 주택 가격 흐름 지도"></div><div class="flow-boundary-caption" id="flowBoundaryCaption"></div><div class="flow-boundary-source" id="flowBoundarySource"></div>
               <div class="flow-map-state" id="flowMapState" role="status">서울·경기·인천 지도를 불러오고 있어요.</div>
             </div>
           </div>
           <aside class="flow-route-panel" aria-label="온기 확산 지역">
-            <div class="flow-route-head"><p class="flow-section-label">지역 선택</p><span class="flow-route-unit">과거 상승 사례</span></div>
+            <div class="flow-route-head"><p class="flow-section-label">지역 선택</p><span class="flow-route-unit">최근 움직임</span></div>
             <div class="flow-route-filters" id="flowRouteFilters" role="tablist" aria-label="볼 지역 선택"></div>
             <div class="flow-status-popover" id="flowStatusPopover" role="dialog" aria-label="지금 볼 곳 설명" hidden>
               <strong>지금 볼 곳이란?</strong>
-              <p>과거에 앞 지역이 오른 뒤 따라 오른 사례가 있어요. 최근에는 앞 지역보다 덜 올랐어요. 가격과 거래 움직임을 함께 확인하세요.</p>
+              <p>과거에 앞 지역이 오른 뒤 따라 오른 사례가 있고, 최근에는 상대적으로 덜 오른 곳이에요. 가격·거래 움직임과 사례 수를 함께 보며, 상승이 이어진다고 보장하지 않아요.</p>
               <button class="flow-status-popover-close" type="button" data-flow-info-close aria-label="지금 볼 곳 설명 닫기">×</button>
             </div>
-            <div class="flow-route-list" id="flowRouteList" aria-label="지역 선택"></div>
+            <div class="flow-route-list" id="flowRouteList" aria-label="지역 선택"></div><p class="flow-route-foot">과거 상승 비율 하나로 순위를 정하지 않아요.</p>
           </aside>
         </div>
         <section class="flow-evidence" id="flowEvidence" aria-label="지역 판단 근거"></section>
@@ -7532,9 +7565,7 @@
     let flowHistoryRouteId = "";
     let flowHistoryOpener = null;
     let flowMap = null;
-    let flowMapApi = null;
     let flowMapLoadingPromise = null;
-    let flowMapLayers = [];
     let flowMapHasFit = false;
     const multiDefaultValues = {
       region:[],
@@ -7964,9 +7995,9 @@
     }
 
     function leaderSelectedRegionText() {
-      return [leaderSido.value, leaderCityField.hidden ? "" : leaderCity.value, leaderSigungu.value]
-        .filter(Boolean)
-        .join(" ");
+      return leaderSigungu.value
+        ? [leaderSido.value, leaderSigungu.value].filter(Boolean).join(" ")
+        : `${leaderSido.value} 전체`;
     }
 
     function setLeaderStage(stage, options = {}) {
@@ -8088,10 +8119,13 @@
         : Number(item.completionYear)
         ? `${Number(item.completionYear)}년 준공`
         : (item.status || "준공연도 미확인");
+      const location = !currentLeaderPayload?.region?.sigungu
+        ? [item.sigungu, item.dong].filter(Boolean).join(" ")
+        : "";
       const households = Number(item.householdCount)
         ? `${Number(item.householdCount).toLocaleString("ko-KR")}세대`
         : "세대수 미확인";
-      return `<span class="leader-meta-detail">${esc(completion)} · ${esc(households)}</span>`;
+      return `<span class="leader-meta-detail">${location ? `${esc(location)} · ` : ""}${esc(completion)} · ${esc(households)}</span>`;
     }
 
     const GYEONGGI_DISTRICT_CITY_PREFIXES = ["고양", "부천", "성남", "수원", "안산", "안양", "용인"];
@@ -8108,6 +8142,12 @@
     }
 
     function syncLeaderSubdistricts(preferred = "") {
+      if (!leaderCity.value) {
+        leaderSigungu.innerHTML = `<option value="">경기도 전체</option>`;
+        leaderSigungu.value = "";
+        leaderSigungu.disabled = true;
+        return;
+      }
       const selected = leaderRegions.find(region => region.sido === "경기도");
       const rows = (selected?.sigungu || [])
         .map(gyeonggiRegionParts)
@@ -8125,23 +8165,23 @@
       leaderForm.dataset.regionDepth = isGyeonggi ? "3" : "2";
       leaderCityField.hidden = !isGyeonggi;
       leaderCity.disabled = !isGyeonggi;
-      leaderCity.required = isGyeonggi;
+      leaderCity.required = false;
       leaderSigunguLabel.textContent = isGyeonggi ? "구" : "시·군·구";
       leaderSigungu.setAttribute("aria-label", isGyeonggi ? "구 선택" : "시·군·구 선택");
       if (isGyeonggi) {
         const rows = districts.map(gyeonggiRegionParts);
         const cities = [...new Set(rows.map(row => row.city))];
-        leaderCity.innerHTML = cities.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("");
+        leaderCity.innerHTML = `<option value="">경기도 전체</option>`
+          + cities.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("");
         const preferredCity = rows.find(row => row.value === preferred)?.city;
-        const nextCity = preferredCity && cities.includes(preferredCity) ? preferredCity : cities[0];
-        if (nextCity) leaderCity.value = nextCity;
+        leaderCity.value = preferredCity && cities.includes(preferredCity) ? preferredCity : "";
         syncLeaderSubdistricts(preferred);
         return;
       }
       leaderSigungu.disabled = false;
-      leaderSigungu.innerHTML = districts.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("");
-      const next = districts.includes(preferred) ? preferred : (districts.includes("성동구") ? "성동구" : districts[0]);
-      if (next) leaderSigungu.value = next;
+      leaderSigungu.innerHTML = `<option value="">${esc(leaderSido.value)} 전체</option>`
+        + districts.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("");
+      leaderSigungu.value = districts.includes(preferred) ? preferred : "";
     }
 
     async function loadLeaderRegions() {
@@ -8222,7 +8262,8 @@
       const displayName = item.marketLeaderName || item.apartmentName;
       const displayTitle = [displayName, `${areaTarget}㎡`].filter(Boolean).join(" · ");
       const meta = leaderMetaHtml(item);
-      const region = item.sigungu || payload.region?.sigungu || "";
+      const region = payload.region?.sigungu
+        || (payload.region?.sido ? `${payload.region.sido} 전체` : item.sigungu || "");
       const rankLabel = isPriceLeader
         ? (rank === 1 ? `${region} 대장아파트` : `${region} 대장 ${rank}위`)
         : isGrowthRanking
@@ -8419,7 +8460,7 @@
       });
       leaderMapReturnScrollY = window.scrollY;
       leaderMapTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : leaderMapFab;
-      leaderMapRegion.textContent = [leaderSido.value, leaderSigungu.value].filter(Boolean).join(" ");
+      leaderMapRegion.textContent = leaderSelectedRegionText();
       if (leaderMapAreaCaption) leaderMapAreaCaption.textContent = `${leaderAreaProfile(currentLeaderPayload.areaBucket).label} 실거래 순위`;
       leaderMapView.hidden = false;
       document.body.classList.add("leader-map-open");
@@ -8508,7 +8549,7 @@
 
     async function loadLeaderRanking() {
       if (!leaderRegionsLoaded) await loadLeaderRegions();
-      if (!leaderSido.value || !leaderSigungu.value) return;
+      if (!leaderSido.value) return;
       setLeaderStage("results", { focus:false, clearResult:false });
       trackDailyActiveUser();
       trackEvent("leader_ranking_submitted", {
@@ -8561,6 +8602,13 @@
       }
     }
 
+    function flowRouteHasConfirmedCase(route) {
+      const history = route?.historicalPattern;
+      return history?.sequenceAuditVersion === 1 && Array.isArray(history.evidenceCases)
+        && history.evidenceCases.some(item => item.distinctSequence === true
+          && item.sequenceAuditComplete === true && item.sequenceStatus === "confirmed");
+    }
+
     function activeFlowRoute() {
       return flowRoutes.find(route => route.id === activeFlowRouteId) || flowRoutes[0];
     }
@@ -8574,18 +8622,10 @@
     }
 
     function rankedFlowRoutes() {
-      const rate = item => Number(item?.historicalPattern?.targetRiseRatePct ?? -1);
-      const trials = item => Number(item?.historicalPattern?.precedingPatternCount ?? 0);
-      const compareByRate = (left, right) => {
-        const statusDiff = flowStatusMeta(left).rank - flowStatusMeta(right).rank;
-        if (statusDiff) return statusDiff;
-        const rateDiff = rate(right) - rate(left);
-        if (rateDiff) return rateDiff;
-        const trialDiff = trials(right) - trials(left);
-        if (trialDiff) return trialDiff;
-        return Number(right.score || 0) - Number(left.score || 0);
-      };
-      return [...flowRoutes].sort(compareByRate);
+      return [...flowRoutes].sort((left,right) => flowStatusMeta(left).rank-flowStatusMeta(right).rank
+        || Number(flowCurrentSummary(right).positive)-Number(flowCurrentSummary(left).positive)
+        || Number(right.historicalPattern?.precedingPatternCount || 0)-Number(left.historicalPattern?.precedingPatternCount || 0)
+        || Number(right.score || 0)-Number(left.score || 0));
     }
 
     function flowTargetRegions() {
@@ -8610,6 +8650,10 @@
           if (++region.candidateRouteCount === 1) region.representativeRouteId = route.id;
         } else if (route.status === "already_rising") region.alreadyRisingRouteCount++;
         else region.waitingRouteCount++;
+        if (flowSnapshot?.watchRouteIds?.includes(route.id)) {
+          region.status = "watch";
+          region.representativeRouteId = route.id;
+        }
       });
       return [...grouped.values()].sort((left, right) =>
         Number(right.status === "watch") - Number(left.status === "watch")
@@ -8640,154 +8684,9 @@
       };
     }
 
-    function clearFlowMapLayers() {
-      flowMapLayers.forEach(layer => layer?.setMap?.(null));
-      flowMapLayers = [];
-    }
-
-    function flowMapArrowAngle(fromNode, toNode) {
-      const averageLatitude = (fromNode.latitude + toNode.latitude) / 2 * Math.PI / 180;
-      const horizontal = (toNode.longitude - fromNode.longitude) * Math.cos(averageLatitude);
-      const vertical = -(toNode.latitude - fromNode.latitude);
-      return Math.atan2(vertical, horizontal) * 180 / Math.PI;
-    }
-
-    function appendFlowMapOverlay(position, element, yAnchor = .5) {
-      const overlay = new flowMapApi.maps.CustomOverlay({
-        map:flowMap,
-        position,
-        content:element,
-        xAnchor:.5,
-        yAnchor,
-        zIndex:8,
-      });
-      if (element.parentElement && element.parentElement !== flowMapCanvas) {
-        element.parentElement.style.pointerEvents = "none";
-      }
-      flowMapLayers.push(overlay);
-      return overlay;
-    }
-
-    function drawFlowMap() {
-      if (!flowMap || !flowMapApi) return;
-      clearFlowMapLayers();
-      const activeRoute = activeFlowRoute();
-      const activeContext = flowRouteContext(activeRoute);
-      if (!activeRoute || !activeContext) return;
-      const topRoutes = filteredFlowTargets().slice(0, 8)
-        .map(region => flowRoutes.find(route => route.id === region.representativeRouteId))
-        .filter(Boolean);
-      const visibleRoutes = topRoutes.some(route => route.id === activeRoute.id)
-        ? topRoutes
-        : [...topRoutes.slice(0, 4), activeRoute];
-      const orderedRoutes = [...visibleRoutes.filter(route => route.id !== activeRoute.id), activeRoute];
-
-      orderedRoutes.forEach(route => {
-        const isActive = route.id === activeRoute.id;
-        const nodes = isActive ? activeContext.displayNodes : route.nodes;
-        const activeStatus = flowStatusMeta(route).status;
-        const nextSegment = ["next_candidate", "watch_history"].includes(activeStatus)
-          ? { color:"#3182f6", style:"shortdash" }
-          : activeStatus === "already_rising"
-            ? { color:"#4e5968", style:"solid" }
-            : { color:"#98a2b3", style:"shortdash" };
-        const segments = isActive
-          ? [
-              { nodes:nodes.slice(0, 2), color:"#ef4444", opacity:.96, style:"solid" },
-              { nodes:nodes.slice(1, 3), color:nextSegment.color, opacity:.96, style:nextSegment.style },
-            ]
-          : [{ nodes, color:route.color, opacity:.28, style:"solid" }];
-        segments.forEach(segment => {
-          const line = new flowMapApi.maps.Polyline({
-            map:flowMap,
-            path:segment.nodes.map(node => new flowMapApi.maps.LatLng(node.latitude, node.longitude)),
-            strokeWeight:isActive ? 7 : 4,
-            strokeColor:segment.color,
-            strokeOpacity:segment.opacity,
-            strokeStyle:segment.style,
-            zIndex:isActive ? 5 : 2,
-          });
-          flowMapLayers.push(line);
-        });
-
-        nodes.slice(0, -1).forEach((node, index) => {
-          const nextNode = nodes[index + 1];
-          const position = new flowMapApi.maps.LatLng(
-            node.latitude + (nextNode.latitude - node.latitude) * .62,
-            node.longitude + (nextNode.longitude - node.longitude) * .62,
-          );
-          const arrow = document.createElement("span");
-          arrow.className = `flow-map-arrow${isActive ? "" : " is-muted"}`;
-          arrow.style.setProperty("--flow-color", isActive ? (index === 0 ? "#98a2b3" : nextSegment.color) : route.color);
-          arrow.style.setProperty("--flow-angle", `${flowMapArrowAngle(node, nextNode)}deg`);
-          if (!isActive) arrow.style.opacity = ".58";
-          appendFlowMapOverlay(position, arrow);
-        });
-      });
-
-      activeContext.displayNodes.forEach(node => {
-        const label = document.createElement("span");
-        const state = node === activeContext.pastNode ? "past" : node === activeContext.currentNode ? "current" : "future";
-        const routeStatus = flowStatusMeta(activeRoute);
-        const futurePrefix = ["next_candidate", "watch_history"].includes(routeStatus.status)
-          ? "지금 볼 곳"
-          : routeStatus.status === "already_rising" ? "이미 오른 곳" : "더 기다릴 곳";
-        const prefix = state === "past" ? "먼저" : state === "current" ? "뒤이어" : futurePrefix;
-        label.className = `flow-map-node-label is-${state}${state === "future" ? ` ${routeStatus.className}` : ""}`;
-        label.textContent = `${prefix} · ${node.name}`;
-        appendFlowMapOverlay(new flowMapApi.maps.LatLng(node.latitude, node.longitude), label, 1.35);
-      });
-
-      if (!flowMapHasFit) {
-        const bounds = new flowMapApi.maps.LatLngBounds();
-        activeContext.displayNodes.forEach(node => {
-          bounds.extend(new flowMapApi.maps.LatLng(node.latitude, node.longitude));
-        });
-        flowMap.setBounds(bounds);
-        flowMapHasFit = true;
-      }
-    }
-
-    async function ensureFlowMap() {
-      if (flowMap && flowMapApi) {
-        flowMap.relayout?.();
-        drawFlowMap();
-        return;
-      }
-      if (flowMapLoadingPromise) return flowMapLoadingPromise;
-      flowMapState.hidden = false;
-      flowMapState.textContent = "서울·경기·인천 지도를 불러오고 있어요.";
-      flowMapLoadingPromise = (async () => {
-        try {
-          // Kakao is preferred; an unregistered local origin can reject its SDK.
-          flowMapApi = await loadMapApi();
-          const roadMapType = flowMapApi.maps.MapTypeId?.ROADMAP;
-          flowMap = new flowMapApi.maps.Map(flowMapCanvas, {
-            center:new flowMapApi.maps.LatLng(37.575, 127.01),
-            level:9,
-            ...(roadMapType ? { mapTypeId:roadMapType } : {}),
-            fitPadding:90,
-            draggable:true,
-            scrollwheel:true,
-          });
-          if (roadMapType) flowMap.setMapTypeId?.(roadMapType);
-          flowMapState.hidden = true;
-          drawFlowMap();
-          window.setTimeout(() => flowMap?.relayout?.(), 0);
-        } catch (error) {
-          flowMapApi = null;
-          flowMapState.hidden = false;
-          flowMapState.textContent = "지도를 불러오지 못했어요. 아래 지역 흐름은 계속 볼 수 있어요.";
-        } finally {
-          flowMapLoadingPromise = null;
-        }
-      })();
-      return flowMapLoadingPromise;
-    }
-
     function flowStageMetricHtml(label, value, { decimals = 1 } = {}) {
-      const rate = Number(value);
-      if (!Number.isFinite(rate)) return `<span>${esc(label)} <b class="is-down">비교 중</b></span>`;
+      const rate = flowNumber(value);
+      if (rate === null) return `<span>${esc(label)} <b class="is-down">자료 없음</b></span>`;
       const sign = rate > 0 ? "+" : rate < 0 ? "-" : "";
       const direction = rate < 0 ? "is-down" : "";
       return `<span>${esc(label)} <b class="${direction}">${sign}${Math.abs(rate).toFixed(decimals)}%</b></span>`;
@@ -8812,7 +8711,7 @@
     function flowDataCutoffText(baseMonth) {
       const matched = String(baseMonth || "").match(/^(\d{4})-(\d{2})$/);
       if (!matched) return "신고된 거래 기준";
-      return `${matched[1]}.${matched[2]}까지 신고된 거래`;
+      return `${matched[1]}.${matched[2]} 계약 거래 기준`;
     }
 
     function flowShiftMonthKey(monthKey, offset) {
@@ -8823,14 +8722,18 @@
     }
 
     function flowHistoryRateText(value) {
-      const rate = Number(value);
-      if (!Number.isFinite(rate)) return "비교 중";
+      const rate = flowNumber(value);
+      if (rate === null) return "자료 없음";
       return `${rate > 0 ? "+" : ""}${rate.toFixed(1)}%`;
     }
 
     function flowHistoryCaseHtml(item, route) {
       const [sourceNode, currentNode, targetNode] = route.nodes || [];
       const targetRose = item?.targetRose === true;
+      if (item?.periodComparison?.length === 3) {
+        const status = item.distinctSequence ? "상승 시차 확인" : item.sequenceStatus === "insufficient_data" ? "시차 비교 자료 부족" : item.sequenceStatus === "not_completed" ? "마지막 지역 상승 미확인" : "상승 시차 조건 미충족";
+        return `<article class="flow-history-case has-comparison"><p class="flow-case-outcome">${esc(status)} · ${esc(targetNode?.name || '마지막 지역')} ${targetRose ? '상승' : '미상승'}</p>${flowHistoricalCaseStoryHtml(item,route)}</article>`;
+      }
       return `
         <article class="flow-history-case">
           <div class="flow-history-metric"><b>${esc(sourceNode?.name || "먼저")}</b><small>${esc(flowHistoryPeriodText(item?.sourceEndMonth))}</small><strong>${esc(flowHistoryRateText(item?.sourcePriceChangePct))}</strong></div>
@@ -8843,15 +8746,16 @@
       const route = flowRoutes.find(item => item.id === flowHistoryRouteId) || activeFlowRoute();
       if (!route) return;
       const pattern = route.historicalPattern || {};
-      const allCases = Array.isArray(pattern.evidenceCases) ? pattern.evidenceCases : [];
+      const allCases = (Array.isArray(pattern.evidenceCases) ? pattern.evidenceCases : []).filter(item => item.distinctAntecedent === true);
       const risenCases = allCases.filter(item => item?.targetRose === true);
       const notRisenCases = allCases.filter(item => item?.targetRose !== true);
       const cases = flowHistoryFilter === "not-risen" ? notRisenCases : risenCases;
       flowHistoryTitle.textContent = `${route.nodes.map(node => node.name).join(" → ")} 과거 사례`;
-      flowHistorySummary.textContent = `같은 앞 두 지역이 오른 ${allCases.length}번 중 다음 지역도 오른 경우는 ${risenCases.length}번이에요.`;
+      flowHistorySummary.textContent = `앞 두 지역이 차례로 오른 비교 구간 ${allCases.length}개 중, ${route.nodes[2].name}까지 오른 구간은 ${risenCases.length}개예요.`;
       flowHistoryTabs.innerHTML = `
-        <button class="flow-history-tab" type="button" role="tab" data-flow-history-filter="risen" aria-selected="${flowHistoryFilter === "risen"}">상승 ${risenCases.length}회</button>
-        <button class="flow-history-tab" type="button" role="tab" data-flow-history-filter="not-risen" aria-selected="${flowHistoryFilter === "not-risen"}">미상승 ${notRisenCases.length}회</button>`;
+        <button class="flow-history-tab" type="button" role="tab" data-flow-history-filter="risen" aria-selected="${flowHistoryFilter === "risen"}">마지막 지역 상승 ${risenCases.length}개</button>
+        <button class="flow-history-tab" type="button" role="tab" data-flow-history-filter="not-risen" aria-selected="${flowHistoryFilter === "not-risen"}">마지막 지역 미상승 ${notRisenCases.length}개</button>`;
+      flowHistorySummary.innerHTML += flowHistoryComparisonHtml(route);
       flowHistoryList.innerHTML = cases.length
         ? cases.map(item => flowHistoryCaseHtml(item, route)).join("")
         : `<p class="flow-route-empty">보여줄 사례가 없어요.</p>`;
@@ -8880,6 +8784,143 @@
       flowHistoryOpener = null;
     }
 
+    function flowNumber(value) {
+      if (value == null || value === '') return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function flowCurrentSummary(route) {
+      const signal = route?.nodes?.[2]?.signal || {};
+      const price = flowNumber(signal.currentPriceChangePct);
+      const trade = flowNumber(signal.currentTradeChangePct);
+      const past = flowNumber(signal.pastPriceChangePct);
+      if (price === null || trade === null) return { title:'가격과 거래 자료가 부족해 판단할 수 없어요.', label:'자료 부족', short:'자료 부족', positive:false };
+      if (price > 0 && trade > 0) return { title:'가격과 거래가 함께 늘었어요.', label:'가격 상승 · 거래 증가', short:'함께 증가', positive:true };
+      if (price > 0 && trade < 0) return { title:past !== null && past <= 0 ? '가격은 반등했지만, 거래는 줄었어요.' : '가격은 올랐지만, 거래는 줄었어요.', label:'가격 상승 · 거래 감소', short:'거래 감소', positive:false };
+      if (price < 0 && trade > 0) return { title:'거래는 늘었지만, 가격은 아직 내리고 있어요.', label:'가격 하락 · 거래 증가', short:'가격 하락', positive:false };
+      if (price < 0 && trade < 0) return { title:'가격과 거래가 함께 줄었어요.', label:'가격 하락 · 거래 감소', short:'함께 감소', positive:false };
+      if (price === 0 && trade > 0) return { title:'거래는 늘었고, 가격은 비슷해요.', label:'가격 보합 · 거래 증가', short:'거래 증가', positive:false };
+      if (price === 0 && trade < 0) return { title:'가격은 비슷하지만, 거래는 줄었어요.', label:'가격 보합 · 거래 감소', short:'거래 감소', positive:false };
+      return { title:price > 0 ? '가격은 올랐고, 거래는 비슷해요.' : price < 0 ? '가격은 내렸고, 거래는 비슷해요.' : '가격과 거래가 비슷해요.', label:'거래 보합', short:'거래 보합', positive:false };
+    }
+
+    function flowHistoricalCaseTableHtml(item, route) {
+      const periods = Array.isArray(item?.periodComparison) ? item.periodComparison : [];
+      if (periods.length !== 3) return '<p class="flow-history-compare-limit">이 사례의 같은 기간별 비교 자료는 아직 없어요.</p>';
+      const periodHtml = end => esc(flowHistoryPeriodText(end)).replace('~','~<br>');
+      return `<table class="flow-case-comparison"><caption class="sr-only">같은 세 기간의 지역별 가격 변화. 각 값은 해당 3개월과 그 직전 3개월을 비교한 변화율이에요.</caption><thead><tr><th scope="col">지역</th>${periods.map((period,index) => `<th scope="col"><span class="flow-case-period-order">${['첫 기간','다음 기간','마지막 기간'][index]}</span>${periodHtml(period.endMonth)}</th>`).join('')}</tr></thead><tbody>${(route.nodes || []).map((node,row) => `<tr><th scope="row">${esc(node.name)}</th>${periods.map((period,column) => { const value=period.complete ? flowNumber(period.priceChangePcts?.[row]) : null; return `<td${item.distinctSequence && row===column ? ' class="is-sequence-rise"' : ''}>${esc(flowStageMetricText(value,1))}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function flowStoryPeriodText(endMonth) {
+      const matched=String(endMonth || '').match(/^(\d{4})-(\d{2})$/);
+      if (!matched) return '기간 자료 없음';
+      const year=Number(matched[1]),month=Number(matched[2]);
+      const start=new Date(year,month-3,1);
+      return start.getFullYear()===year
+        ? `${year}년 ${start.getMonth()+1}~${month}월`
+        : `${start.getFullYear()}년 ${start.getMonth()+1}월~${year}년 ${month}월`;
+    }
+
+    function flowHistoricalCaseStoryHtml(item, route) {
+      const periods=Array.isArray(item?.periodComparison) ? item.periodComparison : [];
+      if (periods.length!==3 || route?.nodes?.length!==3) return '<p class="flow-history-compare-limit">이 사례의 기간별 자료가 아직 없어요.</p>';
+      const names=route.nodes.map(node=>node.name);
+      const steps=periods.map((period,index)=>{
+        const value=period.complete ? flowNumber(period.priceChangePcts?.[index]) : null;
+        const amount=value===null ? '' : Math.abs(value).toFixed(1)+'%';
+        let title=value===null ? `${names[index]}의 가격 자료가 부족해요.`
+          : index===0 ? `${names[0]}가 먼저 ${amount} 올랐어요.`
+          : index===1 ? `다음에는 ${names[1]}가 ${amount} 올랐어요.`
+          : value>=1 ? `그다음에는 ${names[2]}도 ${amount} 올랐어요.`
+          : value>0 ? `${names[2]}는 ${amount} 올라, 상승 기준에 못 미쳤어요.`
+          : value<0 ? `${names[2]}는 ${amount} 내렸어요.` : `${names[2]}의 가격은 비슷했어요.`;
+        let detail=index===0
+          ? `${names[1]} ${flowStageMetricText(period.priceChangePcts?.[1],1)} · ${names[2]} ${flowStageMetricText(period.priceChangePcts?.[2],1)}`
+          : index===1 ? `${names[2]}는 ${flowStageMetricText(period.priceChangePcts?.[2],1)}로, 아직 상승 기준(1%)보다 낮았어요.` : '';
+        if (!period.complete) detail='같은 기간의 비교 자료가 부족해요.';
+        return `<li class="flow-past-step"><span class="flow-past-step-number" aria-hidden="true">${index+1}</span><div class="flow-past-step-copy"><time>${esc(flowStoryPeriodText(period.endMonth))}</time><p class="flow-past-step-title">${esc(title)}</p>${detail ? `<p class="flow-past-step-detail">${esc(detail)}</p>` : ''}</div></li>`;
+      });
+      return `<ol class="flow-past-story" aria-label="실제 과거에 차례로 오른 과정">${steps.join('')}</ol><details class="flow-past-numbers"><summary>지역별 숫자 자세히 보기</summary>${flowHistoricalCaseTableHtml(item,route)}</details>`;
+    }
+
+    function flowHistoricalProofHtml(route) {
+      const history = route?.historicalPattern || {};
+      const audited = history.sequenceAuditVersion === 1;
+      const confirmed = flowNumber(history.distinctSequenceCount);
+      const allCases = Array.isArray(history.evidenceCases) ? history.evidenceCases : [];
+      const example = allCases.find(item => item.distinctSequence === true) || allCases.find(item => item.sequenceAuditComplete) || allCases.find(item => item.periodComparison?.length === 3);
+      const verified = audited && confirmed > 0;
+      const names=(route?.nodes || []).map(node=>node.name);
+      const title=verified ? `과거에는 ${names.join(' → ')} 순서로 올랐어요.` : '상승 순서를 확인할 과거 자료가 부족해요.';
+      return `<section class="flow-case-proof${verified ? ' is-confirmed' : ''}" aria-label="과거 상승 순서 사례"><h3>${esc(title)}</h3><p>이 상승 순서가 확인된 과거 비교 구간은 ${Number(confirmed || 0)}개예요.</p>${example && verified ? flowHistoricalCaseStoryHtml(example,route) : ''}<p class="flow-case-rule">각 기간의 가격은 직전 3개월과 비교했어요. 1% 이상 오르면 상승으로 셌어요.</p><button class="flow-title-history-link" type="button" data-flow-history-toggle aria-expanded="false" aria-controls="flowHistoricalEvidence">다른 과거 사례와 상승 비율 보기 ↓</button></section>`;
+    }
+
+    function flowHistoryComparisonHtml(route) {
+      const pattern = route?.historicalPattern || {};
+      const count = flowNumber(pattern.distinctPrecedingPatternCount);
+      const hits = flowNumber(pattern.distinctSequenceCount);
+      const baselineCount = flowNumber(pattern.baselineWindowCount);
+      const baselineHits = flowNumber(pattern.baselineRiseCount);
+      if (!(count > 0 && baselineCount > 0) || hits === null || baselineHits === null) {
+        return '<p class="flow-history-compare-limit">평소 상승 비율은 아직 계산되지 않았어요. 갱신된 자료에서 비교할 수 있어요.</p>';
+      }
+      const rate = hits / count * 100;
+      const baseline = baselineHits / baselineCount * 100;
+      const difference = rate - baseline;
+      const rows = [['시차 확인 뒤',hits,count,rate,''],['평소 전체 기간',baselineHits,baselineCount,baseline,' is-baseline']];
+      const note = difference > 0
+        ? `평소보다 ${Math.abs(difference).toFixed(1)}%p 높았어요. 앞 두 지역이 차례로 오른 비교 구간은 ${count}개예요.`
+        : '시차가 구분된 앞 두 지역의 상승 뒤에도 마지막 지역이 오른 비율은 평소보다 높지 않았어요.';
+      return `<div class="flow-history-compare">${rows.map(([label,hits,total,percent,className]) => `
+        <div class="flow-history-compare-row${className}"><span>${label}</span><div class="flow-history-compare-track"><div class="flow-history-compare-fill" style="width:${Math.max(0,Math.min(100,percent))}%"></div></div><span class="flow-history-compare-value">${hits}/${total}개 · ${Math.round(percent)}%</span></div>`).join('')}</div>
+        <p class="flow-history-compare-note">${esc(note)}</p><p class="flow-history-compare-limit">과거 3개월 구간을 한 달씩 옮겨 비교했어요. 이웃한 구간은 같은 달을 포함할 수 있어요. 과거 비율은 미래 상승 확률과 달라요.</p>`;
+    }
+
+    function drawFlowMap() {
+      const route = activeFlowRoute();
+      if (!flowMap || !route) return;
+      flowMap.render(route);
+      flowMapHasFit = true;
+      const caption = $('flowBoundaryCaption');
+      if (caption) {
+        const count = Number(route.historicalPattern?.distinctSequenceCount || 0);
+        caption.textContent = count > 0
+          ? `${route.nodes.map(node => node.name).join(' → ')} · 과거 확인 구간 ${count}개`
+          : `${route.nodes.map(node => node.name).join(' · ')} · 상승 시차 미확인`;
+      }
+      const source = $('flowBoundarySource');
+      if (source) source.textContent = '경계: 통계청 2013 · 개편 전 경계 포함';
+      flowMapState.hidden = true;
+    }
+
+    async function ensureFlowMap() {
+      if (flowMap?.data) { drawFlowMap(); return; }
+      if (flowMapLoadingPromise) return flowMapLoadingPromise;
+      flowMapState.hidden = false;
+      flowMapState.textContent = '행정구역 지도를 불러오고 있어요.';
+      flowMapLoadingPromise = (async () => {
+        try {
+          if (!window.ZippickFlowBoundaryMap) throw new Error('지도 파일 연결을 확인하지 못했어요.');
+          flowMap = new window.ZippickFlowBoundaryMap(flowMapCanvas, name => {
+            const region = flowTargetRegions().find(item => item.name === name);
+            if (!region) return;
+            activeFlowRouteId = region.representativeRouteId;
+            if (region.status !== 'watch') activeFlowStatus = 'all';
+            renderFlowView();
+          });
+          await flowMap.load();
+          if (flowRoutes.length) drawFlowMap();
+          else flowMapState.textContent = flowSnapshot?.emptyReason === 'no_confirmed_sequence' ? '과거 상승 순서가 확인된 경로가 없어요.' : flowSnapshot?.emptyReason === 'incomplete_data' ? '실거래 자료를 다시 불러와 주세요.' : flowLoadError || '지역 흐름 자료를 불러오고 있어요.';
+        } catch (error) {
+          flowMap = null;
+          flowMapState.hidden = false;
+          flowMapState.innerHTML = '<div>지도를 불러오지 못했어요.<br>지역별 가격과 거래는 계속 볼 수 있어요.<br><button class="flow-map-retry" type="button" data-flow-map-retry>지도 다시 불러오기</button></div>';
+        } finally { flowMapLoadingPromise = null; }
+      })();
+      return flowMapLoadingPromise;
+    }
+
     function renderFlowView() {
       const allTargets = flowTargetRegions();
       const displayedTargets = filteredFlowTargets();
@@ -8889,228 +8930,90 @@
         activeTargetRegion = displayedTargets[0];
         route = flowRoutes.find(item => item.id === activeTargetRegion.representativeRouteId);
         activeFlowRouteId = route.id;
-        flowMapHasFit = false;
       }
+      activeTargetRegion ||= allTargets.find(region => region.name === route?.nodes?.[2]?.name);
       const context = flowRouteContext(route);
+      const statusElement = $('flowCurrentStatus');
       if (!route || !context) {
-        const message = flowLoadError || "국토부 실거래를 불러오고 있어요.";
-        flowExploreChoices.innerHTML = "";
+        const incomplete = !flowLoading && flowSnapshot?.emptyReason === 'incomplete_data';
+        const noConfirmed = !flowLoading && flowSnapshot?.emptyReason === 'no_confirmed_sequence';
+        const message = incomplete ? '일부 실거래 자료를 불러오지 못해 상승 순서를 확인할 수 없어요.' : noConfirmed ? '과거에 차례로 상승한 사례가 확인된 경로가 없어요.' : flowLoadError || '국토부 실거래를 불러오고 있어요.';
+        flowExploreChoices.innerHTML = '';
         flowExploreCaption.textContent = message;
-        flowRouteList.innerHTML = `<div class="flow-route-empty">${esc(message)}</div>`;
-        flowRouteFilters.innerHTML = "";
-        flowSelectionTitle.textContent = flowLoadError ? "온기 확산을 아직 보여드리지 못했어요" : "온기 확산을 계산하고 있어요";
-        flowDecisionReason.textContent = "";
-        flowSequence.textContent = "";
-        flowSelectionCopy.innerHTML = `<p class="flow-story-empty">${esc(flowLoadError ? "잠시 후 다시 열어 주세요." : "지역별 가격과 거래량을 비교하고 있어요.")}</p>`;
+        flowRouteList.innerHTML = `<div class="flow-route-empty">${esc(message)}${flowLoadError || incomplete ? '<br><button type="button" data-flow-retry>다시 불러오기</button>' : ''}</div>`;
+        flowRouteFilters.innerHTML = '';
+        flowSelectionTitle.textContent = incomplete ? '상승 순서를 확인할 거래 자료가 부족해요' : noConfirmed ? '상승 순서가 확인된 경로가 없어요' : flowLoadError ? '온기 확산을 아직 보여드리지 못했어요' : '온기 확산을 계산하고 있어요';
+        flowDecisionReason.textContent = '';
+        statusElement.hidden = true;
+        flowSequence.textContent = '';
+        flowSelectionCopy.innerHTML = `<p class="flow-story-empty">${esc(noConfirmed ? '실제 과거 상승 사례가 있는 경로만 표시해요.' : flowLoadError ? '다시 불러오기 버튼을 눌러 주세요.' : '지역별 가격과 거래량을 비교하고 있어요.')}</p>`;
         flowCandidateShortcut.hidden = true;
-        flowCandidateShortcut.textContent = "";
-        flowEvidence.innerHTML = "";
-        flowDataBadge.textContent = flowLoadError ? "실거래 연결 필요" : "실거래 불러오는 중";
-        flowNote.textContent = "가격 변화와 거래량 변화를 계산하고 있어요. 거래량은 국토부에 신고된 거래 건수예요.";
-        void ensureFlowMap();
+        flowEvidence.innerHTML = '';
+        flowDataBadge.textContent = incomplete ? '실거래 연결 필요' : noConfirmed ? flowDataCutoffText(flowSnapshot?.baseMonth) : flowLoadError ? '실거래 연결 필요' : '실거래 불러오는 중';
+        flowNote.textContent = '거래량은 국토부에 신고된 거래 건수예요.';
+        if (noConfirmed) {
+          flowMapState.hidden = false;
+          flowMapState.textContent = message;
+          $('flowBoundaryCaption').textContent = '';
+        } else void ensureFlowMap();
         return;
       }
-      const { pastNode, currentNode, futureNode } = context;
-      const pastRate = pastNode.signal?.pastPriceChangePct;
-      const pastTrade = pastNode.signal?.pastTradeChangePct;
-      const currentPastRate = currentNode.signal?.pastPriceChangePct;
-      const currentRate = currentNode.signal?.currentPriceChangePct;
-      const currentTrade = currentNode.signal?.currentTradeChangePct;
-      const futurePastRate = futureNode.signal?.pastPriceChangePct;
-      const futureRate = futureNode.signal?.currentPriceChangePct;
-      const futureTrade = futureNode.signal?.currentTradeChangePct;
-      const stageMetrics = route.stageMetrics || {};
-      const stageValue = (key, fallback) => {
-        const direct = Number(stageMetrics[key]);
-        return Number.isFinite(direct) ? direct : Number(fallback);
-      };
-      const currentAcceleration = stageValue("currentAccelerationPct", Number(currentRate) - Number(currentPastRate));
-      const targetLag = stageValue("targetLagPct", Number(currentRate) - Number(futureRate));
-      const targetAcceleration = stageValue("targetAccelerationPct", Number(futureRate) - Number(futurePastRate));
-      const historyFactText = item => {
-        const pattern = item?.historicalPattern || {};
-        const trials = Number(pattern.precedingPatternCount || 0);
-        const hits = Number(pattern.targetRiseCount || 0);
-        const rate = Number(pattern.targetRiseRatePct);
-        if (!trials) return "과거 사례 부족";
-        return Number.isFinite(rate) ? `오른 사례 ${hits}/${trials}회 · ${rate}%` : `오른 사례 ${hits}/${trials}회`;
-      };
-      const historyMonths = Number(flowSnapshot?.historyMonths || 0);
-      const historyYears = historyMonths >= 12 ? Math.round(historyMonths / 12) : 0;
-      const historyWindowText = historyYears ? `최근 ${historyYears}년` : "과거 실거래";
-      const watchTargets = allTargets.filter(region => region.status === "watch");
+      const {pastNode,currentNode,futureNode} = context;
+      const summary = flowCurrentSummary(route);
+      statusElement.hidden = false;
+      statusElement.textContent = summary.label;
+      statusElement.classList.toggle('is-positive',summary.positive);
+      flowSelectionTitle.innerHTML = `<mark>${esc(futureNode.name)}</mark>, ${esc(summary.title)}`;
+      const price = flowNumber(futureNode.signal?.currentPriceChangePct);
+      const trade = flowNumber(futureNode.signal?.currentTradeChangePct);
+      const previous = flowNumber(currentNode.signal?.currentPriceChangePct);
+      const gap = price !== null && previous !== null ? previous-price : null;
+      const gapText = gap === null ? '' : `${currentNode.name}보다 ${flowPointText(gap)} ${gap >= 0 ? '덜' : '더'} 올랐어요.`;
+      const tradeText = trade === null ? '최근 거래 자료가 부족해요.' : trade > 0 ? `최근 거래는 ${Math.abs(trade).toFixed(0)}% 늘었어요.` : trade < 0 ? `최근 거래는 ${Math.abs(trade).toFixed(0)}% 줄었어요.` : '최근 거래는 직전 기간과 같아요.';
+      flowDecisionReason.textContent = `${gapText} ${tradeText}`.trim();
+      const watchTargets = allTargets.filter(region => region.status === 'watch');
       flowExploreCaption.textContent = `서울·경기·인천 ${Number(flowSnapshot?.regionCount || 0)}곳 분석 · 지금 볼 곳 ${watchTargets.length}곳`;
-      flowExploreChoices.innerHTML = watchTargets.map(region => `
-        <button class="flow-explore-choice" type="button" data-flow-explore="${esc(region.representativeRouteId)}" aria-pressed="${region.name === activeTargetRegion?.name}">${esc(region.name)}</button>
-      `).join("");
-      const filterItems = [
-        ["watch", "지금 볼 곳", allTargets.filter(region => region.status === "watch").length],
-        ["all", "분석된 지역", allTargets.length],
-      ];
-      flowRouteFilters.innerHTML = filterItems.map(([value, label, count]) => `
-        <div class="flow-route-filter-item">
-          <button class="flow-route-filter" type="button" role="tab" data-flow-status="${value}" aria-selected="${activeFlowStatus === value}">${esc(label)} ${Number(count).toLocaleString("ko-KR")}</button>
-          ${value === "watch" ? `<button class="flow-route-info" type="button" data-flow-info-toggle aria-label="지금 볼 곳 설명 보기" aria-expanded="${!flowStatusPopover.hidden}" aria-controls="flowStatusPopover">i</button>` : ""}
-        </div>
-      `).join("");
-      const routeChoiceHtml = (region, rank = null) => {
-        const representative = flowRoutes.find(item => item.id === region.representativeRouteId);
-        const watch = region.status === "watch";
-        const history = representative.historicalPattern || {};
-        const historyText = `과거 ${Number(history.targetRiseCount || 0)}/${Number(history.precedingPatternCount || 0)}회(${Number(history.targetRiseRatePct || 0)}%) 상승`;
-        const basis = watch ? `<small>${historyText}</small>` : "";
-        return `
-        <button class="flow-route-choice${watch ? " is-ranked" : ""}" type="button" data-flow-route="${esc(representative.id)}" aria-label="${watch ? `${rank}위, ` : ""}${esc(region.name)}${watch ? `, ${historyText}` : ""}" aria-pressed="${region.name === activeTargetRegion?.name ? "true" : "false"}">
-          ${watch ? `<span class="flow-route-rank" aria-hidden="true">${rank}</span>` : ""}<span class="flow-route-name">${esc(region.name)}${basis}</span>
-        </button>`;
+      flowExploreChoices.innerHTML = watchTargets.map(region => `<button class="flow-explore-choice" type="button" data-flow-explore="${esc(region.representativeRouteId)}" aria-pressed="${region.name === activeTargetRegion?.name}">${esc(region.name)}</button>`).join('');
+      flowRouteFilters.innerHTML = [['watch','지금 볼 곳',watchTargets.length],['all','분석된 지역',allTargets.length]].map(([value,label,count]) => `<div class="flow-route-filter-item"><button class="flow-route-filter" type="button" role="tab" data-flow-status="${value}" aria-selected="${activeFlowStatus === value}">${label} ${count}</button>${value === 'watch' ? `<button class="flow-route-info" type="button" data-flow-info-toggle aria-label="지금 볼 곳 설명 보기" aria-expanded="${!flowStatusPopover.hidden}" aria-controls="flowStatusPopover">i</button>` : ''}</div>`).join('');
+      const rowHtml = region => {
+        const item = flowRoutes.find(item => item.id === region.representativeRouteId);
+        const state = flowCurrentSummary(item);
+        const metrics = flowStageMetricText(region.signal?.currentPriceChangePct,1);
+        const deals = flowStageMetricText(region.signal?.currentTradeChangePct,0);
+        return `<button class="flow-route-choice" type="button" data-flow-route="${esc(item.id)}" aria-pressed="${region.name === activeTargetRegion?.name}"><span class="flow-route-name">${esc(region.name)}<small>가격 ${esc(metrics)} · 거래 ${esc(deals)}</small></span><span class="flow-route-state${state.positive ? ' is-positive' : ''}">${esc(state.short)}</span></button>`;
       };
-      if (!displayedTargets.length) {
-        const risenCount = allTargets.filter(region => flowTargetGroup(region) === "risen").length;
-        flowRouteList.innerHTML = `<div class="flow-route-empty"><strong>지금 볼 곳은 없어요.</strong><p>현재 기준에 맞는 지역이 없어요.</p>${risenCount ? `<button type="button" data-flow-status="all">이미 오른 ${risenCount}곳 보기</button>` : ""}</div>`;
-      } else if (activeFlowStatus === "all") {
-        const groups = [
-          ["watch", "지금 볼 곳"],
-          ["risen", "이미 오른 곳"],
-          ["waiting", "더 기다릴 곳"],
-        ];
-        flowRouteList.innerHTML = groups.map(([key, label]) => {
-          const items = displayedTargets.filter(region => flowTargetGroup(region) === key);
-          if (!items.length) return "";
-          const groupTitle = key === "watch" ? "" : `<p class="flow-route-group-title">${label} ${items.length}</p>`;
-          return `${groupTitle}${items.map((region, index) => routeChoiceHtml(region, key === "watch" ? index + 1 : null)).join("")}`;
-        }).join("");
-      } else {
-        flowRouteList.innerHTML = displayedTargets.map((region, index) => routeChoiceHtml(region, index + 1)).join("");
-      }
-      const activeStatusMeta = flowStatusMeta(route);
-      const riseCriteria = flowSnapshot?.riseCriteria || {};
-      const minimumDeals = Number(riseCriteria.minimumTradesPerWindow || 8);
-      const currentPeriodEnd = String(flowSnapshot?.baseMonth || "");
-      const pastPeriodEnd = flowShiftMonthKey(currentPeriodEnd, -flowPeriod);
-      const nextPeriodEnd = flowShiftMonthKey(currentPeriodEnd, flowPeriod);
-      const pastPeriodLabel = flowHistoryPeriodText(pastPeriodEnd);
-      const currentPeriodLabel = flowHistoryPeriodText(currentPeriodEnd);
-      const nextPeriodLabel = flowHistoryPeriodText(nextPeriodEnd);
-      const changeText = value => {
-        const amount = Number(value);
-        if (!Number.isFinite(amount)) return "상승폭을 확인하고 있어요";
-        if (amount > 0) return `상승폭이 ${flowPointText(amount)} 커졌어요`;
-        if (amount < 0) return `상승폭이 ${flowPointText(amount)} 줄었어요`;
-        return "상승폭이 비슷해요";
-      };
-      const targetGapText = targetLag >= 0
-        ? `${currentNode.name}보다 ${flowPointText(targetLag)} 덜 올랐어요`
-        : `${currentNode.name}보다 ${flowPointText(targetLag)} 더 올랐어요`;
-      const watchSignalText = targetAcceleration < 0
-        ? "다만 최근 상승폭은 줄어, 다시 커지는지 확인하세요."
-        : "최근 상승폭이 더 커지는지 확인하세요.";
-      const status = activeStatusMeta.status;
-      const mixedSignals = Number(activeTargetRegion?.candidateRouteCount || 0) > 0
-        && Number(activeTargetRegion?.alreadyRisingRouteCount || 0) > 0;
-      const statusCopy = status === "next_candidate"
-        ? {
-            title:`지금 <mark>${esc(futureNode.name)}</mark>를 주목하세요.`,
-            firstLabel:"먼저 올랐어요", currentLabel:"지금 강하게 올라요", futureLabel:"지금 볼 곳",
-            futurePeriod:`${nextPeriodLabel} 주목`, cardClass:"is-next",
-            evidenceTitle:`왜 ${futureNode.name}를 지금 봐야 하나요?`,
-            currentText:`과거에는 ${currentNode.name} 다음으로 ${futureNode.name}가 오른 사례가 있어요. ${futureNode.name}는 아직 상대적으로 덜 올랐고 최근 상승폭도 커져, 관심 단지를 지금 비교해 보세요.`,
-          }
-        : status === "watch_history"
-          ? {
-              title:`지금 <mark>${esc(futureNode.name)}</mark>를 살펴보세요.`,
-              firstLabel:"먼저 오른 곳", currentLabel:"뒤이어 오른 곳", futureLabel:"지금 볼 곳",
-              futurePeriod:`${nextPeriodLabel} 주목`, cardClass:"is-next",
-              evidenceTitle:`왜 ${futureNode.name}를 살펴보나요?`,
-              currentText:`과거에는 ${currentNode.name} 다음으로 ${futureNode.name}가 오른 사례가 있어요. ${futureNode.name}가 상대적으로 덜 오른 지금은 관심 단지를 미리 비교할 기회예요. ${watchSignalText}`,
-            }
-        : status === "already_rising"
-          ? {
-              title:`<mark>${esc(futureNode.name)}</mark>까지 이미 올랐어요.`,
-              firstLabel:"먼저 오른 곳", currentLabel:"뒤이어 오른 곳", futureLabel:"이미 오른 곳",
-              futurePeriod:currentPeriodLabel, cardClass:"is-rising",
-              evidenceTitle:`왜 ${futureNode.name}는 이미 오른 곳인가요?`,
-              currentText:`${futureNode.name}는 ${targetGapText}. 최근 ${changeText(targetAcceleration)}.`,
-            }
-          : {
-              title:`<mark>${esc(futureNode.name)}</mark>는 조금 더 지켜보세요.`,
-              firstLabel:"먼저 오른 곳", currentLabel:"뒤이어 오른 곳", futureLabel:"더 기다릴 곳",
-              futurePeriod:currentPeriodLabel, cardClass:"is-waiting",
-              evidenceTitle:`왜 ${futureNode.name}는 더 기다려야 하나요?`,
-              currentText:Number(currentRate) < 1 || currentAcceleration < .5
-                ? `${currentNode.name}의 최근 상승 신호가 아직 뚜렷하지 않아요.`
-                : targetAcceleration < .5
-                  ? `${futureNode.name}의 상승폭이 아직 커지지 않았어요.`
-                  : `${futureNode.name}가 지금 볼 곳 기준에 아직 닿지 않았어요.`,
-            };
-      flowSelectionTitle.innerHTML = statusCopy.title;
-      flowDecisionReason.textContent = status === "next_candidate" || status === "watch_history"
-        ? `${currentNode.name}가 먼저 올랐고, ${futureNode.name}는 ${targetGapText}. ${targetAcceleration < 0 ? "최근 상승폭은 줄고 있어요." : "최근 상승폭은 커지고 있어요."}`
-        : statusCopy.currentText;
-      flowSequence.innerHTML = `<button class="flow-title-history-link" type="button" data-flow-history="${esc(route.id)}" aria-haspopup="dialog" aria-controls="flowHistoryDialog">${esc(`${historyWindowText} · 과거 ${Number(route.historicalPattern?.targetRiseCount || 0)}/${Number(route.historicalPattern?.precedingPatternCount || 0)}회 상승 · 사례 보기`)}</button>`;
-      flowSelectionCopy.innerHTML = `
-        <article class="flow-stage-card is-past" role="listitem">
-          <span class="flow-stage-kicker">${esc(statusCopy.firstLabel)}</span>
-          <strong class="flow-stage-region">${esc(pastNode.name)}</strong>
-          <time class="flow-stage-period">${esc(pastPeriodLabel)}</time>
-          <div class="flow-stage-metrics">${flowStageMetricHtml("가격", pastRate)}${flowStageMetricHtml("거래", pastTrade, { decimals:0 })}</div>
-        </article>
-        <span class="flow-stage-arrow" aria-hidden="true">→</span>
-        <article class="flow-stage-card is-current" role="listitem">
-          <span class="flow-stage-kicker">${esc(statusCopy.currentLabel)}</span>
-          <strong class="flow-stage-region">${esc(currentNode.name)}</strong>
-          <time class="flow-stage-period">${esc(currentPeriodLabel)}</time>
-          <div class="flow-stage-metrics">${flowStageMetricHtml("가격", currentRate)}${flowStageMetricHtml("거래", currentTrade, { decimals:0 })}</div>
-        </article>
-        <span class="flow-stage-arrow is-next" aria-hidden="true">→</span>
-        <article class="flow-stage-card is-candidate ${esc(statusCopy.cardClass)}" role="listitem">
-          <span class="flow-stage-kicker">${esc(statusCopy.futureLabel)}</span>
-          <strong class="flow-stage-region">${esc(futureNode.name)}</strong>
-          <span class="flow-stage-period">${esc(statusCopy.futurePeriod)}</span>
-          <div class="flow-stage-metrics">${flowStageMetricHtml("가격", futureRate)}${flowStageMetricHtml("거래", futureTrade, { decimals:0 })}</div>
-        </article>`;
-      const showCandidateShortcut = activeTargetRegion?.status === "watch";
-      flowCandidateShortcut.hidden = !showCandidateShortcut;
-      flowCandidateShortcut.dataset.flowCandidateRegion = showCandidateShortcut ? futureNode.name : "";
-      flowCandidateShortcut.textContent = showCandidateShortcut ? `${futureNode.name} 내 예산 후보 보기 →` : "";
-      flowCandidateShortcut.setAttribute("aria-label", showCandidateShortcut ? `${futureNode.name}에서 내 예산 후보 보기` : "");
-      const tradeCaution = Number(futureTrade) < 0
-        ? `${futureNode.name} 거래는 ${Math.abs(Math.round(Number(futureTrade)))}% 줄었어요. 거래가 다시 늘어나는지 확인하세요.`
-        : "";
-      const relatedRoutes = (activeTargetRegion?.routeIds || [route.id])
-        .map(id => flowRoutes.find(item => item.id === id)).filter(Boolean);
-      const relatedRouteHtml = relatedRoutes.length > 1 ? `
-        <div class="flow-related-routes">
-          <strong>${esc(futureNode.name)} 관련 경로 ${relatedRoutes.length}개</strong>
-          <p>${mixedSignals
-            ? `${esc(futureNode.name)}의 실제 가격 변화는 하나예요. 앞 지역을 어디로 잡느냐에 따라 '지금 볼 곳'인지 '이미 오른 곳'인지 달라져요. 아래 경로를 함께 확인하세요.`
-            : "같은 지역에 닿는 경로를 각각 확인하세요. 과거 사례는 서로 겹칠 수 있어 합산하지 않아요."}</p>
-          ${relatedRoutes.map(item => {
-            const routeSignal = ["next_candidate", "watch_history"].includes(flowStatusMeta(item).status) ? "과거 순서상 주목"
-              : item.status === "already_rising" ? "앞 지역과 비슷하거나 더 오름" : "최근 신호 약함";
-            return `<div class="flow-related-route"><span>${esc(item.label)}</span><small>${esc(routeSignal)} · ${esc(historyFactText(item))}</small></div>`;
-          }).join("")}
-        </div>` : "";
-      const candidateCriteria = flowSnapshot?.candidateCriteria || {};
-      const minimumLag = Number(candidateCriteria.minimumTargetLagPct || 1);
-      const classificationText = status === "next_candidate"
-        ? `앞 지역보다 ${minimumLag}%p 이상 덜 올랐고, 최근 상승폭이 커진 경로가 있어요.`
-        : status === "watch_history"
-          ? "과거에도 이 순서로 오른 사례가 있고, 최근에는 앞 지역보다 덜 올랐어요. 상승폭과 거래량을 계속 확인하세요."
-        : status === "already_rising"
-          ? "이 지역의 상승도 이미 확인돼, 다음 상승 후보에서는 뺐어요."
-          : "과거에는 같은 순서로 오른 적이 있지만, 최근 상승 신호는 아직 부족해요.";
-      flowEvidence.setAttribute("aria-label", `${activeStatusMeta.label} 판단 근거`);
-      flowEvidence.innerHTML = `
-        <details>
-          <summary>${esc(statusCopy.evidenceTitle)}</summary>
-          <p>${esc(classificationText)} 선택한 경로는 ${esc(route.label)}예요.</p>
-          ${tradeCaution ? `<p>${esc(tradeCaution)}</p>` : ""}
-          <p>각 비교 기간에 거래가 ${minimumDeals}건 이상인 지역만 분석해요.</p>
-          ${relatedRouteHtml}
-        </details>`;
+      flowRouteList.innerHTML = !displayedTargets.length ? '<div class="flow-route-empty"><strong>지금 볼 곳은 없어요.</strong><p>현재 기준에 맞는 지역이 없어요.</p><button type="button" data-flow-status="all">분석된 지역 보기</button></div>' : activeFlowStatus === 'all'
+        ? [['watch','지금 볼 곳'],['risen','이미 오른 곳'],['waiting','더 기다릴 곳']].map(([key,label]) => { const items = displayedTargets.filter(region => flowTargetGroup(region) === key); return items.length ? `<p class="flow-route-group-title">${label} ${items.length}</p>${items.map(rowHtml).join('')}` : ''; }).join('')
+        : displayedTargets.map(rowHtml).join('');
+      const currentPeriod = flowHistoryPeriodText(flowSnapshot?.baseMonth);
+      const lastLabel = activeTargetRegion?.status === 'watch' ? '지금 살펴볼 곳' : '선택한 지역';
+      flowSequence.innerHTML = flowHistoricalProofHtml(route);
+      flowSelectionCopy.innerHTML = [pastNode,currentNode,futureNode].map((node,index) => `<article class="flow-stage-card ${index === 0 ? 'is-past' : index === 1 ? 'is-current' : 'is-candidate '+flowStatusMeta(route).className}" role="listitem"><span class="flow-stage-kicker">${esc(index < 2 ? '현재 비교 지역' : lastLabel)}</span><strong class="flow-stage-region">${esc(node.name)}</strong><time class="flow-stage-period">${esc(currentPeriod)} 실거래</time><div class="flow-stage-metrics">${flowStageMetricHtml('가격',node.signal?.currentPriceChangePct)}${flowStageMetricHtml('거래',node.signal?.currentTradeChangePct,{decimals:0})}</div></article>`).join('');
+      const showCandidate = activeTargetRegion?.status === 'watch';
+      flowCandidateShortcut.hidden = !showCandidate;
+      flowCandidateShortcut.dataset.flowCandidateRegion = showCandidate ? futureNode.name : '';
+      flowCandidateShortcut.textContent = showCandidate ? `${futureNode.name} 내 예산 후보 보기 →` : '';
+      const related = (activeTargetRegion?.routeIds || [route.id]).map(id => flowRoutes.find(item => item.id === id)).filter(Boolean);
+      const history = route.historicalPattern || {};
+      const cases = (history.evidenceCases || []).filter(item => item.distinctAntecedent === true && item.targetRose !== true);
+      const historyYears = Math.round(Number(flowSnapshot?.historyMonths || 120)/12);
+      const wasOpen = $('flowHistoricalEvidence')?.open;
+      const matched = futureNode.signal?.priceMethod === 'matched_cohorts';
+      const matchedCount = Number(futureNode.signal?.matchedCohortCount || 0);
+      flowEvidence.innerHTML = `<details id="flowHistoricalEvidence"${wasOpen ? ' open' : ''}><summary>전체 과거 비교 사례와 평소 상승 비율</summary><div class="flow-evidence-content"><h3>${esc(futureNode.name)}가 오른 비율 · 최근 ${historyYears}년</h3>${flowHistoryComparisonHtml(route)}<details class="flow-evidence-cases"><summary>마지막 지역이 오르지 않은 구간 ${cases.length}개 보기</summary><div class="flow-evidence-case-list">${cases.length ? cases.map(item => flowHistoryCaseHtml(item,route)).join('') : '<p>확인한 과거 사례에서는 모두 상승 기준을 충족했어요. 미래 상승을 뜻하지 않아요.</p>'}</div></details><div class="flow-evidence-case-actions"><button type="button" data-flow-history="${esc(route.id)}" aria-haspopup="dialog" aria-controls="flowHistoryDialog">전체 과거 사례 보기</button></div></div></details>
+        <details><summary>가격과 거래는 어떻게 비교했나요?</summary><div class="flow-evidence-content"><h3>${matched ? '같은 단지·면적대로 가격을 비교했어요.' : '지역 전체 가격을 비교해 단지 구성의 영향을 받을 수 있어요.'}</h3><p>${matched ? `같은 법정동·지번·단지의 5㎡ 면적대 ${matchedCount}개를 두 기간에서 비교했어요. 면적대별 ㎡당 중위가격의 변화율을 구한 뒤 그 중간값을 사용해요.` : '같은 단지·면적대로 비교할 거래가 부족해, 지역 전체의 ㎡당 중위가격을 사용했어요. 비싼 단지가 많이 거래된 영향이 섞일 수 있어요.'}</p><p>${esc(currentPeriod)}과 그 직전 3개월을 비교해요. 거래량은 같은 단지 비교에 쓰인 일부 거래가 아닌 지역 전체 신고 건수예요. 취소 거래와 직거래는 제외해요.</p><p>${esc(futureNode.name)} 최근 거래 ${Number(futureNode.signal?.currentTradeCount || 0).toLocaleString('ko-KR')}건 · 직전 ${Number(futureNode.signal?.currentPreviousTradeCount || 0).toLocaleString('ko-KR')}건${matched ? ` · 가격 비교에 사용한 거래 최근 ${Number(futureNode.signal?.matchedTradeCount || 0)}건 / 직전 ${Number(futureNode.signal?.matchedPreviousTradeCount || 0)}건` : ''}</p><p>각 비교 기간에 거래가 ${Number(flowSnapshot?.riseCriteria?.minimumTradesPerWindow || 8)}건 이상이고, 앞 두 지역이 정해진 기간에 각각 올랐고, 그런 구간을 겹치지 않게 ${Number(history.minimumPatternCount || 5)}개 이상 찾은 경로를 비교해요. 지금 볼 곳은 앞 지역보다 덜 올랐는지 확인하고, 가격·거래가 함께 늘어난 경로와 사례 수·흐름 점수를 함께 봐요.</p>${related.length > 1 ? `<div class="flow-related-routes"><strong>${esc(futureNode.name)} 관련 경로 ${related.length}개</strong><p>같은 지역에 닿는 경로예요. 과거 사례가 겹칠 수 있어 합산하지 않아요.</p>${related.map(item => `<div class="flow-related-route"><span>${esc(item.label)}</span><small>과거 확인 구간 ${Number(item.historicalPattern?.distinctSequenceCount || 0)}개</small></div>`).join('')}</div>` : ''}</div></details>`;
+      flowView.querySelector('[data-flow-history-toggle]')?.setAttribute('aria-expanded',String(!!wasOpen));
       flowDataBadge.textContent = flowDataCutoffText(flowSnapshot?.baseMonth);
-      flowNote.textContent = `국토부 실거래 기준 · 선정한 서울·경기·인천 ${Number(flowSnapshot?.regionCount || 0)}곳 분석 · 미래 가격을 보장하지 않아요.`;
+      const stale = flowSnapshot?.stale;
+      const partial = Number(flowSnapshot?.partialFetchErrors || 0);
+      flowNote.classList.toggle('is-warning',Boolean(stale || partial));
+      flowNote.textContent = `${stale ? '이전 분석 자료예요. '+(flowSnapshot?.refreshing ? '최신 자료를 갱신하고 있어요. ' : '자료 연결을 다시 확인해 주세요. ') : ''}${partial ? '일부 월 거래 자료를 불러오지 못했어요. ' : ''}국토부 실거래 기준 · 개별 단지의 가격과 거래는 다를 수 있어요. 미래 가격을 보장하지 않아요.`;
       void ensureFlowMap();
+    }
+
+    function flowStageMetricText(value,decimals=1) {
+      const rate=flowNumber(value);
+      return rate === null ? '자료 없음' : `${rate > 0 ? '+' : rate < 0 ? '-' : ''}${Math.abs(rate).toFixed(decimals)}%`;
     }
 
     async function loadFlowData() {
@@ -9123,10 +9026,12 @@
         try {
           let response;
           let payload;
+          let pendingAttempts = 0;
           do {
             response = await fetch("/api/market-flow", { cache:"no-store" });
             payload = await response.json().catch(() => ({}));
             if (response.status === 202 && payload.pending) {
+              if (++pendingAttempts > 45) throw new Error("분석 준비가 오래 걸리고 있어요. 잠시 후 다시 불러와 주세요.");
               if (requestId !== flowRequestId) return;
               flowDataBadge.textContent = "실거래 분석 준비 중";
               flowNote.textContent = "최근 10년 실거래를 처음 준비하고 있어요. 잠시만 기다려 주세요.";
@@ -9134,12 +9039,22 @@
             }
           } while (response.status === 202 && payload.pending);
           if (!response.ok) throw new Error(payload.error || "실거래 분석 서버에 연결하지 못했어요.");
-          const routes = Array.isArray(payload.routes) ? payload.routes : [];
-          if (!routes.length) throw new Error("비교할 수 있는 최근 실거래가 아직 충분하지 않아요.");
+          const receivedRoutes = Array.isArray(payload.routes) ? payload.routes : [];
+          const routes = receivedRoutes.filter(flowRouteHasConfirmedCase);
+          if (!routes.length && !receivedRoutes.length && !["no_confirmed_sequence","incomplete_data"].includes(payload.emptyReason)) throw new Error("비교할 수 있는 최근 실거래가 아직 충분하지 않아요.");
+          if (!routes.length && payload.emptyReason !== "incomplete_data") payload.emptyReason = "no_confirmed_sequence";
+          const allowedIds = new Set(routes.map(route => route.id));
+          payload.routes = routes;
+          payload.watchRouteIds = (payload.watchRouteIds || []).filter(id => allowedIds.has(id));
+          payload.targetRegions = receivedRoutes.length === routes.length
+            ? (payload.targetRegions || []).filter(region => allowedIds.has(region.representativeRouteId))
+            : [];
           if (requestId !== flowRequestId) return;
           flowRoutes = routes;
           flowSnapshot = payload;
-          activeFlowRouteId = routes.some(route => route.id === activeFlowRouteId) ? activeFlowRouteId : routes[0].id;
+          activeFlowRouteId = routes.some(route => route.id === activeFlowRouteId)
+            ? activeFlowRouteId
+            : payload.targetRegions?.find(region => region.status === "watch")?.representativeRouteId || routes[0]?.id || "";
           flowMapHasFit = false;
           trackEvent("market_flow_loaded", { period_months:requestedPeriod, route_count:routes.length, base_month:payload.baseMonth || "" });
         } catch (error) {
@@ -13217,6 +13132,10 @@
           item,
           request:{
             id:key,
+            apartmentId:item.apartmentId,
+            province:item.province,
+            district:item.district,
+            jibun:item.jibun,
             name:item.name,
             displayName:item.displayName,
             naverComplexName:item.naverComplexName,
@@ -18824,9 +18743,16 @@
       const hasCurrentPeerPrice = missingPrice && comparison.status === "ready"
         && ["simple", "usual_gap"].includes(comparison.method) && peers.length > 0
         && item?.priceIdentityVerified !== false && !["error", "pending", "loading"].includes(item?.reportPeerState)
-        && recentTradeMonth && usablePriceWindow && zpNum(comparison.averagePriceEok) > 0
+        && ageMonths >= 0 && count >= 1 && periodMonths > 0 && periodMonths <= 24 && zpNum(comparison.averagePriceEok) > 0
         && zpNum(comparison.peerAveragePriceEok) > 0 && Number.isFinite(differencePct) && differencePct > -100;
-      let peerPriceTitle = peerPriceClause;
+      const hasPeerReference = comparison.status === "reference_only" && comparison.method === "peer_reference"
+        && peers.some(peer => zpNum(peer.averagePriceEok) > 0 && zpNum(peer.exclusiveArea) > 0 && zpNum(peer.transactionCount) > 0)
+        && item?.priceIdentityVerified !== false && !["error", "pending", "loading"].includes(item?.reportPeerState);
+      let peerPriceTitle = hasPeerReference
+        ? comparison.referenceReason === "different_area"
+          ? `같은 면적의 비교 거래가 없어 다른 크기의 참고 단지 ${peers.length}곳을 찾았어요`
+          : `이 단지의 최근 거래가 없어 비교 단지 ${peers.length}곳의 실거래를 참고로 보여드려요`
+        : peerPriceClause;
       if (hasCurrentPeerPrice) {
         const peerName = peers.length === 1 ? String(peers[0]?.name || "").trim() : "";
         const currentPeerLabel = peerName ? `${peerLabel}인 ${peerName}`
@@ -18834,7 +18760,11 @@
         const priceGap = differencePct === 0 ? `${currentPeerLabel}의 평균 거래 가격과 같아요`
           : `${currentPeerLabel}${peers.length > 1 ? " 평균" : ""}보다 ${Math.abs(differencePct)}% ${differencePct < 0 ? "싸요" : "비싸요"}`;
         const adjustment = comparison.areaAdjusted ? "같은 면적으로 환산한 " : "";
-        peerPriceTitle = `이 단지의 ${adjustment}최근 ${periodMonths}개월 평균 거래 가격은 ${priceGap}. 평소보다 싼지 비싼지는 자료가 부족해 판단하기 어려워요`;
+        const limitation = !recentTradeMonth
+          ? `이 단지의 마지막 거래는 ${month}이에요. 현재 가격 별점에는 쓰지 않고 과거 거래 비교로 보여드려요`
+          : count < 2 ? `이 단지의 거래 ${count}건으로 비교했어요. 평소보다 싼지 비싼지는 판단하기 어려워요`
+          : "평소보다 싼지 비싼지는 자료가 부족해 판단하기 어려워요";
+        peerPriceTitle = `이 단지의 ${adjustment}최근 ${periodMonths}개월 평균 거래 가격은 ${priceGap}. ${limitation}`;
       }
       const priceSummary = priceSource === "same_complex" ? bandEvidence.summary.replace("비교 가격대", "거래 가격대") : missingPrice || (price === "low" ? "다른 단지와의 평소 가격 차이를 감안하면 저렴해요"
         : price === "high" ? "다른 단지와의 평소 가격 차이를 감안하면 비싸요" : "다른 단지와의 평소 가격 차이를 감안하면 적정해요");
@@ -18844,10 +18774,12 @@
       const peerPriceAssessment = {
         heading:peerPriceTitle,
         comparisonLabel:peerLabel,
-        ready:!missingPrice || hasCurrentPeerPrice,
-        method:!missingPrice ? "usual_gap" : hasCurrentPeerPrice ? "simple" : "",
+        ready:!missingPrice || hasCurrentPeerPrice || hasPeerReference,
+        referenceOnly:hasPeerReference,
+        referencePast:Boolean(hasCurrentPeerPrice && !recentTradeMonth),
+        method:hasPeerReference ? "peer_reference" : !missingPrice ? "usual_gap" : hasCurrentPeerPrice ? "simple" : "",
         position:missingPrice ? "" : price,
-        lowData:Boolean(!missingPrice && limitedPrice || hasCurrentPeerPrice),
+        lowData:Boolean(!missingPrice && limitedPrice || hasCurrentPeerPrice || hasPeerReference),
         loading:priceComparisonLoading,
       };
       const priceUnknownCause = priceComparisonFailed ? "가격 비교 자료를 불러오지 못해"
@@ -19084,6 +19016,7 @@
 
     // 점수·판정 계산이 끝난 뒤 표시 문구만 보강한다. 가격 판단과 기존 주의점은 유지한다.
     function zippickDevelopmentVerdictCopy(item, verdict) {
+      verdict = {...verdict, floorAreaRatioText:zippickReportFloorAreaRatioText(item)};
       if (item?.reconstructionConditions) verdict = zippickReconstructionVerdictCopy(item, verdict);
       const development = zippickOwnDevelopmentCopy(item);
       if (!development) return verdict;
@@ -19111,10 +19044,43 @@
           {key:"own_development", text:development.detail}]};
     }
 
-    function zippickCommonPropertyHtml(property) {
+    function zippickPropertyMetricReason(row, item) {
+      const reason = String(row.reason || "").trim();
+      const meaning = row.score >= 65 ? "좋아요" : row.score < 50 ? "아쉬워요" : "보통이에요";
+      const distance = reason.match(/([\d,]+)\s*m/);
+      const place = reason.split("·")[0].trim();
+      const recorded = reason ? `${reason.replace(/[.。]$/, "")} 기준으로 확인했어요.` : "확인한 세부 수치가 없어요.";
+      if (row.key === "station") {
+        const fact = distance && place ? `${place}까지 직선 ${distance[1]}m예요.` : recorded;
+        return `${fact} 역 접근성은 ${meaning}. 실제 출입구와 도보 경로에 따라 걸리는 시간은 달라질 수 있어요.`;
+      }
+      if (row.key === "education") {
+        const fact = distance && place ? `${place}까지 확인된 거리는 ${distance[1]}m예요.` : recorded;
+        return `${fact} 교육 접근성은 ${meaning}. 가까운 학교 정보만으로 배정 학교를 확정하지 않아요. 실제 통학로와 동·호수별 배정은 따로 확인해야 해요.`;
+      }
+      if (row.key === "households") {
+        const matched = reason.match(/^([\d,]+)세대/);
+        const homes = matched ? Number(matched[1].replaceAll(",", "")) : zpNum(item?.households);
+        const fact = homes > 0 ? `${Math.round(homes).toLocaleString("ko-KR")}세대의 ${homes >= 2000 ? "대단지" : homes >= 500 ? "중간 규모 단지" : "소단지"}예요.` : recorded;
+        return `${fact} 세대수를 기준으로 단지 규모를 비교했어요. 실제 공용시설과 관리 상태는 별도로 확인해야 하며, 규모만으로 관리비나 매도 가능성을 판단하지 않아요.`;
+      }
+      if (row.key === "age") {
+        const age = zpNum(item?.buildingAge);
+        const year = reason.match(/(\d{4})년\s*사용승인/);
+        const presale = ["분양권", "입주권", "입주예정"].includes(String(item?.status || "").trim());
+        if (presale) return `${recorded} 입주 전에는 실제 시설과 마감 상태를 확인하기 어려워요. 입주 예정일과 준공 여부는 별도로 확인해야 해요.`;
+        const fact = Number.isFinite(age) && age >= 0
+          ? `${year ? `${year[1]}년 사용승인을 받았고, ` : ""}준공 후 ${Math.round(age)}년이 지났어요.`
+          : year ? `${year[1]}년 사용승인을 받은 건물이에요.` : recorded;
+        return `${fact} 연식 조건은 ${meaning}. 실제 건물 상태와 수선 계획은 별도로 확인해야 해요. 오래됐다는 사실만으로 재건축·리모델링 추진 여부를 판단하지 않아요.`;
+      }
+      return reason;
+    }
+
+    function zippickCommonPropertyHtml(property, item = {}) {
       return `<div class="zpr-bars">${property.metrics.map(row => row.score === null
-        ? `<p class="zpr-score-note">${esc(row.label)} · 자료가 부족해 판단할 수 없어요</p>`
-        : zippickBarHtml(row.label, row.score, 100, row.reason)).join("")}</div>`;
+        ? `<div class="zpr-bar"><div class="zpr-bar-top"><span class="zpr-bar-lb">${esc(row.label)}</span><span class="zpr-bar-vl">자료 부족</span></div><p class="zpr-bar-rs"><strong>자료가 부족해 판단할 수 없어요.</strong><span>${esc(row.reason || "확인할 수 있는 자료가 없어요.")}</span></p></div>`
+        : zippickBarHtml(row.label, row.score, 100, zippickPropertyMetricReason(row, item))).join("")}</div>`;
     }
 
     function zippickDecisionScoresHtml(item, verdict) {
@@ -19143,7 +19109,7 @@
         ${zippickOverallRatingHtml(verdict, verdict.label)}
         ${verdict.priceTitle ? topic("가격", "가격 비교", priceCopy)
           : `<h3 class="zpr-title">${esc(verdict.title)}</h3>`}
-        ${verdict.priceTitle && verdict.summary ? topic("단지 조건", "단지 조건", propertyCopy) : ""}
+        ${verdict.priceTitle && verdict.summary ? topic("단지 조건", "단지 조건", `${propertyCopy}${verdict.floorAreaRatioText ? `. ${verdict.floorAreaRatioText}` : ""}`) : ""}
         ${cautions.length ? `<p class="zpr-sub zpr-review-caution"><b class="zpr-overall-caution">주의</b> ${esc(cautions.join(" "))}</p>` : ""}
         ${zippickDecisionScoresHtml(item, verdict)}
         ${zippickBuyBandHtml(item, verdict)}
@@ -20078,15 +20044,44 @@
     }
 
     function zippickOwnDevelopmentModel(item) {
-      const model = item?.futureTransformation?.ownDevelopment;
-      if (model?.version !== "apartment-development-v1" || !item?.apartmentId
-          || String(model.apartmentId) !== String(item.apartmentId)) return null;
-      for (const key of ["province", "legalDong", "jibun"]) {
-        if (item[key] && model.identity?.[key] && String(item[key]) !== String(model.identity[key])) return null;
-      }
+      if (!item?.apartmentId) return null;
+      const model = item.futureTransformation?.ownDevelopment;
       const district = item.district || item.region;
-      if (district && model.identity?.district && !String(district).endsWith(model.identity.district)) return null;
-      return model;
+      const verified = model?.version === "apartment-development-v1"
+        && String(model.apartmentId) === String(item.apartmentId)
+        && ["province", "legalDong", "jibun"].every(key =>
+          !item[key] || !model.identity?.[key] || String(item[key]) === String(model.identity[key]))
+        && (!district || !model.identity?.district || String(district).endsWith(model.identity.district));
+      if (verified && model.status !== "not_found") return model;
+
+      const conditions = item.reconstructionConditions;
+      const plan = conditions?.projectPlan;
+      if (conditions?.version !== "reconstruction-conditions-v1"
+          || String(conditions.apartmentId) !== String(item.apartmentId)
+          || !["legalDong", "jibun"].every(key => item[key] && String(conditions.identity?.[key]) === String(item[key]))
+          || plan?.status !== "ready" || String(plan.apartmentId) !== String(item.apartmentId)
+          || plan.identityMatch !== "district_dong_parcel_and_name"
+          || !/재건축/.test(plan.projectType || "")) return verified ? model : null;
+
+      const sourceUrl = plan.stageSourceUrl || plan.sourceUrl;
+      try {
+        const url = new URL(sourceUrl);
+        if (url.protocol !== "https:" || url.username || url.password
+            || !/(^|\.)(go\.kr|seoul\.kr)$/.test(url.hostname)) return verified ? model : null;
+      } catch {
+        return verified ? model : null;
+      }
+      const sourceStage = String(plan.stageLabel || "");
+      const stage = ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.find(row => row.stages.includes(sourceStage.replace(/\s+/g, "")));
+      const stageSourceDate = plan.stageAsOf || plan.stageSourceDate;
+      const project = {name:plan.projectName || item.name, projectTypeLabel:plan.projectType, stageLabel:sourceStage,
+        stageAsOf:plan.stageAsOf, sourceDate:stageSourceDate, sourceUrl, checkedAt:plan.checkedAt};
+      const rating = {state:stage ? "ready" : "missing", version:"own-development-stage-v3", projectType:"reconstruction",
+        sourceStage, sourceDate:stageSourceDate, sourceUrl, checkedAt:plan.checkedAt};
+      if (stage) Object.assign(rating, {stageLabel:stage.label, points:stage.points, ratio:stage.points / 5,
+        stars:stage.points.toFixed(1), scoreText:`${stage.points.toFixed(1)}/5`});
+      return {version:"apartment-development-v1", apartmentId:item.apartmentId, status:"confirmed",
+        identity:conditions.identity, projects:[project], rating};
     }
 
     function zippickOwnDevelopmentZones(item, officialZones = []) {
@@ -20328,7 +20323,8 @@
           "기획완료",
           "신속통합기획착수",
           "주민공람",
-          "구의회의견청취"
+          "구의회의견청취",
+          "자문중"
         ],
         "phase": "planning"
       },
@@ -20349,7 +20345,8 @@
           "구역지정",
           "정비계획결정",
           "정비계획결정고시",
-          "designated"
+          "designated",
+          "정비구역"
         ],
         "phase": "designation"
       },
@@ -20594,9 +20591,14 @@
         const rows = kind === "remodeling" ? ZIPPICK_REMODELING_STAGE_RATINGS
           : kind === "reconstruction" ? ZIPPICK_RECONSTRUCTION_STAGE_RATINGS
           : kind === "renewal" ? ZIPPICK_DEVELOPMENT_STAGE_RATINGS : [];
-        const rawStage = String(rating.sourceStage || "").replace(/\s+/g, "");
+        const historyVerified = !rating.usesCompletedHistory || (model.projects || []).some(project =>
+          project.stageLabel === rating.sourceStage && (project.stageHistory || []).some(event =>
+            event.stageLabel === rating.ratedSourceStage && event.date === rating.ratedStageDate
+            && /^\d{4}-\d{2}-\d{2}$/.test(event.date) && event.date <= new Date().toISOString().slice(0, 10)
+            && !/접수|신청|예정|자문|진행\s*중|검토\s*중/.test(String(event.event || event.stageLabel || ""))));
+        const rawStage = String((rating.usesCompletedHistory ? rating.ratedSourceStage : rating.sourceStage) || "").replace(/\s+/g, "");
         const stage = rows.find(row => row.stages.includes(rawStage));
-        if (!kind || kind !== rating.projectType || !stage || stage.points !== rating.points || stage.label !== rating.stageLabel)
+        if (!historyVerified || !kind || kind !== rating.projectType || !stage || stage.points !== rating.points || stage.label !== rating.stageLabel)
           return missing("사업 종류와 단계 점수가 맞지 않아요. 리포트를 닫고 다시 열어 주세요.", "policy_mismatch");
         return {title:"단지 변화 · 추진 단계", ...rating};
       }
@@ -20965,12 +20967,9 @@
       if (own?.status === "confirmed" && types.length && !types.some(type => /재건축|reconstruction/.test(type))) return null;
       if (own?.status === "confirmed" && types.some(type => /리모델링|remodeling|재개발|redevelopment/.test(type))) return null;
       const plan = model.projectPlan || {};
-      const planMatches = plan.status === "ready" && String(plan.apartmentId) === String(item.apartmentId)
-        && plan.identityMatch === "district_dong_parcel_and_name";
-      const confirmed = own?.status === "confirmed" && types.some(type => /재건축|reconstruction/.test(type))
-        || planMatches && own?.status !== "not_applicable" && own?.status !== "completed_or_cancelled";
+      const confirmed = own?.status === "confirmed" && types.some(type => /재건축|reconstruction/.test(type));
       if (["stale", "connection_error", "invalid_source", "identity_unverified", "access_denied"].includes(model.status)) return {
-        status:"unavailable", confirmed:own?.status === "confirmed" || planMatches, showInTitle:own?.status === "confirmed" || planMatches,
+        status:"unavailable", confirmed, showInTitle:confirmed,
         headline:"건축 자료를 확인하지 못해 재건축 여건을 판단할 수 없어요",
         stageLine:model.reason || "최신 공식 자료에 연결하지 못했어요. 아래 버튼으로 다시 불러올 수 있어요.",
         conditionLine:"마지막 정상 자료가 있으면 수치를 유지해요."};
@@ -20980,13 +20979,12 @@
         stageLine:"공식 자료에서 준공 또는 사업 종료가 확인됐어요.",
         conditionLine:"현재 건물의 용적률·건폐율은 건축 정보로만 보여드려요."};
       const useOwnStage = own?.rating?.state === "ready";
-      const stageSource = useOwnStage ? own.rating.sourceStage : planMatches ? plan.stageLabel
-        : own?.status === "confirmed" ? projects[0]?.stageLabel : "";
+      const stageSource = useOwnStage ? own.rating.sourceStage : confirmed ? projects[0]?.stageLabel : "";
       const stageRule = ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.find(row => row.stages.includes(String(stageSource || "").replace(/\s+/g, "")));
       const stage = confirmed && stageSource ? {points:stageRule?.points ?? null, stageLabel:stageRule?.label || stageSource,
-        sourceStage:stageSource, sourceUrl:useOwnStage ? own.rating.sourceUrl : planMatches ? plan.stageSourceUrl || plan.sourceUrl : projects[0]?.sourceUrl,
-        sourceDate:useOwnStage ? own.rating.sourceDate : planMatches ? plan.stageAsOf || plan.stageSourceDate || plan.sourceDate : projects[0]?.sourceDate,
-        checkedAt:useOwnStage ? own.rating.checkedAt : planMatches ? plan.checkedAt : projects[0]?.checkedAt || own?.checkedAt} : null;
+        sourceStage:stageSource, sourceUrl:useOwnStage ? own.rating.sourceUrl : projects[0]?.sourceUrl,
+        sourceDate:useOwnStage ? own.rating.sourceDate : projects[0]?.sourceDate,
+        checkedAt:useOwnStage ? own.rating.checkedAt : projects[0]?.checkedAt || own?.checkedAt} : null;
       const stageLead = !confirmed ? "재건축 추진은 미확인이지만"
         : !stage ? "재건축 대상은 확인됐지만"
         : !Number.isFinite(stage.points) ? `재건축은 ‘${stage.stageLabel}’ 단계이고`
@@ -21044,9 +21042,10 @@
       return `<section class="zpr-section" data-zpr-reconstruction-section>
         <span class="zpr-kicker" data-zpr-step="재건축·리모델링 가능성 검토"></span>
         ${reconstruction.includes('data-reconstruction-funding-rated') ? "" : `<h5>${esc(conclusion.headline)}</h5>`}
-        ${conclusion.confirmed ? `<div class="zpr-renewal-stage"><span>재건축 추진 단계</span><strong>${esc(conclusion.stage?.stageLabel || "단계 미확인")}</strong><p>${esc(conclusion.stageLine)}</p></div>` : ""}
+        ${conclusion.confirmed ? `<div class="zpr-renewal-stage"><span>재건축 진행 현황</span><strong>${esc(conclusion.stage?.stageLabel || "단계 미확인")}</strong><p>${esc(conclusion.stageLine)}</p></div>` : ""}
         ${Number.isFinite(conclusion.stage?.points) ? `<details class="zpr-details"><summary>단지 변화 별점 기준</summary><table class="zpr-table"><thead><tr><th>확인한 단계</th><th>별점</th></tr></thead><tbody>${ZIPPICK_RECONSTRUCTION_STAGE_RATINGS.map(stage => `<tr><td>${esc(stage.label)}</td><td>${stage.points.toFixed(1)} / 5</td></tr>`).join("")}</tbody></table><p><a href="https://cleanup.seoul.go.kr/cleanup/view/rebuild.do" target="_blank" rel="noopener">서울시 재건축 절차 안내 ↗</a></p></details>` : ""}
         ${reconstruction}
+        ${zippickReconstructionProgressHtml(item)}
       </section>`;
     }
 
@@ -21148,11 +21147,37 @@
         const renewalCapacity = regulatory.capacityReview;
         const forecast = renewalCapacity?.basisKind === "seoul_far_estimate";
         const localCapacity = forecast || renewalCapacity?.basisKind === "site_notice";
+        const zoningReview = renewalCapacity?.basisKind === "parcel_zoning_review";
+        const referencePeers = !connectionPending && !connectionFailed && regulatory.referenceDensityPeers;
+        const referencePeersHtml = referencePeers?.peers?.length
+          ? `<section class="zpr-density-criteria" aria-label="참고 비교 단지">
+              <h6>참고 비교 단지 <small>· 자료 적음</small></h6>
+              <p>${esc(referencePeers.summary)} 별점 계산에는 쓰지 않았어요.
+                ${referencePeers.asOf ? ` · ${esc(referencePeers.asOf)} 기준` : ""}
+                ${referencePeers.sourceUrl === "https://www.hub.go.kr/portal/opn/tyb/idx-bdrg-totldr.do"
+                  ? ` · <a href="${esc(referencePeers.sourceUrl)}" target="_blank" rel="noopener noreferrer">건축물대장 ↗</a>` : ""}</p>
+              ${[["floorAreaRatio", "용적률"], ["buildingCoverageRatio", "건폐율"]].map(([key, label]) => {
+                const metric = referencePeers[key];
+                if (!metric || !numberText(metric.median)) return "";
+                const difference = metric.differencePp;
+                const relation = Number.isFinite(difference)
+                  ? (difference ? ` · 현재${metric.currentEstimated ? " 추정값" : ""}가 ${esc(numberText(Math.abs(difference)))}%p ${difference > 0 ? "높아요" : "낮아요"}` : " · 현재와 같아요")
+                  : "";
+                return `<p>${label} 중간값 <b>${esc(numberText(metric.median))}%</b>${relation}</p>`;
+              }).join("")}
+              <dl class="zpr-capacity-rows">${referencePeers.peers.map(peer => {
+                const address = [peer.province, peer.district, peer.legalDong, peer.jibun].filter(Boolean).join(" ");
+                return `<div><dt><b>${esc(peer.name)}</b></dt>
+                  <dd>${esc(address)} · ${esc(peer.builtYear)}년 준공 · ${esc(numberText(peer.households))}세대<br>
+                  용적률 ${esc(numberText(peer.floorAreaRatio))}% · 건폐율 ${esc(numberText(peer.buildingCoverageRatio))}%</dd></div>`;
+              }).join("")}</dl>
+            </section>`
+          : "";
         const forecastHtml = forecast
           ? `<p class="zpr-site-reason"><b>예상 용적률 ${esc(renewalCapacity.targetFar)}%</b> · ${esc(renewalCapacity.reason)}</p>`
-          : "";
+          : zoningReview ? `<p class="zpr-site-reason">${esc(renewalCapacity.summary)}</p>` : "";
         const hasRatioEvidence = Object.keys(ratioEvidence).length > 0;
-        const hasRebuildReview = regulatory.capacityReview?.targetFar || hasRatioEvidence || Number.isInteger(regulatory.siteAssessment?.stars);
+        const hasRebuildReview = regulatory.capacityReview?.targetFar || hasRatioEvidence || Number.isInteger(regulatory.siteAssessment?.stars) || referencePeersHtml;
         const safeSources = (regulatory.sources || []).filter(source => {
           try { const url = new URL(source.url); return url.protocol === "https:" && (url.hostname.endsWith(".go.kr") || ["nowon.kr", "www.nowon.kr"].includes(url.hostname)); } catch { return false; }
         });
@@ -21397,7 +21422,7 @@
               </p>
             </section>` : "";
         const capacityHtml = capacity ? `<div class="zpr-density-criteria">
-              <h6>${forecast ? "예상 용적률을 계산한 근거" : "재건축하면 얼마나 더 지을 수 있나요?"}</h6>
+              <h6>${forecast ? "예상 용적률을 계산한 근거" : zoningReview ? "용도지역과 용적률 근거" : "재건축하면 얼마나 더 지을 수 있나요?"}</h6>
               <p>${esc(capacity.summary)}</p>
               <dl class="zpr-capacity-rows">${capacity.rows.map(row => `<div><dt>${esc(row.label)}</dt><dd>${esc(row.text)}</dd></div>`).join("")}</dl>
               ${capacity.sources.length ? `<p class="zpr-score-note">${capacity.sources.filter(source => /^https:\/\/(?:[a-z0-9.-]+\.)?go\.kr\//i.test(source.url)).map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.label)} ↗</a>`).join(" · ")}</p>` : ""}
@@ -21409,7 +21434,10 @@
               ${site.densityCriteria?.length ? `<dl>${site.densityCriteria.map(row => `<div><dt>${esc(row.label)}</dt><dd>${esc(row.ranges)}</dd></div>`).join("")}</dl>` : ""}
             </div>`
           : "";
-        const summaryReason = forecast ? renewalCapacity.reason : !densitySummaryHtml ? siteReason : "";
+        const showZoningSummary = zoningReview && !connectionPending && !connectionFailed && (age === null || age >= 20);
+        const showUpperReference = rated && renewalCapacity?.basisKind === "mixed_ordinary_upper_reference";
+        const summaryReason = forecast ? renewalCapacity.reason : showZoningSummary || showUpperReference ? renewalCapacity.summary
+          : !densitySummaryHtml ? siteReason : "";
         const detailReason = siteReason && siteReason !== summaryReason ? siteReason : "";
         const scoreReason = rated ? site.scoreReason : "";
         const projectSource = compactProject ? `<p class="zpr-score-note">${numberText(supply.zoningPlanFloorAreaRatioLimit) ? `정비계획 상한 ${numberText(supply.zoningPlanFloorAreaRatioLimit)}% · ` : ""}<a href="${esc(supply.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(supply.sourceLabel)} ↗</a></p>` : "";
@@ -21420,7 +21448,7 @@
           ${scoreReason ? `<p>${esc(scoreReason)}</p>` : ""}
           ${summaryReason ? `<p>${esc(summaryReason)}</p>` : ""}
           ${coverageImpact ? `<p>${esc(coverageImpact)}</p>` : ""}</div>` : ""}${projectSource}${capacityHtml}${ratioEvidenceHtml}${densityCriteria}`;
-        const detailsHtml = siteEvidence || financeHtml || fundingDetails ? `<div class="zpr-renewal-evidence">${fundingDetails}${siteEvidence}${financeHtml}</div>` : "";
+        const detailsHtml = siteEvidence || financeHtml || fundingDetails || referencePeersHtml ? `<div class="zpr-renewal-evidence">${fundingDetails}${siteEvidence}${activeProject ? referencePeersHtml : ""}${financeHtml}</div>` : "";
         const reconstructionOption = `<section class="zpr-renewal-option" aria-label="재건축 평가"${fundingHeadline ? " data-reconstruction-funding-rated" : ""}>
             ${fundingRated ? ratingHtml("재건축", funding, funding.referenceRating ? "일반분양 여력 · 참고" : "일반분양 여력", "일반분양 여력")
               : rated ? ratingHtml("재건축", site, activeProject ? "건축 여력" : "재건축 건축 여력")
@@ -21440,6 +21468,7 @@
                 ${remodelingProofHtml}
               </section>` : ""}
           ${connectionPending ? '<p role="status" class="zpr-score-note">건축물대장과 필지 자료를 운영 원본과 대조하고 있어요.</p>' : ""}
+          ${referencePeersHtml}
           <details class="zpr-evidence-details"><summary>건축 여력 근거 보기</summary>
             ${detailsHtml}
             ${facts ? `<div class="zpr-renewal-basis"><h6>평가에 쓴 단지 정보</h6><dl class="zpr-renewal-metrics">${facts}</dl></div>` : ""}
@@ -21516,7 +21545,7 @@
       const farComparison = compare ? `<dd class="zpr-reconstruction-visual"><div class="zpr-coverage-track" aria-hidden="true"><i style="width:${far / Math.max(far, target) * 100}%"></i></div><div class="zpr-density-limit"><span>${esc(comparisonLabel)}</span><b>${percent(target)}</b></div><div class="zpr-coverage-track" aria-hidden="true"><i style="width:${target / Math.max(far, target) * 100}%;background:#b8c5d6"></i></div><p class="zpr-density-caption">두 막대는 같은 눈금이에요.${comparison.siteScopeVerified ? " 같은 땅 범위의 기준을 비교했어요." : " 적용되는 땅의 범위는 다를 수 있어 방향만 비교해요."}</p></dd>` : "";
       const farVisual = compare ? farComparison : far ? `<dd class="zpr-reconstruction-visual"><div class="zpr-density-units" aria-hidden="true">${Array.from({length:Math.ceil(far / unit)}, (_, index) => `<span class="zpr-density-unit"><i style="width:${Math.round(Math.min(100, Math.max(0, (far - index * unit) / unit * 100)) * 10000) / 10000}%"></i></span>`).join("")}</div><p class="zpr-density-caption">층 면적의 합은 땅 넓이의 약 <b>${(far / 100).toLocaleString("ko-KR", {maximumSignificantDigits:3})}배</b>예요. 한 칸은 땅 넓이 ${unit / 100}배이며, 지하층 등은 제외해요.</p>${!basis && !assessed ? `<div class="zpr-density-limit"><span>단지에 적용할 용적률 한도</span><b>미확인</b></div>` : ""}</dd>` : "";
       const coverageVisual = coverage ? `<dd class="zpr-reconstruction-visual"><div class="zpr-coverage-track" aria-hidden="true"><i style="width:${coverage}%"></i></div><div class="zpr-coverage-key" aria-hidden="true"><span>건물이 차지한 땅</span><span>그 밖의 땅</span></div><p class="zpr-density-caption">땅 100㎡ 중 약 <b>${coverage.toLocaleString("ko-KR", {maximumSignificantDigits:3})}㎡</b>를 건물이 차지해요.</p></dd>` : "";
-      const referenceRows = reference ? `${reference.zoneName && (assessment || !String(model.reason || "").includes(reference.zoneName)) ? `<div><dt>대표 지번 용도지역</dt><dd>${esc(reference.zoneName)}</dd><dd class="zpr-zone-explain">단지 주소로 쓰는 땅의 건축 기준을 정하는 구분이에요.</dd></div>` : ""}${numeric(reference.floorAreaRatio) ? `<div><dt>대표 지번 조례 용적률</dt><dd>${percent(reference.floorAreaRatio)}</dd></div>` : ""}${model.differencePp != null && Number.isFinite(Number(model.differencePp)) ? `<div><dt>조례 기준과 단순 차이</dt><dd>${Number(model.differencePp).toLocaleString("ko-KR", {maximumFractionDigits:2})}%p</dd></div>` : ""}${numeric(reference.buildingCoverageRatio) ? `<div><dt>대표 지번 조례 건폐율</dt><dd>${percent(reference.buildingCoverageRatio)}</dd></div>` : ""}${reference.districtPlanName ? `<div><dt>지구단위계획 구역</dt><dd>${esc(reference.districtPlanName)}</dd><dd class="zpr-zone-explain">동네별 세부 건축 기준을 따로 정하는 구역이에요.</dd></div>` : ""}` : "";
+      const referenceRows = reference ? `${reference.zoneName && (assessment || !String(model.reason || "").includes(reference.zoneName)) ? `<div><dt>대표 지번 용도지역</dt><dd>${esc(reference.zoneName)}</dd><dd class="zpr-zone-explain">단지 주소로 쓰는 땅의 건축 기준을 정하는 구분이에요.</dd></div>` : ""}${numeric(reference.floorAreaRatio) ? `<div><dt>대표 지번 조례 용적률</dt><dd>${percent(reference.floorAreaRatio)} · 단지 전체 적용 미확인</dd></div>` : ""}${model.differencePp != null && Number.isFinite(Number(model.differencePp)) ? `<div><dt>조례 기준과 단순 차이</dt><dd>${Number(model.differencePp).toLocaleString("ko-KR", {maximumFractionDigits:2})}%p</dd></div>` : ""}${numeric(reference.buildingCoverageRatio) ? `<div><dt>대표 지번 조례 건폐율</dt><dd>${percent(reference.buildingCoverageRatio)}</dd></div>` : ""}${reference.districtPlanName ? `<div><dt>지구단위계획 구역</dt><dd>${esc(reference.districtPlanName)}</dd><dd class="zpr-zone-explain">동네별 세부 건축 기준을 따로 정하는 구역이에요.</dd></div>` : ""}` : "";
       return `<div class="zpr-reconstruction" aria-label="${isRemodeling ? "현재 건축 정보" : "재건축 여건"}">
         ${summarized ? "" : `<h6>${esc(assessed ? assessment.headline : displayHeading)}</h6>`}
         ${isRemodeling ? "" : reconstructionSupply}
@@ -22250,8 +22279,8 @@
           <dl><dt>영향</dt><dd>${esc(card.impact)}</dd><dt>시점</dt><dd${card.timingBasis === "typical" ? ' class="is-typical"' : ""}>${esc(card.timing)}</dd>${showCheck ? `<dt>확인할 점</dt><dd>${esc(check)}</dd>` : ""}</dl>
         </article>`;
         };
-        const keyProjectsHtml = keyProjects.length ? `<div class="zpr-living-keys" aria-label="핵심 사업">
-          <h6 class="zpr-living-keys-title">핵심 사업 ${keyProjects.length}곳${hasTypicalTiming ? " · 예상 시기는 공식 일정이 아니에요" : ""}</h6>
+        const keyProjectsHtml = keyProjects.length ? `<div class="zpr-living-keys">
+          <h6 class="zpr-living-fold-heading">핵심 사업 ${keyProjects.length}곳${hasTypicalTiming ? " · 예상 시기는 공식 일정이 아니에요" : ""}</h6>
           ${keyProjects.map(keyProjectHtml).join("")}
           ${briefing.otherProjectsSummary ? `<p class="zpr-living-others">${esc(briefing.otherProjectsSummary)}</p>` : ""}
         </div>` : "";
@@ -22279,25 +22308,28 @@
         </div>
         ${firstAdvice ? `<p class="zpr-living-advice"><strong>집픽 브리핑</strong><mark>${esc(firstAdvice)}</mark>${restAdvice.length ? ` ${esc(restAdvice.join(" "))}` : ""}</p>` : ""}
         <div class="zpr-living-map-column">${zippickReportMapHtml(mapItem, { redevelopment:true })}</div>
-        ${keyProjectsHtml}
-        ${Array.isArray(briefing.news) && briefing.news.length ? `<p class="zpr-living-news"><span>지역 교통 소식</span> ${briefing.news.map(newsLine).join(" / ")}</p>` : ""}
-        <div class="zpr-living-folds">
-          <details class="zpr-future-details zpr-living-all-projects"><summary>주변 사업 자료 보기</summary>
+        <details class="zpr-living-folds">
+          <summary>생활권 변화 자세히 보기</summary>
+          ${keyProjectsHtml}
+          ${Array.isArray(briefing.news) && briefing.news.length ? `<p class="zpr-living-news"><span>지역 교통 소식</span> ${briefing.news.map(newsLine).join(" / ")}</p>` : ""}
+          <div class="zpr-living-all-projects">
+            <h6 class="zpr-living-fold-heading">주변 사업 자료</h6>
             <p class="zpr-living-fold-note">점수에는 직선 2km 안 정비사업 ${number(housingComponent.projectCount || 0)}곳을 넣었어요. 아래는 공식 자료로 확인한 주변 사업이에요.</p>
             <div class="zpr-living-projects">${visibleProjects.map(projectHtml).join("") || '<p class="zpr-lead">위치와 규모가 확인된 주변 사업 자료가 아직 없어요.</p>'}</div>
             ${railLists}
-          </details>
-          <details class="zpr-future-details zpr-living-methods"><summary>점수 계산 방법과 출처</summary>
+          </div>
+          <div class="zpr-living-methods">
+            <h6 class="zpr-living-fold-heading">점수 계산 방법과 출처</h6>
             ${briefGroup(briefing.strengths, "good", "좋은 점")}${briefGroup(briefing.weaknesses, "weak", "아쉬운 점")}${briefGroup(briefing.unknowns, "unknown", "아직 확인 중")}${briefGroup(briefing.news, "news", "지역 교통 소식")}
             <p>${esc(plan?.aggregationPolicy || "")}</p>
             ${methodBlocks}
             ${Array.isArray(briefing.caveats) && briefing.caveats.length ? `<ul class="zpr-living-caveats">${briefing.caveats.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : ""}
-            <p>${esc(plan?.stagePolicy || "")}</p>
+            <p>${esc((plan?.stagePolicy || "").replace("주거 사업 실현 가능성:", "주거 사업 단계별 반영 비중(성공 확률 아님):"))}</p>
             ${plan?.transportCoverage?.lineCount ? `<p>예정역 위치 확인 ${esc(plan.transportCoverage.completeLineCount)} / ${esc(plan.transportCoverage.lineCount)}개 노선 · 확인 ${esc(plan.transportCoverage.checkedAt || "미확인")}</p>` : ""}
             <p>${esc(plan?.version || "")} · 기준일 ${esc(plan?.asOfDate || "")}${analysis.metroCoverage ? ` · 정비사업 확인 ${esc(analysis.metroCoverage.checkedAt || "미확인")}` : ""}</p>
-          </details>
-        </div>
-        <p class="zpr-living-print-note">주변 사업 전체 목록은 웹 리포트의 '주변 사업 자료 보기'에서 볼 수 있어요.</p>
+          </div>
+        </details>
+        <p class="zpr-living-print-note">주변 사업 전체 목록은 웹 리포트의 '생활권 변화 자세히 보기'에서 볼 수 있어요.</p>
         <p class="zpr-living-footnote">직선거리 기준 참고 점수예요. 집값 변화를 예측하지 않아요.</p>
       </section>`;
       }
@@ -22341,7 +22373,7 @@
         <div class="zpr-living-projects">${visibleProjects.slice(0,5).map(projectHtml).join("") || '<p class="zpr-lead">위치와 규모가 확인된 주변 사업 자료가 아직 없어요.</p>'}</div>
         ${visibleProjects.length > 5 ? `<details class="zpr-future-details"><summary>사업 ${visibleProjects.length-5}곳 더 보기</summary>${visibleProjects.slice(5).map(projectHtml).join("")}</details>` : ""}
         ${analysis.transportRoutes?.length ? `<details class="zpr-future-details zpr-living-extra"><summary>철도 노선 참고 자료</summary>${zippickLivingTransportHtml({...analysis,displayProjects:[]})}</details>` : ""}
-        ${plan ? `<details class="zpr-future-details zpr-living-methods"><summary>${score === null ? "생활권 변화 · 점수 산출 현황" : `생활권 변화 ${scoreText(score)} · 별점 계산 근거`}</summary><p>${esc(plan.aggregationPolicy || "주거환경 개선 60% + 교통 개선 40%를 합산해요.")}</p><p>${scoreGroups.map(([key,label]) => `${label} ${scoreText(plan.subScores?.[key])} × ${weightText(key)}`).join(" + ")} = ${scoreText(score)}</p><p>${esc(plan.stagePolicy)}</p><p>${esc(plan.distancePolicy)}</p><p>기준과 가중치는 집픽의 비교 정책이에요. 실제 성과로 검증된 예측 모형은 아니에요. 미확인 항목이 있으면 합산하지 않아요.</p><p>${esc(plan.version)} · 기준일 ${esc(plan.asOfDate)}</p></details>` : `<details class="zpr-future-details zpr-living-methods"><summary>종합점수 ${scoreText(score)} · 계산 근거 보기</summary><p class="zpr-development-meta">지역의 변화 60%와 이 단지의 직접 수혜 40%를 함께 봐요. 확인되지 않은 항목을 0점으로 처리하거나 임의로 채우지 않아요.</p><p class="zpr-development-meta">${esc(analysis.modelVersion || "living-area-v2-beta")} · 800m 이내 근거리, 2km 이내 인접 후보. 2~5km는 연결 근거가 있는 사업만 봐요. 같은 구라는 이유로 수혜 점수를 더하지 않아요.</p>${(analysis.metrics || []).map(metric => `<p class="zpr-development-meta">${esc(metric.label)} · ${metric.group === "regional" ? "지역 변화" : "직접 수혜"} 내 ${esc(metric.weight)}% · ${metric.value === null ? "추가 자료 필요" : `${esc(metric.value)} / 100`}</p>`).join("")}${(analysis.limitations || []).map(text => `<p class="zpr-development-meta">${esc(text)}</p>`).join("")}</details>`}
+        ${plan ? `<details class="zpr-future-details zpr-living-methods"><summary>${score === null ? "생활권 변화 · 점수 산출 현황" : `생활권 변화 ${scoreText(score)} · 별점 계산 근거`}</summary><p>${esc(plan.aggregationPolicy || "주거환경 개선 60% + 교통 개선 40%를 합산해요.")}</p><p>${scoreGroups.map(([key,label]) => `${label} ${scoreText(plan.subScores?.[key])} × ${weightText(key)}`).join(" + ")} = ${scoreText(score)}</p><p>${esc((plan.stagePolicy || "").replace("주거 사업 실현 가능성:", "주거 사업 단계별 반영 비중(성공 확률 아님):"))}</p><p>${esc(plan.distancePolicy)}</p><p>기준과 가중치는 집픽의 비교 정책이에요. 실제 성과로 검증된 예측 모형은 아니에요. 미확인 항목이 있으면 합산하지 않아요.</p><p>${esc(plan.version)} · 기준일 ${esc(plan.asOfDate)}</p></details>` : `<details class="zpr-future-details zpr-living-methods"><summary>종합점수 ${scoreText(score)} · 계산 근거 보기</summary><p class="zpr-development-meta">지역의 변화 60%와 이 단지의 직접 수혜 40%를 함께 봐요. 확인되지 않은 항목을 0점으로 처리하거나 임의로 채우지 않아요.</p><p class="zpr-development-meta">${esc(analysis.modelVersion || "living-area-v2-beta")} · 800m 이내 근거리, 2km 이내 인접 후보. 2~5km는 연결 근거가 있는 사업만 봐요. 같은 구라는 이유로 수혜 점수를 더하지 않아요.</p>${(analysis.metrics || []).map(metric => `<p class="zpr-development-meta">${esc(metric.label)} · ${metric.group === "regional" ? "지역 변화" : "직접 수혜"} 내 ${esc(metric.weight)}% · ${metric.value === null ? "추가 자료 필요" : `${esc(metric.value)} / 100`}</p>`).join("")}${(analysis.limitations || []).map(text => `<p class="zpr-development-meta">${esc(text)}</p>`).join("")}</details>`}
         <p class="zpr-development-meta">${esc(plan?.disclaimer || analysis.disclaimer || "생활환경 변화의 참고값이며 가격 상승률을 예측하지 않아요.")}${analysis.metroCoverage ? ` · 정비사업 확인 ${esc(analysis.metroCoverage.checkedAt || "미확인")}${analysis.metroCoverage.railStationCheckedAt ? ` · 예정역 확인 ${esc(analysis.metroCoverage.railStationCheckedAt)}` : ""}` : ""}</p>`}
       </section>`;
     }
@@ -22772,8 +22804,31 @@
         const ratio = Math.max(0, Math.min(1, points / maxPoints));
         const stars = (ratio * 5).toFixed(1);
         return { title, ratio, stars, scoreText:view.scoreText, state:view.state };
-      } else if (label === "단지 변화") {
-        return zippickDevelopmentRatingView(item);
+      } else if (label === "단지 변화" || label === "재건축·리모델링 가능성 검토") {
+        const stage = zippickDevelopmentRatingView(item);
+        if (stage.state === "ready") return stage;
+        if (zippickOwnDevelopmentModel(item)?.status === "confirmed") return stage;
+        // Physical ratios do not establish a calibrated feasibility rating.
+        return null;
+        const ai = zippickReconstructionModel(item)?.aiReview;
+        const aiRating = ai?.rating;
+        if (ai?.comparison?.version === "renewal-comparison-v3" && ai.comparison.status === "ready"
+            && ai.comparison.routeDecision?.status === "deferred" && ai.comparison.possibilityDecision?.scope !== "remodeling_only") return null;
+        if (aiRating?.method === "common_rules") return aiRating;
+        if (aiRating?.version === "renewal-rating-v3" && aiRating.status === "ready") return aiRating;
+        if (aiRating?.version === "renewal-rating-v3" && aiRating.status === "insufficient")
+          return {...stage, points:null, state:"missing", title:aiRating.title, scoreText:aiRating.scoreText || "추진 가능성 자료 부족"};
+        if (aiRating?.status === "ready" && aiRating.version !== "renewal-rating-v3")
+          return {...stage, points:null, state:"missing", title:"재건축·리모델링 AI 추진 여건", scoreText:"새 기준으로 별점 계산 필요"};
+        if (aiRating?.status === "pending") return {...stage, title:"재건축·리모델링 AI 추진 여건", scoreText:"AI 별점 계산 중"};
+        if (aiRating?.status === "error") return {...stage, title:"재건축·리모델링 AI 추진 여건", scoreText:aiRating.scoreText};
+        const assessment = zippickReconstructionFeasibility(item);
+        if (["assessed", "conditional"].includes(assessment?.status)
+            && assessment.rating?.version === "construction-headroom-v2"
+            && assessment.rating.state === "ready") return assessment.rating;
+        if (ai?.version === "reconstruction-ai-v2" && ai.opinions?.some(opinion => opinion.method === "typesafe_jev"))
+          return {...stage, title:"재건축·리모델링 AI 검토 의견", scoreText:"AI 검토 의견"};
+        return assessment?.reliefRequired ? {...stage, title:"건축 여력 · 적용 기준 미확인", scoreText:"적용 미확인"} : stage;
       }
       if (!title || !Number.isFinite(points) || !Number.isFinite(maxPoints) || maxPoints <= 0) return null;
       const ratio = Math.max(0, Math.min(1, points / maxPoints));
@@ -22785,11 +22840,11 @@
       if (label === "재건축·리모델링 가능성 검토") return "";
       const rating = zippickSectionRatingData(item, label, reportScores);
       if (!rating) return "";
+      if (["단지 변화", "재건축·리모델링 가능성 검토"].includes(label) && !Number.isFinite(rating.points)) return "";
       const { title, ratio, stars } = rating;
       const scoreText = rating.scoreText || `${stars}/5`;
       const stateClass = rating.state ? ` is-${esc(rating.state)}` : "";
       const ariaText = rating.state === "missing" ? `${title}` : `${title} ${scoreText}`;
-      if (label === "단지 변화" && !Number.isFinite(rating.points)) return `<span class="zpr-section-rating${stateClass}" aria-label="${esc(ariaText)}"><span>${esc(scoreText)}</span></span>`;
       return `<span class="zpr-section-rating${stateClass}" aria-label="${esc(ariaText)}">
         <span class="zpr-section-stars" aria-hidden="true" style="--zpr-rating-fill:${Math.round(ratio * 100)}%">★★★★★</span>
         <span>${esc(scoreText)}</span>
@@ -22822,15 +22877,15 @@
 
     function zippickNumberSteps(html, item, reportScores) {
       let step = 0;
-      return String(html).replace(/<span class="zpr-kicker" data-zpr-step="([^"]+)"><\/span>/g, (_, label) => {
+      return String(html).replace(/<span class="zpr-kicker" data-zpr-step="([^"]+)"(?: data-zpr-subtitle="([^"]+)")?><\/span>/g, (_, label, subtitle) => {
         step += 1;
-        return `<div class="zpr-section-top"><span class="zpr-kicker">${step}. ${esc(label)}</span>${zippickSectionRatingHtml(item, label, reportScores)}</div>`;
+        return `<div class="zpr-section-top"><span class="zpr-kicker">${step}. ${esc(label)}</span>${subtitle ? `<span class="zpr-kicker-detail">· ${esc(subtitle)}</span>` : ""}${zippickSectionRatingHtml(item, label, reportScores)}</div>`;
       });
     }
 
     function zippickOptionalSectionHtml(html) {
-      return String(html).replace(/<span class="zpr-kicker" data-zpr-step="([^"]+)"><\/span>/g,
-        (_, label) => `<span class="zpr-kicker">${esc(label)}</span>`);
+      return String(html).replace(/<span class="zpr-kicker" data-zpr-step="([^"]+)"(?: data-zpr-subtitle="([^"]+)")?><\/span>/g,
+        (_, label, subtitle) => subtitle ? `<div class="zpr-section-top"><span class="zpr-kicker">${esc(label)}</span><span class="zpr-kicker-detail">· ${esc(subtitle)}</span></div>` : `<span class="zpr-kicker">${esc(label)}</span>`);
     }
 
     // 가장 낮은 항목 하나는 반드시 보여준다. 좋은 얘기만 하면 광고로 읽힌다.
@@ -23113,8 +23168,6 @@
 
     function zippickVerdictTitle(item, verdict = null) {
       if (verdict?.common) return verdict.title;
-      const reconstruction = item?.reconstructionConditions ? zippickReconstructionConclusion(item) : null;
-      if (reconstruction?.showInTitle) return reconstruction.headline;
       const tone = String(verdict?.tone || "");
       const location = zpNum(item?.locationScore?.score);
       const signal = zpNum(item?.signals?.score);
@@ -23968,6 +24021,10 @@
     // 가격 비교는 '비교 단지보다 싼가 비싼가' 하나만 답한다.
     // 동네 차이는 평소 가격 차이로 감안하고, 최근 거래 한 건의 판정은 위 집픽 밴드가 맡는다.
     function zippickPriceGapSentence(comparison) {
+      if (comparison.method === "peer_reference") return comparison.referenceReason === "different_area"
+        ? "면적을 최대 25% 넓혀 찾은 참고 자료예요. 원래 면적과 거래 가격을 표시하며, 주변 시세 평균과 가격 별점에는 넣지 않아요."
+        : "이 단지의 가격과 직접 비교하지 않고, 같은 면적대 다른 단지의 거래만 보여드려요. 가격 별점에는 넣지 않아요.";
+      if (comparison.referencePast) return "최근 거래가 뜸해 과거 거래끼리 비교했어요. 현재 가격 별점에는 쓰지 않아요.";
       if (comparison.method === "simple") {
         return "평소 가격 차이를 계산할 거래가 적어 지금 가격만 비교했어요. 동네 차이는 감안하지 못했어요.";
       }
@@ -23985,6 +24042,13 @@
     function zippickPriceAssessment(item) {
       const comparison = item?.priceComparison;
       if (comparison && typeof comparison === "object") {
+        if (comparison.status === "reference_only" && comparison.method === "peer_reference"
+            && item?.priceIdentityVerified !== false && !["error", "pending", "loading"].includes(item?.reportPeerState)
+            && (comparison.peers || []).some(peer => zpNum(peer.averagePriceEok) > 0 && zpNum(peer.exclusiveArea) > 0 && zpNum(peer.transactionCount) > 0)) return {
+          ready:true, referenceOnly:true, method:"peer_reference", lowData:true, level:"참고 거래",
+          heading:comparison.referenceReason === "different_area" ? "다른 크기의 참고 단지를 찾았어요" : "비교 단지의 실거래를 참고로 보여드려요",
+          subheading:zippickPriceGapSentence(comparison),
+        };
         if (comparison.status === "loading") return {
           level:"확인 중",
           heading:"비교 단지 거래를 확인하고 있어요",
@@ -24353,7 +24417,6 @@
       };
       const label = verdict.peakGuard ? "우선 검토" : decisions[verdict.tone] || decisions.missing;
       const title = zippickVerdictTitle(item, verdict);
-      const purchaseTitle = zippickVerdictTitle({...item, reconstructionConditions:null}, verdict);
       const locationMeaning = zippickLocationHeading(item, verdict);
       const locationEvidence = zippickLocationEvidenceText(item, verdict);
       const signalMeaning = zippickSignalHeading(item, verdict);
@@ -24453,7 +24516,7 @@
           </div>
           <div class="zpr-price-years-foot"><span>${chartDown > 0 ? "↓ 비교 단지보다 쌈" : ""}</span><span>실선 비교 단지${peers.length > 1 ? " 평균" : ""}${Number.isFinite(usualGap) ? " · 점선 평소" : ""}${chartColumns.some(column => column.thin) ? " · 흐린 막대는 거래가 적은 해" : ""}</span></div>
         </div>` : "";
-      const buildingFacts = (dong, households, year, distance, tradeCount, isPeer = false) => [
+      const buildingFacts = (dong, households, year, distance, tradeCount, isPeer = false, lastDate = "") => [
         dong,
         Number.isFinite(zpNum(households)) && zpNum(households) > 0 ? `${Number(households).toLocaleString("ko-KR")}세대` : isPeer ? "세대수 미확인" : "",
         Number.isFinite(zpNum(year)) && zpNum(year) > 0 ? `${year}년 준공` : isPeer ? "준공연도 미확인" : "",
@@ -24461,7 +24524,15 @@
           ? `직선 ${zpNum(distance) >= 1000 ? `${(zpNum(distance) / 1000).toFixed(1)}km` : `${Math.round(zpNum(distance)).toLocaleString("ko-KR")}m`}`
           : "거리 자료 없음" : "",
         tradeCount ? `최근 ${tradeCount}건` : "",
+        lastDate ? `마지막 거래 ${lastDate}` : "",
       ].filter(Boolean).join(" · ");
+      if (assessment.referenceOnly && comparison.status === "reference_only") {
+        const referencePeers = peers.filter(peer => zpNum(peer.averagePriceEok) > 0 && zpNum(peer.exclusiveArea) > 0 && zpNum(peer.transactionCount) > 0);
+        return `<table class="zpr-price-peer-table" aria-label="참고 단지 실거래">
+          <thead><tr><th scope="col">참고 단지 · 최근 ${Number(comparison.periodMonths) || 24}개월</th><th scope="col">실제 면적</th><th scope="col">거래 중간값</th></tr></thead>
+          <tbody>${referencePeers.map(peer => `<tr><th scope="row">${esc(peer.name)}<small>${esc(buildingFacts([peer.region, peer.legalDong].filter(Boolean).join(" "), peer.households, peer.approvalYear, peer.distanceMeters, peer.transactionCount, true, peer.latestDealDate))}</small></th><td>${esc(peer.exclusiveArea)}㎡</td><td>${esc(eok(peer.averagePriceEok))}</td></tr>`).join("")}</tbody>
+        </table><p class="zpr-score-note">가격을 보지 않고 위치·규모·연식 순으로 찾았어요. ${comparison.referenceReason === "different_area" ? "면적이 달라 가격을 환산하거나 단지 간 가격 차이를 계산하지 않았어요." : "대상 단지의 최근 24개월 거래가 없어 단지 간 가격 차이를 계산하지 않았어요."} 출처: 국토교통부 실거래가.</p>`;
+      }
       // 표도 판정과 같은 말을 쓴다. 이 단지가 각 비교 단지보다 평소·지금 얼마나 싼지 보여준다.
       const peerGapText = peer => {
         const currentRatio = zpNum(peer.currentRatio), diffPct = zpNum(peer.diffPct);
@@ -24480,8 +24551,8 @@
           : `${gapWord(usual)} → ${gapWord(now)}`;
       };
       const rows = [
-        `<tr class="is-own"><th scope="row">${esc(ownName)}<small>${esc(buildingFacts(item.legalDong, item.households, item.buildYear))}</small></th><td>${esc(eok(comparison.averagePriceEok))}</td><td></td></tr>`,
-        ...peers.map(peer => `<tr><th scope="row">${esc(peer.name || "비교 단지")}<small>${esc(buildingFacts(peer.legalDong, peer.households, peer.approvalYear, peer.distanceMeters, peer.lowData ? peer.transactionCount : 0, true))}</small></th>
+        `<tr class="is-own"><th scope="row">${esc(ownName)}<small>${esc(buildingFacts(item.legalDong, item.households, item.buildYear, null, comparison.transactionCount, false, comparison.throughMonth))}</small></th><td>${esc(eok(comparison.averagePriceEok))}</td><td></td></tr>`,
+        ...peers.map(peer => `<tr><th scope="row">${esc(peer.name || "비교 단지")}<small>${esc(buildingFacts([peer.region && peer.region !== comparison.region ? peer.region : "", peer.legalDong].filter(Boolean).join(" "), peer.households, peer.approvalYear, peer.distanceMeters, peer.transactionCount, true, peer.latestDealDate))}</small></th>
           <td>${esc(eok(peer.averagePriceEok))}</td><td>${esc(peerGapText(peer))}</td></tr>`),
       ];
       const region = String(comparison.region || item.region || "같은 구");
@@ -24503,18 +24574,18 @@
         "1km 안(위치를 모르면 같은 동)에서 세대수 차이 50% 이내, 준공연도 차이 10년 이내",
         `${region}에서 세대수 차이 50% 이내, 준공연도 차이 10년 이내`,
         `${region}에서 세대수가 이 단지의 30% 이상, 준공연도 차이 15년 이내`,
-        `${region}에서 100세대 이상`,
+        `${region}에서 세대수·준공연도 조건을 넓혀 찾은 단지`,
       ][selectionTier];
       const period = Number(comparison.periodMonths) || 6;
       return `${verdictHtml}
         <table class="zpr-price-peer-table" aria-label="비교 단지 시세">
-          <thead><tr><th scope="col">${esc(String(comparison.areaLabel || "같은 면적").replace(/^전용\s*/u, "전용 "))} 최근 ${period}개월</th><th scope="col">시세</th><th scope="col">${isSimple ? "이 단지가 지금" : "이 단지가 평소 → 지금"}</th></tr></thead>
+          <thead><tr><th scope="col">${esc(String(comparison.areaLabel || "같은 면적").replace(/^전용\s*/u, "전용 "))} 최근 ${period}개월</th><th scope="col">시세</th><th scope="col">${isSimple ? assessment.referencePast ? "비교 기간의 가격 차이" : "이 단지가 지금" : "이 단지가 평소 → 지금"}</th></tr></thead>
           <tbody>${rows.join("")}</tbody>
         </table>
         <div class="zpr-price-selection"><strong>비교 단지는 이렇게 골랐어요</strong><p>${esc(selectionRule)}인 단지 중 최근 거래가 있는 ${peers.length}곳이에요. 가격은 보지 않았어요.</p></div>
-        <p class="zpr-score-note">${comparison.periodWidened ? `이 단지의 최근 6개월 거래가 적어 최근 ${period}개월로 봤어요. ` : ""}${esc(scopeNotes)}${isSimple ? "" : " 동네 차이는 지난 연도별 가격 차이로 감안했어요."}${excluded.length ? ` 최근 거래가 적어 뺀 단지: ${esc(excluded.join("·"))}.` : ""}</p>
+        <p class="zpr-score-note">${comparison.periodStart && comparison.periodEnd ? `비교 기간 ${esc(comparison.periodStart)}~${esc(comparison.periodEnd)}. ` : ""}${comparison.periodWidened ? comparison.periodWidenedReason === "peer_evidence" ? `비교 단지의 거래와 과거 가격 차이를 더 확인하려고 모든 단지의 비교 기간을 최근 ${period}개월로 넓혔어요. ` : `이 단지의 최근 6개월 거래가 적어 최근 ${period}개월로 봤어요. ` : ""}${esc(scopeNotes)}${isSimple ? "" : " 동네 차이는 지난 연도별 가격 차이로 감안했어요."}${excluded.length ? ` 최근 거래가 적어 뺀 단지: ${esc(excluded.join("·"))}.` : ""}</p>
         <details class="zpr-details zpr-price-method"><summary>계산 근거 보기</summary>
-          ${isSimple ? `<p>평소 가격 차이를 계산할 거래가 적어요. 최근 ${period}개월 거래가격의 중간값으로 지금 가격 차이를 확인했어요. 이 비교는 가격 별점에 넣지 않아요.</p>` : `<p>단지마다 '${esc(ownName)} 가격 ÷ 비교 단지 가격'을 구해요. 해마다 비율을 구해 그 중간값을 평소로 봐요. 최근 ${period}개월 비율이 평소보다 3포인트 넘게 오르면 비싸졌다고, 3포인트 넘게 내리면 싸졌다고 봐요.</p>
+          ${isSimple ? `<p>평소 가격 차이를 계산할 거래가 적어요. 최근 ${period}개월 거래가격의 중간값으로 ${assessment.referencePast ? "해당 기간의" : "지금"} 가격 차이를 확인했어요. 이 비교는 가격 별점에 넣지 않아요.</p>` : `<p>단지마다 '${esc(ownName)} 가격 ÷ 비교 단지 가격'을 구해요. 해마다 비율을 구해 그 중간값을 평소로 봐요. 최근 ${period}개월 비율이 평소보다 3포인트 넘게 오르면 비싸졌다고, 3포인트 넘게 내리면 싸졌다고 봐요.</p>
           <table class="zpr-price-peer-table" aria-label="비교 단지별 평소와 지금 가격 비율">
             <thead><tr><th scope="col">비교 단지</th><th scope="col">평소</th><th scope="col">지금</th><th scope="col">변화(포인트)</th></tr></thead>
             <tbody>${peers.map(peer => `<tr><th scope="row">${esc(peer.name || "")}</th><td>${ratio(peer.usualRatio)}</td><td>${ratio(peer.currentRatio)}</td><td>${shiftText(zpNum(peer.shiftPp))}</td></tr>`).join("")}
@@ -24537,12 +24608,12 @@
     function zippickPriceEvidenceHtml(item, reportAssessment = null) {
       const assessment = reportAssessment || zippickPriceAssessment(item);
       const subheading = reportAssessment?.ready
-        ? zippickPriceGapSentence({...item.priceComparison, method:assessment.method})
+        ? zippickPriceGapSentence({...item.priceComparison, method:assessment.method, referencePast:assessment.referencePast})
         : assessment.subheading;
       return `<section class="zpr-section" aria-label="가격 비교">
         <span class="zpr-kicker" data-zpr-step="가격 비교"></span>
         <div class="zpr-price-summary">
-          <p class="zpr-price-subtitle">최근 평균 가격 · 다른 단지와 비교</p>
+          <p class="zpr-price-subtitle">${assessment.referenceOnly ? "다른 단지 실거래 · 참고 자료" : "최근 평균 가격 · 다른 단지와 비교"}</p>
           <h5>${assessment.loading ? '<span class="loading-spinner loading-spinner--small" aria-hidden="true"></span> ' : ""}${esc(assessment.heading)}${assessment.lowData ? ' <span class="zpr-data-badge">자료 적음</span>' : ""}</h5>
           ${subheading ? `<p class="zpr-price-subtitle">${esc(subheading)}</p>` : ""}
         </div>
@@ -24788,11 +24859,23 @@
           if (model.status !== "loading") return;
           await new Promise(resolve => setTimeout(resolve, 1500));
         }
+        const last = item.reconstructionConditions;
+        if (last?.status !== "loading" && last?.aiReview?.status === "pending") {
+          publish({...last, aiReview:{...last.aiReview, status:"ready",
+            headline:"AI 판단을 아직 마치지 못했어요",
+            comparison:last.aiReview.comparison?.status === "pending" ? {...last.aiReview.comparison,status:"error",
+              headline:"AI 비교 의견을 아직 마치지 못했어요",reason:"아래 다시 불러오기 버튼으로 재시도할 수 있어요."} : last.aiReview.comparison,
+            rating:last.aiReview.rating?.status === "pending" ? {...last.aiReview.rating,status:"error",state:"missing",points:null,scoreText:"AI 별점 시간 초과"} : last.aiReview.rating,
+            rows:(last.aiReview.rows || []).map(row => row.status === "pending" ? {...row,status:"error",
+              headline:"AI 판단 시간이 길어졌어요",reason:"아래 다시 불러오기 버튼으로 재시도할 수 있어요."} : row)}});
+          return;
+        }
         throw new Error("collection timeout");
       } catch (_) {
         if (!current() || !identity) return;
         const old = item.reconstructionConditions || {};
         publish({...old, version:"reconstruction-conditions-v1", apartmentId:identity,
+          aiReview:null,
           identity:{legalDong:item.legalDong || "", jibun:item.jibun || ""}, status:old.profile?.scope ? "stale" : "connection_error",
           heading:"최신 건축 자료를 확인하지 못했어요", summary:"", grade:"unknown",
           reason:"공식 건축 자료를 불러오는 데 시간이 걸리거나 연결이 끊겼어요. 아래 버튼으로 다시 불러올 수 있어요.",
@@ -25977,7 +26060,7 @@
       if (["pending", "loading", "error"].includes(item?.reportPeerState)) return zippickReportLoadStateHtml(item);
       if (candidateShouldWaitForScores(item)) return candidateScorePendingHtml();
       const verdict = zippickCommonPurchaseVerdict(item);
-      const locationBars = zippickCommonPropertyHtml(verdict.property);
+      const locationBars = zippickCommonPropertyHtml(verdict.property, item);
       const signalBars = zippickSignalBarsHtml(item);
       const developmentHtml = zippickDevelopmentHtml(item);
       const showReconstructionFirst = developmentHtml.includes('data-zpr-step="재건축 진행 현황과 평가"');
@@ -25989,6 +26072,7 @@
         ${locationBars ? `<section class="zpr-section">
           <span class="zpr-kicker" data-zpr-step="단지 조건"></span>
           <h5>${esc(zippickLocationHeading(item, verdict))}</h5>
+          <p class="zpr-insight">역·학교까지의 거리와 세대수·연식을 항목별로 살펴봤어요. ${esc(verdict.floorAreaRatioText)}</p>
           ${locationBars}
         </section>` : ""}
         ${zippickCommuteHtml(item)}
@@ -28221,6 +28305,14 @@
       });
     });
     flowView.addEventListener("click", event => {
+      if (event.target.closest("[data-flow-map-retry]")) { void ensureFlowMap(); return; }
+      if (event.target.closest("[data-flow-retry]")) { if (!flowLoading) void loadFlowData(); return; }
+      const historyToggle = event.target.closest("[data-flow-history-toggle]");
+      if (historyToggle) {
+        const details = $("flowHistoricalEvidence");
+        if (details) { details.open = !details.open; historyToggle.setAttribute("aria-expanded",String(details.open)); if (details.open) details.scrollIntoView({ behavior:"smooth", block:"nearest" }); }
+        return;
+      }
       const exploreButton = event.target.closest("[data-flow-explore]");
       if (exploreButton) {
         activeFlowRouteId = exploreButton.dataset.flowExplore;

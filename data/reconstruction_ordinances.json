@@ -19,14 +19,17 @@
           "floorAreaRatio": 250,
           "buildingCoverageRatio": 50
         }
-      }
+      },
+      "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2000719",
+      "sourceSha256": "e2606690e1e9b899f1ed1f2e7be9cee9890957dbd23d545a923af8d628feece2",
+      "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2149501&gubun=ELIS&chrClsCd=010202"
     },
     "인천광역시": {
       "name": "인천광역시 도시계획 조례 제64조·제65조",
       "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2140009",
       "effectiveAt": "2026-07-13",
       "checkedAt": "2026-11-18",
-      "sourceSha256": "db4c00a2fdba3bb084619ef3a2515edd2aacd6f21411ac5fa2dfcd5a1469cd72",
+      "sourceSha256": "0d7ddaf099f28d3d5c9971fc3d1097632e0303f844f65f4c3d9a24e05875d9ef",
       "zones": {
         "제1종일반주거지역": {
           "floorAreaRatio": 200,
@@ -41,7 +44,9 @@
           "buildingCoverageRatio": 50
         }
       },
-      "scope": "일반주거지역의 기본 참고값. 특례·개별 정비계획의 확정 상한 아님"
+      "scope": "일반주거지역의 기본 참고값. 특례·개별 정비계획의 확정 상한 아님",
+      "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2140009",
+      "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2150257&gubun=ELIS&chrClsCd=010202"
     },
     "경기도": {
       "municipalities": {
@@ -50,7 +55,7 @@
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2144525",
           "effectiveAt": "2026-07-06",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "46aa84bdb004db1efa948ec75ccf530b4efc188aa971e6ca2138d66eb0261e04",
+          "sourceSha256": "2812f46c14e06b9b7711c80b197070f089676b862f1277573a19f86c0a13d75f",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -65,14 +70,16 @@
               "floorAreaRatio": 280,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2068941",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2144525&gubun=ELIS&chrClsCd=010202"
         },
         "시흥시": {
           "name": "시흥시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2164147",
           "effectiveAt": "2026-08-20",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "58b3b5f459dc5ff7b257e2d1f697960475f9ad6379badc5ee1f1af2cef661043",
+          "sourceSha256": "d427a080c33fb3d40839d3f693385256218400b0e075739d7789a2bf26ac4af5",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -87,14 +94,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2145057",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2164147&gubun=ELIS&chrClsCd=010202"
         },
         "고양시": {
           "name": "고양시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2169855",
           "effectiveAt": "2026-09-22",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "593e37b44cedca26a8aedb104d7ecec81f40986860cd0e8db93d97e10ff81f10",
+          "sourceSha256": "a4fe57bef0e1cc276d0895351ad48b931121bdb89973ffb7ff01b9b0ec94f20a",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -109,14 +118,16 @@
               "floorAreaRatio": 250,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2029738",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2169855&gubun=ELIS&chrClsCd=010202"
         },
         "성남시": {
           "name": "성남시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2179681",
           "effectiveAt": "2026-10-26",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "e8fa9d22ac3e0fe81dfffc11af1e48acdb61c420dfce4b471448636588509254",
+          "sourceSha256": "8176f50f1a3f6c5994f2e94d57bb6487382c791edd9aecd11b9d6d4ed42ef2f9",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -125,20 +136,32 @@
             },
             "제2종일반주거지역": {
               "floorAreaRatio": 210,
-              "buildingCoverageRatio": 60
+              "buildingCoverageRatio": 60,
+              "reconstructionFloorAreaRatio": 250,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             },
             "제3종일반주거지역": {
               "floorAreaRatio": 280,
-              "buildingCoverageRatio": 50
+              "buildingCoverageRatio": 50,
+              "reconstructionFloorAreaRatio": 300,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2146953",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2179681&gubun=ELIS&chrClsCd=010202"
         },
         "의정부시": {
           "name": "의정부시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2072835",
           "effectiveAt": "2025-09-25",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "f096d3f3dfd7708918bd916da972680ba9ec12f4d74aeead2a12fffe2afab36b",
+          "sourceSha256": "eca52c38f4760eac9cd4f8cf22ac4eb1eff6e5aef6a0f8b9108bcaa2fc1cfd54",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -153,14 +176,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2149163",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2072835&gubun=ELIS&chrClsCd=010202"
         },
         "안양시": {
           "name": "안양시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2117933",
           "effectiveAt": "2026-03-31",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "2d1615b0aae4066fe9542fcffeb3a54c089ff60e103cf474e05ee654945c8093",
+          "sourceSha256": "5095a78372aad5bf734e4915f2551c7f2a93dee6bd4c21c19ef77c41395d78ad",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -175,14 +200,16 @@
               "floorAreaRatio": 280,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2087598",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2117933&gubun=ELIS&chrClsCd=010202"
         },
         "용인시": {
           "name": "용인시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2102461",
           "effectiveAt": "2025-12-31",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "28a6360737cec3d4b36ea9e86307d95eff8afbcf31da36da025ff70b5e1df196",
+          "sourceSha256": "14cbb9405d97709e961f50d6e0a4e919192fb871ada60802d98e53a59c4e2f03",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -191,20 +218,27 @@
             },
             "제2종일반주거지역": {
               "floorAreaRatio": 240,
-              "buildingCoverageRatio": 60
+              "buildingCoverageRatio": 60,
+              "reconstructionFloorAreaRatio": 250,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             },
             "제3종일반주거지역": {
               "floorAreaRatio": 290,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2152625",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2102461&gubun=ELIS&chrClsCd=010202"
         },
         "평택시": {
           "name": "평택시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2177221",
           "effectiveAt": "2026-11-06",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "fa440ca6043368609c9bdf56229a2093723ccb23238d5e49688d13bfc8fed4e6",
+          "sourceSha256": "49d7ad28dfe12cb2659fd4ceb430a2af3eb370a7137982b5ecd77834d92f7d7f",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -219,14 +253,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2132705",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2177221&gubun=ELIS&chrClsCd=010202"
         },
         "수원시": {
           "name": "수원시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2102141",
           "effectiveAt": "2025-12-31",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "65ca642bf90301e1059aaba434b090dea70fa15a25a9f46d0282e4992a41ec7a",
+          "sourceSha256": "05eb8e40c56fd42452a62168b46a32f53a8e402425e7b8cf6e5727ddef292408",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -235,20 +271,32 @@
             },
             "제2종일반주거지역": {
               "floorAreaRatio": 230,
-              "buildingCoverageRatio": 60
+              "buildingCoverageRatio": 60,
+              "reconstructionFloorAreaRatio": 250,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             },
             "제3종일반주거지역": {
               "floorAreaRatio": 230,
-              "buildingCoverageRatio": 40
+              "buildingCoverageRatio": 40,
+              "reconstructionFloorAreaRatio": 300,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2083129",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2102141&gubun=ELIS&chrClsCd=010202"
         },
         "군포시": {
           "name": "군포시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2077621",
           "effectiveAt": "2025-10-10",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "c575f1fb2a874ad8486b4ae7c2ff9d5fcbf6ae4d05c66f92b0ce1fd99819c582",
+          "sourceSha256": "58ac3493aa80c1fbc930388d8f413ad500e87bb0dda3d0ff6acfd9de9ec11463",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -257,20 +305,27 @@
             },
             "제2종일반주거지역": {
               "floorAreaRatio": 230,
-              "buildingCoverageRatio": 60
+              "buildingCoverageRatio": 60,
+              "reconstructionFloorAreaRatio": 250,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             },
             "제3종일반주거지역": {
               "floorAreaRatio": 280,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2149243",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2077621&gubun=ELIS&chrClsCd=010202"
         },
         "의왕시": {
           "name": "의왕시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2002325",
           "effectiveAt": "2024-12-30",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "b994d0e317e00ddf12c71798a7109701d75fb10c589b993f7c7858074e70534f",
+          "sourceSha256": "773e085b7754e38667fb5088db6709c94c078b8a007002e16999df01bcbf0cf1",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -285,14 +340,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2105386",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2002325&gubun=ELIS&chrClsCd=010202"
         },
         "광명시": {
           "name": "광명시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2187449",
           "effectiveAt": "2026-11-16",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "7b2758dfbd05c5e5b788bd5c86ad885ee903e1e2f45ad351a3a9f00a1f823161",
+          "sourceSha256": "0be1c36b9fc4fff943bb86fffe05e11941232d48abdcdf77f125bf4c8f44dbaf",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -307,14 +364,16 @@
               "floorAreaRatio": 280,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2158052",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2187449&gubun=ELIS&chrClsCd=010202"
         },
         "이천시": {
           "name": "이천시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2113131",
           "effectiveAt": "2026-02-27",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "9676a6ef52d3ea0858abb1887e78d6d22854c28052857c12b7360ee630c025e3",
+          "sourceSha256": "d49b5ba9bcd355e2de845bc7532a828e79efb3bd7ba36b89c8e6e98b4bcccf18",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -329,14 +388,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2106238",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2113131&gubun=ELIS&chrClsCd=010202"
         },
         "구리시": {
           "name": "구리시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2089953",
           "effectiveAt": "2025-12-02",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "e4265a80c30467440b617266ed082db4715f6132cc1e35bbc6cf190872c913ad",
+          "sourceSha256": "06e44ed1796970677c92e971bb3720d0250c04944922524d5466d7f9179b908b",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -351,14 +412,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2038092",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2089953&gubun=ELIS&chrClsCd=010202"
         },
         "오산시": {
           "name": "오산시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2127873",
           "effectiveAt": "2026-05-06",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "ac1986b6e1268bf4d6faec10030f14dc684eff6c5294e4b5d75ec6acc76e00b5",
+          "sourceSha256": "3919b8cb8060de73f533ff75243e843f725924dbe125ad29a8715164e8562f77",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -373,14 +436,16 @@
               "floorAreaRatio": 280,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2097518",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2127873&gubun=ELIS&chrClsCd=010202"
         },
         "화성시": {
           "name": "화성시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2115001",
           "effectiveAt": "2026-03-10",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "c4f2e731e2fb5b0091962678bdfd60cfdd74656ea1cc9948fef820f572738b3d",
+          "sourceSha256": "444e615ea829b4ad2fac00054f8561a371f6dd31dd250faf093f077f3c6f1b3e",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -395,14 +460,16 @@
               "floorAreaRatio": 270,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2153623",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2115001&gubun=ELIS&chrClsCd=010202"
         },
         "남양주시": {
           "name": "남양주시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2099095",
           "effectiveAt": "2025-12-29",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "076c95f4e50187f5a673131b6b7fc2cfb33f7b8d622b3e0729b9fc1aeac7babc",
+          "sourceSha256": "c5e13bb579ea0ec2303b18e065ab5eacde5382190a515752d1f1032e84c371c1",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -417,14 +484,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2043327",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2099095&gubun=ELIS&chrClsCd=010202"
         },
         "가평군": {
           "name": "가평군 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2181205",
           "effectiveAt": "2026-10-30",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "624af3c08d47f782ee6e8a08dcf502db2d7e55a105c10f34c643aeac29b084a7",
+          "sourceSha256": "fd31ef6a7b02fd094ffdb6b90b10b544775006987c1e56abeee43ff8bbb462a1",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -439,14 +508,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2019668",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2181205&gubun=ELIS&chrClsCd=010202"
         },
         "김포시": {
           "name": "김포시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2036273",
           "effectiveAt": "2025-05-12",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "2548424ed41d47bca195e7fd8058b99ee9ca56fb2206d3de02716711847ef4d1",
+          "sourceSha256": "4df748b47f7462475a890f69b1fe0595019aeee62282beb3150fac28a4bceb6e",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -455,20 +526,32 @@
             },
             "제2종일반주거지역": {
               "floorAreaRatio": 230,
-              "buildingCoverageRatio": 60
+              "buildingCoverageRatio": 60,
+              "reconstructionFloorAreaRatio": 250,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             },
             "제3종일반주거지역": {
               "floorAreaRatio": 250,
-              "buildingCoverageRatio": 50
+              "buildingCoverageRatio": 50,
+              "reconstructionFloorAreaRatio": 300,
+              "reconstructionRequirements": [
+                "해당 조례가 정한 정비사업 아파트로 추진하는 조건",
+                "단지 전체 용도지역·지구단위계획과 정비계획·높이·배치 심의"
+              ]
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2041966",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2036273&gubun=ELIS&chrClsCd=010202"
         },
         "안산시": {
           "name": "안산시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2067975",
           "effectiveAt": "2025-09-19",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "4f744c5234293769210c1b67cc85eecdbf1c32b4f1ffe85da298ad77c19a33e8",
+          "sourceSha256": "21113eb9ef9c3875785f530cd75616699492c3b15e510b224e94486b6dfb8e86",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -483,14 +566,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2086830",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2067975&gubun=ELIS&chrClsCd=010202"
         },
         "동두천시": {
           "name": "동두천시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2127631",
           "effectiveAt": "2026-05-06",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "07f322a17d6ac195cc1f0864f00bb8827087c1ef768fc6975f93226f71da785e",
+          "sourceSha256": "712e17b6f618526454f010670ca0acd8fff87a6a2a4edecd468adb5c21c46ec5",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -505,14 +590,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2053712",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2127631&gubun=ELIS&chrClsCd=010202"
         },
         "안성시": {
           "name": "안성시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2121099",
           "effectiveAt": "2026-04-10",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "c1c73aab8f6294ad9103e5a414bdf8950a128b4ba9525848307392f0ad686c17",
+          "sourceSha256": "755309b77940c741aa4dc6d3dcafc9f67a070a5f429d9b384d66d256d14c6bc8",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -527,14 +614,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2146164",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2121099&gubun=ELIS&chrClsCd=010202"
         },
         "양평군": {
           "name": "양평군 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2005435",
           "effectiveAt": "2024-12-26",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "072a71bebc161de58316e91d62577ef15bc47c8eaea2f8f94ce82329c2ec1c72",
+          "sourceSha256": "84f5996f7fd38acc53a5751374db5453b3b7ce6ac65197f27605ba7444d54829",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -549,14 +638,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2089992",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2005435&gubun=ELIS&chrClsCd=010202"
         },
         "하남시": {
           "name": "하남시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2173845",
           "effectiveAt": "2026-10-01",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "14e4d2732b8a80e384ce965a09aa387f637a3165ebedf57aa5a667c76f4fe41d",
+          "sourceSha256": "358d70e39abe36132accbbaf739f450429ef4f45324d34863df7e5fadddafce7",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -571,14 +662,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2134069",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2173845&gubun=ELIS&chrClsCd=010202"
         },
         "연천군": {
           "name": "연천군 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2179803",
           "effectiveAt": "2026-10-26",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "a4681550d9cdd6629771db37726322e755a0f296944613de68949fff1b88e993",
+          "sourceSha256": "580ed331e3be187340c020c01dd8fe86ea4e071ce35f1701544218a5fafa39c7",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -593,14 +686,16 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2092511",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2179803&gubun=ELIS&chrClsCd=010202"
         },
         "양주시": {
           "name": "양주시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2088967",
           "effectiveAt": "2025-11-24",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "1f7eae7add55bea441fe6d2d52734c98d2b57cfe9aac47219dec0dbed0d5afcc",
+          "sourceSha256": "f783e3f14e103cc5364120c2ac4e8854d6a64cf4087aac01d504a2ada9377ad4",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
           "zones": {
             "제1종일반주거지역": {
@@ -615,15 +710,91 @@
               "floorAreaRatio": 300,
               "buildingCoverageRatio": 50
             }
-          }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2146093",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2088967&gubun=ELIS&chrClsCd=010202"
         },
         "여주시": {
           "name": "여주시 도시·군계획 조례 일반주거지역 기본 기준",
           "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2171207",
           "effectiveAt": "2026-09-28",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "5951b3471dba2cba3358367f4193ba26ac5e4fd52c0793573ff34dae2e828ebc",
+          "sourceSha256": "1011a1080d672c4592f1a5e83d930e3395b74deb12ebe98f55a7f905b59dd51f",
           "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
+          "zones": {
+            "제1종일반주거지역": {
+              "floorAreaRatio": 200,
+              "buildingCoverageRatio": 60
+            },
+            "제2종일반주거지역": {
+              "floorAreaRatio": 250,
+              "buildingCoverageRatio": 60
+            },
+            "제3종일반주거지역": {
+              "floorAreaRatio": 300,
+              "buildingCoverageRatio": 50
+            }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2092004",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2171207&gubun=ELIS&chrClsCd=010202"
+        },
+        "파주시": {
+          "name": "파주시 도시·군계획 조례 일반주거지역 기본 기준",
+          "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2022815",
+          "effectiveAt": "2025-03-20",
+          "checkedAt": "2026-11-18",
+          "sourceSha256": "7d8f80ec9e9ba95f69ba4af8456ade8c570fc3eb72a4e1cc5bd5d498525caeb1",
+          "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
+          "zones": {
+            "제1종일반주거지역": {
+              "floorAreaRatio": 180,
+              "buildingCoverageRatio": 60
+            },
+            "제2종일반주거지역": {
+              "floorAreaRatio": 250,
+              "buildingCoverageRatio": 60
+            },
+            "제3종일반주거지역": {
+              "floorAreaRatio": 300,
+              "buildingCoverageRatio": 50
+            }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2156810",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2022815&gubun=ELIS&chrClsCd=010202"
+        },
+        "광주시": {
+          "name": "광주시 도시·군계획 조례 일반주거지역 기본 기준",
+          "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2123363",
+          "effectiveAt": "2026-04-15",
+          "checkedAt": "2026-11-18",
+          "sourceSha256": "c13fe7fe76c874ed58fc32323b8b6fc590b40ddaff406aa0250dfcb01d279bfa",
+          "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
+          "zones": {
+            "제1종일반주거지역": {
+              "floorAreaRatio": 180,
+              "buildingCoverageRatio": 60
+            },
+            "제2종일반주거지역": {
+              "floorAreaRatio": 250,
+              "buildingCoverageRatio": 60
+            },
+            "제3종일반주거지역": {
+              "floorAreaRatio": 300,
+              "buildingCoverageRatio": 50
+            }
+          },
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2144225",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2123363&gubun=ELIS&chrClsCd=010202"
+        },
+        "과천시": {
+          "name": "과천시 도시계획 조례 공동주택 기준",
+          "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2078539",
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2031927",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2078539&gubun=ELIS&chrClsCd=010202",
+          "sourceSha256": "e4ef69811295323d8718750f2a010a37ff5ef7a072ea50e1a70df88d1cfce497",
+          "effectiveAt": "2025-10-10",
+          "checkedAt": "2026-11-18",
+          "scope": "공동주택 기본 참고값. 개별 사업·특례의 확정 상한이 아님",
           "zones": {
             "제1종일반주거지역": {
               "floorAreaRatio": 200,
@@ -639,46 +810,26 @@
             }
           }
         },
-        "파주시": {
-          "name": "파주시 도시·군계획 조례 일반주거지역 기본 기준",
-          "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2022815",
-          "effectiveAt": "2025-03-20",
+        "포천시": {
+          "name": "포천시 도시계획 조례 공동주택 기준",
+          "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2161793",
+          "verificationUrl": "https://www.law.go.kr/ordinInfoP.do?ordinId=2143128",
+          "documentUrl": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2161793&gubun=ELIS&chrClsCd=010202",
+          "sourceSha256": "0e7191b2de87f7d44594504da1d52aa91ba1482601c6db74eecafc6f009c3b70",
+          "effectiveAt": "2026-08-14",
           "checkedAt": "2026-11-18",
-          "sourceSha256": "cad66a4a93511f5206f5f45ed222d744d57313d491dc006d78aeb9a462b959e4",
-          "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
+          "scope": "공동주택 기본 참고값. 개별 사업·특례의 확정 상한이 아님",
           "zones": {
             "제1종일반주거지역": {
               "floorAreaRatio": 180,
               "buildingCoverageRatio": 60
             },
             "제2종일반주거지역": {
-              "floorAreaRatio": 250,
+              "floorAreaRatio": 230,
               "buildingCoverageRatio": 60
             },
             "제3종일반주거지역": {
-              "floorAreaRatio": 300,
-              "buildingCoverageRatio": 50
-            }
-          }
-        },
-        "광주시": {
-          "name": "광주시 도시·군계획 조례 일반주거지역 기본 기준",
-          "sourceUrl": "https://www.law.go.kr/ordinInfoP.do?ordinSeq=2123363",
-          "effectiveAt": "2026-04-15",
-          "checkedAt": "2026-11-18",
-          "sourceSha256": "ac4ff4f8414ce2870cce77a0edde0f0399c3eb8ccdae8957958f7acbbbe18a79",
-          "scope": "일반주거지역 공동주택 기본 참고값. 개별 사업의 승인 상한이나 특례 확정값 아님",
-          "zones": {
-            "제1종일반주거지역": {
-              "floorAreaRatio": 180,
-              "buildingCoverageRatio": 60
-            },
-            "제2종일반주거지역": {
-              "floorAreaRatio": 250,
-              "buildingCoverageRatio": 60
-            },
-            "제3종일반주거지역": {
-              "floorAreaRatio": 300,
+              "floorAreaRatio": 270,
               "buildingCoverageRatio": 50
             }
           }

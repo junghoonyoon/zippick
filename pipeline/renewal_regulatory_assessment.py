@@ -5,43 +5,48 @@ approval probability, a structural conclusion, or a return-on-investment grade.
 """
 import datetime as dt
 from functools import lru_cache
+from heapq import nsmallest
 import gzip
 import hashlib
 import json
 import math
 from pathlib import Path
 import re
-from statistics import quantiles
+from statistics import median, quantiles
 from urllib.parse import urlsplit, parse_qs
 
 import catalogue_approvals
 import remodeling_age
+import parcel_zone_boundary
 import renewal_ratio_supplement
 import seoul_reconstruction_far
+import renewal_zoning_policy
 
 VERSION = "renewal-regulatory-v1"
 DATA_PATH = Path(__file__).resolve().parents[1] / "data/renewal_applicable_criteria.json"
 NOTICES_PATH = DATA_PATH.with_name("renewal_site_notices.json")
+MIXED_ZONE_NOTICES_PATH = DATA_PATH.with_name("renewal_mixed_zone_notices.json")
 PEERS_PATH = DATA_PATH.with_name("renewal_density_peers.json")
 REMODELING_EVIDENCE_PATH = DATA_PATH.with_name("remodeling_site_evidence.json.gz")
+VERTICAL_EXTENSION_RULE_URL = "https://www.law.go.kr/LSW/lsSideInfoP.do?docCls=jo&joBrNo=00&joNo=0013&lsiSeq=289499&urlMode=lsScJoRltInfoR"
 REMODELING_FLOOR_SOURCES = {
     "https://www.data.go.kr/data/15106866/fileData.do": "한국부동산원 주거동 자료",
     "https://www.data.go.kr/data/15134735/openapi.do": "건축물대장 주거동 자료",
     "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do": "건축물대장 주거동 자료",
 }
 PARCEL_ZONING_PATH = DATA_PATH.with_name("representative_parcel_zoning.json.gz")
+REGISTER_PARCEL_LINKS_PATH = DATA_PATH.with_name("renewal_verified_register_parcels.json")
 RECONSTRUCTION_ZONE_LIMITS = {"제2종일반주거지역": 250, "제3종일반주거지역": 300}
 COMMERCIAL_ZONES = {"중심상업지역", "일반상업지역", "근린상업지역", "유통상업지역"}
+REGISTER_ARCHIVE_URL = "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do"
+GENERAL_RESIDENTIAL_ZONES = frozenset(
+    ("제1종일반주거지역", "제2종일반주거지역", "제3종일반주거지역")
+)
 PEER_MINIMUM = 12
 PEER_YEAR_WINDOW = 5
 IDENTITY_KEYS = ("apartmentId", "province", "district", "legalDong", "jibun")
 BAD = {"stale", "connection_error", "identity_unverified", "invalid_source", "access_denied", "license_unverified", "loading"}
 RESOLVED = {"verified_title", "confirmed_registered_ratio", "verified_site_parcels"}
-ZONES = ("제1종전용주거지역", "제2종전용주거지역", "제1종일반주거지역", "제2종일반주거지역",
-         "제3종일반주거지역", "준주거지역", "중심상업지역", "일반상업지역", "근린상업지역",
-         "유통상업지역", "전용공업지역", "일반공업지역", "준공업지역", "보전녹지지역",
-         "생산녹지지역", "자연녹지지역", "보전관리지역", "생산관리지역", "계획관리지역", "농림지역", "자연환경보전지역")
-ZONE_PATTERN = re.compile("|".join(map(re.escape, ZONES)))
 HOUSING = "https://www.law.go.kr/LSW/lsInfoP.do?ancYnChk=0&chrClsCd=010202&efYd=20260908&lsiSeq=289171&urlMode=lsInfoP"
 SOURCES = [
     {"label": "주택법 제2조·제68조", "url": HOUSING},
@@ -78,8 +83,8 @@ def stamp(path):
 
 
 def revision():
-    return (VERSION, stamp(Path(__file__)), stamp(DATA_PATH), stamp(NOTICES_PATH), stamp(PEERS_PATH), stamp(REMODELING_EVIDENCE_PATH), stamp(PARCEL_ZONING_PATH),
-            catalogue_approvals.revision(), renewal_ratio_supplement.revision(), seoul_reconstruction_far.revision())
+    return (VERSION, stamp(Path(__file__)), stamp(DATA_PATH), stamp(NOTICES_PATH), stamp(MIXED_ZONE_NOTICES_PATH), stamp(PEERS_PATH), stamp(PARCEL_ZONING_PATH), stamp(REGISTER_PARCEL_LINKS_PATH), stamp(REMODELING_EVIDENCE_PATH),
+            catalogue_approvals.revision(), renewal_ratio_supplement.revision(), seoul_reconstruction_far.revision(), parcel_zone_boundary.revision())
 
 
 @lru_cache(maxsize=3)
@@ -119,6 +124,16 @@ def _site_notices(token):
 
 
 @lru_cache(maxsize=2)
+def _mixed_zone_notices(token):
+    if token is None:
+        return {}
+    try:
+        return json.loads(MIXED_ZONE_NOTICES_PATH.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+@lru_cache(maxsize=2)
 def _parcel_zoning(path, token):
     if token is None:
         return {}
@@ -134,27 +149,82 @@ def _parcel_zoning(path, token):
         return {}
 
 
+@lru_cache(maxsize=2)
+def _register_parcel_links(token):
+    if token is None:
+        return {}
+    try:
+        data = json.loads(REGISTER_PARCEL_LINKS_PATH.read_text())
+        if (data.get("version") == "renewal-verified-register-parcels-v1"
+                and data.get("archiveSource") == "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do"
+                and re.fullmatch(r"[0-9a-f]{64}", data.get("archiveSha256") or "")):
+            return {tuple(row["identityKey"]): row for row in data["links"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return {}
+
+
+def _register_parcel_link(entity, day):
+    key = renewal_ratio_supplement.identity_key(entity)
+    link = _register_parcel_links(stamp(REGISTER_PARCEL_LINKS_PATH)).get(key, {})
+    record, ref = link.get("register") or {}, link.get("reference") or {}
+    if (not link.get("identityKey") or not record.get("mgmBldrgstPk")
+            or str(entity.get("name") or "") != link.get("name")
+            or (entity.get("households") or 0) != (link.get("households") or 0)
+            or not fresh(link.get("archiveAcquiredAt"), day)
+            or not fresh(ref.get("checkedAt"), day) or ref.get("license") != "공공누리 출처표시"):
+        return {}
+    pnu = "".join((record.get("sigunguCd", ""), record.get("bjdongCd", ""),
+                   {"0": "1", "1": "2"}.get(record.get("platGbCd"), ""),
+                   record.get("bun", ""), record.get("ji", "")))
+    url = urlsplit(ref.get("sourceUrl") or "")
+    if (not re.fullmatch(r"\d{19}", pnu) or not int(pnu[11:15]) or ref.get("pnu") != pnu
+            or url.scheme != "https" or url.hostname not in ("www.eum.go.kr", "eum.go.kr")
+            or url.path != "/web/ar/lu/luLandDet.jsp" or parse_qs(url.query).get("pnu") != [pnu]):
+        return {}
+    return {**ref, "kind": "verified_register_parcel_link",
+            "zoneName": ", ".join(ref.get("zoneNames") or []),
+            "districtPlanName": ", ".join(ref.get("districtPlans") or []),
+            "registerSourceUrl": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do"}
+
+
 def _reference(entity, model, data, day):
-    ref = model.get("planningReference") or {}
-    if model.get("planningReferenceStatus") == "stale" or model.get("planningSourceStatus") in BAD:
-        ref = {}
+    import apartment_reconstruction
+    import building_register_identity
+
+    expected = building_register_identity.pnu_variants(entity, apartment_reconstruction.parcel(entity), day=day)
+    registered = _register_parcel_link(entity, day)
+    if registered:
+        return registered
+    if not expected:
+        return {}
+
+    def verified(ref):
+        return (ref.get("pnu") in expected and fresh(ref.get("checkedAt"), day)
+                and _source(ref.get("sourceUrl"))
+                and parse_qs(urlsplit(ref["sourceUrl"]).query).get("pnu") == [ref["pnu"]])
+
     research = data.get("parcelResearch", {}).get(str(entity.get("apartmentId")), {})
     found = research.get("reference") or {}
-    if _same(research.get("identity") or {}, entity) and found.get("status") == "verified" and fresh(found.get("checkedAt"), day):
-        ref = {**found, "zoneName": ", ".join(found.get("zoneNames") or []),
-               "districtPlanName": ", ".join(found.get("districtPlans") or [])}
-    if not ref or not fresh(ref.get("checkedAt"), day):
-        key = renewal_ratio_supplement.identity_key(entity)
-        record = _parcel_zoning(str(PARCEL_ZONING_PATH), stamp(PARCEL_ZONING_PATH)).get(key)
-        if record:
-            identity, pnu, names, url, date = record
-            if renewal_ratio_supplement.identity_key(identity) == key:
-                ref = {"kind": "representative_parcel_snapshot", "pnu": pnu, "zoneNames": names,
-                       "zoneName": ", ".join(names), "sourceUrl": url, "checkedAt": date}
-    if not (fresh(ref.get("checkedAt"), day) and _source(ref.get("sourceUrl")) and ref.get("pnu")
-            and parse_qs(urlsplit(ref["sourceUrl"]).query).get("pnu") == [ref["pnu"]]):
-        return {}
-    return ref
+    if (_same(research.get("identity") or {}, entity) and found.get("status") == "verified"
+            and verified(found)):
+        return {**found, "zoneName": ", ".join(found.get("zoneNames") or []),
+                "districtPlanName": ", ".join(found.get("districtPlans") or [])}
+
+    ref = model.get("planningReference") or {}
+    if (model.get("planningReferenceStatus") != "stale" and model.get("planningSourceStatus") not in BAD
+            and verified(ref)):
+        return ref
+
+    key = renewal_ratio_supplement.identity_key(entity)
+    record = _parcel_zoning(str(PARCEL_ZONING_PATH), stamp(PARCEL_ZONING_PATH)).get(key)
+    if record:
+        identity, pnu, names, url, date = record
+        ref = {"kind": "representative_parcel_snapshot", "pnu": pnu, "zoneNames": names,
+               "zoneName": ", ".join(names), "sourceUrl": url, "checkedAt": date}
+        if renewal_ratio_supplement.identity_key(identity) == key and verified(ref):
+            return ref
+    return {}
 
 
 def _whole_site(entity, profile, reference, data, day):
@@ -173,6 +243,38 @@ def _whole_site(entity, profile, reference, data, day):
             and _source(proof.get("registerSourceUrl")) and _source(proof.get("parcelSourceUrl"))):
         return False
     return True
+
+
+def _verified_single_parcel(entity, profile, reference, day):
+    """Bind the latest full recap and its single registered parcel to the site."""
+    if (profile.get("scope") != "whole_registered_site" or not number(profile.get("landAreaSqm"))
+            or not fresh(profile.get("fetchedAt"), day) or not profile.get("registerId")):
+        return False
+
+    from apartment_reconstruction import FACT_FILE, _read, _stamp, register_entry, shared_data
+    path = shared_data.cache_path(FACT_FILE)
+    try:
+        entry = register_entry(entity, _read(str(path), _stamp(path))["records"], day=day) or {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    snapshot = entry.get("snapshot") or {}
+    records = snapshot.get("records") or []
+    if (entry.get("status") != "ok" or entry.get("lastError") or snapshot.get("recordType") != "recap"
+            or snapshot.get("fetchedAt") != profile.get("fetchedAt")
+            or not _source(snapshot.get("sourceUrl")) or len(records) != snapshot.get("totalCount")):
+        return False
+    matches = [record for record in records
+               if str(record.get("mgmBldrgstPk") or "") == str(profile["registerId"])]
+    if len(matches) != 1:
+        return False
+    record = matches[0]
+    pnu = "".join((str(record.get("sigunguCd") or ""), str(record.get("bjdongCd") or ""),
+                   {"0": "1", "1": "2"}.get(str(record.get("platGbCd")), ""),
+                   str(record.get("bun") or ""), str(record.get("ji") or "")))
+    return (bool(re.fullmatch(r"[0-9]{19}", pnu)) and pnu == reference.get("pnu")
+            and str(record.get("bylotCnt")) == "0"
+            and number(record.get("platArea")) == profile["landAreaSqm"]
+            and number(reference.get("parcelAreaSqm")) == profile["landAreaSqm"])
 
 
 def _ordinary(entity, reference, names, data, day):
@@ -209,7 +311,10 @@ def _facts(model):
     observed = {k: number(profile.get(k)) for k in fields if k not in invalid}
     if observed.get("buildingCoverageRatio", 0) and observed["buildingCoverageRatio"] > 100:
         observed.pop("buildingCoverageRatio")
-    if profile.get("areaIntegrity", {}).get("status") == "unresolved":
+    area_conflict = any(issue.get("code") == "area_ratio_mismatch" for issue in excluded)
+    crosscheck = profile.get("crosscheck") or {}
+    if ((profile.get("areaIntegrity") or {}).get("status") == "unresolved"
+            or (area_conflict and "landAreaSqm" not in crosscheck.get("verifiedFields", []))):
         observed.pop("landAreaSqm", None)
     far, coverage = observed.get("floorAreaRatio"), observed.get("buildingCoverageRatio")
     floors = observed.get("maxFloors") if profile.get("floorScope") == "all_residential_buildings" else None
@@ -317,6 +422,65 @@ def density_peer_comparison(entity, profile):
             "summary": summary, "thresholds": thresholds}
 
 
+@lru_cache(maxsize=1)
+def _peer_identities():
+    from real_estate_search import APARTMENT_MASTER
+
+    return {str(row["apartmentId"]): row for row in APARTMENT_MASTER
+            if row.get("apartmentId") and row.get("name") and not row.get("aggregate")}
+
+
+def reference_density_peers(entity, profile):
+    """Find display examples independently of the sample used for scoring."""
+    snapshot = _read_peers(str(PEERS_PATH), stamp(PEERS_PATH))
+    identity = str(entity.get("apartmentId") or "")
+    province, area = peer_region(entity)
+    if not province or not entity.get("name") or entity.get("aggregate"):
+        return None
+    year = approval_year(entity, profile)
+    households = number(entity.get("households")) or number(profile.get("households"))
+    identities = _peer_identities()
+
+    def candidates():
+        for region, rows in snapshot.get("provinces", {}).items():
+            for apt_id, district, built, size, far, coverage in rows:
+                peer = identities.get(apt_id)
+                if apt_id == identity or not peer or peer_region(peer) != (region, district):
+                    continue
+                if peer.get("name") == entity["name"] and peer.get("legalDong") == entity.get("legalDong") and (
+                    peer.get("jibun") and peer["jibun"] == entity.get("jibun")
+                    or peer.get("address") and peer["address"] == entity.get("address")
+                ):
+                    continue
+                if not (number(far) and number(coverage)):
+                    continue
+                same_area = region == province and bool(area) and district == area
+                same_dong = same_area and entity.get("legalDong") and peer.get("legalDong") == entity["legalDong"]
+                location_rank = 0 if same_dong else 1 if same_area else 2 if region == province else 3
+                year_gap = abs(built - year) if year else 0
+                size_gap = abs(size - households) / households if households else 0
+                similar = year_gap <= PEER_YEAR_WINDOW and size_gap <= .5
+                # Prefer similar local sites, then loosen age and size before leaving the province.
+                rank = (region != province, not similar, location_rank, year_gap, size_gap, apt_id)
+                yield rank, peer, built, size, far, coverage
+
+    selected = nsmallest(3, candidates(), key=lambda row: row[0])
+    if not selected:
+        return None
+    location_rank = max(rank[2] for rank, *_ in selected)
+    scope = ("같은 동", "같은 시·구", "같은 시·도", "다른 시·도까지")[location_rank]
+    summary = f"{scope}에서 용적률과 건폐율이 확인된 단지를 골랐어요." if location_rank < 3 else (
+        "다른 시·도까지 넓혀 용적률과 건폐율이 확인된 단지를 골랐어요.")
+    if any(rank[1] for rank, *_ in selected):
+        summary += " 준공연도나 세대수 차이가 큰 단지도 포함했어요."
+    return {"asOf": snapshot["asOf"], "summary": summary,
+            "sourceUrl": "https://www.hub.go.kr/portal/opn/tyb/idx-bdrg-totldr.do", "peers": [
+        {**{key: peer.get(key) for key in ("apartmentId", "name", "province", "district", "legalDong", "jibun")},
+         "builtYear": built, "households": size, "floorAreaRatio": far, "buildingCoverageRatio": coverage}
+        for _, peer, built, size, far, coverage in selected
+    ]}
+
+
 def recover_missing_ratios(entity, model, reference, day):
     """Reconstruct absent ratios from an exact recap and evidenced land area.
 
@@ -399,8 +563,121 @@ def recover_missing_ratios(entity, model, reference, day):
     return result
 
 
+def _mixed_zone_plan_review(notice, target, representative_pnu, day):
+    proof = notice.get("siteProof") or {}
+    parcels = proof.get("parcels") or []
+    pnus = {p.get("pnu") for p in parcels}
+    area = number(notice.get("buildingSiteAreaSqm"))
+    label = notice.get("ratioLabel")
+    if (not area or not 0 < target <= 1500 or not proof.get("registerId")
+            or not proof.get("scopeEvidence") or not notice.get("conditions")
+            or label not in ("건축계획", "법적 상한", "정비계획 상한")
+            or representative_pnu not in pnus
+            or len(pnus) != len(parcels) or len(parcels) != proof.get("registeredParcelCount")):
+        return None
+    for parcel in parcels:
+        url = urlsplit(parcel.get("sourceUrl") or "")
+        pnu = parcel.get("pnu") or ""
+        if (not re.fullmatch(r"[0-9]{19}", pnu) or url.scheme != "https"
+                or url.hostname not in ("www.eum.go.kr", "eum.go.kr")
+                or url.path != "/web/ar/lu/luLandDet.jsp"
+                or parse_qs(url.query).get("pnu") != [pnu]
+                or not fresh(parcel.get("checkedAt"), day) or not number(parcel.get("parcelAreaSqm"))):
+            return None
+    rows = [{"label": "고시 적용 범위", "text": f"고시의 건축 대지 {area:,.2f}㎡에 적용돼요. {notice['conditions']}"},
+            {"label": "단지 필지 확인", "text": f"기존 단지의 대장에 등재된 {len(parcels)}필지를 토지이음과 대조했어요."}]
+    sources = [{"label": notice["noticeNumber"], "url": notice["sourceUrl"]},
+               {"label": "건축물대장", "url": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do"}]
+    for index, parcel in enumerate(parcels, 1):
+        sources.append({"label": f"토지이용계획 {index}", "url": parcel["sourceUrl"]})
+    suffix = "예요." if label == "건축계획" else " 이하예요."
+    return {"summary": f"고시에 나온 {label} 용적률은 {target:g}%{suffix}",
+            "rows": rows, "sources": sources, "targetFar": target,
+            "basisKind": "verified_mixed_zone_plan"}
+
+
+JAMSIL_EXISTING_DENSITY = {
+    "1171010100100190000": ("11710120107304", "19", "A2", 275.99),
+    "1171010100100220000": ("11710120099495", "22", "B1", 275.25),
+    "1171010100100350000": ("11710120071753", "35", "C1", 274.75),
+    "1171010100100440000": ("11710120064707", "44", "D1", 273.27),
+}
+JAMSIL_PLAN_NOTICE = "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=614376"
+
+
+def _parcel_zoning_review(entity, reference, zones, proposed, boundary):
+    existing = JAMSIL_EXISTING_DENSITY.get(reference.get("pnu"))
+    if existing and (str(entity.get("apartmentId")), str(entity.get("jibun"))) != existing[:2]:
+        existing = None
+    if not (len(zones) > 1 or proposed or boundary["status"] == "source_difference" or existing):
+        return None
+    reason = f"토지이음에서 확인한 대표 필지 용도지역은 {'·'.join(zones)}이에요. " if zones else ""
+    if boundary["status"] == "source_difference":
+        reason += "토지이음에서 조회한 용도지역과 경계 지도에 차이가 있어요. "
+    if proposed:
+        reason += "변경 예정 표기가 있어 확정 범위를 확인해야 해요. "
+    rows = []
+    sources = []
+    if reference.get("sourceUrl"):
+        sources.append({"label": "대표 필지 토지이용계획", "url": reference["sourceUrl"]})
+    if boundary.get("zoneAreasSqm"):
+        for zone, area in sorted(boundary["zoneAreasSqm"].items(), key=lambda item: -item[1]):
+            share = area / boundary["parcelAreaSqm"] * 100
+            rows.append({"label": zone, "text": f"대표 필지 지도 면적 약 {area:,.0f}㎡ ({share:.2f}%)"})
+        sources.extend([{"label": "토지이음 용도지역 공간자료", "url": parcel_zone_boundary.ZONING_SOURCE},
+                        {"label": "국토교통부 연속지적도", "url": parcel_zone_boundary.CADASTRE_SOURCE}])
+    if existing:
+        _, _, plot, far = existing
+        reason += f"현행 지구단위계획의 기존 단지 용적률은 {far:g}%예요. "
+        rows.append({"label": "현행 지구단위계획", "text": f"서울시 고시 제2025-277호의 {plot} 획지에 기존 용적률 {far:g}%가 명시돼 있어요."})
+        sources.append({"label": "잠실아파트지구 지구단위계획 고시", "url": JAMSIL_PLAN_NOTICE})
+    reason += "새 재건축에 적용할 용적률은 단지별 정비계획에서 확인해야 해요."
+    return {"summary": reason, "rows": rows, "sources": sources, "basisKind": "parcel_zoning_review"}
+
+
+def _compare_mixed_plan_area(review, notice, model, day, far, estimated_far):
+    """Compare FAR-counted areas using each project's own land area."""
+    profile = model.get("profile") or {}
+    proof = notice["siteProof"]
+    same_register = (str(profile.get("registerId") or "") == str(proof["registerId"])
+                     and profile.get("scope") == "whole_registered_site"
+                     and fresh(profile.get("fetchedAt"), day)
+                     and not any(row.get("field") == "floorAreaRatio" for row in profile.get("fieldIssues") or [])
+                     and (profile.get("areaIntegrity") or {}).get("status") != "unresolved")
+    existing = number(profile.get("floorAreaForRatioSqm")) if same_register else None
+    estimated = False
+    source = profile.get("sourceUrl") if existing else None
+    if not existing:
+        # The dated official register archive may have the same recap even
+        # where the live API cannot bind it or leaves the ratio itself blank.
+        record = notice.get("existingRegisterArea") or {}
+        if (str(record.get("registerId") or "") == str(proof["registerId"])
+                and record.get("sourceUrl") == REGISTER_ARCHIVE_URL
+                and fresh(record.get("checkedAt"), day)):
+            existing = number(record.get("floorAreaForRatioSqm"))
+            source = record["sourceUrl"] if existing else None
+    if not existing and same_register and far and not estimated_far:
+        # A published current ratio and the complete cadastral parcel area
+        # can give a reference area when the recap omits the numerator.
+        existing = far * sum(parcel["parcelAreaSqm"] for parcel in proof["parcels"]) / 100
+        estimated = True
+    if not existing:
+        return
+    planned = review["targetFar"] * notice["buildingSiteAreaSqm"] / 100
+    change = (planned / existing - 1) * 100
+    review["areaComparison"] = {"currentSqm": round(existing, 2), "plannedSqm": round(planned, 2),
+                                "changePercent": round(change, 2), "planLabel": notice["ratioLabel"],
+                                "currentEstimated": estimated}
+    estimate_note = " 기존 면적은 공개 용적률에 대장에 오른 모든 필지의 토지 면적을 곱한 추정값이에요." if estimated else ""
+    review["rows"].append({"label": "용적률에 들어가는 건물 면적",
+        "text": f"기존 {existing:,.0f}㎡{'(추정)' if estimated else ''} → 고시 {notice['ratioLabel']} 기준 약 {planned:,.0f}㎡ ({change:+.1f}%). "
+                "고시의 용적률에 고시 대지면적을 곱했어요. 상가·임대 등 고시에 포함된 용도도 들어가요." + estimate_note})
+    if _source(source):
+        review["sources"].append({"label": "기존 용적률 산정 면적", "url": source})
+
+
 def capacity_review(entity, model, observed, arithmetic, reference, ordinance, rows, *,
-                    one_zone, district_plan, day, estimated_far=False):
+                    one_zone, district_plan, day, estimated_far=False, whole_site=False):
     far = observed.get("floorAreaRatio")
     far_suffix = "로 추정돼요." if estimated_far else "예요."
     land = observed.get("landAreaSqm")
@@ -420,16 +697,43 @@ def capacity_review(entity, model, observed, arithmetic, reference, ordinance, r
         return {"summary": "공식 적용 기준이 서로 달라 늘릴 면적을 계산하기 어려워요.",
                 "rows": [], "sources": []}, None
     project = model.get("projectPlan") or {}
-    forecast = seoul_reconstruction_far.for_entity(entity)
-    notice = _site_notices(stamp(NOTICES_PATH)).get(str(entity.get("apartmentId") or ""), {})
-    notice_far = number(notice.get("floorAreaRatio")) if (
-        _same(notice.get("identity") or {}, entity) and notice.get("pnu")
-        and notice["pnu"] in (reference.get("pnu"), (forecast or {}).get("representativePnu"))
-        and fresh(notice.get("checkedAt"), day) and notice.get("noticeNumber")
-        and "0000" < str(notice.get("publishedAt") or "") <= day.isoformat()
-        and _source(notice.get("sourceUrl"))
-    ) else None
+    zones, proposed = renewal_zoning_policy.zone_parts(reference.get("zoneNames") or reference.get("zoneName"))
+    boundary = parcel_zone_boundary.compare(reference.get("pnu"), zones, day)
+    zoning_review = _parcel_zoning_review(entity, reference, zones, proposed, boundary)
+    snapshot = seoul_reconstruction_far.parcel_record(entity)
+    snapshot_pnu = snapshot[1]["pnu"] if snapshot else None
+    forecast = (seoul_reconstruction_far.for_entity(entity, snapshot) if snapshot_pnu
+                and snapshot_pnu == reference.get("pnu") and zones == ["제3종일반주거지역"]
+                and not zoning_review else None)
+    apartment_id = str(entity.get("apartmentId") or "")
+
+    def checked_notice_far(candidate, *, allow_snapshot=False):
+        representative_pnu = reference.get("pnu") or (snapshot_pnu if allow_snapshot else None)
+        if (_same(candidate.get("identity") or {}, entity) and candidate.get("pnu")
+                and candidate["pnu"] == representative_pnu
+                and fresh(candidate.get("checkedAt"), day) and candidate.get("noticeNumber")
+                and "0000" < str(candidate.get("publishedAt") or "") <= day.isoformat()
+                and _source(candidate.get("sourceUrl"))):
+            return number(candidate.get("floorAreaRatio"))
+        return None
+
+    notice = _site_notices(stamp(NOTICES_PATH)).get(apartment_id, {})
+    notice_far = checked_notice_far(notice, allow_snapshot=True)
+    mixed_notice = _mixed_zone_notices(stamp(MIXED_ZONE_NOTICES_PATH)).get(apartment_id, {})
+    mixed_far = checked_notice_far(mixed_notice)
+    if (mixed_far and not (plan_far or verified_relief)
+            and (not notice_far or (notice.get("kind") != "approved_multiple_uses"
+                                   and mixed_notice["publishedAt"] >= notice["publishedAt"]))):
+        verified_review = _mixed_zone_plan_review(mixed_notice, mixed_far, reference["pnu"], day)
+        if verified_review:
+            _compare_mixed_plan_area(verified_review, mixed_notice, model, day, far, estimated_far)
+            return verified_review, None
     district_notice = notice.get("kind") == "district_plan"
+    if notice_far and notice.get("kind") == "approved_multiple_uses":
+        return {"summary": f"{notice['noticeNumber']}의 사업시행인가 용적률은 {notice_far:g}%예요.",
+                "rows": [{"label": "인가 적용 범위", "text": notice["conditions"]}],
+                "sources": [{"label": "사업시행계획인가 정정 고시", "url": notice["sourceUrl"]}],
+                "targetFar": notice_far, "basisKind": "approved_multiple_uses"}, None
     project_far = number(project.get("plannedFloorAreaRatio"))
     stage = re.sub(r"\s+", "", str(project.get("stageLabel") or ""))
     approved_stages = {"사업시행인가", "사업시행계획인가", "관리처분인가", "관리처분계획인가", "이주", "철거", "착공"}
@@ -497,6 +801,36 @@ def capacity_review(entity, model, observed, arithmetic, reference, ordinance, r
         if basis in ("site_notice", "district_plan_reference") and notice.get("conditions"):
             review["rows"].append({"label": "고시 적용 조건", "text": notice["conditions"]})
         comparison = {"ordinaryFar": target, "scoreBasis": basis}
+    elif zoning_review:
+        # Even the highest ordinary limit is below the current FAR. This
+        # bounds the comparison without treating it as the site's mixed-zone FAR.
+        limits = {row["zoneName"]: number(row.get("generalFar")) for row in rows}
+        if not (whole_site and not district_plan and not proposed and not estimated_far
+                and boundary["status"] == "matched_mixed" and land
+                and set(zones) <= GENERAL_RESIDENTIAL_ZONES
+                and set(limits) == set(zones) and all(limits.values()) and ordinance
+                and _source(ordinance.get("documentUrl")) and far and far >= max(limits.values())):
+            return zoning_review, None
+        target = max(limits.values())
+        delta = round(target - far, 2)
+        relation = f"보다 {abs(delta):g}%p 높아요" if delta else "와 같아요"
+        basis = "mixed_ordinary_upper_reference"
+        zoning_review.update(
+            basisKind=basis, currentFar=far, targetFar=target, differencePp=delta,
+            summary=(f"현재 용적률은 {far:g}%예요. 단지에 걸친 용도지역의 조례 기준 중 가장 높은 "
+                     f"{target:g}%{relation}. "
+                     "현행 일반 기준에서는 현재보다 넓게 짓기 어려워요."),
+        )
+        zoning_review["rows"].extend([
+            {"label": "비교에 쓴 조례 기준", "text": " · ".join(f"{zone} {limits[zone]:g}%" for zone in zones)},
+            {"label": "단지 전체 땅 확인", "text": f"건축물대장의 단일 필지 {land:,.2f}㎡를 토지이용계획과 대조했어요."},
+            {"label": "재건축에 적용할 용적률", "text": "용도지역별 범위와 별도 완화 조건은 단지의 정비계획에서 정해요."},
+        ])
+        zoning_review["sources"].extend([
+            {"label": "해당 지역 도시계획 조례", "url": ordinance["documentUrl"]},
+            {"label": "건축물대장 총괄표제부", "url": REGISTER_ARCHIVE_URL},
+        ])
+        return zoning_review, {"ordinaryFar": target, "scoreBasis": basis}
     elif forecast:
         target = forecast["targetFar"]
         delta = round(target - far, 2) if far else None
@@ -510,45 +844,90 @@ def capacity_review(entity, model, observed, arithmetic, reference, ordinance, r
             summary = f"현재 용적률은 예상값과 같은 {far:g}%예요."
         review = {**forecast, "summary": summary}
         comparison = {"ordinaryFar": target, "scoreBasis": forecast["basisKind"]}
-    elif far and one_zone and reference:
-        zone = ZONE_PATTERN.search(reference.get("zoneName") or "")
-        zone = zone.group() if zone else rows[0]["zoneName"] if rows else ""
+    elif one_zone and len(zones) == 1:
+        zone = zones[0]
         row = rows[0] if rows else {}
         general = row.get("apartmentFar") or row.get("generalFar")
-        target = RECONSTRUCTION_ZONE_LIMITS.get(zone)
-        reference_source = ZONING_LIMIT_URL
-        apartment_clause = row.get("apartmentFarClause")
+        apartment_clause = row.get("apartmentFarClause") or row.get("farClause")
         apartment_far = number(row.get("apartmentFar"))
         exclusive_residential = zone == "제2종전용주거지역"
         if exclusive_residential:
-            apartment_clause, apartment_far = row.get("farClause"), number(row.get("generalFar"))
-        apartment_ordinance = (not target and ordinance and apartment_clause and apartment_far
-                               and apartment_far < 500 and zone != "준주거지역")
-        if apartment_ordinance:
+            apartment_far = number(row.get("generalFar"))
+        elif zone == "준주거지역" and not apartment_far:
+            apartment_far = number(general)
+        target, reference_source, score_basis = None, None, None
+        regional_plan = model.get("regionalPlan") or {}
+        planning = model.get("planningReference") or {}
+        requirements = []
+        if (regional_plan.get("status") == "reference" and _source(regional_plan.get("sourceUrl"))
+                and fresh(regional_plan.get("checkedAt"), day) and district_plan
+                and regional_plan.get("districtPlanName") == district_plan
+                and planning.get("pnu") == reference["pnu"]
+                and renewal_zoning_policy.zone_parts(planning.get("zoneNames") or planning.get("zoneName")) == ([zone], False)):
+            target, reference_source = number(regional_plan.get("target")), regional_plan["sourceUrl"]
+            score_basis = "municipal_plan_reference"
+            requirements = regional_plan.get("requirements") or []
+        elif ordinance and apartment_clause and number(row.get("reconstructionFarReference")):
+            target, reference_source = row["reconstructionFarReference"], ordinance["documentUrl"]
+            score_basis = "municipal_reconstruction_reference"
+            requirements = row.get("reconstructionRequirements") or []
+        elif seoul and ordinance and zone == "준공업지역" and apartment_far == 250:
+            target = renewal_zoning_policy.NATIONAL_RANGES[zone][1]
+            reference_source = renewal_zoning_policy.SOURCES[1]["url"]
+            score_basis = "seoul_semi_industrial_scenario"
+        elif seoul and zone in RECONSTRUCTION_ZONE_LIMITS:
+            target, reference_source = RECONSTRUCTION_ZONE_LIMITS[zone], ZONING_LIMIT_URL
+            score_basis = "reconstruction_reference"
+        elif ordinance and apartment_clause and apartment_far and apartment_far < 500:
             target, reference_source = apartment_far, ordinance["documentUrl"]
-        if not target and zone == "준주거지역" and general and general < 500:
-            target, reference_source = general, ordinance["documentUrl"]
-        commercial_reference = bool(not target and ordinance and zone in COMMERCIAL_ZONES and row.get("generalFar") and row.get("farClause"))
-        if commercial_reference:
+            score_basis = "apartment_ordinance"
+        elif ordinance and zone in COMMERCIAL_ZONES and row.get("generalFar") and row.get("farClause"):
             target, reference_source = row["generalFar"], ordinance["documentUrl"]
+            score_basis = "commercial_zoning_reference"
+        if (not target and ordinance and zone == "준주거지역" and general == 500
+                and not row.get("apartmentFar") and row.get("farClause")
+                and re.fullmatch(r"준주거지역\s*:\s*500퍼센트\s*(?:이하)?\s*(?:<개정[^<>]+>)?",
+                                 row.get("farText") or "")):
+            return {"summary": "준주거지역의 조례 일반 상한은 500%예요. 이 단지의 주택에 적용될 기준은 별도 계획으로 확인해야 해요.",
+                    "rows": [], "sources": [
+                        {"label": "토지이용계획", "url": reference["sourceUrl"]},
+                        {"label": row["farClause"], "url": ordinance["documentUrl"]}],
+                    "targetFar": 500, "basisKind": "municipal_general_reference"}, None
+        apartment_ordinance = score_basis == "apartment_ordinance"
+        commercial_reference = score_basis == "commercial_zoning_reference"
         if not target:
             return None, None
-        delta = round(target - far, 2)
+        delta = round(target - far, 2) if far else None
         scope = "단지 전체" if arithmetic else "대표 필지"
         if commercial_reference:
-            summary = f"지도에서 {scope}는 {zone}이에요. 이 용도지역의 조례 기본 상한 {target:g}%를 참고 별점에 썼어요."
+            use = "참고 별점에 썼어요" if far else "조례 참고값으로 표시했어요"
+            summary = f"지도에서 {scope}는 {zone}이에요. 이 용도지역의 조례 기본 상한 {target:g}%를 {use}."
         elif apartment_ordinance:
-            summary = f"{scope}는 {zone}이에요. 조례에서 공동주택을 지을 때 쓰는 {target:g}%를 별점의 비교 기준으로 삼았어요."
+            use = "별점의 비교 기준으로 삼았어요" if far else "조례 참고값으로 표시했어요"
+            summary = f"{scope}는 {zone}이에요. 조례에서 공동주택을 지을 때 쓰는 {target:g}%를 {use}."
+        elif score_basis == "seoul_semi_industrial_scenario":
+            use = "로 비교했어요" if far else "로 표시했어요"
+            summary = (f"{scope}는 준공업지역이에요. 공동주택 조례 기본값은 {apartment_far:g}%예요. "
+                       f"재건축 정비계획과 심의 조건을 충족해 법적 상한을 적용받는 경우를 {target:g}%{use}.")
+            review["conditionalMaximumFar"] = target
+        elif score_basis == "municipal_plan_reference":
+            summary = f"{regional_plan['name']}의 아파트 기본계획 {target:g}%를 참고했어요. 단지별 승인 용적률은 따로 정해져요."
+        elif score_basis == "municipal_reconstruction_reference":
+            summary = f"{scope}의 {zone}에서 조례상 정비사업 아파트 조건을 충족할 때의 {target:g}%를 참고했어요."
         else:
-            summary = f"{scope}가 {zone}이라 재건축 비교 기준은 {target:g}%예요."
-        summary += f" 현재 용적률은 {far:g}%{far_suffix}"
-        if commercial_reference:
+            use = "로 비교했어요" if far else "로 표시했어요"
+            summary = f"{scope}가 {zone}이라 법적 상한까지 완화되는 경우를 {target:g}%{use}."
+        if far:
+            summary += f" 현재 용적률은 {far:g}%{far_suffix}"
+        if delta is None:
+            summary += " 현재 용적률이 확인되면 두 수치의 차이를 비교할 수 있어요."
+        elif commercial_reference:
             relation = "낮아요" if delta > 0 else "높아요" if delta < 0 else "같아요"
             difference = f" {abs(delta):g}%p" if delta else ""
             summary += f" 현재 용적률은 조례 기본값보다{difference} {relation}." if delta else " 두 수치가 같아요."
         elif delta > 0:
             summary += f" 이 기준까지 {delta:g}%p 남아요."
-            if land:
+            if land and arithmetic:
                 summary += f" 같은 대지면적이면 약 {round(land * delta / 100):,}㎡에 해당해요."
         elif delta == 0:
             summary += " 두 수치가 같아 더 지을 여유가 없어요."
@@ -568,13 +947,17 @@ def capacity_review(entity, model, observed, arithmetic, reference, ordinance, r
             review["rows"].append({"label": "별도 완화 없이 적용하는 일반 기준",
                                    "text": f"{scope}의 일반 용적률은 {general:g}%예요."})
             review["sources"].append({"label": "도시계획 조례", "url": ordinance["documentUrl"]})
+        if score_basis == "seoul_semi_industrial_scenario":
+            requirements = ["공동주택 기본 250% · 법적 상한 완화는 최대 400%",
+                            "공공시설 제공 또는 국민주택규모 주택 공급 등 적용 경로별 조건과 심의 확인"]
+            review["sources"].append({"label": f"공동주택 기본 조례 · {apartment_clause}", "url": ordinance["documentUrl"]})
+        if requirements:
+            review["rows"].append({"label": "비교 용적률 적용 조건", "text": " · ".join(requirements)})
         if apartment_ordinance and row.get("useQualification"):
             review["rows"].append({"label": "조례 적용 조건", "text": row["useQualification"]})
         if exclusive_residential:
             review["sources"].append({"label": "제2종전용주거지역 공동주택 허용 근거", "url": EXCLUSIVE_RESIDENTIAL_USE_URL})
-        comparison = {"ordinaryFar": target, "scoreBasis": (
-            "commercial_zoning_reference" if commercial_reference
-            else "apartment_ordinance" if apartment_ordinance else "reconstruction_reference")}
+        comparison = {"ordinaryFar": target, "scoreBasis": score_basis}
     else:
         return None, None
     review.update(targetFar=comparison["ordinaryFar"], basisKind=comparison["scoreBasis"],
@@ -606,7 +989,8 @@ def weighted_site_stars(weight, balance):
     return 3
 
 
-def site_assessment(observed, profile, entity, ordinary, restricted, *, comparison, require_cap=False):
+def site_assessment(observed, profile, entity, ordinary, restricted, *, comparison, require_cap=False,
+                    scoped_plan=False):
     far = observed.get("floorAreaRatio")
     if not far:
         return None
@@ -649,7 +1033,11 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
                  "approved_plan": "고시된 정비계획 기준", "published_project": "공식 정비사업 자료의 기준",
                  "site_notice": "단지별 고시 기준", "apartment_ordinance": "공동주택 조례 참고 기준",
                  "commercial_zoning_reference": "용도지역 조례 참고 기준",
+                 "seoul_semi_industrial_scenario": "준공업지역 조건부 완화 기준",
+                 "municipal_reconstruction_reference": "지역 정비사업 조례 참고 기준",
+                 "municipal_plan_reference": "지역 정비기본계획 참고 기준",
                  "district_plan_reference": "지구단위계획 용적률 기준",
+                 "mixed_ordinary_upper_reference": "이 땅에서 가장 높은 조례 일반 기준",
                  seoul_reconstruction_far.BASIS: "예상 용적률"}.get(score_basis, "일반 기준")
     if restricted:
         stars, override = 1, "new_apartment_restricted"
@@ -705,18 +1093,24 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
         if coverage is not None:
             explanation += f" 건물이 전체 땅의 {coverage:g}%를 차지해요."
     elif not comparable:
+        missing_cap = require_cap and not ordinary and not scoped_plan
         problem = (
-            "단지에 비교할 용적률 상한이 확인되지 않았어요." if require_cap and not ordinary
+            "기존 건물의 용적률 산정 면적을 확인해야 고시의 건축 면적과 비교할 수 있어요." if scoped_plan
+            else "" if missing_cap
             else "건폐율 자료가 없어요." if coverage is None
             else f"비슷한 단지가 {PEER_MINIMUM}곳은 있어야 비교할 수 있어요." if comparison
             else "지역·연식·세대수를 맞춰 비교할 자료가 부족해요."
         )
-        title = "비교할 자료가 부족해 재건축 건축 여력 별점은 매기기 어려워요."
+        title = ("이 단지에 적용할 용적률 기준이 확인되지 않아 재건축 별점을 매기기 어려워요."
+                 if missing_cap
+                 else "고시 용적률은 확인했어요. 기존 건물 면적을 확인해야 해요." if scoped_plan
+                 else "비교할 자료가 부족해 재건축 건축 여력 별점은 매기기 어려워요.")
         facts = f"현재 용적률은 {far:g}%예요."
         if coverage is not None:
             facts += f" {coverage_text}"
         return {"version": "site-density-v2", "stars": None, "grade": None, "override": None,
-                "indicators": votes, "title": title, "headline": f"{title} {problem} {facts}",
+                "indicators": votes, "title": title,
+                "headline": " ".join(filter(None, (title, problem, facts))),
                 "peerComparison": comparison}
     elif target_far:
         explanation = f"현재 용적률은 {far:g}%예요. {coverage_text}"
@@ -758,8 +1152,16 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
     basis = "현행 건축 기준으로 보면" if override else "비슷한 단지와 비교하면"
     if score_basis == "reconstruction_reference":
         basis = f"{ordinary['ordinaryFar']:g}%를 참고하면"
+    elif score_basis == "mixed_ordinary_upper_reference":
+        basis = "현행 일반 기준으로 보면"
     elif score_basis == "apartment_ordinance":
         basis = f"공동주택 조례의 {target_far:g}%를 참고하면"
+    elif score_basis == "seoul_semi_industrial_scenario":
+        basis = f"용적률 {target_far:g}%까지 완화되는 경우를 가정하면"
+    elif score_basis == "municipal_reconstruction_reference":
+        basis = f"지역 정비사업 조례의 {target_far:g}%를 참고하면"
+    elif score_basis == "municipal_plan_reference":
+        basis = f"지역 기본계획의 {target_far:g}%를 참고하면"
     elif score_basis == "commercial_zoning_reference":
         basis = f"용도지역 조례의 {target_far:g}%를 참고하면"
     elif score_basis == "district_plan_reference":
@@ -786,6 +1188,8 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
                 score_reason = "예상값으로 계산한 추가 면적이 현재 면적의 10% 미만이라 최대 2점으로 봐요."
         elif score_basis == "commercial_zoning_reference":
             score_reason = "용도지역의 조례 기본값과 현재 용적률의 차이를 기준으로 평가했어요."
+        elif score_basis == "mixed_ordinary_upper_reference":
+            score_reason = "이 땅의 용도지역 가운데 가장 높은 일반 기준까지 적용해도 현재 면적을 넘기 어려워 최대 2점으로 봐요."
         elif headroom >= 10:
             level = "좋음" if headroom >= 20 else "보통"
             score_reason = f"현재 면적보다 약 {headroom:.1f}% 늘릴 여유가 있어 이 항목은 {level}이에요."
@@ -926,15 +1330,29 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
             observed[field] = proof["value"]
             for url in proof["sourceUrls"]:
                 sources.append({"label": "면적 계산 원본", "url": url})
-    names = list(dict.fromkeys(ZONE_PATTERN.findall(reference.get("zoneName") or ", ".join(reference.get("zoneNames") or []))))
+    names, proposed = renewal_zoning_policy.zone_parts(reference.get("zoneNames") or reference.get("zoneName"))
     mixed = len(names) > 1
-    proposed = bool(re.search("입안|예정|계획중", reference.get("zoneName") or ""))
-    whole = _whole_site(entity, profile, reference, data, day) if observed and reference else False
+    whole = bool(observed and reference and (
+        _whole_site(entity, profile, reference, data, day)
+        or mixed and _verified_single_parcel(entity, profile, reference, day)))
     ordinance_rows, ordinance = _ordinary(entity, reference, names, data, day)
     if ordinance:
         sources.append({"label": "해당 지역 도시·군계획 조례", "url": ordinance["documentUrl"]})
     if reference:
         sources.append({"label": "이 단지 필지의 토지이용계획", "url": reference["sourceUrl"]})
+        if reference.get("registerSourceUrl"):
+            sources.append({"label": "대표 필지를 확인한 건축물대장", "url": reference["registerSourceUrl"]})
+    if not source_failed:
+        confirmed_ratios = [
+            label for field, label in (("floorAreaRatio", "용적률"), ("buildingCoverageRatio", "건폐율"))
+            if observed.get(field) and (profile.get("fieldSources", {}).get(field) or {}).get("kind")
+            == "registered_attribute_confirmation"
+        ]
+        if confirmed_ratios:
+            reasons.append({"label": "공식 대장 대조",
+                            "text": f"{'·'.join(confirmed_ratios)}은 두 공식 대장의 기재값이 일치해 표시했어요."})
+        if (profile.get("areaIntegrity") or {}).get("status") == "unresolved":
+            reasons.append({"label": "면적 확인", "text": "대지·연면적은 계산에서 제외했어요. 대장에 적힌 면적과 비율이 서로 맞지 않아요."})
     if observed and _source(profile.get("sourceUrl")):
         sources.append({"label": "건축물대장", "url": profile["sourceUrl"]})
     age_met = None
@@ -976,7 +1394,7 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
     elif not whole:
         missing.append({"code": "whole_site_zoning", "text": "대표 필지와 단지 전체 땅의 범위가 같은지는 확인되지 않았어요."})
     if mixed:
-        missing.append({"code": "mixed_zone_areas", "text": "용도지역이 섞여 있어 지역별 면적이 필요해요. 가장 높은 용적률을 골라 쓰지 않았어요."})
+        missing.append({"code": "mixed_zone_areas", "text": "대표 필지에서 용도지역이 나뉘어요. 전체 대지의 적용 기준은 단지별 정비계획에서 확인해요."})
     if proposed:
         missing.append({"code": "proposed_zone", "text": "입안·예정 표기가 있어 현재 확정된 용도지역을 따로 확인해야 해요."})
     district_plan = reference.get("districtPlanName") or ", ".join(reference.get("districtPlans") or [])
@@ -985,7 +1403,14 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
     if names and not ordinance_rows:
         missing.append({"code": "municipal_clause", "text": "이 용도지역에 적용되는 현행 지역 조례 수치를 확인하지 못했어요."})
     for issue in issues:
-        missing.append({"code": "conflicting_" + str(issue.get("field")), "text": "대장 수치가 충돌해 " + str(issue.get("field")) + " 값을 비교에서 제외했어요."})
+        field = issue.get("field")
+        label = {"floorAreaRatio": "용적률", "buildingCoverageRatio": "건폐율"}.get(field)
+        reported, calculated = number(issue.get("reportedValue")), number(issue.get("calculatedValue"))
+        if label and reported is not None and calculated is not None:
+            text = f"대장에 적힌 {label} {reported:g}%와 면적으로 계산한 {calculated:g}%가 달라 평가에서 제외했어요."
+        else:
+            text = f"대장 수치가 충돌해 {label or '해당'} 값을 비교에서 제외했어요."
+        missing.append({"code": "conflicting_" + str(field), "text": text})
     legal = data.get("nationalRules") or {}
     legal_current = (fresh(legal.get("checkedAt"), day) and legal.get("validFrom", "9999") <= day.isoformat()
                      <= legal.get("validThrough", "0000"))
@@ -1034,7 +1459,8 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         "증축형 리모델링은 안전진단과 설계 검토가 필요해요. 현재 층수만으로 올릴 수 있는 층수를 정하지 않았어요.", ["housing_68"]))
     # Current-use restrictions are separate from density. A proposal to rezone
     # can change the answer; it is never treated as an already approved route.
-    one_zone = len(names) == 1 and not proposed
+    one_zone = (len(names) == 1 and not proposed
+                and parcel_zone_boundary.compare(reference.get("pnu"), names, day)["status"] != "source_difference")
     restricted = one_zone and names[0] == "제1종일반주거지역" and legal_current
     use_text = "현재 1종 일반주거지역의 일반 규정은 아파트 신축을 허용하지 않아요. 새 아파트 재건축은 용도지역·계획 변경이나 별도 특례 검토가 필요해요."
     if restricted:
@@ -1188,11 +1614,48 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
     capacity, scoring_cap = (None, None) if source_failed and not local_forecast else capacity_review(
         entity, {} if source_failed else model, scoring_observed, arithmetic,
         _reference(entity, {}, data, day) if local_forecast else reference, ordinance, ordinance_rows,
-        one_zone=one_zone, district_plan=district_plan, day=day, estimated_far="floorAreaRatio" in estimate_fields)
+        one_zone=one_zone, district_plan=district_plan, day=day, whole_site=whole,
+        estimated_far="floorAreaRatio" in estimate_fields)
+    scoped_plan = (capacity or {}).get("basisKind") == "verified_mixed_zone_plan"
+    if scoped_plan:
+        missing = [row for row in missing if row["code"] != "district_plan_envelope"]
     if scoring_cap and scoring_cap["scoreBasis"] in ("site_notice", "district_plan_reference"):
         missing = [row for row in missing if row["code"] != "district_plan_envelope"]
     physical = site_assessment(scoring_observed, profile, entity, scoring_cap, restricted and whole,
-                               comparison=comparison, require_cap=True)
+                               comparison=comparison, require_cap=True,
+                               scoped_plan=scoped_plan)
+    plan_area = (capacity or {}).get("areaComparison")
+    if physical and plan_area and physical["stars"] is None:
+        label = plan_area["planLabel"]
+        change = plan_area["changePercent"]
+        change_text = (f"약 {abs(change):g}% {'늘어요' if change > 0 else '줄어요'}"
+                       if change else "같아요")
+        estimate_text = "추정으로는 " if plan_area["currentEstimated"] else ""
+        physical["title"] = f"고시의 {label}을 적용하면 건물 면적은 {estimate_text}{change_text}."
+        physical["headline"] = physical["title"] + " 용적률에 들어가는 면적을 비교했어요."
+    reference_peers = None
+    if not source_failed and not entity.get("aggregate") and (
+            not physical or physical["stars"] is None or physical.get("scoreBasis") == "mixed_ordinary_upper_reference"):
+        reference_peers = reference_density_peers({**entity, "approvedAt": approved_at}, profile)
+    if reference_peers:
+        current_far = scoring_observed.get("floorAreaRatio")
+        current_coverage = scoring_observed.get("buildingCoverageRatio")
+        for key, current in (("floorAreaRatio", current_far), ("buildingCoverageRatio", current_coverage)):
+            values = [peer[key] for peer in reference_peers["peers"]]
+            middle = median(values)
+            reference_peers[key] = {"median": middle, "differencePp": round(current - middle, 2) if current else None,
+                                    "currentEstimated": key in estimate_fields}
+        if physical and physical["stars"] is None and not plan_area and current_far:
+            delta = reference_peers["floorAreaRatio"]["differencePp"]
+            if delta:
+                relation = f"{abs(delta):g}%p {'높아요' if delta > 0 else '낮아요'}"
+            else:
+                relation = "같아요"
+            label = "추정한 현재 용적률" if "floorAreaRatio" in estimate_fields else "현재 용적률"
+            physical["title"] = f"{label}은 참고 단지 {len(reference_peers['peers'])}곳의 중간값보다 {relation}."
+            if not delta:
+                physical["title"] = physical["title"].replace("중간값보다", "중간값과")
+            physical["headline"] = physical["title"] + " 재건축에 적용할 용적률은 별도 확인이 필요해요."
     if physical:
         fields_used = {row["key"] for row in physical["indicators"]}
         physical["usesEstimatedRatios"] = physical["stars"] is not None and physical["override"] != "new_apartment_restricted" and (
@@ -1208,8 +1671,9 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         }
         headline = physical["headline"]
         sources.append({"label": "건축법 제55·56조 · 건폐율과 용적률", "url": "https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1028916489"})
-        if outcome in timing and not (outcome == "needs_site_plan" and scoring_cap
-                                      and scoring_cap["scoreBasis"] in ("site_notice", "district_plan_reference")):
+        if (outcome in timing and not (scoped_plan and outcome in ("needs_site_plan", "needs_mixed_zone_scope"))
+                and not (outcome == "needs_site_plan" and scoring_cap
+                         and scoring_cap["scoreBasis"] in ("site_notice", "district_plan_reference"))):
             reasons.insert(0, {"label": "현재 적용 조건", "text": timing[outcome]})
         if outcome == "official_project":
             headline += f" 현재 {word} 사업이 진행 중이에요."
@@ -1263,7 +1727,7 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
             if _source(url):
                 sources.append({"label": "리모델링 건폐율 자료", "url": url})
     if remodel_site and remodel_site["stars"] is not None:
-        sources.append({"label": "주택법 시행령 제13조 · 수직증축 요건", "url": "https://www.law.go.kr/법령/주택법시행령/제13조"})
+        sources.append({"label": "주택법 시행령 제13조 · 수직증축 요건", "url": VERTICAL_EXTENSION_RULE_URL})
         criteria.append(criterion("remodeling_site", "집픽의 리모델링 별점", "model",
             "3점에서 시작해요. 건폐율 19% 이하면 1점을 더하고 49% 이상이면 1점을 빼요. "
             "가장 높은 주거동에서 법정 상한만큼 층을 더한다고 가정해 현재 층수와 비교해요. "
@@ -1274,14 +1738,11 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
                {"method": "remodeling", "label": "리모델링", "summary": remodel_text,
                 "ageStatus": "met" if age_met else "not_yet" if age_met is False else "unknown",
                 "unitLimit": units, "permitStatus": "not_verified", "financialStatus": "not_assessed"}]
-    if remodel_site and "buildingCoverageRatio" in recovered:
-        note = (" 대장 면적으로 계산한 건폐율을 썼어요." if recovered["buildingCoverageRatio"]["basis"] == "registered_site_area"
-                else " 추정한 건폐율을 썼어요.")
-        remodel_site["reason"] += note
     result = {"version": VERSION, "identity": identity, "checkedAt": day.isoformat(),
               "status": outcome, "sourceState": source_state, "headline": headline, "preferredMethod": preferred,
               "decisionScope": scope, "selectionType": "current_rules_investigation_order" if preferred else None,
               "recoveredRatios": displayed_recovered, "ratioEvidence": ratio_evidence, "siteAssessment": physical,
+              "referenceDensityPeers": reference_peers,
               "remodelingAssessment": remodel_site, "observed": scoring_observed, "methods": methods, "criteria": criteria, "reasons": reasons,
               "missingEvidence": list({r['code']: r for r in missing}.values()),
               "parcel": {"pnu": reference.get("pnu"), "zones": names, "wholeSiteZoningVerified": whole,

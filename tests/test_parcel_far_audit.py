@@ -132,7 +132,7 @@ assert.match(html, /참고 비교 단지.*자료 적음/);
 assert.match(html, /홍제삼성래미안/);
 assert.match(html, /용적률 265.6% · 건폐율 24.47%/);
 assert.match(html, /별점 계산에는 쓰지 않았어요/);
-assert.ok(html.indexOf('참고 비교 단지') < html.indexOf('판단 기준과 한계 보기'));
+assert.ok(html.indexOf('참고 비교 단지') < html.indexOf('건축 여력 근거 보기'));
 assert.doesNotMatch(html, /재건축 건축 여력 별점 5점 만점/);
 """)
 

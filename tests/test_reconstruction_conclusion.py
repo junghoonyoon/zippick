@@ -2,22 +2,12 @@
 
 from test_report_renewal_titles import renewal_run
 
-POLICY = json.loads((Path(__file__).resolve().parents[1] / 'data/apartment_development_policy.json').read_text())
-STAGES = POLICY['stages']
-FUNCTIONS = NAMES + ['zippickReconstructionConclusion','zippickReconstructionReportHtml',
-                     'zippickDevelopmentHtml','zippickDevelopmentRatingView','zippickSectionRatingHtml','zippickVerdictTitle']
-SETUP = HARNESS + 'const ZIPPICK_DEVELOPMENT_STAGE_RATINGS=' + json.dumps(STAGES, ensure_ascii=False) + ';const ZIPPICK_RECONSTRUCTION_STAGE_RATINGS=' + json.dumps(POLICY['reconstructionStages'], ensure_ascii=False) + ';' + r'''
-const zippickSectionRatingData=(item,label)=>zippickDevelopmentRatingView(item);
-const zippickReconstructionProgressHtml=()=>''; // The timeline is covered by the report integration test.
-const condition=(direction='favorable',kind='project_plan')=>({version:'reconstruction-feasibility-v1',
- status:'conditional',direction,basisKind:kind,headline:'건축 조건 판단',reason:'주택을 더 지을 여지가 있어요.',
- scopeNote:'단지 전체에 적용할 수 있는지는 아직 확인되지 않았어요.',
- financialLimitation:'공사비와 분양 수입이 없어 실제 수익성과 분담금은 판단할 수 없어요.',
- comparison:{currentFloorAreaRatio:160,referenceFloorAreaRatio:250}});
-const own=(patch={})=>({version:'apartment-development-v1',apartmentId:item.apartmentId,
- identity:{legalDong:item.legalDong,jibun:item.jibun},status:'confirmed',
- projects:[{projectTypeLabel:'재건축'}],rating:{state:'ready',sourceStage:'추진위원회승인',
- sourceUrl:'https://www.gg.go.kr/official',sourceDate:'2026-09-30'},...patch});
+
+SETUP = r'''
+const spinnerHtml=()=>'<span>loading</span>';
+const item=oldApartment();
+const identity={apartmentId:item.apartmentId,province:item.province,district:item.district,
+ legalDong:item.legalDong,jibun:item.jibun};
 const plan={status:'ready',apartmentId:item.apartmentId,identityMatch:'district_dong_parcel_and_name',
  projectType:'재건축',projectName:item.name,stageLabel:'추진위원회승인',stageSourceDate:'2026-09-30',
  stageSourceUrl:'https://www.gg.go.kr/stage',plannedFloorAreaRatio:250,
@@ -64,7 +54,7 @@ def test_reference_ordinance_does_not_invent_a_stage_or_a_site_wide_gap():
 item.reconstructionConditions=model({status:'reference_partial',
  planningReference:{kind:'parcel_zoning',floorAreaRatio:250,zoneName:'제3종일반주거지역'}});
 const html=zippickDevelopmentHtml(item);
-assert.match(html,/조례상 참고 기준 250%/);
+assert.match(html,/대표 지번 조례 용적률<\/dt><dd>250%/);
 assert.match(html,/단지 전체 적용 미확인/);
 assert.doesNotMatch(html,/90%p|재건축 진행 현황|★★★★★/);
 ''')
@@ -120,9 +110,9 @@ def test_report_has_current_building_facts_and_failed_sources_remain_retryable()
     render(r'''
 item.reconstructionConditions=model();
 const html=zippickReconstructionHtml(item);
-assert.match(html,/어떤 근거로 판단했나요/);
-assert.match(html,/현재 용적률<\/th><td>160%/);
-assert.match(html,/건폐율<\/th><td>18%/);
+assert.match(html,/건축 수치와 공식 자료 보기/);
+assert.match(html,/현재 용적률[^<]*<\/dt><dd>160%/);
+assert.match(html,/건폐율[^<]*<\/dt><dd>18%/);
 for(const status of ['stale','connection_error']){
  item.reconstructionConditions.status=status;
  const failed=zippickReconstructionHtml(item);
