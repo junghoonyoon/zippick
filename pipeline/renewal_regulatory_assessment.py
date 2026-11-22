@@ -1054,18 +1054,32 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
     coverage_impact = ""
     coverage_row = next((row for row in votes if row["key"] == "buildingCoverageRatio"), None)
     if stars is not None and coverage_row and weight_sum > coverage_row["weight"] and not restricted:
-        band = {1: "낮은 편", 0: "보통", -1: "높은 편"}[coverage_row["vote"]]
+        vote = coverage_row["vote"]
+        lower, upper = thresholds["buildingCoverageRatio"]
         basis_label = (f"{comparison['region']} {comparison['count']:,}곳과 비교하면"
                        if comparison.get("coverageFallback") else "비슷한 단지와 비교하면")
-        coverage_impact = f"{basis_label} 이 건폐율은 {band}이에요."
+        if vote == 1:
+            band = f"낮은 편이에요. 낮은 기준은 {lower:g}%{' 미만' if lower == upper else ' 이하'}예요."
+        elif vote == -1:
+            band = f"높은 편이에요. 높은 기준은 {upper:g}%{' 초과' if lower == upper else ' 이상'}이에요."
+        else:
+            band = (f"보통이에요. 낮은 기준 {lower:g}%와 높은 기준 {upper:g}% 사이예요."
+                    if lower != upper else f"보통이에요. 비교 기준값 {lower:g}%와 같아요.")
+        coverage_impact = f"{basis_label} 건폐율 {coverage_row['value']:g}%는 {band}"
         if target_far:
             weight = coverage_row["weight"]
-            without = weighted_site_stars(weight_sum - weight, balance - weight * coverage_row["vote"])
+            without = weighted_site_stars(weight_sum - weight, balance - weight * vote)
             if override in ("ordinary_far_reached", "small_ordinary_margin"):
                 without = min(without, 2)
-            movement = (f" 건폐율을 함께 반영해 {without}점에서 {stars}점이 됐어요."
-                        if without != stars else f" 건폐율을 함께 반영해도 {stars}점이에요.")
-            coverage_impact += movement
+            if without == stars:
+                coverage_impact += f" 건폐율을 포함해도 별점은 {stars}점이에요."
+            else:
+                reason = {
+                    1: "건물이 차지하는 땅이 비교적 적어 유리하게 반영돼",
+                    -1: "건물이 차지하는 땅이 비교적 많아 불리하게 반영돼",
+                    0: f"건폐율을 보통으로 넣으니 {'불리한' if stars > without else '유리한'} 항목의 비중이 줄어",
+                }[vote]
+                coverage_impact += f" {reason} 별점이 {without}점에서 {stars}점이 됐어요."
     indicator_votes = {row["key"]: row["vote"] for row in votes}
     far_vote = indicator_votes.get("floorAreaRatio")
     coverage_vote = indicator_votes.get("buildingCoverageRatio")
