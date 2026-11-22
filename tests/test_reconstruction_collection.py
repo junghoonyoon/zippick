@@ -59,7 +59,8 @@ def plan_row(**changes):
 def source(tmp_path, monkeypatch):
     monkeypatch.setenv('ZIPPICK_DATA_MODE', 'isolated')
     monkeypatch.setattr(shared_data, 'cache_path', lambda name: tmp_path / name)
-    monkeypatch.setattr(plan_collector, "_now", lambda: DAY.isoformat()+"T12:00:00+00:00")
+    # Collection and analysis must use the same fixture date, even after DAY.
+    monkeypatch.setattr(plan_collector, '_now', lambda: DAY.isoformat() + 'T00:00:00+00:00')
     reconstruction._read.cache_clear()
     plans._index.cache_clear()
     return tmp_path
@@ -286,6 +287,27 @@ def test_broken_project_snapshot_is_retried_and_replaced_only_after_a_complete_f
     assert plan_collector._JOB.result(timeout=5)['success'] == 1
     assert plans.for_apartment(ENTITY, day=DAY)['plannedFloorAreaRatio'] == 280
 
+
+def test_building_collection_retries_transient_503_and_keeps_quota_stop(tmp_path, monkeypatch):
+    import collect_building_register as buildings
+    import building_hub
+    import shared_data
+    from test_apartment_reconstruction import ENTITY, entry
+    monkeypatch.setenv('ZIPPICK_DATA_MODE', 'isolated')
+    monkeypatch.setattr(shared_data, 'cache_path', lambda name: tmp_path / name)
+    monkeypatch.setattr(buildings.time, 'sleep', lambda seconds: None)
+    calls = []
+    def recover(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise building_hub.BuildingHubError('temporary', '503')
+        return entry()['snapshot']
+    result = buildings.collect([ENTITY], fetcher=recover)
+    assert result['success'] == 1 and result['requests'] == 2 and result['failed'] == 0
+    def limited(*args, **kwargs):
+        raise building_hub.BuildingHubError('quota', '429')
+    result = buildings.collect([{**ENTITY, 'jibun':'320-12'}], fetcher=limited)
+    assert result['stoppedCode'] == '429' and result['requests'] == 1 and result['failed'] == 1
 
 def test_nested_district_plan_name_preserves_the_full_name_and_proposal_marker(source):
     ref = parcels.parse_public_page(public_html(labels=['제3종일반주거지역',

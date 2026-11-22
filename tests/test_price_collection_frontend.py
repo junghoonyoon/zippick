@@ -62,7 +62,7 @@ const getJson=async url=>{
   : {report:{priceDataCollection:{status:'ready',sourceRevision:'v2'},tradeAreaScope:{minSqm:84,maxSqm:85,upperInclusive:false}}};
 };
 (async()=>{
- const item={name:'단지',region:'예시구',areaLabel:'84'};
+ const item={apartmentId:'ID',name:'단지',region:'예시구',areaLabel:'84'};
  await assert.rejects(fetchAptReport(item.name,item.region,item),/실거래 연결 실패/);
  assert.equal(aptReportCache.size,0);
  failed=false;const result=await fetchAptReport(item.name,item.region,item);

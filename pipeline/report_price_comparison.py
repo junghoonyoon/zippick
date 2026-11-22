@@ -259,19 +259,26 @@ def _peer_priced(entity, area_label, today, target_area):
     return _priced(_transactions(entity, range_label), today, target_area)
 
 
-def _select_peers(target, own, area_label, months, today, target_area=None):
+def _select_peers(target, own, area_label, months, today, target_area=None, *, candidate_cache=None, priced_cache=None):
     """평소 차이를 계산할 수 있는 단지와 지금 가격만 있는 단지를 나눠 모은다."""
     gap_rows, plain_rows, excluded = [], [], []
+    candidate_cache = {} if candidate_cache is None else candidate_cache
+    priced_cache = {} if priced_cache is None else priced_cache
     taken = {_physical_key(target)}
     own_price = _recent(own, today, months)[0]
     for tier_index, tier in enumerate(PEER_TIERS):
-        for entity, distance in _candidates(target, tier):
+        if tier_index not in candidate_cache:
+            candidate_cache[tier_index] = _candidates(target, tier)
+        for entity, distance in candidate_cache[tier_index]:
             key = _physical_key(entity)
             if key in taken or len(gap_rows) >= MAX_PEERS:
                 continue
             taken.add(key)
             try:
-                priced = _peer_priced(entity, area_label, today, target_area)
+                cache_key = (key, target_area)
+                if cache_key not in priced_cache:
+                    priced_cache[cache_key] = _peer_priced(entity, area_label, today, target_area)
+                priced = priced_cache[cache_key]
             except Exception:
                 continue
             gap, reason = _peer_gap(own, priced, today, months)
@@ -285,6 +292,12 @@ def _select_peers(target, own, area_label, months, today, target_area=None):
                 **(gap or {}),
                 "_entity": entity,
                 "name": entity.get("name") or "",
+                "apartmentId": entity.get("apartmentId") or "",
+                "kaptCode": entity.get("kaptCode") or "",
+                "complexNo": entity.get("complexNo") or "",
+                "region": entity.get("district") or "",
+                "jibun": entity.get("jibun") or "",
+                "latestDealDate": max(date.isoformat() for date, _price in priced if _months_back(date, today) < months),
                 "legalDong": entity.get("legalDong") or "",
                 "households": int(entity.get("households") or 0) or None,
                 "approvalYear": _approved_year(entity),
@@ -302,6 +315,35 @@ def _select_peers(target, own, area_label, months, today, target_area=None):
     return gap_rows, plain_rows, excluded
 
 
+def _select_window(entity, own, own_trades, area_label, months, today, candidate_cache, priced_cache):
+    """Reuse official trades across window attempts, keeping exact-area evidence."""
+    gap_rows, plain_rows, excluded = _select_peers(
+        entity, own, area_label, months, today, candidate_cache=candidate_cache, priced_cache=priced_cache)
+    if len(gap_rows) < MIN_PEERS:
+        adjusted_gaps, adjusted_plain, more = _select_peers(
+            entity, own, area_label, months, today, target_area=_target_area(own_trades, area_label),
+            candidate_cache=candidate_cache, priced_cache=priced_cache)
+        excluded += more
+        # Keep exact-area evidence when available. A converted-area history can
+        # replace a simple-only match, but never add the same complex twice.
+        gap_keys = {_physical_key(peer['_entity']) for peer in gap_rows}
+        for peer in adjusted_gaps:
+            key = _physical_key(peer['_entity'])
+            if key not in gap_keys:
+                peer['_areaAdjusted'] = True
+                gap_rows.append(peer)
+                gap_keys.add(key)
+        plain_rows = [peer for peer in plain_rows if _physical_key(peer['_entity']) not in gap_keys]
+        known = gap_keys | {_physical_key(peer['_entity']) for peer in plain_rows}
+        for peer in adjusted_plain:
+            key = _physical_key(peer['_entity'])
+            if key not in known:
+                peer['_areaAdjusted'] = True
+                plain_rows.append(peer)
+                known.add(key)
+    return gap_rows, plain_rows, excluded
+
+
 def _target_area(trades, area_label):
     areas = [float(trade.get("exclusiveArea") or 0) for trade in trades]
     areas = [area for area in areas if area > 0]
@@ -309,6 +351,76 @@ def _target_area(trades, area_label):
         return statistics.median(areas)
     low, high = molit_transactions._area_target(area_label)
     return (low + high) / 2
+
+
+def _reference_comparison(entity, area_label, today, reason, criteria):
+    """Show verified peer trades even when no own-price verdict is possible.
+
+    Different-size references keep their ORIGINAL areas/prices. They never
+    enter the surrounding-market average, ratios, stars or total score.
+    """
+    low, high = molit_transactions._area_target(area_label)
+    target_area = (low + high) / 2
+    area_reference = reason == "insufficient_peers"
+    range_label = f"{target_area * .75:.3f}~{target_area * 1.25:.3f}" if area_reference else area_label
+    records, seen = [], {_physical_key(entity)}
+    for tier_index, tier in enumerate(PEER_TIERS):
+        for peer, distance in _candidates(entity, tier):
+            key = _physical_key(peer)
+            if key in seen:
+                continue
+            seen.add(key)
+            # Use the same official identity and canceled/direct-deal filters.
+            trades = _transactions(peer, range_label)
+            groups = collections.defaultdict(list)
+            for trade in trades:
+                priced = _priced([trade], today)
+                area = float(trade.get("exclusiveArea") or 0)
+                if not priced or _months_back(priced[0][0], today) >= CURRENT_MONTHS[-1] or area <= 0:
+                    continue
+                if area_reference and abs(area / target_area - 1) > .25:
+                    continue
+                groups[round(area, 2)].append(trade)
+            if not groups:
+                continue
+            # Compare one real area type per complex; never blend its sizes.
+            chosen_area = min(groups, key=lambda area: abs(area - target_area))
+            selected = groups[chosen_area]
+            priced = _priced(selected, today)
+            records.append({
+                "name": peer.get("name") or "",
+                "apartmentId": peer.get("apartmentId") or "",
+                "kaptCode": peer.get("kaptCode") or "",
+                "complexNo": peer.get("complexNo") or "",
+                "region": peer.get("district") or "",
+                "legalDong": peer.get("legalDong") or "",
+                "jibun": peer.get("jibun") or "",
+                "households": int(peer.get("households") or 0) or None,
+                "approvalYear": _approved_year(peer),
+                "distanceMeters": round(distance) if distance is not None else None,
+                "exclusiveArea": chosen_area,
+                "averagePriceEok": round(statistics.median(price for _date, price in priced), 4),
+                "transactionCount": len(priced),
+                "latestDealDate": max(date.isoformat() for date, _price in priced),
+                "tier": tier_index,
+                "lowData": True,
+            })
+            if len(records) >= MAX_PEERS:
+                break
+        if len(records) >= MIN_PEERS:
+            break
+    if not records:
+        return None
+    return {
+        "status": "reference_only", "method": "peer_reference", "referenceOnly": True,
+        "referenceReason": "different_area" if area_reference else "missing_target_trades",
+        "reasonCode": reason, "region": entity.get("district") or "", "areaLabel": area_label,
+        "periodMonths": CURRENT_MONTHS[-1], "source": "국토교통부 실거래가",
+        "lowData": True, "peers": records, "selectionCriteria": {
+            **criteria, "referenceAreaRatio": .25 if area_reference else None,
+            "includedInScore": False, "areaConverted": False,
+        },
+    }
 
 
 def compare(row, entity, peers, area_label, today=None):
@@ -339,32 +451,33 @@ def compare(row, entity, peers, area_label, today=None):
     own = _priced(own_trades, today)
     months = next((value for value in CURRENT_MONTHS if _recent(own, today, value)[1] >= MIN_OWN_TRADES), CURRENT_MONTHS[-1])
     if _recent(own, today, months)[1] < 1:
+        reference = _reference_comparison(entity, area_label, today, "insufficient_recent_trades", criteria)
+        if reference:
+            return reference
         return {"status": "unavailable", "reasonCode": "insufficient_recent_trades",
                 "reason": "이 단지의 최근 2년 거래가 적어 다른 단지와 비교하기 어려워요.", "selectionCriteria": criteria}
 
-    gap_rows, plain_rows, excluded = _select_peers(entity, own, area_label, months, today)
-    if len(gap_rows) < MIN_PEERS:
-        adjusted_gaps, adjusted_plain, more = _select_peers(
-            entity, own, area_label, months, today, target_area=_target_area(own_trades, area_label))
-        excluded += more
-        # Keep exact-area evidence when available. A converted-area history can
-        # replace a simple-only match, but never add the same complex twice.
-        gap_keys = {_physical_key(peer['_entity']) for peer in gap_rows}
-        for peer in adjusted_gaps:
-            key = _physical_key(peer['_entity'])
-            if key not in gap_keys:
-                peer['_areaAdjusted'] = True
-                gap_rows.append(peer)
-                gap_keys.add(key)
-        plain_rows = [peer for peer in plain_rows if _physical_key(peer['_entity']) not in gap_keys]
-        known = gap_keys | {_physical_key(peer['_entity']) for peer in plain_rows}
-        for peer in adjusted_plain:
-            key = _physical_key(peer['_entity'])
-            if key not in known:
-                peer['_areaAdjusted'] = True
-                plain_rows.append(peer)
-                known.add(key)
+    candidate_cache, priced_cache = {}, {}
+    initial_months = months
+    gap_rows, plain_rows, excluded = _select_window(
+        entity, own, own_trades, area_label, months, today, candidate_cache, priced_cache)
+    # The target can trade often while its peers trade rarely. Search a common
+    # 12/24-month window for BOTH sides before concluding evidence is missing.
+    # Keep a shorter successful comparison; never mix each complex's own window.
+    quality = lambda gaps, plain: (min(len(gaps), MIN_PEERS), min(len(gaps) + len(plain), MIN_PEERS))
+    for wider_months in CURRENT_MONTHS:
+        if len(gap_rows) >= MIN_PEERS:
+            break
+        if wider_months <= initial_months:
+            continue
+        wider_gaps, wider_plain, wider_excluded = _select_window(
+            entity, own, own_trades, area_label, wider_months, today, candidate_cache, priced_cache)
+        if quality(wider_gaps, wider_plain) > quality(gap_rows, plain_rows):
+            months, gap_rows, plain_rows, excluded = wider_months, wider_gaps, wider_plain, wider_excluded
     if not gap_rows and not plain_rows:
+        reference = _reference_comparison(entity, area_label, today, "insufficient_peers", criteria)
+        if reference:
+            return reference
         return {"status": "unavailable", "reasonCode": "insufficient_peers",
                 "reason": "같은 구에 최근 거래가 있는 비교 단지를 찾지 못했어요.", "selectionCriteria": criteria}
 
@@ -414,6 +527,10 @@ def compare(row, entity, peers, area_label, today=None):
         "areaLabel": area_label,
         "periodMonths": months,
         "periodWidened": months > WINDOW_MONTHS,
+        "periodWidenedReason": "peer_evidence" if months > initial_months else "target_trades" if months > WINDOW_MONTHS else "",
+        "source": "국토교통부 실거래가",
+        "periodStart": f"{(today.year * 12 + today.month - months) // 12:04d}-{(today.year * 12 + today.month - months) % 12 + 1:02d}-01",
+        "periodEnd": today.isoformat(),
         "yearlyGaps": yearly_gaps,
         "throughMonth": latest_month,
         "averagePriceEok": round(own_price, 4),

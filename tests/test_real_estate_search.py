@@ -93,10 +93,17 @@ class ApartmentSearchSuggestionTest(unittest.TestCase):
                 )
 
     def test_unresolved_editorial_name_never_opens_an_all_unknown_result(self):
-        self.assertEqual(
-            real_estate_search.suggest_apartments("개포자이프레지던스"),
-            [],
-        )
+        with mock.patch.object(real_estate_search, "APARTMENT_MASTER", [{
+            "name": "미확인 예시 아파트", "category": "아파트", "aliases": [],
+        }]):
+            self.assertEqual(real_estate_search.suggest_apartments("미확인 예시 아파트"), [])
+
+    def test_verified_editorial_name_supplies_a_followup_identity(self):
+        suggestions = real_estate_search.suggest_apartments("개포자이프레지던스")
+        self.assertEqual(len(suggestions), 1)
+        self.assertEqual(suggestions[0]["kaptCode"], "A10023348")
+        self.assertEqual(suggestions[0]["legalDong"], "개포동")
+        self.assertEqual(suggestions[0]["jibun"], "189")
 
     def test_xi_brand_typo_matches_jai_apartment_name(self):
         suggestions = real_estate_search.suggest_apartments("서울숲 리버뷰 ZI")

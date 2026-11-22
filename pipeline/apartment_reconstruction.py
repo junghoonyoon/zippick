@@ -1,7 +1,7 @@
 """Shared building-register facts and evidence-gated reconstruction conditions.
 
 Ratios describe the whole registered site, never one apartment's floor plan.
-No network requests, scores, probabilities, or assumed zoning ceilings here.
+No network requests, financial scores, probabilities, or assumed zoning ceilings here.
 """
 import datetime as dt
 import json
@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import apartment_identity
 import apartment_development
 import config
+import reconstruction_relief
 import reconstruction_project_plans
 import regional_reconstruction_plans
 import remodeling_age
@@ -24,10 +25,12 @@ import renewal_regulatory_assessment
 import shared_data
 import building_register_single_site
 import building_register_crosscheck
+import municipal_renewal_policy
+import remodeling_supply
 import building_register_identity
 
 VERSION = "reconstruction-conditions-v1"
-FEASIBILITY_VERSION = "reconstruction-feasibility-v1"
+FEASIBILITY_VERSION = "reconstruction-feasibility-v2"
 FACT_FILE = "building_register_records.json"
 PLANNING_FILE = "reconstruction_planning_records.json"
 CONTEXT_PATH = config.ROOT / "data/apartment_reconstruction_context.json"
@@ -37,7 +40,6 @@ MAX_SOURCE_AGE_DAYS = 180
 # Display convention only, not a legal or financial threshold: a difference
 # within 10% of a verified ceiling is described as limited, without a score.
 LIMITED_HEADROOM_RATIO = 0.10
-
 _SOURCE_CONFIRMATIONS = {}
 _CONFIRMATION_LOCK = threading.RLock()
 
@@ -47,7 +49,7 @@ def _confirmation_key(entity):
 
 
 def _confirmation_revision():
-    return json.dumps([shared_data.data_revision(), revision()], sort_keys=True)
+    return json.dumps([shared_data.data_revision(), revision(include_ai=False)], sort_keys=True)
 
 
 def forget_primary_confirmation(entity):
@@ -75,7 +77,7 @@ def confirm_primary_snapshot(entity, remote):
         return False
     token = _confirmation_revision()
     local = analyze(entity, _source_confirmed=True)
-    comparable = lambda model: {k: v for k, v in model.items() if k not in ('sourceRevision', 'sourceVerification')}
+    comparable = lambda model: {k: v for k, v in model.items() if k not in ('sourceRevision', 'sourceVerification', 'aiReview')}
     if comparable(local) != comparable(remote) or token != _confirmation_revision():
         return False
     with _CONFIRMATION_LOCK:
@@ -129,9 +131,9 @@ def _stamp(path):
         return None
 
 
-def revision():
-    return [VERSION, FEASIBILITY_VERSION, building_register_identity.revision(), _stamp(shared_data.cache_path(FACT_FILE)),
-            _stamp(Path(building_register_single_site.__file__)), building_register_crosscheck.revision(),
+def revision(*, include_ai=True):
+    sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
+            _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
             _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)), regional_reconstruction_plans.stamp(),
@@ -217,32 +219,29 @@ def _parcel_reference(entity, context, day, *, allow_expired=False):
               'zoneNames': zones, 'parcelAreaSqm': ref['parcelAreaSqm'], 'sourceUrl': ref['sourceUrl'],
               'checkedAt': ref['checkedAt'], 'zoneCoverageVerified': False}
     if len(plans) == 1:
-        match = re.fullmatch(r'(?:제[0-9]+종)?지구단위계획구역\((.+)\)', plans[0])
-        result.update(districtPlanName=match.group(1) if match else plans[0], districtPlanUrl=ref['sourceUrl'])
+        result.update(districtPlanName=municipal_renewal_policy.district_plan_name(plans[0]),
+                      districtPlanRaw=plans[0],districtPlanUrl=ref['sourceUrl'])
     if len(zones) == 1:
         try:
             rules = ordinance_rules(entity)
             verified = _date(rules.get('checkedAt'))
             check_path = shared_data.cache_path(ORDINANCE_CHECK_FILE)
             checks = _read(str(check_path), _stamp(check_path))['records']
-            check = checks.get(entity.get('province'))
-            if check:
-                if (check.get('status') == 'verified' and not check.get('lastError')
-                        and check.get('effectiveAt') == rules.get('effectiveAt')
-                        and check.get('sourceUrl') == 'https://www.law.go.kr/ordinInfoP.do?ordinId=2000719'):
-                    verified = _date(check.get('checkedAt'))
-                else:
-                    verified = None
-                    result['ordinanceStatus'] = 'stale' if check.get('lastError') else check.get('status') or 'connection_error'
-                    if check.get('sourceUrl') == 'https://www.law.go.kr/ordinInfoP.do?ordinId=2000719':
-                        result['ordinanceSourceUrl'] = check['sourceUrl']
-            values = (rules.get('zones') or {}).get(zones[0]) or {}
+            check = municipal_renewal_policy.verification(entity,rules,checks,day)
+            verified = _date(check.get('checkedAt')) if check['status']=='reviewed' else None
+            if not verified:result['ordinanceStatus']=check['status']
+            if check.get('sourceUrl'):result['ordinanceSourceUrl']=check['sourceUrl']
+            zone_key=re.sub(r'\(\d{4}-\d{1,2}-\d{1,2}\)','',zones[0])
+            values = (rules.get('zones') or {}).get(zone_key) or {}
             if (verified and 0 <= (day - verified).days <= MAX_SOURCE_AGE_DAYS and _official(rules.get('sourceUrl'))
                     and number(values.get('floorAreaRatio')) and number(values.get('buildingCoverageRatio'))
                     and number(values.get('buildingCoverageRatio')) <= 100):
                 result.update(floorAreaRatio=number(values['floorAreaRatio']),
                               buildingCoverageRatio=number(values['buildingCoverageRatio']),
-                              ordinanceSourceUrl=rules['sourceUrl'], lawAsOf=rules.get('effectiveAt'))
+                              ordinanceSourceUrl=rules['sourceUrl'], lawAsOf=rules.get('effectiveAt'),
+                              ordinanceKey=municipal_renewal_policy.key(entity),ordinanceCheckedAt=check.get('checkedAt'),
+                              reconstructionFloorAreaRatio=number(values.get('reconstructionFloorAreaRatio')),
+                              reconstructionRequirements=list(values.get('reconstructionRequirements') or []))
             elif values and not result.get('ordinanceStatus'):
                 result['ordinanceStatus'] = 'stale'
         except (OSError, ValueError, TypeError):
@@ -270,13 +269,14 @@ def _planning_reference(entity, context, day, *, allow_expired=False):
         return _parcel_reference(entity, context, day, allow_expired=allow_expired)
     try:
         path = shared_data.cache_path(ORDINANCE_CHECK_FILE)
-        check = _read(str(path), _stamp(path))['records'].get(entity.get('province')) or {}
-        checked = _date(check.get('checkedAt'))
-        problem = (check and (check.get('status') != 'verified' or check.get('lastError')
-                   or not checked or not 0 <= (day - checked).days <= MAX_SOURCE_AGE_DAYS
-                   or check.get('sourceUrl') != 'https://www.law.go.kr/ordinInfoP.do?ordinId=2000719'
-                   or check.get('effectiveAt') != reference.get('lawAsOf')))
-        status = 'changed' if check.get('status') == 'changed' else 'connection_error'
+        checks = _read(str(path), _stamp(path))['records']
+        rules=ordinance_rules(entity)
+        check=municipal_renewal_policy.verification(entity,rules,checks,day)
+        # Historical imports without a law version stay usable only until a
+        # current-version check for their own municipality is available.
+        versioned = bool(checks.get(municipal_renewal_policy.key(entity)) or reference.get('lawAsOf'))
+        problem=versioned and (check['status']!='reviewed' or check.get('effectiveAt')!=reference.get('lawAsOf'))
+        status=check['status'] if check['status']!='reviewed' else 'changed'
     except (OSError, ValueError, TypeError):
         problem, status = True, 'connection_error'
     if problem:
@@ -343,6 +343,7 @@ def profile(entity, entry, *, parcel_area=None):
                              "landAreaSqm": land, "numeratorAreaSqm": build_area})
         coverage = None
     return {"status": "ready" if far and coverage else "partial",
+            "buildingUse": str(r.get('etcPurps') or r.get('mainPurpsCdNm') or ''),
             "floorAreaRatio": far, "buildingCoverageRatio": coverage, "landAreaSqm": land,
             "floorAreaForRatioSqm": area, "households": number(r.get("hhldCnt")),
             "mainBuildingCount": number(r.get("mainBldCnt")), "parkingSpaces": number(r.get("totPkngCnt")),
@@ -409,9 +410,11 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
     if not parcel(entity) or not result["apartmentId"]:
         result.update(status="identity_unverified", reason="단지 고유번호와 법정동·지번을 확인해야 해요.")
         return result
-    result['projectPlan'] = reconstruction_project_plans.for_apartment(entity, day=day, _source_confirmed=source_confirmed)
+    result['projectPlan'] = (reconstruction_project_plans.for_apartment(entity, day=day, _source_confirmed=True)
+                             if source_confirmed else reconstruction_project_plans.for_apartment(entity, day=day))
     if context is None:
         context = _load_context(entity, result, source_confirmed=source_confirmed)
+    reference=None
     if result.get('planningSourceStatus') != 'identity_unverified':
         reference = _planning_reference(entity, context, day)
         if reference:
@@ -471,6 +474,8 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
             facts = title_profile
             entry = {}
     result.update(profile=facts, status=facts["status"])
+    if reference and facts.get('scope')=='whole_registered_site':
+        result['regionalPlan']=municipal_renewal_policy.regional_plan(entity,reference,day,building=facts)
     if facts["status"] not in ("ready", "partial"):
         result["reason"] = facts["reason"]
         return result
@@ -484,20 +489,9 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
                       reason="건축물대장에 용적률이 비어 있거나 면적과 맞지 않아요.")
         return result
     age = apartment_development._age(entity, day)
-    plan = result.get('projectPlan') or {}
-    confirmed_plan = (plan.get('status') == 'ready' and plan.get('apartmentId') == result['apartmentId']
-                      and plan.get('identityMatch') == 'district_dong_parcel_and_name')
-    young = (age is None or age < 30) and not confirmed_plan
-    if young:
-        reference = _planning_reference(entity, context, day)
-        stale = result.get('planningSourceStatus') == 'stale'
-        result.update(grade='not_assessed', heading='현재 용적률과 건폐율을 확인했어요',
-                      reason='이 자료는 단지 전체의 건축 규모를 나타내요. 재건축 추진 여부나 자격을 뜻하지 않아요.')
-        if reference:
-            result.update(status='stale' if stale else 'reference_partial', planningReference=reference,
-                          heading='현재 건축 규모와 대표 지번 기준을 확인했어요',
-                          limitation='대표 지번의 조례 기준은 참고값이에요. 재건축 계획이나 실제 적용 기준을 뜻하지 않아요.')
-        return result
+    older = age is not None and age >= 30
+    # Construction density is observable at every age. This comparison does
+    # not establish rebuilding eligibility or an active project.
     result.update(status="basis_missing", heading="현재 용적률은 확인됐지만 늘릴 수 있는 규모는 아직 판단할 수 없어요",
                   reason="이 단지에 적용되는 건축 기준이나 공식 정비계획이 아직 확인되지 않았어요.",
                   limitation="용적률이 낮다는 사실만으로 재건축 사업성이나 분담금을 확정할 수는 없어요.")
@@ -537,7 +531,7 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
             result.update(status="reference", grade="reference", planningReference=reference,
                           differencePp=gap,
                           heading=f"현재 용적률은 대표 지번의 조례 기준보다 {comparison}",
-                          summary=f"연식은 오래됐고, 현재 용적률은 대표 지번의 조례 기준보다 {comparison}.",
+                          summary=f"{'연식은 오래됐고, ' if older else ''}현재 용적률은 대표 지번의 조례 기준보다 {comparison}.",
                           reason=f"대표 지번은 단지 주소로 쓰는 땅이에요. 이 땅의 용도지역(건축 기준을 정하는 땅의 종류)은 {reference['zoneName']}이에요. 조례 기준은 모든 조건을 반영한 값은 아니에요.",
                           limitation="실제 건축 기준은 단지 전체 땅의 범위, 지구단위계획(동네 건축 계획), 정비계획(재건축 계획), 공공기여(공공을 위한 시설·비용) 등에 따라 달라질 수 있어요. 세대수나 수익은 아직 알 수 없어요.")
         elif result.get("planningSourceStatus") == "connection_error":
@@ -561,21 +555,21 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
     result.update(status="ready", grade="limited" if limited else "potential")
     if basis["kind"] == "approved_plan":
         result.update(grade="planned", heading="공식 정비계획에서 새로 지을 규모를 확인했어요",
-                      summary="연식은 오래됐지만, 공식 정비계획에서 새로 지을 규모가 확인됐어요.",
+                      summary=("연식은 오래됐지만, " if older else "") + "공식 정비계획에서 새로 지을 규모가 확인됐어요.",
                       reason="현재와 계획의 대지 범위가 같은 자료로 용적률을 비교했어요.")
     elif not limited:
         result.update(heading="현재 용적률이 확인된 건축 기준보다 낮아요",
-                      summary="연식은 약점이지만, 건축 기준보다 낮은 용적률은 재건축 검토의 강점이에요.",
+                      summary="연식은 약점이지만, 건축 기준보다 낮은 용적률은 재건축 검토의 강점이에요." if older else "건축 기준보다 낮은 용적률은 건축 규모 비교에서 강점이에요.",
                       reason="현재 기준보다 적게 지어져 있어 규모를 늘릴 여지를 검토할 수 있어요. 실제로 늘어날 세대수는 아직 정해지지 않았어요.")
     else:
         result.update(heading="현재 기준에서는 건축 규모를 늘릴 여지가 작아요" if gap > 0 else "현재 기준에서는 용적률을 더 늘릴 여지가 확인되지 않아요",
-                      summary="연식은 오래됐고, 현재 확인된 기준에서는 규모를 늘릴 여지가 작아요." if gap > 0 else "연식은 오래됐고, 현재 확인된 기준에서는 용적률을 더 늘릴 여지가 확인되지 않아요.",
+                      summary=("연식은 오래됐고, " if older else "") + ("현재 확인된 기준에서는 규모를 늘릴 여지가 작아요." if gap > 0 else "현재 확인된 기준에서는 용적률을 더 늘릴 여지가 확인되지 않아요."),
                       reason="현재 용적률과 건축 한도의 차이가 한도의 10% 이내예요. 집픽의 설명 기준이며 사업 가능 여부를 정하는 법적 기준은 아니에요." if gap > 0 else "현재 용적률이 확인된 건축 한도에 도달했어요. 별도 완화나 새 정비계획이 확인되면 다시 판단해요.")
     result["limitation"] = "용적률 차이가 그대로 일반분양 물량이나 수익이 되지는 않아요. 기존 세대수·사업비·추가분담금을 함께 봐야 해요."
     return result
 
 
-def feasibility(model):
+def _legacy_construction_comparison(model):
     """A directional construction assessment, not a profitability calculation.
 
     A matched project's FAR describes its own density even when its boundary
@@ -585,6 +579,7 @@ def feasibility(model):
     """
     facts, basis = model.get('profile') or {}, model.get('basis') or {}
     plan, reference = model.get('projectPlan') or {}, model.get('planningReference') or {}
+    relief = model.get('reliefReview') or {}
     result = {'version': FEASIBILITY_VERSION, 'scope': 'construction_conditions',
               'status': 'unknown', 'direction': 'unknown', 'basisKind': None,
               'headline': '사업성은 자료가 부족해 판단할 수 없어요',
@@ -592,43 +587,45 @@ def feasibility(model):
               'financialStatus': 'not_assessed',
               'financialLimitation': '공사비·일반분양 수입·공공기여 비용이 없어 실제 수익성과 추가분담금은 아직 판단할 수 없어요.',
               'missingFinancialInputs': ['construction_cost', 'general_sale_revenue', 'public_contribution_cost'],
-              'comparison': None}
-    if model.get('status') in ('stale', 'connection_error', 'invalid_source', 'identity_unverified', 'access_denied'):
+              'comparison': None, 'reliefReview': relief, 'reliefRequired': True}
+    if (model.get('status') in ('stale', 'connection_error', 'invalid_source', 'identity_unverified', 'access_denied')
+            or model.get('planningSourceStatus') in ('stale', 'connection_error', 'identity_unverified', 'access_denied', 'invalid_source')):
         result.update(status='unavailable', headline='최신 자료를 확인하지 못해 사업성 판단을 보류했어요')
         return result
-    if model.get('grade') == 'not_assessed':
-        result.update(status='not_assessed', headline='현재 건축 규모만으로 재건축 사업성을 판단하지 않아요')
-        return result
     current = number(facts.get('floorAreaRatio'))
-    # Some older apartment sites have no recap register. The same official
-    # quarterly record can supply both before/after densities, but only when
-    # the physical address/name AND the existing household count agree.
-    # This remains a dated project-density comparison, never a site-wide limit.
-    inventory_current = (not current and plan.get('status') == 'ready'
-                         and plan.get('apartmentId') == model.get('apartmentId')
-                         and plan.get('identityMatch') == 'district_dong_parcel_and_name'
-                         and plan.get('subjectHouseholdsMatch') is True
-                         and number(plan.get('existingFloorAreaRatio'))
-                         and number(plan.get('plannedFloorAreaRatio')))
+    matched_plan = (plan.get('status') == 'ready' and plan.get('apartmentId') == model.get('apartmentId')
+                    and plan.get('identityMatch') == 'district_dong_parcel_and_name'
+                    and number(plan.get('plannedFloorAreaRatio')))
+    inventory_current = (not current and matched_plan and plan.get('subjectHouseholdsMatch') is True
+                         and number(plan.get('existingFloorAreaRatio')))
     if inventory_current:
-        current = number(plan['existingFloorAreaRatio'])
-    if not current or not inventory_current and facts.get('scope') != 'whole_registered_site':
+        current = inventory_current
+    if not current or (not inventory_current and facts.get('scope') != 'whole_registered_site'):
+        result['headline'] = '현재 용적률을 확인하지 못해 건축 여력은 판단할 수 없어요'
         result['reason'] = '현재 용적률을 확인하지 못해 계획대로 얼마나 더 지을 수 있는지 비교하지 못했어요.'
         return result
 
-    target, kind = number(basis.get('floorAreaRatio')), basis.get('kind')
-    if target:
+    decision = relief.get('selectedDecision')
+    target, kind = None, None
+    if relief.get('status') == 'conflict':
+        result.update(headline='공식 적용 기준이 서로 달라 건축 여력은 판단할 수 없어요',
+                      reason='같은 날짜의 적용 결정이 충돌해 용적률이나 점수를 고르지 않았어요.')
+        return result
+    if decision and relief.get('status') == 'applied':
+        if basis.get('kind') == 'approved_plan' and number(basis.get('floorAreaRatio')) != number(decision.get('floorAreaRatio')):
+            result.update(headline='공식 계획과 완화 결정의 수치가 달라 건축 여력은 판단할 수 없어요',
+                          reason='어느 결정이 현재 유효한지 확인하지 못해 높은 값을 골라 점수를 매기지 않았어요.')
+            return result
+        target, kind = number(decision.get('floorAreaRatio')), 'verified_relief'
         scope_verified = True
-    elif (plan.get('status') == 'ready' and plan.get('apartmentId') == model.get('apartmentId')
-          and plan.get('identityMatch') == 'district_dong_parcel_and_name'
-          and number(plan.get('plannedFloorAreaRatio'))):
+    elif basis.get('kind') == 'approved_plan' and number(basis.get('floorAreaRatio')):
+        target, kind = number(basis['floorAreaRatio']), 'approved_plan'
+        scope_verified = True
+    elif matched_plan:
         target, kind, scope_verified = number(plan['plannedFloorAreaRatio']), 'project_plan', False
-    elif (model.get('planningReferenceStatus') != 'stale'
-          and model.get('planningSourceStatus') not in ('stale', 'connection_error', 'identity_unverified')
-          and not reference.get('ordinanceStatus') and number(reference.get('floorAreaRatio'))):
-        target, kind, scope_verified = number(reference['floorAreaRatio']), 'parcel_ordinance', False
     else:
-        result['reason'] = '현재 용적률은 확인됐지만 비교할 계획 용적률이나 건축 기준이 없어 유리·불리를 판단하지 못했어요.'
+        result.update(headline='완화·특례 적용이 확인되지 않아 건축 여력은 판단할 수 없어요',
+                      reason='일반 조례 수치만으로 점수를 매기지 않아요. 이 단지에 적용되는 완화·특례 결정이나 공식 재건축 계획을 확인하지 못했어요.')
         return result
 
     # Retain the existing 10%-of-ceiling description convention, not a new
@@ -653,22 +650,41 @@ def feasibility(model):
                   if kind == 'project_plan' else
                   '대표 지번의 조례 기준을 단지 전체에 적용할 수 있는지는 아직 확인되지 않았어요. 정비계획에 따라 달라질 수 있어요.')
     result.update(status='assessed' if scope_verified else 'conditional', direction=direction, basisKind=kind,
+                  reliefRequired=False,
                   headline=qualifier + headlines[direction], evidenceHeading=evidence[direction],
                   reason=reasons[direction], scopeNote=scope_note,
                   comparison={'currentFloorAreaRatio': current, 'referenceFloorAreaRatio': target,
                               'siteScopeVerified': scope_verified,
                               'differencePp': round(gap, 2) if scope_verified else None},
                   classificationNote='차이가 비교 기준의 10% 이내면 여지가 작다고 보는 집픽의 설명 기준이에요. 법적 기준이나 수익률 점수는 아니에요.')
+    # A differently bounded project remains a plan reference, not a score for
+    # the apartment's actual capacity. Never score a general ordinance ceiling.
     if inventory_current:
         result['comparison'].update(currentSource='official_project_inventory', currentSourceDate=plan.get('sourceDate'))
-        result['scopeNote'] = ('건축물대장 총괄자료가 없어 공식 통계에 실린 기존·신축 용적률을 비교했어요. '
-                               '단지 주소·이름·기존 세대수를 대조했어요. 통계 기준일 이후 바뀌었을 수 있고, 일반분양 물량이나 수익은 계산하지 않았어요.')
+        result['scopeNote'] = ('건축물대장 총괄자료가 없어 공식 통계의 기존·계획 용적률을 표시해요. '
+                               '단지 주소·이름·기존 세대수를 대조했어요.')
+    if not scope_verified:
+        return result
+    points = {'favorable': 5, 'limited': 3, 'unfavorable': 1}[direction]
+    rating_label = '확정 계획 비교' if kind == 'approved_plan' else '건축 여력'
+    result['rating'] = {'version': 'construction-headroom-v2', 'state': 'ready',
+                        'points': points, 'ratio': points / 5, 'stars': f'{points:.1f}',
+                        'scoreText': f'{rating_label} {points:.1f}/5',
+                        'title': rating_label + ' 점수',
+                        'reason': '용적률 비교만 사용해요. 사업 단계·재건축 자격·수익성 점수는 아니에요.'}
     return result
+
+
+def feasibility(model):
+    from renewal_evidence import construction_comparison
+    return construction_comparison(_legacy_construction_comparison(model))
 
 
 def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=False):
     proof = _current_confirmation(entity) if entry is None and context is None else None
     result = _conditions(entity, entry, context, day=day, source_confirmed=_source_confirmed or bool(proof))
+    relief_context = context if context is not None else _load_context(entity, {'apartmentId': result['apartmentId']}, source_confirmed=_source_confirmed or bool(proof))
+    result['reliefReview'] = reconstruction_relief.review(entity, result, relief_context, day=day)
     result['feasibility'] = feasibility(result)
     if supply := reconstruction_project_plans.supply_for_apartment(entity, result.get('projectPlan') or {}):
         result['reconstructionSupply'] = supply

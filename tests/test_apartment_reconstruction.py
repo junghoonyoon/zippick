@@ -18,6 +18,21 @@ ENTITY = {"apartmentId": "example-3", "name": "예시아파트3단지", "provinc
           "households": 884, "approvedAt": "1995-06-12"}
 
 
+def test_reconstruction_sources_reuse_unchanged_files_and_reload_changed_files(tmp_path):
+    paths = [tmp_path / f'{i}.json' for i in range(6)]
+    for path in paths:
+        path.write_text(json.dumps({'records': {'key': {'value': 1}}}))
+    r._read.cache_clear()
+    for path in paths:
+        r._read(str(path), r._stamp(path))
+    misses = r._read.cache_info().misses
+    for path in paths:
+        r._read(str(path), r._stamp(path))
+    assert r._read.cache_info().misses == misses
+    paths[0].write_text(json.dumps({'records': {'key': {'value': 12345}}}))
+    assert r._read(str(paths[0]), r._stamp(paths[0]))['records']['key']['value'] == 12345
+    r._read.cache_clear()
+
 @pytest.fixture(autouse=True)
 def isolated_source(tmp_path, monkeypatch):
     monkeypatch.setattr(shared_data, 'cache_path', lambda name: tmp_path / name)
@@ -55,11 +70,12 @@ def analyze(e=None, c=None, entity=None):
 
 def test_verified_headroom_is_explained_without_a_score_or_project_stage():
     result = analyze()
-    assert result["grade"] == "potential"
+    assert result["grade"] == "not_assessed"
     assert result["differencePp"] == 90
     assert result["profile"]["buildingCoverageRatio"] == 18
     assert not {"score", "stars", "probability", "stage"}.intersection(result)
-    assert "재건축 검토" in result["summary"]
+    assert not result["summary"]
+    assert "rating" not in result["feasibility"]
 
 
 @pytest.mark.parametrize("change", [
@@ -87,6 +103,7 @@ def test_parcel_ordinance_is_a_reference_not_an_approved_site_plan():
     assert result["differencePp"] == 90
     assert result["basis"] is None
     assert result["planningReference"]["districtPlanName"] == "예시지구"
+    assert result["feasibility"]["comparison"] is None
     assert "대표 지번" in result["heading"]
     assert "실제 건축 기준" in result["limitation"]
     assert not {"score", "stars", "stage", "householdIncrease"}.intersection(result)
@@ -123,7 +140,9 @@ def test_expired_reference_keeps_last_good_facts_without_a_positive_summary():
 def test_verified_site_plan_takes_priority_over_ordinance_reference():
     both = {**ordinance_context(), "basis": context(kind="approved_plan")["basis"]}
     result = analyze(c=both)
-    assert result["grade"] == "planned"
+    assert result["grade"] == "not_assessed"
+    assert result["feasibility"]["basisKind"] == "approved_plan"
+    assert result["feasibility"]["comparison"]["siteScopeVerified"] is True
     assert result["planningReference"] is None
 
 
@@ -229,7 +248,7 @@ def test_unknown_far_is_not_interpreted_as_low_density(value):
     result = analyze(entry(vlRat=value))
     assert result["profile"]["floorAreaRatio"] is None
     assert result["status"] == "partial"
-    assert result["grade"] == "unknown"
+    assert result["grade"] == "not_assessed"
     assert "현재 용적률" in result["heading"]
 
 
@@ -248,9 +267,9 @@ def test_coverage_is_secondary_and_never_produces_headroom_itself():
 def test_small_or_negative_difference_does_not_claim_reconstruction_is_impossible():
     for ceiling in (170, 160, 150):
         result = analyze(c=context(floorAreaRatio=ceiling))
-        assert result["grade"] == "limited"
+        assert result["grade"] == "not_assessed"
         assert "불가능" not in result["heading"]
-    assert analyze(c=context(kind="approved_plan"))["grade"] == "planned"
+    assert analyze(c=context(kind="approved_plan"))["feasibility"]["basisKind"] == "approved_plan"
 
 
 def test_old_or_failed_refresh_preserves_facts_but_removes_positive_judgment():
@@ -263,10 +282,13 @@ def test_old_or_failed_refresh_preserves_facts_but_removes_positive_judgment():
     assert analyze(e)["status"] == "stale"
 
 
-def test_young_building_is_not_presented_as_a_reconstruction_candidate():
-    result = analyze(entity={**ENTITY, "approvedAt": "2020-06-12"})
-    assert result["grade"] == "not_assessed"
-    assert not result["summary"]
+def test_young_building_can_compare_density_without_claiming_eligibility():
+    result = analyze(entity={**ENTITY, "approvedAt": "2020-06-12"}, c=context(kind="approved_plan"))
+    assert result['feasibility']['direction'] == 'not_assessed'
+    assert result['feasibility']['comparison']['differencePp'] == 90
+    assert 'rating' not in result['feasibility']
+    assert '연식은' not in result['summary']
+    assert 'stage' not in result['feasibility']
 
 
 @pytest.fixture

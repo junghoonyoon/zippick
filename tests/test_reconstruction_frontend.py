@@ -15,7 +15,7 @@ def run_js(names, script):
 import json
 
 
-NAMES = ["zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionHtml", "refreshZippickReconstruction"]
+NAMES = ["zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickRemodelingAssessmentHtml", "zippickReconstructionHtml", "refreshZippickReconstruction"]
 HARNESS = """
 const esc=value=>String(value).replaceAll('<','&lt;'), spinnerHtml=()=>'<span>loading</span>';
 const item={apartmentId:'complex-3',name:'예시3단지',legalDong:'월계동',jibun:'320-11',areaLabel:'59'};
@@ -162,7 +162,7 @@ def test_missing_register_displays_the_actual_query_result_instead_of_hiding_it_
 item.reconstructionConditions=model({status:'no_records',profile:{},
  heading:'재건축 여건은 자료가 부족해 판단할 수 없어요',
  reason:'이 주소의 단지 전체 건축물대장 조회 결과가 없어요.',
- feasibility:{version:'reconstruction-feasibility-v1',status:'unknown',
+ feasibility:{version:'reconstruction-feasibility-v2',assessmentScope:'verified_facts_only',status:'unknown',
  headline:'사업성은 자료가 부족해 판단할 수 없어요',reason:'현재 용적률을 확인하지 못했어요.',
  financialLimitation:'실제 수익성은 별도로 확인해야 해요.'}});
 const html=zippickReconstructionHtml(item);
@@ -180,12 +180,12 @@ item.reconstructionConditions=model({status:'reference_partial',grade:'not_asses
  landAreaSqm:11112,households:299},planningReference:{zoneName:'제3종일반주거지역',districtPlanName:'지구단위계획구역'}});
 const before=JSON.stringify(item);
 const html=zippickReconstructionHtml(item,{summarized:true});
-assert.match(html,/2.54배/);assert.match(html,/width:53.69[0-9]*%/);
-assert.match(html,/width:25.76%/);assert.match(html,/25.8㎡/);
-assert.match(html,/단지에 적용할 용적률 한도<\/span><b>미확인/);
-assert.match(html,/지하층 등은 제외/);assert.match(html,/그 밖의 땅이 모두 녹지/);
+assert.match(html,/2\.54배/);assert.doesNotMatch(html,/--zpr-far-fill:/);
+assert.match(html,/25\.8㎡/);
+assert.match(html,/이 단지에 적용할 용적률 한도를 확인하지 못해/);
+assert.match(html,/지하층 등을 뺀/);assert.match(html,/남은 땅이 모두 녹지/);
 let pos=-1;
-for(const value of ['253.69%','25.76%','11,112㎡','299세대','제3종일반주거지역','지구단위계획구역']){
+for(const value of ['253.69%','25.76%','299세대','11,112㎡','제3종일반주거지역','지구단위계획구역']){
  const next=html.indexOf(value);assert.ok(next>pos,value);pos=next;
 }
 assert.doesNotMatch(html,/300%|늘릴 수 있어요|여지.*0%|일반분양.*확정/);
@@ -195,4 +195,22 @@ for(const value of [null,undefined,0,-1,'NaN','Infinity']){
  const missing=zippickReconstructionHtml(item);
  assert.doesNotMatch(missing,/class="zpr-density-units"|class="zpr-coverage-track"|NaN|Infinity/);
 }
+""")
+
+
+def test_remodeling_rating_displays_even_when_reconstruction_register_is_unverified():
+    run_js(NAMES, HARNESS + """
+item.reconstructionConditions=model({status:'identity_unverified',profile:{},remodelingAssessment:{
+ version:'remodeling-site-v1',status:'rated',stars:3,title:'리모델링은 증축 여건이 보통이에요.',
+ reason:'가장 높은 주거동은 14층이에요.',highestResidentialFloors:{value:14},
+ buildingCoverage:{value:22.63,estimated:true,method:'GIS 건물 도형으로 계산'}
+}});
+let html=zippickReconstructionHtml(item);
+assert.match(html,/★★★☆☆.*3\\/5/);
+assert.match(html,/주거동 최고 14층/);
+assert.match(html,/22.63% \\(추정\\)/);
+item.reconstructionConditions.remodelingAssessment.status='missing';
+assert.doesNotMatch(zippickReconstructionHtml(item),/★★★☆☆/);
+item.reconstructionConditions.apartmentId='other';
+assert.equal(zippickReconstructionHtml(item),'');
 """)

@@ -16,7 +16,7 @@ DEVELOPMENT_FUNCTIONS = [
     'zippickDevelopmentProjectWord', 'zippickDevelopmentPolicyKind', 'zippickDevelopmentRatingView',
     'zippickDevelopmentCompletedOfficialZone', 'zippickActiveOfficialDevelopmentZones',
     'zippickDevelopmentIdentityKeys', 'zippickDevelopmentOfficialZoneSelfMatch',
-    'zippickDevelopmentRatingBasisHtml', 'zippickDevelopmentHtml', 'zippickLocationHeading',
+    'zippickDevelopmentRatingBasisHtml', 'zippickReconstructionMilestone', 'zippickReconstructionProgressHtml', 'zippickDevelopmentHtml', 'zippickLocationHeading',
     'zippickReconstructionModel', 'zippickReconstructionFeasibility',
     'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
     'zippickReconstructionConclusion', 'zippickReconstructionReportHtml',
@@ -24,7 +24,7 @@ DEVELOPMENT_FUNCTIONS = [
 ]
 
 
-def renewal_run(script):
+def renewal_run(script,extra=()):
     source = HTML.read_text()
     constants = re.findall(r'^    const ZIPPICK_(?:DEVELOPMENT_PATTERN|DEVELOPMENT_EXCLUDED_PATTERN|MINIMUM_ARTICLE_RECONSTRUCTION_AGE|OWN_DEVELOPMENT_BOUNDARY_TOLERANCE_METERS) = .*?;', source, re.M)
     constants.append(re.search(r'    const ZIPPICK_DEVELOPMENT_STAGE_RATINGS = \[.*?\n    \];', source, re.S).group())
@@ -62,7 +62,7 @@ function calculation(v){
  return rest;
 }
 '''
-    run('\n'.join(constants)+fixture+script, extra=DEVELOPMENT_FUNCTIONS)
+    run('\n'.join(constants)+fixture+script, extra=list(dict.fromkeys([*DEVELOPMENT_FUNCTIONS,*extra])))
 
 
 @pytest.mark.parametrize('word', ['재건축', '리모델링'])
@@ -232,12 +232,15 @@ for(const patch of [own=>own.apartmentId='another',own=>own.identity.jibun='13',
  const item=oldApartment(),before=verdict(item);attach(item);patch(item.futureTransformation.ownDevelopment);
  assert.deepEqual(verdict(item),before);
 }
-for(const stage of ['조합설립인가 신청','사업계획승인 예정','알수없음']) {
+for(const stage of ['조합설립인가 신청','사업계획승인 예정']) {
  const item=attach(oldApartment(),'리모델링',stage),result=verdict(item);
  assert.equal(result.ownDevelopmentCopy.state,'unknown');
  assert.match(result.reviewHeadline,/공식 추진 단계는 확인되지 않았어요/);
  assert.doesNotMatch(result.summary,/승인받|승인을 받|계획이 승인됐/);
 }
+const unknown=verdict(attach(oldApartment(),'리모델링','알수없음'));
+assert.equal(unknown.ownDevelopmentCopy.state,'unknown');
+assert.match(unknown.reviewHeadline,/공식 추진 단계는 확인되지 않았어요/);
 const young=attach(oldApartment());young.buildYear=new Date().getFullYear()-5;
 assert.equal(zippickOwnDevelopmentCopy(young),null);
 const mismatched=attach(oldApartment());mismatched.futureTransformation.apartmentId='another';
@@ -357,4 +360,67 @@ assert.equal(zippickDevelopmentRatingView(conflict).points,null);
 assert.match(conflictHtml,/사업 종류가 서로 달라 단지 변화 점수를 판단할 수 없어요/);
 assert.doesNotMatch(conflictHtml,/단지 변화 별점 기준/);
 assert.doesNotMatch(conflictHtml,/이 단지가 리모델링 대상입니다/);
+assert.doesNotMatch(conflictHtml,/zpr-development-stage/);
 ''')
+
+
+def test_reconstruction_progress_uses_the_official_stage_and_only_recorded_dates():
+    renewal_run(r"""
+const item=attach(oldApartment(),'재건축','사업시행계획인가 신청');
+const own=item.futureTransformation.ownDevelopment;
+const project=own.projects[0];
+Object.assign(project, {
+ stageEventDate:'2025-07-03', stageEventLabel:'사업시행계획인가 신청', checkedAt:'2025-10-01',
+ stageHistory:[
+  {stageLabel:'기본계획수립',date:'2010-03-01'},
+  {stageLabel:'조합설립인가',date:'2024-02-29'},
+  {stageLabel:'조합설립인가',date:'2025-02-29'},
+  {stageLabel:'관리처분인가',event:'관리처분인가 신청',date:'2025-03-01'},
+  {stageLabel:'준공인가',date:'2099-09-01'},
+ ],
+});
+const html=zippickDevelopmentHtml(item);
+assert.match(html, /<h6>재건축 진행 현황<\/h6>/);
+assert.equal((html.match(/zpr-renewal-progress-number/g)||[]).length,11);
+assert.equal((html.match(/aria-current="step"/g)||[]).length,1);
+const current=html.match(/aria-current="step".*?<\/tr>/s)[0];
+assert.match(current,/사업시행계획인가 신청/);
+assert.match(current,/2025\.07\.03/);
+assert.match(html,/2010\.03\.01/);
+assert.match(html,/2024\.02\.29/);
+assert.doesNotMatch(html,/2025\.02\.29|2025\.03\.01|2025\.10\.01|2099\.09\.01/);
+for (const row of ZIPPICK_RECONSTRUCTION_STAGE_RATINGS) for (const stage of row.stages)
+ assert.ok(zippickReconstructionMilestone(stage),stage);
+project.stageLabel='미확인';
+assert.doesNotMatch(zippickDevelopmentHtml(item),/aria-current="step"/);
+assert.match(zippickDevelopmentHtml(item),/현재 위치를 확인하지 못했어요/);
+own.status='completed_or_cancelled';
+assert.doesNotMatch(zippickDevelopmentHtml(item),/재건축 진행 현황/);
+assert.doesNotMatch(zippickDevelopmentHtml(attach(oldApartment(),'리모델링','조합설립인가')),/재건축 진행 현황/);
+""")
+
+
+def test_reconstruction_progress_renders_earlier_official_dates_and_links_to_source():
+    renewal_run(r"""
+const item=attach(oldApartment(),'재건축','사업시행계획인가');
+const project=item.futureTransformation.ownDevelopment.projects[0];
+const source='https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=test';
+Object.assign(project, {
+ stageEventDate:'2025-07-03',
+ officialStageHistoryUrl:source,
+ officialStageHistory:[
+  {stageLabel:'정비구역지정',date:'2005-12-15'},
+  {stageLabel:'조합설립추진위원회승인',date:'2003-12-29'},
+  {stageLabel:'조합설립인가',date:'2013-12-19'},
+  {stageLabel:'사업시행인가',date:'2025-07-05'},
+  {stageLabel:'관리처분인가',date:'2025-08-01'},
+ ],
+});
+const html=zippickDevelopmentHtml(item);
+assert.match(html,/정비구역 지정[\s\S]*?2005\.12\.15/);
+assert.match(html,/추진위원회 승인[\s\S]*?2003\.12\.29/);
+assert.match(html,/조합 설립 인가[\s\S]*?2013\.12\.19/);
+assert.match(html,/aria-current="step"[\s\S]*?2025\.07\.03/);
+assert.doesNotMatch(html,/2025\.07\.05|2025\.08\.01/);
+assert.ok(html.includes(`href="${source}"`));
+""")

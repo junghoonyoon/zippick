@@ -62,7 +62,7 @@ def test_regional_plan_is_connected_to_the_same_refresh_api_and_reused_across_ar
     monkeypatch.setenv('ZIPPICK_DATA_MODE','isolated')
     monkeypatch.setattr(shared_data,'cache_path',lambda name:tmp_path/name)
     monkeypatch.setattr(search_server.budget_candidates,'_find_entities',lambda *args:[entity])
-    for module in (refresh.parcels,refresh.projects,refresh.ordinances,refresh.regional_projects,buildings):
+    for module in (refresh.parcels,refresh.projects,refresh.ordinances,refresh.regional_projects,refresh.crosschecks,buildings):
         monkeypatch.setattr(module,'request',lambda *a,**k:False)
     regional._save('gg-renewal',regional.parse_gyeonggi(workbook(),GG_URL))
     raw = entry()
@@ -82,7 +82,7 @@ def test_regional_plan_is_connected_to_the_same_refresh_api_and_reused_across_ar
         assert results[0] == results[1]
         assert results[0]['projectPlan']['plannedFloorAreaRatio'] == 250
         assert results[0]['projectPlan']['stageLabel'] == '추진위원회'
-        assert results[0]['feasibility']['direction'] == 'favorable'
+        assert results[0]['feasibility']['basisKind'] == 'project_plan'
         assert results[0]['feasibility']['comparison']['siteScopeVerified'] is False
     finally:
         server.shutdown();server.server_close()

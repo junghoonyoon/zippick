@@ -270,6 +270,9 @@ def _apply_titles(entity,profile,entry,*,day=None):
     if (len(ids)!=len(set(ids)) or not res or not expected_households
             or sum(_number(x.get('hhldCnt')) or 0 for x in res)!=expected_households):
         result['status']='identity_unverified';return out
+    if (all('아파트' in str(row.get('etcPurps') or '') for row in res)
+            and not any(word in str(profile.get('buildingUse') or '') for word in ('연립','다세대'))):
+        out.update(buildingUse='아파트',buildingUseSourceUrl=snapshot['sourceUrl'])
     floors=[_number(x.get('grndFlrCnt')) for x in res]
     # One title may cover multiple physical buildings. A title count alone
     # does not establish the coverage of the residential floor range.
@@ -279,14 +282,32 @@ def _apply_titles(entity,profile,entry,*,day=None):
     all_main=[row for row in rows if str(row.get('mainAtchGbCd'))=='0']
     count_verified=bool(_number(profile.get('mainBuildingCount'))==len(all_main))
     floor_coverage_verified=named_buildings or count_verified
+    unresolved_ratios=any(x.get('field') in ('floorAreaRatio','buildingCoverageRatio') and not resolved(x)
+                          for x in profile.get('fieldIssues',[]))
     result.update(status='checked_unresolved',sourceUrl=snapshot['sourceUrl'],checkedAt=snapshot['fetchedAt'],
                   registeredResidentialTitleCount=len(res),matchedHouseholds=expected_households,
-                  reason='동별 공식 대장을 대조했지만 단지 전체 비율을 독립적으로 확인할 수 없어 원본의 충돌 값은 계속 제외했어요.')
+                  reason='동별 공식 대장을 대조했지만 단지 전체 비율의 독립 검증에는 쓰지 않았어요.'
+                         + (' 원본의 충돌 값은 계속 제외했어요.' if unresolved_ratios else ''))
+    # Expose a recorded value for display without promoting it to a verified
+    # site ratio. Exact parcel, complete titles and household totals above still
+    # apply. Do not average ratios or conceal a contradictory recap value.
+    ratios=[_number(row.get('vlRat')) for row in res]
+    if (floor_coverage_verified and profile.get('scope')=='whole_registered_site' and not profile.get('floorAreaRatio')
+            and not any(issue.get('field')=='floorAreaRatio' for issue in profile.get('fieldIssues',[]))
+            and all(ratios) and len(set(ratios))==1):
+        out['floorAreaRatioReference']={
+            'status':'recorded_only','value':ratios[0],'scope':'all_residential_building_titles',
+            'sourceUrl':snapshot['sourceUrl'],'fetchedAt':snapshot['fetchedAt'],
+            'registerIds':[str(row['mgmBldrgstPk']) for row in res],
+            'residentialBuildingCount':len(res),'matchedHouseholds':expected_households,
+            'siteScopeVerified':False,'affectsScore':False,
+        }
     if floor_coverage_verified and all(x and x.is_integer() and x<=200 for x in floors):
         out.update(minFloors=min(floors),maxFloors=max(floors),floorScope='all_residential_buildings',
                    floorSourceUrl=snapshot['sourceUrl'],floorFetchedAt=snapshot['fetchedAt'],residentialBuildingCount=len(res))
         result.update(status='verified_partial',verifiedFields=['minFloors','maxFloors'],
-                      reason='전체 주거동의 층수와 세대수 합계가 맞는 공식 대장을 확인했어요. 단지 전체 용적률·건폐율의 충돌은 아직 해결되지 않았어요.')
+                      reason='전체 주거동의 층수와 세대수 합계가 맞는 공식 대장을 확인했어요.'
+                             + (' 단지 전체 비율의 충돌 값은 계속 제외했어요.' if unresolved_ratios else ''))
     # A per-building ratio is not a whole-site ratio. Only a sole above-ground
     # main building, independently covering all registered households, can
     # directly corroborate the whole-site ratio. Never sum ratios or average

@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import base64
 
 import config
 import persistent_json_store
@@ -26,20 +27,24 @@ import process_runtime
 
 SOURCE_HOST = os.environ.get("ZIPPICK_DATA_HOST", "maesuhalkkayo.exe.xyz")
 SOURCE_ROOT = os.environ.get("ZIPPICK_DATA_ROOT", "/home/exedev/apps/zippick/shared/cache")
-MIRROR_ROOT = config.CACHE_DIR / "shared_source"
+_REPLICA_NAME = os.environ.get("ZIPPICK_DATA_REPLICA", "").strip()
+if _REPLICA_NAME and not re.fullmatch(r"[a-z0-9_-]{1,30}", _REPLICA_NAME):
+    raise ValueError("공용 원본 복제본 이름이 올바르지 않아요.")
+MIRROR_ROOT = config.CACHE_DIR / ("shared_source-" + _REPLICA_NAME if _REPLICA_NAME else "shared_source")
 REFRESH_SECONDS = max(30, int(os.environ.get("ZIPPICK_DATA_REFRESH_SECONDS", "60")))
 FACT_FILES = (
     "apartment_station_distances.json", "education_environment_records.json",
     "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json",
     "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json",
-    "reconstruction_ordinance_verification.json", "price_data_revision.json",
-    "regional_reconstruction_plans.json", "building_register_crosschecks.json",
+    "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json",
+    "regional_reconstruction_plans.json",
 )
 REQUIRED_FILES = FACT_FILES[:2]
 _LOCK = threading.RLock()
 _SYNC_LOCK = threading.Lock()
 _STOP = threading.Event()
 _THREAD = None
+_TRANSPORT = threading.local()
 _LISTENERS = []
 CONTROL_ROOT = Path("/tmp")
 
@@ -157,7 +162,7 @@ def subscribe(callback):
 _MANIFEST_SCRIPT = r'''
 import json, pathlib, re, sys
 root = pathlib.Path(sys.argv[1]).resolve(strict=True)
-names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "regional_reconstruction_plans.json", "building_register_crosschecks.json"]
+names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json", "regional_reconstruction_plans.json"]
 paths = [root / name for name in names]
 paths += list((root / "molit_transactions").glob("*.json"))
 files = {}
@@ -171,6 +176,38 @@ for path in paths:
     files[relative] = [stat.st_size, stat.st_mtime_ns]
 print(json.dumps(files, sort_keys=True, separators=(",", ":")))
 '''
+
+# Read the two frequently updated reconstruction sources and the complete
+# manifest in one SSH request. The remote operation is read-only. Require each
+# captured file to stay unchanged through its manifest check; the caller also
+# compares every other file against the fully downloaded manifest.
+_CAPTURE_SCRIPT = (
+    "import base64, json, pathlib, sys\n"
+    + "def scan():\n"
+    + "\n".join("    " + line for line in _MANIFEST_SCRIPT.strip().splitlines()[:-1])
+    + "\n    return files\n"
+    + "root = pathlib.Path(sys.argv[1]).resolve(strict=True)\n"
+    + "selected = ['building_register_records.json', 'reconstruction_planning_records.json', 'building_register_crosschecks.json', 'municipal_reconstruction_plans.json', 'regional_reconstruction_plans.json', 'reconstruction_ordinance_verification.json']\n"
+    + "selected = [name for name in selected if not (root / name).is_file() or (root / name).stat().st_size <= 50000000]\n"
+    + "for attempt in range(5):\n"
+    + "    before = {}\n"
+    + "    for name in selected:\n"
+    + "        path = root / name\n"
+    + "        if path.is_symlink(): raise ValueError('invalid source')\n"
+    + "        if path.is_file():\n"
+    + "            stat = path.stat()\n"
+    + "            before[name] = [stat.st_size, stat.st_mtime_ns]\n"
+    + "    content = {}\n"
+    + "    for name in selected:\n"
+    + "        if name in before:\n"
+    + "            path = root / name\n"
+    + "            if path.is_symlink() or before[name][0] > 50000000: raise ValueError('invalid source')\n"
+    + "            content[name] = base64.b64encode(path.read_bytes()).decode('ascii')\n"
+    + "    after = scan()\n"
+    + "    if all(before.get(name) == after.get(name) for name in selected): break\n"
+    + "else: raise ValueError('source changed')\n"
+    + "print(json.dumps({'manifest': after, 'content': content}, separators=(',', ':')))\n"
+)
 
 
 def _ssh_options(*, fresh=False):
@@ -187,6 +224,31 @@ def _ssh_options(*, fresh=False):
             "-oControlPersist=120", "-oControlPath=none" if fresh else "-oControlPath=" + str(directory / "s"),
             "-oServerAliveInterval=15", "-oServerAliveCountMax=2"]
 
+
+def _https_client():
+    import shared_source_https
+    client = getattr(_TRANSPORT, 'client', None)
+    if client is None:
+        client = shared_source_https.Client(SOURCE_HOST)
+        client.source_root = SOURCE_ROOT
+        _TRANSPORT.client = client
+    return client
+
+
+def _download_sources(command, names, incoming, previous, manifest):
+    client = getattr(_TRANSPORT, 'client', None)
+    if client is not None:
+        client.copy(names, incoming, previous, manifest)
+        return
+    process_runtime.run(command, input="\n".join(names) + "\n", text=True,
+                        check=True, capture_output=True, timeout=180)
+
+
+def _https_manifest():
+    import shared_source_https
+    manifest = shared_source_https.read_manifest(_https_client(), _MANIFEST_SCRIPT, SOURCE_ROOT,
+                                                MIRROR_ROOT / "current" / "source-manifest.json")
+    return _validate_manifest(manifest)
 
 def _retryable_connection_error(exc):
     if isinstance(exc, subprocess.TimeoutExpired):
@@ -208,6 +270,8 @@ def _source_manifest():
         raise SharedDataError("공용 원본 서버 설정을 확인해 주세요.")
     if not re.fullmatch(r"/[A-Za-z0-9_./-]+", SOURCE_ROOT) or ".." in Path(SOURCE_ROOT).parts:
         raise SharedDataError("공용 원본 경로 설정을 확인해 주세요.")
+    if getattr(_TRANSPORT, 'client', None) is not None:
+        return _https_manifest()
     command = "python3 -c " + shlex.quote(_MANIFEST_SCRIPT) + " " + shlex.quote(SOURCE_ROOT)
     for attempt in range(2):
         try:
@@ -217,9 +281,14 @@ def _source_manifest():
             )
             break
         except (OSError, subprocess.SubprocessError) as exc:
-            if attempt or not _retryable_connection_error(exc):
+            if not _retryable_connection_error(exc):
                 raise
-    manifest = json.loads(result.stdout)
+            if attempt:
+                return _https_manifest()
+    return _validate_manifest(json.loads(result.stdout))
+
+
+def _validate_manifest(manifest):
     if not isinstance(manifest, dict) or not all(name in manifest for name in REQUIRED_FILES):
         raise SharedDataError("운영 원본의 역·학교 자료를 찾지 못했어요.")
     if not any(name.startswith("molit_transactions/") for name in manifest):
@@ -230,6 +299,32 @@ def _source_manifest():
         if not isinstance(values, list) or len(values) != 2 or not all(isinstance(value, int) and value >= 0 for value in values):
             raise SharedDataError("공용 원본의 파일 정보를 확인하지 못했어요.")
     return manifest
+
+
+def _capture_reconstruction_sources():
+    command = "python3 -c " + shlex.quote(_CAPTURE_SCRIPT) + " " + shlex.quote(SOURCE_ROOT)
+    client = getattr(_TRANSPORT, 'client', None)
+    if client is not None:
+        value = json.loads(client.script(_CAPTURE_SCRIPT, SOURCE_ROOT))
+    else:
+        result = process_runtime.run(["ssh", *_ssh_options(), SOURCE_HOST, command],
+                                     check=True, capture_output=True, timeout=40, text=True)
+        value = json.loads(result.stdout)
+    if not isinstance(value, dict):
+        raise SharedDataError('공용 원본 응답 형식이 올바르지 않아요.')
+    manifest = _validate_manifest(value.get('manifest'))
+    content = value.get('content')
+    expected = {'building_register_records.json', 'reconstruction_planning_records.json', 'building_register_crosschecks.json', 'municipal_reconstruction_plans.json', 'regional_reconstruction_plans.json', 'reconstruction_ordinance_verification.json'} & set(manifest)
+    expected = {name for name in expected if manifest[name][0] <= 50000000}
+    if not isinstance(content, dict) or set(content) != expected:
+        raise SharedDataError('공용 원본의 재건축 자료를 온전히 받지 못했어요.')
+    decoded = {}
+    for name, encoded in content.items():
+        data = base64.b64decode(encoded, validate=True)
+        if len(data) != manifest[name][0]:
+            raise SharedDataError('공용 원본의 재건축 자료 크기가 달라요.')
+        decoded[name] = data
+    return manifest, decoded
 
 
 def _manifest_revision(manifest):
@@ -298,6 +393,9 @@ def _validate_snapshot(directory, manifest, previous=None):
 
 def _connection_error_reason(exc):
     """Keep public reason codes separate from private command diagnostics."""
+    import shared_source_https
+    if isinstance(exc, shared_source_https.TransportError):
+        return str(exc)
     if isinstance(exc, subprocess.TimeoutExpired):
         return "connection_timeout"
     if isinstance(exc, subprocess.CalledProcessError):
@@ -317,7 +415,6 @@ def _connection_error_reason(exc):
     return "connection_failed"
 
 
-
 def sync_once():
     if not read_only():
         return status()
@@ -325,7 +422,10 @@ def sync_once():
         old = _read_state()
         incoming = None
         stage = "source_manifest"
+        _TRANSPORT.client = None
         try:
+            if old.get('transport') == 'https':
+                _https_client()
             manifest = _source_manifest()
             version = _manifest_revision(manifest)
             changed = revision() != version
@@ -334,6 +434,10 @@ def sync_once():
                 generations.mkdir(parents=True, exist_ok=True)
                 incoming = Path(tempfile.mkdtemp(prefix=".incoming-", dir=generations))
                 previous = MIRROR_ROOT / "current"
+                if _REPLICA_NAME and not previous.exists():
+                    # Reuse the main replica's validated files on the first
+                    # sync; the named replica still verifies against primary.
+                    previous = config.CACHE_DIR / "shared_source" / "current"
                 stage = "download"
                 for attempt in range(2):
                     transport = shlex.join(["ssh", *_ssh_options(fresh=bool(attempt))])
@@ -342,15 +446,53 @@ def sync_once():
                         command.append("--link-dest=" + str(previous.resolve()))
                     command += [SOURCE_HOST + ":" + SOURCE_ROOT.rstrip("/") + "/", str(incoming) + "/"]
                     try:
-                        process_runtime.run(command, input="\n".join(sorted(manifest)) + "\n", text=True,
-                                            check=True, capture_output=True, timeout=180)
+                        _download_sources(command, sorted(manifest), incoming,
+                                          previous if previous.exists() else None, manifest)
                         break
                     except (OSError, subprocess.SubprocessError) as exc:
                         if attempt or not _retryable_connection_error(exc):
                             raise
                 stage = "verify_source"
-                if _source_manifest() != manifest:
-                    raise SharedDataError("동기화 중 운영 자료가 갱신됐어요. 다음 주기에 다시 받아요.")
+                # Collection can update a few files throughout a long initial
+                # transfer. Catch up only those files, then still require a
+                # completely unchanged source manifest before publishing.
+                for attempt in range(4):
+                    current_manifest = _source_manifest()
+                    if current_manifest == manifest:
+                        break
+                    if attempt == 3:
+                        captured_manifest, captured = _capture_reconstruction_sources()
+                        remaining = {name for name in set(manifest) | set(captured_manifest)
+                                     if manifest.get(name) != captured_manifest.get(name)} - set(captured)
+                        if remaining:
+                            raise SharedDataError("동기화 중 운영 자료가 갱신됐어요. 다음 주기에 다시 받아요.")
+                        for name, data in captured.items():
+                            path = incoming / name
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            # rsync may have hard-linked the prior generation;
+                            # replace the directory entry, never write that inode.
+                            with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+                                temporary = Path(temp.name)
+                                try:
+                                    temp.write(data)
+                                except BaseException:
+                                    temporary.unlink(missing_ok=True)
+                                    raise
+                            try:
+                                os.replace(temporary, path)
+                            finally:
+                                temporary.unlink(missing_ok=True)
+                        manifest = captured_manifest
+                        break
+                    changed_names = {name for name in set(manifest) | set(current_manifest)
+                                     if manifest.get(name) != current_manifest.get(name)}
+                    for name in changed_names - set(current_manifest):
+                        (incoming / name).unlink(missing_ok=True)
+                    to_copy = sorted(changed_names & set(current_manifest))
+                    if to_copy:
+                        _download_sources(command, to_copy, incoming, previous if previous.exists() else None, current_manifest)
+                    manifest = current_manifest
+                version = _manifest_revision(manifest)
                 stage = "validate_snapshot"
                 _validate_snapshot(incoming, manifest, previous if previous.exists() else None)
                 persistent_json_store.write_json_atomically(incoming / "source-manifest.json", manifest)
@@ -363,6 +505,7 @@ def sync_once():
                 next_link.symlink_to(destination)
                 os.replace(next_link, MIRROR_ROOT / "current")
             state = {"lastCheckedAt": _now(), "lastSuccessAt": _now(), "error": "",
+                     "transport": "https" if getattr(_TRANSPORT, 'client', None) is not None else "ssh",
                      "fileCount": len(manifest), "rawTransactionFiles": sum(name.startswith("molit_transactions/") for name in manifest)}
             persistent_json_store.write_json_atomically(MIRROR_ROOT / "status.json", state)
             if changed:
@@ -387,6 +530,7 @@ def sync_once():
                 "errorReason": _connection_error_reason(exc),
             })
         finally:
+            _TRANSPORT.client = None
             if incoming and incoming.exists():
                 shutil.rmtree(incoming)
         return status()

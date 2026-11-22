@@ -1,0 +1,82 @@
+[
+  {
+    "apartmentId": "11320100050301",
+    "kaptCode": "",
+    "complexNo": "",
+    "name": "주공19단지(창동리버타운)",
+    "category": "도봉구 아파트",
+    "aliases": [
+      "주공아파트",
+      "창동 주공19단지(창동리버타운)",
+      "창동 주공아파트",
+      "창동 주공"
+    ],
+    "province": "서울특별시",
+    "city": "서울시",
+    "district": "도봉구",
+    "legalDong": "창동",
+    "jibun": "27",
+    "cortarNo": "1132010700",
+    "address": "서울특별시 도봉구 창동 27",
+    "dedupeKey": "주공19단지창동리버타운|서울특별시|도봉구|창동",
+    "households": 1764,
+    "approvedAt": "1988-11-25",
+    "plannedMoveInMonth": "",
+    "aggregate": false,
+    "lawdCd": "11320",
+    "status": "",
+    "sectionIdentity": null
+  },
+  {
+    "apartmentId": "11320100000431",
+    "kaptCode": "",
+    "complexNo": "",
+    "name": "창동주공18단지",
+    "category": "도봉구 아파트",
+    "aliases": [
+      "주공아파트",
+      "창동 주공아파트",
+      "창동 주공"
+    ],
+    "province": "서울특별시",
+    "city": "서울시",
+    "district": "도봉구",
+    "legalDong": "창동",
+    "jibun": "30",
+    "cortarNo": "1132010700",
+    "address": "서울특별시 도봉구 창동 30",
+    "dedupeKey": "창동주공18단지|서울특별시|도봉구|창동",
+    "households": 910,
+    "approvedAt": "1988-10-26",
+    "plannedMoveInMonth": "",
+    "aggregate": false,
+    "lawdCd": "11320",
+    "status": "",
+    "sectionIdentity": null
+  },
+  {
+    "apartmentId": "11320100050299",
+    "kaptCode": "",
+    "complexNo": "",
+    "name": "창동4단지주공아파트",
+    "category": "도봉구 아파트",
+    "aliases": [
+      "창동주공4단지"
+    ],
+    "province": "서울특별시",
+    "city": "서울시",
+    "district": "도봉구",
+    "legalDong": "창동",
+    "jibun": "373",
+    "cortarNo": "1132010700",
+    "address": "서울특별시 도봉구 창동 373",
+    "dedupeKey": "창동4단지주공아파트|서울특별시|도봉구|창동",
+    "households": 1710,
+    "approvedAt": "1991-11-12",
+    "plannedMoveInMonth": "",
+    "aggregate": false,
+    "lawdCd": "11320",
+    "status": "",
+    "sectionIdentity": null
+  }
+]

@@ -261,7 +261,9 @@ class ReportPriceComparisonTest(unittest.TestCase):
         self.trades = {"대상": _series([20] * 8), "뒤에있는단지": _series([22] * 8, counts={0: 1})}
         result = self._compare(peers)
         self.assertEqual(result["status"], "ready")
-        self.assertEqual(result["method"], "simple")
+        self.assertEqual(result["method"], "usual_gap")
+        self.assertEqual(result["periodMonths"], 12)
+        self.assertEqual(result["periodWidenedReason"], "peer_evidence")
         self.assertEqual([peer["name"] for peer in result["peers"]], ["뒤에있는단지"])
         self.assertTrue(result["conditionsRelaxed"])
         self.assertTrue(result["lowData"])
@@ -288,3 +290,100 @@ class ReportPriceComparisonTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class PeerWindowRecoveryTest(unittest.TestCase):
+    setUp = ReportPriceComparisonTest.setUp
+    _compare = ReportPriceComparisonTest._compare
+
+    def test_target_has_recent_trades_but_peers_need_twelve_month_window(self):
+        peers = [_complex('뜸한비교1'), _complex('뜸한비교2')]
+        self.trades = {'대상': _series([20] * 8),
+                       **{p['name']: _series([None, 22, 22, 22, 22, 22, 22, 22]) for p in peers}}
+        result = self._compare(peers)
+        self.assertEqual((result['status'], result['method']), ('ready', 'usual_gap'))
+        self.assertEqual(result['periodMonths'], 12)
+        self.assertEqual(result['periodWidenedReason'], 'peer_evidence')
+        self.assertTrue(result['periodWidened'])
+        self.assertTrue(result['lowData'])
+        self.assertEqual(result['transactionCount'], 10)
+        self.assertEqual([p['transactionCount'] for p in result['peers']], [5, 5])
+        self.assertTrue(all(p['latestDealDate'] < '2026-05-01' for p in result['peers']))
+        self.assertEqual(result['periodStart'], '2025-11-01')
+        self.assertEqual(result['source'], '국토교통부 실거래가')
+
+    def test_does_not_widen_a_complete_recent_comparison(self):
+        peers = [_complex('비교1'), _complex('비교2')]
+        self.trades = {'대상': _series([20] * 8), **{p['name']: _series([22] * 8) for p in peers}}
+        result = self._compare(peers)
+        self.assertEqual(result['periodMonths'], 6)
+        self.assertFalse(result['periodWidened'])
+        self.assertEqual(result['transactionCount'], 5)
+
+    def test_window_attempts_read_each_peer_area_once(self):
+        peers = [_complex('비교1'), _complex('비교2')]
+        calls = []
+        def trades(entity, area):
+            calls.append((entity['name'], area))
+            return _series([20, 20]) if entity['name'] == '대상' else _series([None, None, 22])
+        with mock.patch.object(report_price_comparison.real_estate_search, 'APARTMENT_MASTER', [self.target, *peers]), \
+             mock.patch.object(report_price_comparison, '_entity_coordinates', return_value=None), \
+             mock.patch.object(report_price_comparison, '_peer_distance_meters', return_value=None), \
+             mock.patch.object(report_price_comparison, '_resolve_report_coordinates', return_value=None), \
+             mock.patch.object(report_price_comparison, '_transactions', side_effect=trades):
+            result = report_price_comparison.compare({}, self.target, [], '전용 84㎡', today=TODAY)
+        self.assertEqual(result['periodMonths'], 24)
+        self.assertEqual(result['method'], 'simple')
+        self.assertEqual(len(calls), len(set(calls)))
+        self.assertEqual(result['transactionCount'], 10)
+        self.assertEqual([p['transactionCount'] for p in result['peers']], [5, 5])
+
+    def test_never_fills_a_missing_target_with_peer_transactions(self):
+        peers = [_complex('비교1'), _complex('비교2')]
+        self.trades = {p['name']: _series([22] * 8) for p in peers}
+        result = self._compare(peers)
+        self.assertEqual(result['reasonCode'], 'insufficient_recent_trades')
+        self.assertNotIn('averagePriceEok', result)
+
+class ReferencePeerEvidenceTest(unittest.TestCase):
+    def compare(self, own, peer_trades):
+        target = _complex('대상', households=400)
+        peer = _complex('참고단지', households=500)
+        def trades(entity, label):
+            if entity['name'] == '대상':
+                return own
+            return [trade for trade in peer_trades if report_price_comparison.molit_transactions._matches_area(trade, label)]
+        with mock.patch.object(report_price_comparison.real_estate_search, 'APARTMENT_MASTER', [target, peer]), \
+             mock.patch.object(report_price_comparison, '_entity_coordinates', return_value=None), \
+             mock.patch.object(report_price_comparison, '_resolve_report_coordinates', return_value=None), \
+             mock.patch.object(report_price_comparison, '_transactions', side_effect=trades):
+            return report_price_comparison.compare({}, target, [], '13㎡' if own else '84㎡', today=TODAY)
+
+    def test_no_target_price_still_exposes_real_same_area_peer_trades(self):
+        result = self.compare([], [{'dealDate':'2026-08-10','dealAmountEok':10,'exclusiveArea':84.98}])
+        self.assertEqual(result['status'], 'reference_only')
+        self.assertEqual(result['referenceReason'], 'missing_target_trades')
+        self.assertEqual(result['peers'][0]['averagePriceEok'], 10)
+        self.assertEqual(result['peers'][0]['exclusiveArea'], 84.98)
+        self.assertEqual(result['peers'][0]['latestDealDate'], '2026-08-10')
+        for key in ('averagePriceEok','peerAveragePriceEok','differencePct','shiftPp','position'):
+            self.assertNotIn(key,result)
+        self.assertFalse(result['selectionCriteria']['includedInScore'])
+
+    def test_different_size_references_keep_original_area_and_price(self):
+        own = [{'dealDate':'2026-08-10','dealAmountEok':2.1,'exclusiveArea':13.425}]
+        peer = [{'dealDate':'2026-08-11','dealAmountEok':1.65,'exclusiveArea':14.78},
+                {'dealDate':'2026-08-12','dealAmountEok':8,'exclusiveArea':16.2}]
+        result=self.compare(own,peer)
+        self.assertEqual(result['status'],'reference_only')
+        self.assertEqual(result['referenceReason'],'different_area')
+        self.assertEqual(result['peers'][0]['exclusiveArea'],14.78)
+        self.assertEqual(result['peers'][0]['averagePriceEok'],1.65)
+        self.assertEqual(result['peers'][0]['transactionCount'],1)
+        self.assertFalse(result['selectionCriteria']['areaConverted'])
+        self.assertNotIn('differencePct',result)
+
+    def test_reference_size_bound_is_not_relaxed_to_fill_empty_rows(self):
+        own=[{'dealDate':'2026-08-10','dealAmountEok':2.1,'exclusiveArea':13.425}]
+        result=self.compare(own,[{'dealDate':'2026-08-11','dealAmountEok':2,'exclusiveArea':17}])
+        self.assertEqual(result['status'],'unavailable')
+        self.assertEqual(result['reasonCode'],'insufficient_peers')

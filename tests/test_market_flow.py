@@ -165,9 +165,13 @@ class MarketFlowTest(unittest.TestCase):
             market_flow._shift_month(first_month, offset).strftime("%Y-%m"): 100 + offset
             for offset in range(120)
         }
-        source_values = dict(values)
-        current_values = dict(values)
-        target_values = dict(values)
+        # Ten years of actual delayed turns, rather than a shared bull market.
+        source_values = {month: (120 if (offset // 3) % 4 == 0 else 100)
+                         for offset, month in enumerate(values)}
+        current_values = {month: (120 if (offset // 3) % 4 == 1 else 100)
+                          for offset, month in enumerate(values)}
+        target_values = {month: (120 if (offset // 3) % 4 == 2 else 100)
+                         for offset, month in enumerate(values)}
         for month in ("2025-12", "2026-01", "2026-02"):
             source_values[month] = current_values[month] = target_values[month] = 100
         for month in ("2026-03", "2026-04", "2026-05"):
@@ -217,14 +221,17 @@ class MarketFlowTest(unittest.TestCase):
             rows, rows, rows, datetime.date(2026, 8, 1)
         )
 
-        self.assertEqual(pattern["observedWindows"], 36)
-        self.assertEqual(pattern["precedingPatternCount"], 36)
-        self.assertEqual(pattern["targetRiseCount"], 36)
+        self.assertEqual(pattern["observedWindows"], 106)
+        self.assertEqual(pattern["precedingPatternCount"], 106)
+        self.assertEqual(pattern["targetRiseCount"], 106)
+        self.assertEqual(pattern["distinctSequenceCount"], 0)
+        self.assertEqual(pattern["nonoverlappingPatternCount"], 36)
         self.assertEqual(pattern["targetRiseRatePct"], 100)
         self.assertEqual(pattern["minimumPatternCount"], 5)
         self.assertTrue(pattern["enoughHistory"])
-        self.assertEqual(len(pattern["evidenceCases"]), 36)
+        self.assertEqual(len(pattern["evidenceCases"]), 106)
         self.assertEqual(pattern["evidenceCases"][0]["targetEndMonth"], "2026-05")
+        self.assertEqual(pattern["evidenceCases"][1]["targetEndMonth"], "2026-04")
         self.assertTrue(pattern["evidenceCases"][0]["targetRose"])
 
     def test_route_edges_are_directional(self):
@@ -323,3 +330,166 @@ class MarketFlowTest(unittest.TestCase):
         self.assertTrue(payload["stale"])
         self.assertFalse(payload["refreshing"])
         schedule_refresh.assert_not_called()
+
+
+class MarketFlowEvidenceTest(unittest.TestCase):
+    def cohort_rows(self, month, apartment, amount, count=8, dong='동일동', parcel='1'):
+        return [{**row, 'apartment':apartment,'legalDong':dong,'jibun':parcel}
+                for row in trade_rows({month:amount})[:count]]
+
+    def test_price_does_not_rise_when_only_expensive_apartment_mix_increases(self):
+        rows = (self.cohort_rows('2026-05','저가',100) + self.cohort_rows('2026-05','고가',200)[:2]
+                + self.cohort_rows('2026-08','저가',100)[:2] + self.cohort_rows('2026-08','고가',200))
+        signal=market_flow._window_signal(rows,datetime.date(2026,8,1))
+        self.assertEqual(signal['priceChangePct'],0)
+        self.assertEqual(signal['priceMethod'],'matched_cohorts')
+        self.assertEqual(signal['matchedCohortCount'],2)
+        self.assertEqual(signal['tradeChangePct'],0)
+
+    def test_same_name_at_different_addresses_does_not_form_a_matched_cohort(self):
+        rows = self.cohort_rows('2026-05','동일이름',100,dong='가동') + self.cohort_rows('2026-08','동일이름',200,dong='나동')
+        signal=market_flow._window_signal(rows,datetime.date(2026,8,1))
+        self.assertEqual(signal['priceMethod'],'regional_median')
+        self.assertEqual(signal['matchedCohortCount'],0)
+        self.assertEqual(signal['priceChangePct'],100)
+
+    def test_missing_month_is_unknown_rather_than_zero_trade(self):
+        rows=trade_rows({'2026-05':100,'2026-08':110})
+        coverage=set(market_flow._month_keys(datetime.date(2026,8,1),6)) - {'202607'}
+        signal=market_flow._window_signal(rows,datetime.date(2026,8,1),coverage)
+        self.assertIsNone(signal['priceChangePct'])
+        self.assertIsNone(signal['tradeChangePct'])
+        self.assertEqual(signal['priceMethod'],'incomplete_months')
+
+    def test_baseline_uses_the_same_eligible_windows_and_excludes_sparse_targets(self):
+        def signal(price,count=20):
+            return {'priceChangePct':price,'tradeCount':count,'previousTradeCount':count}
+        target={3:signal(2),6:signal(-2),9:signal(2),12:signal(5,2)}
+        current={6:signal(2),9:signal(2),12:signal(-2),15:signal(2)}
+        source={9:signal(2),12:signal(2),15:signal(2),18:signal(2)}
+        history=market_flow._historical_route_pattern_from_series(source,current,target,datetime.date(2026,8,1))
+        self.assertEqual(history['precedingPatternCount'],2)
+        self.assertEqual(history['targetRiseCount'],1)
+        self.assertEqual(history['baselineWindowCount'],3)
+        self.assertEqual(history['baselineRiseCount'],2)
+        self.assertEqual(history['riseRateDifferencePct'],-16.7)
+        self.assertEqual([case['targetRose'] for case in history['evidenceCases']],[True,False])
+
+    def test_recent_price_and_volume_outweigh_a_higher_historical_hit_rate(self):
+        def route(name,trade,rate):
+            return {'id':name,'status':'waiting','score':50,
+                'historicalPattern':{'precedingPatternCount':10,'targetRiseRatePct':rate},
+                'nodes':[{'name':'앞'},{'name':'뒤','signal':{'currentPriceChangePct':5}},
+                         {'name':name,'signal':{'currentPriceChangePct':1,'currentTradeChangePct':trade}}]}
+        self.assertEqual(market_flow._watch_routes([route('거래감소',-20,95),route('거래증가',20,60)]),['거래증가','거래감소'])
+
+
+class HistoricalSequenceAuditTest(unittest.TestCase):
+    def pattern(self, matrix):
+        def signal(price):
+            return {'priceChangePct':price,'tradeCount':20,'previousTradeCount':20}
+        series=[{9:signal(row[0]),6:signal(row[1]),3:signal(row[2])} for row in matrix]
+        return market_flow._historical_route_pattern_from_series(*series,datetime.date(2026,10,1))
+
+    def test_shared_bull_market_is_not_a_distinct_sequence(self):
+        pattern=self.pattern([[10.8,2.3,1.2],[8.1,1.9,2.4],[6.9,4.5,1.8]])
+        self.assertEqual(pattern['targetRiseCount'],1)
+        self.assertEqual(pattern['distinctSequenceCount'],0)
+        self.assertEqual(pattern['sequenceAuditCompleteCount'],1)
+        case=pattern['evidenceCases'][0]
+        self.assertEqual(case['sequenceStatus'],'overlapping_rises')
+        self.assertEqual(case['periodComparison'][0]['priceChangePcts'],[10.8,8.1,6.9])
+        self.assertEqual(case['periodComparison'][0]['endMonth'],'2026-01')
+
+    def test_distinct_rise_requires_second_and_third_regions_not_to_rise_early(self):
+        pattern=self.pattern([[3,2,1],[0,2,3],[0,0.5,4]])
+        self.assertEqual(pattern['distinctSequenceCount'],1)
+        self.assertEqual(pattern['distinctPrecedingPatternCount'],1)
+        self.assertEqual(pattern['evidenceCases'][0]['sequenceStatus'],'confirmed')
+
+    def test_finds_real_three_step_sequence_between_previous_scan_months(self):
+        ref = datetime.date(2022, 10, 1)
+        # A distinct rise ends in Dec, Mar and June. June is offset four and
+        # would not have been checked on the old 3, 6, 9 ... month grid.
+        first = datetime.date(2021, 9, 1)
+        rows = []
+        for change_start in (1, 4, 7):
+            values = {
+                market_flow._shift_month(first, offset).strftime("%Y-%m"):
+                    120 if change_start <= offset <= change_start + 2 else 100
+                for offset in range(-3, 11)
+            }
+            rows.append(trade_rows(values))
+        history = market_flow._historical_route_pattern(*rows, ref)
+        self.assertTrue(any(case["targetEndMonth"] == "2022-06" and case["distinctSequence"]
+                            for case in history["evidenceCases"]))
+        self.assertTrue(all(case["targetEndMonth"] < "2022-08" for case in history["evidenceCases"]))
+
+    def test_overlapping_monthly_checks_do_not_inflate_minimum_history(self):
+        signal = {"priceChangePct": 2, "tradeCount": 20, "previousTradeCount": 20}
+        source = {offset: signal for offset in range(9, 14)}
+        middle = {offset: signal for offset in range(6, 11)}
+        target = {offset: signal for offset in range(3, 8)}
+        history = market_flow._historical_route_pattern_from_series(
+            source, middle, target, datetime.date(2026, 10, 1)
+        )
+        self.assertEqual(history["precedingPatternCount"], 5)
+        self.assertEqual(history["nonoverlappingPatternCount"], 2)
+        self.assertFalse(history["enoughHistory"])
+
+    def test_target_that_was_already_rising_cannot_prove_a_later_turn(self):
+        pattern=self.pattern([[3,2,1],[0,2,3],[2,0.5,4]])
+        self.assertEqual(pattern['distinctSequenceCount'],0)
+        self.assertEqual(pattern['evidenceCases'][0]['sequenceStatus'],'overlapping_rises')
+
+    def test_missing_cross_period_observation_is_unknown_not_confirmed(self):
+        pattern=self.pattern([[3,None,1],[0,2,3],[0,0.5,4]])
+        self.assertEqual(pattern['sequenceAuditCompleteCount'],0)
+        self.assertEqual(pattern['distinctSequenceCount'],0)
+        self.assertEqual(pattern['evidenceCases'][0]['sequenceStatus'],'insufficient_data')
+
+    def test_target_missing_the_rise_threshold_is_a_failed_sequence(self):
+        pattern=self.pattern([[3,2,1],[0,2,3],[0,0.5,0.9]])
+        self.assertEqual(pattern['distinctPrecedingPatternCount'],1)
+        self.assertEqual(pattern['distinctSequenceCount'],0)
+        self.assertEqual(pattern['evidenceCases'][0]['sequenceStatus'],'not_completed')
+
+
+class ConfirmedSequenceOnlyTest(unittest.TestCase):
+    def route(self, route_id, confirmed=True, audited=True):
+        return {'id':route_id,'status':'waiting','score':50,
+                'nodes':[{'name':'앞'},{'name':'중간','signal':{'currentPriceChangePct':5}},
+                         {'name':route_id,'signal':{'currentPriceChangePct':1}}],
+                'historicalPattern':{'sequenceAuditVersion':1 if audited else 0,
+                    'evidenceCases':[{'distinctSequence':confirmed,'sequenceAuditComplete':True,
+                                      'sequenceStatus':'confirmed' if confirmed else 'overlapping_rises'}]}}
+
+    def test_unverified_routes_cannot_reappear_from_a_cached_snapshot(self):
+        rows=[self.route('확인'),self.route('동반상승',False),self.route('이전캐시',True,False)]
+        payload=market_flow._apply_watch_ranking({'routes':rows,'totalRouteCount':3})
+        self.assertEqual([r['id'] for r in payload['routes']],['확인'])
+        self.assertEqual([r['name'] for r in payload['targetRegions']],['확인'])
+        self.assertEqual(payload['watchRouteIds'],['확인'])
+        self.assertEqual(payload['totalRouteCount'],1)
+        self.assertTrue(payload['confirmedSequencesOnly'])
+
+    def test_no_verified_route_returns_an_explicit_empty_result(self):
+        payload=market_flow._apply_watch_ranking({'routes':[self.route('동반상승',False)]})
+        self.assertEqual(payload['routes'],[])
+        self.assertEqual(payload['targetRegions'],[])
+        self.assertEqual(payload['watchRegionCount'],0)
+        self.assertEqual(payload['emptyReason'],'no_confirmed_sequence')
+
+    def test_positive_counter_without_an_actual_verified_case_is_excluded(self):
+        row=self.route('확인안됨',False)
+        row['historicalPattern']['distinctSequenceCount']=5
+        self.assertFalse(market_flow._has_confirmed_sequence(row))
+
+    def test_missing_or_incomplete_evidence_is_excluded(self):
+        row=self.route('미완료')
+        row['historicalPattern']['evidenceCases'][0]['sequenceAuditComplete']=False
+        self.assertFalse(market_flow._has_confirmed_sequence(row))
+
+    def test_missing_data_is_not_reported_as_no_historical_pattern(self):
+        payload=market_flow._apply_watch_ranking({'routes':[],'partialFetchErrors':1})
+        self.assertEqual(payload['emptyReason'],'incomplete_data')

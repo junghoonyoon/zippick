@@ -1,0 +1,889 @@
+{
+  "version": "development-news-review-v1",
+  "checkedAt": "2026-11-21",
+  "scope": "현재 저장된 공개 승인 뉴스의 단지 식별 검수. 전체 인터넷 뉴스의 수집 완료를 뜻하지 않음.",
+  "reviews": [
+    {
+      "articleUrl": "https://www.mk.co.kr/article/12160555",
+      "title": "[단독] 창동 주공19단지 , 재건축 추진위 승인... 내년 상반기 조합 설립 ...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11320100050301",
+          "name": "주공19단지(창동리버타운)",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "창동",
+          "jibun": "27"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.dobong.go.kr/bbs.asp?bmode=D&pcode=12746594&code=10008782"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.housingherald.co.kr/news/articleView.html?idxno=62970",
+      "title": "북가좌6구역 재건축사업, 사업시행계획인가",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://www.cnbizm.com/news/articleView.html?idxno=314393",
+      "title": "노원구, 상계동 한신3차아파트 재건축사업에 대한 정비구역 지정 및 정...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11350100002520",
+          "name": "한신3차",
+          "province": "서울특별시",
+          "district": "노원구",
+          "legalDong": "상계동",
+          "jibun": "458"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.nowon.kr/www/redevelop/detail.do?siteNo=29"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.viva100.com/article/20241206500156",
+      "title": "서울 노원구 상계주공 10단지, 재건축 정밀안전진단 통과",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11350100002502",
+          "name": "상계주공10단지아파트",
+          "province": "서울특별시",
+          "district": "노원구",
+          "legalDong": "상계동",
+          "jibun": "666"
+        },
+        {
+          "apartmentId": "11350100050290",
+          "name": "상계주공10단지아파트",
+          "province": "서울특별시",
+          "district": "노원구",
+          "legalDong": "상계동",
+          "jibun": "666"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.nowon.kr/www/redevelop/detail.do?siteNo=25"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=65494",
+      "title": "잠실5단지·은마아파트 사업시행인가 의미는 | \"재건축 바로미터 30년\"…...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002363",
+          "name": "잠실주공5단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "잠실동",
+          "jibun": "27"
+        },
+        {
+          "apartmentId": "11680100001381",
+          "name": "은마아파트",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "대치동",
+          "jibun": "316"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.songpa.go.kr/chief/selectBbsNttView.do?bbsNo=376&key=5716&nttNo=19277604",
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=the-eunma"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=63211",
+      "title": "불광 미성 아파트, 재건축 추진위원회 승인",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11380100000585",
+          "name": "미성아파트",
+          "province": "서울특별시",
+          "district": "은평구",
+          "legalDong": "불광동",
+          "jibun": "248"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=BulgwangMiseong"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=95124",
+      "title": "[아유경제_재개발] 성남시, 수진2 등 5곳 생활권 재개발 정비구역 지정",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://www.dnews.co.kr/uhtml/view.jsp?idxno=202606161823145830624",
+      "title": "성남시, 수진1 재개발 정비사업 관리처분계획인가 고시...\"8월 본격 이주...",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://www.businesspost.co.kr/BP?command=article_view&num=444762",
+      "title": "[서울아파트거래] '재건축 사업시행인가' 잠실주공 5단지 전용 81.75㎡ 4...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002363",
+          "name": "잠실주공5단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "잠실동",
+          "jibun": "27"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.songpa.go.kr/chief/selectBbsNttView.do?bbsNo=376&key=5716&nttNo=19277604"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.cnbizm.com/news/articleView.html?idxno=320103",
+      "title": "중랑구, 면목역세권 재개발 정비계획 결정 및 정비구역 지정 고시",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://www.housingherald.co.kr/news/articleView.html?idxno=63010",
+      "title": "염리4구역 재개발사업, 조합설립인가…사업 본궤도",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=63979",
+      "title": "장안동 현대 아파트, 재건축 관리처분인가 받았다",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11230100000183",
+          "name": "현대아파트",
+          "province": "서울특별시",
+          "district": "동대문구",
+          "legalDong": "장안동",
+          "jibun": "95-1"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jangan-hyundaiapt1"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=94385",
+      "title": "[아유경제_재건축] 장안 현대 재건축 '관리처분인가'",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11230100000183",
+          "name": "현대아파트",
+          "province": "서울특별시",
+          "district": "동대문구",
+          "legalDong": "장안동",
+          "jibun": "95-1"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jangan-hyundaiapt1"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=69191",
+      "title": "가락현대6차, 가로주택정비사업 사업시행인가",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002270",
+          "name": "현대(6차)",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "가락동",
+          "jibun": "55"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.songpa.go.kr/www/selectGosiData.do?key=2778&not_ancmt_mgt_no=34081"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=67132",
+      "title": "신림7구역, 재개발 조합설립인가 받았다",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://www.newsis.com/view/NISX20260528_0003647780",
+      "title": "노원구 태릉 우성 아파트 재건축, 정비구역 지정 고시",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11350100002650",
+          "name": "우성아파트",
+          "province": "서울특별시",
+          "district": "노원구",
+          "legalDong": "공릉동",
+          "jibun": "254"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.nowon.kr/www/redevelop/detail.do?siteNo=4"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=68000",
+      "title": "조합설립인가 받은 신림8구역, 재개발 가속도",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "https://biz.heraldcorp.com/article/10723584?ref=naver",
+      "title": "중구, ‘ 남산타운 리모델링’ 주택조합 설립인가",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11140100000123",
+          "name": "남산타운",
+          "province": "서울특별시",
+          "district": "중구",
+          "legalDong": "신당동",
+          "jibun": "844"
+        }
+      ],
+      "sourceUrls": [
+        "https://junggu.seoul.kr/content.do?cid=1443437714&cmsid=14390&mode=view"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.asiatime.co.kr/article/20260831500403",
+      "title": "성남시, 수진2·태평2·4 등 5곳 재개발 정비구역 지정",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "http://www.arunews.com/news/articleView.html?idxno=50937",
+      "title": "공덕 현대아파트 , 소규모재건축 사업시행인가",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11440100050335",
+          "name": "현대아파트",
+          "province": "서울특별시",
+          "district": "마포구",
+          "legalDong": "공덕동",
+          "jibun": "370-9"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gdapt1028"
+      ],
+      "reason": "공덕동370-9의183세대 소규모재건축 사업. 같은 동188-108의480세대 현대와 구분."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=91123",
+      "title": "[아유경제_재건축] 공덕 현대 소규모재건축, 최근 사업시행인가 확보 '성...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11440100050335",
+          "name": "현대아파트",
+          "province": "서울특별시",
+          "district": "마포구",
+          "legalDong": "공덕동",
+          "jibun": "370-9"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gdapt1028"
+      ],
+      "reason": "공덕동370-9의183세대 소규모재건축 사업. 같은 동188-108의480세대 현대와 구분."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=95802",
+      "title": "[아유경제_재건축] 일원가람 재건축 '조합설립인가'…지상 최고 25층 공...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11680100001464",
+          "name": "가람아파트",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "일원동",
+          "jibun": "735"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=garamapt"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.housingherald.co.kr/news/articleView.html?idxno=63154",
+      "title": "'마지막 주자' 강남구 개포주공6·7단지 재건축 관리처분인가",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11680100001455",
+          "name": "개포주공6단지",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "개포동",
+          "jibun": "185"
+        },
+        {
+          "apartmentId": "11680100256608",
+          "name": "개포주공7단지",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "개포동",
+          "jibun": "185"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.gangnam.go.kr/board/B_000031/1075464/view.do?mid=ID01_0313"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=67776",
+      "title": "창동 주공19단지 , 재건축 추진위원회 승인",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11320100050301",
+          "name": "주공19단지(창동리버타운)",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "창동",
+          "jibun": "27"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.dobong.go.kr/bbs.asp?bmode=D&pcode=12746594&code=10008782"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.housingherald.co.kr/news/articleView.html?idxno=63046",
+      "title": "도봉구 창동 주공 4· 19단지 정비구역 지정 전 재건축추진위 승인",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11320100050301",
+          "name": "주공19단지(창동리버타운)",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "창동",
+          "jibun": "27"
+        },
+        {
+          "apartmentId": "11320100050299",
+          "name": "창동4단지주공아파트",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "창동",
+          "jibun": "373"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.dobong.go.kr/bbs.asp?bmode=D&pcode=12746594&code=10008782",
+        "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=changdong04"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://realty.chosun.com/site/data/html_dir/2026/09/06/2026090600874.html",
+      "title": "철산주공12단지 조합설립인가…'49층·2718가구' 재건축 본궤도",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "41210100007499",
+          "name": "주공12",
+          "province": "경기도",
+          "district": "광명시",
+          "legalDong": "철산동",
+          "jibun": "449"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.gg.go.kr/onnuri/mbiz/home/GHMT_0000000000131/view.do?no=131"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=91067",
+      "title": "[아유경제_재건축] 방학 신동아 1단지 재건축, 최근 정비구역 지정ㆍ고시...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11320100000408",
+          "name": "신동아아파트",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "방학동",
+          "jibun": "271-1"
+        }
+      ],
+      "sourceUrls": [
+        "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do"
+      ],
+      "reason": "공식 구역에 연결된3169세대1단지이며 방학동의 같은 이름2·3·4·5단지에 적용하지 않음."
+    },
+    {
+      "articleUrl": "https://realty.chosun.com/site/data/html_dir/2026/11/06/2026110602056.html",
+      "title": "30년 기다린 잠실 주공5 재건축 올스톱 위기…사업시행인가 무용지물 가...",
+      "checkedAt": "2026-11-16",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002363",
+          "name": "잠실주공5단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "잠실동",
+          "jibun": "27"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.songpa.go.kr/chief/selectBbsNttView.do?bbsNo=376&key=5716&nttNo=19277604"
+      ],
+      "reason": "공식 사업의 명칭·구·법정동·지번과 뉴스의 실제 대상 단지를 대조함. 이 기록은 뉴스 소속 검수이며 공식 인허가 사실은 sourceUrls의 별도 원본을 사용함."
+    },
+    {
+      "articleUrl": "https://www.hankyung.com/article/2026080691491",
+      "title": "신월5동 72 일대 649가구, 재개발 정비구역 지정",
+      "checkedAt": "2026-11-16",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "단지 자체가 아닌 주소·구역 단위 재개발 소식. 개별 아파트 승인 단계로 연결하지 않음."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=96189",
+      "title": "[아유경제_재건축] 1688가구 건립 방배15구역 재건축, 사업시행인가 향...",
+      "checkedAt": "2026-11-21",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "방배15구역 사업시행계획 인가를 앞둔 공람 소식이며 개별 기존 아파트의 완료 단계는 확인되지 않음."
+    },
+    {
+      "articleUrl": "https://www.kyeongin.com/article/1774612",
+      "title": "LH 공공참여 재개발 성남 ‘신흥3구역’ 내년 상반기 사업시행인가 ‘속...",
+      "checkedAt": "2026-11-21",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "신흥3구역의 향후 사업시행인가 일정이며 개별 기존 아파트의 완료 단계는 확인되지 않음."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=68217",
+      "title": "올림픽훼밀리타운 , 정비구역 지정… 내년 초 창립총회 추진",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002287",
+          "name": "올림픽훼밀리타운",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "문정동",
+          "jibun": "150"
+        }
+      ],
+      "sourceUrls": [
+        "https://news.seoul.go.kr/citybuild/archives/543191?listPage=1"
+      ],
+      "reason": "서울시 제2026-567호로 문정동 150 일대 정비구역 지정 확인."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=62976",
+      "title": "중계그린 아파트, 재건축 추진위원회 승인",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11350100002592",
+          "name": "시영아파트1단지",
+          "province": "서울특별시",
+          "district": "노원구",
+          "legalDong": "중계동",
+          "jibun": "502-1"
+        }
+      ],
+      "sourceUrls": [
+        "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=350900001410n14"
+      ],
+      "reason": "중계동 502-1의 공식 추진위원회 승인일과 단지 고유번호를 대조함."
+    },
+    {
+      "articleUrl": "http://www.areyou.co.kr/news/articleView.html?idxno=96218",
+      "title": "[아유경제_가로주택정비] 가락현대6차 가로주택정비 '사업시행인가'",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002270",
+          "name": "현대(6차)",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "가락동",
+          "jibun": "55"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.songpa.go.kr/www/selectGosiData.do?key=2778&not_ancmt_mgt_no=34081"
+      ],
+      "reason": "송파구 고시로 가락동 55의 소규모 정비사업 인가 확인."
+    },
+    {
+      "articleUrl": "https://www.sedaily.com/NewsView/2GWQ40DKTR",
+      "title": "마포프레스티지자이 옆 염리동 488번지 10년만에 정비구역 재지정",
+      "checkedAt": "2026-11-21",
+      "status": "area_project",
+      "subjects": [],
+      "sourceUrls": [],
+      "reason": "마포프레스티지자이 인근의 염리동 488 일대에 관한 기사."
+    },
+    {
+      "articleUrl": "https://www.geconomy.co.kr/news/article.html?no=325659",
+      "title": "개포현대 2차 재건축, 김기진 조합장 당선·희림건축 설계사 선정…사업...",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11680100001460",
+          "name": "개포 현대아파트",
+          "province": "서울특별시",
+          "district": "강남구",
+          "legalDong": "개포동",
+          "jibun": "655-1"
+        }
+      ],
+      "sourceUrls": [
+        "https://gangnam.go.kr/notice/view.do?mid=ID05_040201&not_ancmt_mgt_no=62675"
+      ],
+      "reason": "구청 고시에서 개포동 655-1의 200동·220동 소규모재건축의 조합설립을 확인. 개포동 654 일반 재건축과 구분."
+    },
+    {
+      "articleUrl": "https://www.housingherald.co.kr/news/articleView.html?idxno=62163",
+      "title": "올림픽선수기자촌 재건축, 추진위원장 해임",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11710100002300",
+          "name": "올림픽선수기자촌3단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "방이동",
+          "jibun": "89"
+        },
+        {
+          "apartmentId": "11710120021805",
+          "name": "올림픽선수기자촌1단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "방이동",
+          "jibun": "89"
+        },
+        {
+          "apartmentId": "11710120021806",
+          "name": "올림픽선수기자촌2단지",
+          "province": "서울특별시",
+          "district": "송파구",
+          "legalDong": "방이동",
+          "jibun": "89"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.songpa.go.kr/www/contents.do?key=6162"
+      ],
+      "reason": "방이동 89의 공동사업 범위에 세 단지의 5,540세대가 모두 포함됨."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=65407",
+      "title": "창동주공3단지 , 정비계획 입안 준비 완료… 대단지 재건축 추진 임박",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "11320100050298",
+          "name": "창동주공3단지(해등마을)",
+          "province": "서울특별시",
+          "district": "도봉구",
+          "legalDong": "창동",
+          "jibun": "347"
+        }
+      ],
+      "sourceUrls": [
+        "https://ceo.dobong.go.kr/FILE/link/ceo/SCMAOO_A1_00041/%EC%8B%A4%EC%B2%9C%EA%B3%84%ED%9A%8D%EC%84%9C22.pdf"
+      ],
+      "reason": "구청 공식 자료의 현지조사 통과를 반영. 기사에 나온 입안 준비는 별도 절차."
+    },
+    {
+      "articleUrl": "https://www.arunews.com/news/articleView.html?idxno=68691",
+      "title": "분당 양지마을, 정비사업 위원회 구성… 내년 초 시공자 입찰",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "41135100006267",
+          "name": "양지마을(5단지)(한양501-514)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "24"
+        },
+        {
+          "apartmentId": "41135100053682",
+          "name": "양지마을(5단지)(한양515-529)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "24"
+        },
+        {
+          "apartmentId": "41135100053674",
+          "name": "양지마을(3단지)(금호)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "27"
+        },
+        {
+          "apartmentId": "41135120417100",
+          "name": "양지마을(6단지)(한양603동)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "29"
+        },
+        {
+          "apartmentId": "41135120383417",
+          "name": "양지마을(6단지)(금호,청구)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "32"
+        },
+        {
+          "apartmentId": "41135100006265",
+          "name": "양지마을(1단지)(금호)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "34"
+        },
+        {
+          "apartmentId": "41135100006266",
+          "name": "양지마을(2단지)(청구)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "36"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.seongnam.go.kr/pm010301/151800"
+      ],
+      "reason": "성남시 고시·지형도면 범위에 들어간 양지마을 4,392세대를 집픽 고유번호 7개와 대조함."
+    },
+    {
+      "articleUrl": "http://www.hansbiz.co.kr/news/articleView.html?idxno=875928",
+      "title": "[현장] 분당 양지마을 재건축 첫 총회 '북적'…사업 추진 본격화",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "41135100006267",
+          "name": "양지마을(5단지)(한양501-514)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "24"
+        },
+        {
+          "apartmentId": "41135100053682",
+          "name": "양지마을(5단지)(한양515-529)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "24"
+        },
+        {
+          "apartmentId": "41135100053674",
+          "name": "양지마을(3단지)(금호)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "27"
+        },
+        {
+          "apartmentId": "41135120417100",
+          "name": "양지마을(6단지)(한양603동)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "29"
+        },
+        {
+          "apartmentId": "41135120383417",
+          "name": "양지마을(6단지)(금호,청구)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "32"
+        },
+        {
+          "apartmentId": "41135100006265",
+          "name": "양지마을(1단지)(금호)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "34"
+        },
+        {
+          "apartmentId": "41135100006266",
+          "name": "양지마을(2단지)(청구)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "36"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.seongnam.go.kr/pm010301/151800"
+      ],
+      "reason": "성남시 고시·지형도면 범위에 들어간 양지마을 4,392세대를 집픽 고유번호 7개와 대조함."
+    },
+    {
+      "articleUrl": "https://news.mtn.co.kr/news-detail/2026090716202933637",
+      "title": "[단독]분당 양지마을 설계사 선정에 에이앤유·나우동인 등 9개사 ‘도전...",
+      "checkedAt": "2026-11-21",
+      "status": "bound_to_subjects",
+      "subjects": [
+        {
+          "apartmentId": "41135100006267",
+          "name": "양지마을(5단지)(한양501-514)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "24"
+        },
+        {
+          "apartmentId": "41135100053682",
+          "name": "양지마을(5단지)(한양515-529)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "24"
+        },
+        {
+          "apartmentId": "41135100053674",
+          "name": "양지마을(3단지)(금호)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "27"
+        },
+        {
+          "apartmentId": "41135120417100",
+          "name": "양지마을(6단지)(한양603동)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "29"
+        },
+        {
+          "apartmentId": "41135120383417",
+          "name": "양지마을(6단지)(금호,청구)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "32"
+        },
+        {
+          "apartmentId": "41135100006265",
+          "name": "양지마을(1단지)(금호)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "34"
+        },
+        {
+          "apartmentId": "41135100006266",
+          "name": "양지마을(2단지)(청구)",
+          "province": "경기도",
+          "district": "성남분당구",
+          "legalDong": "수내동",
+          "jibun": "36"
+        }
+      ],
+      "sourceUrls": [
+        "https://www.seongnam.go.kr/pm010301/151800"
+      ],
+      "reason": "성남시 고시·지형도면 범위에 들어간 양지마을 4,392세대를 집픽 고유번호 7개와 대조함."
+    }
+  ]
+}

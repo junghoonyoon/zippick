@@ -796,9 +796,13 @@ def test_key_projects_explain_impact_and_timing_and_summarize_the_rest():
 
     # Score drivers first; a project within 1km always makes the list.
     assert [card['projectId'] for card in cards] == ['big', 'mid', 'near']
-    assert cards[0]['timingBasis'] == 'typical' and '공식 일정이 아니에요' in cards[0]['timing']
-    assert cards[1]['timingBasis'] == 'official' and cards[1]['timing'].startswith('입주 예정 2028년 3월')
-    assert '9,000세대 규모의 큰 사업이에요.' in cards[0]['impact']
-    assert '바로 옆 동네' in cards[2]['impact']
+    assert cards[0]['timingBasis'] == 'typical'
+    assert '입주까지 보통 7~10년' in cards[0]['timing']
+    assert cards[1]['timingBasis'] == 'official'
+    assert cards[1]['timing'].startswith('입주 예정 2028년 3월')
+    assert '공식 자료 기준' in cards[1]['timing']
+    assert '9,000세대 규모' in cards[0]['impact']
+    assert '이 단지에 미치는 영향은 더 작을 수 있어요' in cards[0]['impact']
+    assert '생활시설 변화가 직접 닿을 수 있어요' in cards[2]['impact']
     assert all(card['check'] for card in cards)
     assert summary == '그 밖의 2곳: 관리처분 1곳(2,000세대) · 계획 1곳'

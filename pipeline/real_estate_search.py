@@ -142,7 +142,6 @@ MANUAL_APARTMENT_MASTER = [
             "푸른마을 포스코더샾2차",
         ],
     },
-    {"name": "더샵 분당 센트로", "category": "아파트", "aliases": ["더샵분당센트로"]},
     {
         "name": "아이파크 삼성", "category": "아파트",
         "aliases": ["아이파크삼성", "아이파크삼성동"],

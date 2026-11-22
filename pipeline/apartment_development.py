@@ -8,6 +8,7 @@ import json
 import re
 from collections import defaultdict
 from functools import lru_cache
+from pathlib import Path
 
 import apartment_identity as identity
 import config
@@ -15,6 +16,8 @@ import config
 VERSION = 'apartment-development-v1'
 PATH = config.ROOT / 'data/apartment_development_sources.json'
 STAGE_UPDATES = config.ROOT / 'data/apartment_development_stage_updates.json'
+NOTICES_PATH = config.ROOT / 'data/apartment_development_notices.json'
+RECONSTRUCTION_HISTORY_PATH = config.ROOT / 'data/apartment_reconstruction_stage_history.json'
 POLICY = config.ROOT / 'data/apartment_development_policy.json'
 
 
@@ -36,7 +39,7 @@ def name_keys(value, dong=''):
         values += re.split(r'[,·ㆍ/]', text)
     # '하안주공6·7단지' and '극동·건영·벽산' are joint project names.
     for source in list(values):
-        match = re.fullmatch(r'(.*?)(\d+(?:[,·ㆍ]\d+)+)(차|단지)?', re.sub(r'\s+', '', source))
+        match = re.fullmatch(r'(.*?)(\d+(?:[,·ㆍ]\d+)+)(차|단지)?(?:아파트)?(?:(?:소규모)?(?:주택)?(?:재개발|재건축|리모델링|가로주택)(?:정비)?(?:주택)?(?:사업)?(?:조합)?)?', re.sub(r'\s+', '', source))
         if match:
             values += [match[1] + n + (match[3] or '') for n in re.split(r'[,·ㆍ]', match[2])]
     keys = set()
@@ -45,10 +48,10 @@ def name_keys(value, dong=''):
         previous = None
         while previous != value:
             previous = value
-            value = re.sub(r'(?:소규모)?(?:주택)?(?:재개발|재건축|리모델링)(?:정비)?(?:주택)?(?:사업)?(?:조합)?$|정비사업(?:구역)?조합$|정비사업구역$|추진위원회$|조합$|일대$|일원$', '', value)
+            value = re.sub(r'(?:소규모)?(?:주택)?(?:재개발|재건축|리모델링|가로주택)(?:정비)?(?:주택)?(?:사업)?(?:조합)?$|정비사업(?:구역)?조합$|정비사업구역$|추진위원회$|조합$|일대$|일원$', '', value)
             value = re.sub(r'아파트|신시가지', '', value)
         # Remove administrative words first: 4차아파트 is not a middle phase.
-        middle_phase = re.search(r'(\d+)차(?=[가-힣a-z])', value)
+        middle_phase = re.search(r'(\d+)(?:차|단지)(?=[가-힣a-z])', value)
         if middle_phase:
             value = value[:middle_phase.start()] + value[middle_phase.end():] + middle_phase[1]
         for prefix in (compact(dong), compact(dong).removesuffix('동')):
@@ -131,6 +134,42 @@ def stage_rating(label, kind):
     return None
 
 
+def completed_stage_rating(project, kind, day):
+    """Score an observed completed milestone, preserving a later pending step."""
+    current = stage_rating(project.get('stageLabel'), kind)
+    if current:
+        return current, project.get('stageLabel'), None
+    history = []
+    for event in project.get('stageHistory') or []:
+        when = date(event.get('date'))
+        text = str(event.get('event') or event.get('stageLabel') or '')
+        if not when or when > day or re.search(r'접수|신청|예정|자문|진행\s*중|검토\s*중', text):
+            continue
+        rating = stage_rating(event.get('stageLabel'), kind)
+        if rating:
+            history.append((when, rating, event['stageLabel']))
+    if history:
+        when, rating, label = max(history, key=lambda row:row[0])
+        return rating, label, when.isoformat()
+    return None, None, None
+
+
+def select_current_projects(rows):
+    """An older generic planning row must not mask its newer typed milestone."""
+    selected = []
+    for row in rows:
+        milestone = date(row.get('stageAsOf'))
+        superseded = row.get('sourceId') and milestone and any(
+            project_kind(other) and (not project_kind(row) or project_kind(row) == project_kind(other))
+            and other.get('sourceId') == row.get('sourceId')
+            and other.get('matchedSubjectApartmentId') == row.get('matchedSubjectApartmentId')
+            and date(other.get('stageAsOf')) and milestone < date(other['stageAsOf'])
+            for other in rows)
+        if not superseded:
+            selected.append(row)
+    return selected
+
+
 def terminal(label):
     text = re.sub(r'\s+', '', str(label or ''))
     return text in {'completed', 'cancelled', '준공', '준공인가', '준공완료', '입주', '입주완료',
@@ -163,11 +202,11 @@ def policy():
 
 def revision():
     import regional_reconstruction_plans
-    paths = [PATH, STAGE_UPDATES, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
+    paths = [PATH, STAGE_UPDATES, NOTICES_PATH, RECONSTRUCTION_HISTORY_PATH, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
              config.ROOT/'data/redevelopment_zones.geojson', config.ROOT/'data/map_zone_stage_codes.json',
              config.ROOT/'data/redevelopment_occupancy_overrides.json',
              config.ROOT/'data/living_area_apartment_points.json']
-    return tuple(p.stat().st_mtime_ns if p.exists() else None for p in paths) + (regional_reconstruction_plans.stamp(),)
+    return tuple(p.stat().st_mtime_ns if p.exists() else None for p in paths)
 
 
 @lru_cache(maxsize=2)
@@ -175,12 +214,17 @@ def _index(revisions):
     import living_area_metro as metro
     from pyproj import Transformer
     rows = []
-    import regional_reconstruction_plans
-    rows.extend(regional_reconstruction_plans.development_records())
+    stage_checks = {}
+    identity_corrections = {}
     if PATH.exists():
         rows.extend(json.loads(PATH.read_text())['projects'])
     if STAGE_UPDATES.exists():
         rows.extend(json.loads(STAGE_UPDATES.read_text())['projects'])
+    if NOTICES_PATH.exists():
+        notices=json.loads(NOTICES_PATH.read_text())
+        rows.extend(notices['projects'])
+        stage_checks={r['projectId']:r for r in notices.get('stageChecks',[])}
+        identity_corrections={r['projectId']:r for r in notices.get('identityCorrections',[])}
     for project in metro.catalog().get('projects', []):
         if project.get('sourceId') not in ('seoul-plan-renewal', 'gg-quarter'):
             continue
@@ -190,19 +234,35 @@ def _index(revisions):
                 ('재건축' if project.get('projectType') == 'reconstruction' else
                  '재개발' if project.get('projectType') == 'redevelopment' else '정비사업'),
             'checkedAt': project.get('checkedAt')})
+    reconstruction_histories = (json.loads(RECONSTRUCTION_HISTORY_PATH.read_text()).get('projects', {})
+                                if RECONSTRUCTION_HISTORY_PATH.exists() else {})
     by_address, by_district = defaultdict(list), defaultdict(list)
     codes = {(r['province'], r['district'].replace('시 ', '')):r['code']
              for r in json.loads((config.ROOT/'data/purchase_regions.json').read_text())['regions']}
     for row in rows:
+        correction=identity_corrections.get(row['id'])
+        correction_day=date((correction or {}).get('checkedAt'))
+        if correction and correction.get('sourceUrl') == row.get('sourceUrl') and correction_day and 0 <= (dt.date.today()-correction_day).days <= policy()['maxSourceAgeDays']:
+            row['originalIdentity']={key:row.get(key) for key in ('address','legalDong','jibun','projectType','projectTypeLabel')}
+            row.update({key:correction[key] for key in ('address','legalDong','jibun','projectType','projectTypeLabel') if key in correction})
+            row['identityCorrection']=correction
+        stage_check=stage_checks.get(row['id'])
+        if stage_check and stage_check.get('sourceUrl')==row.get('sourceUrl'):
+            checked=date(stage_check.get('checkedAt'))
+            if checked and 0 <= (dt.date.today()-checked).days <= policy()['maxSourceAgeDays']:
+                row['stageCollection']=stage_check
+        history = reconstruction_histories.get(row['id'], {})
+        if (row.get('sourceId') == 'cleanup-business' and history.get('sourceUrl') == row.get('sourceUrl')
+                and history.get('status') == 'records_found'):
+            row['officialStageHistory'] = history['events']
+            row['officialStageHistoryUrl'] = history['historyUrl']
         dong, parcel = address_parts(row.get('address'))
         row['legalDong'] = row.get('legalDong') or dong
         row['jibun'] = identity.parcel_key(row.get('jibun') or parcel)
         row['keys'] = name_keys(row['name'], row['legalDong'])
-        if row.get('sourceId') in regional_reconstruction_plans.SOURCES:
-            row['keys'] |= regional_reconstruction_plans.name_keys(row['name'], row['legalDong'])
         if not re.search(r'재건축|재개발|리모델링|가로주택|자율주택|소규모|신속통합|정비사업', row.get('projectTypeLabel') or ''):
             continue
-        lots = address_lots(row.get('address')) or [(row['legalDong'], row['jibun'])]
+        lots = address_lots(row.get('address')) or ([(row['legalDong'], row['jibun'])] if row['legalDong'] and row['jibun'] else [])
         row['addressLots'] = lots
         if row.get('province') and row.get('district'):
             for district in {row['district'], *(row.get('districtAliases') or [])}:
@@ -262,6 +322,37 @@ def _same_code(code, wanted):
         str(code).endswith('0') and str(code)[:4] == str(wanted)[:4]))
 
 
+def inventory_identity_match(row, entity):
+    facts=row.get('inventoryFacts') or {}
+    if not facts or facts.get('households')!=entity.get('households') or str(facts.get('buildYear'))!=str(entity.get('approvedAt') or '')[:4]:
+        return False
+    return any(all(str(bound.get(k) or '')==str(entity.get(k) or '') and entity.get(k)
+                   for k in ('apartmentId','name','province','district','legalDong','jibun'))
+               for bound in row.get('matchedIdentities') or [])
+
+
+def official_site_identity_match(row, entity):
+    proof=row.get('siteIdentityProof') or {}
+    method=proof.get('method')
+    if method not in ('official_address_and_household_scope','municipal_named_complex_and_household_scope'):
+        return False
+    if method=='municipal_named_complex_and_household_scope':
+        # A municipal whole-complex disclosure may use another representative
+        # parcel. Only an explicitly reviewed, exact catalogue binding can cross
+        # that boundary; never infer membership from a similar name alone.
+        if (proof.get('scope')!='whole_named_complex' or not proof.get('locationMapUrl')
+                or proof.get('catalogueCandidateCount')!=1
+                or proof.get('households')!=entity.get('households')
+                or not entity_keys(entity).intersection(name_keys(proof.get('name'),entity.get('legalDong')))
+                or any(proof.get(k)!=entity.get(k) for k in ('province','district','legalDong'))):
+            return False
+    elif address_parts(row.get('address'))!=(entity.get('legalDong'),identity.entity_parcel(entity)):
+        return False
+    return any(all(str(bound.get(k) or '')==str(entity.get(k) or '') and entity.get(k)
+                   for k in ('apartmentId','name','province','district','legalDong','jibun','households','approvedAt'))
+               for bound in row.get('matchedIdentities') or [])
+
+
 def for_apartment(entity, *, day=None, center=None, registry=None):
     day = day or dt.date.today()
     apartment_id = str(entity.get('apartmentId') or '')
@@ -317,6 +408,9 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
     address_candidates = data['byAddress'].get((province, district, dong, parcel), []) if parcel else []
     address_groups = [row for row in address_candidates if keys & row['keys'] and len(row['keys']) > 1]
     for row in data['byDistrict'].get((province, district), []):
+        if row.get('matchedIdentities') and not any(str(bound.get('apartmentId')) == str(apartment_id)
+                                                   for bound in row['matchedIdentities']):
+            continue
         if excluded_member(row['name'], entity):
             continue
         if row.get('addressLots') and dong not in {d for d,p in row['addressLots']}:
@@ -327,12 +421,19 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
         published = date(row.get('sourceDate'))
         if published and published > day:
             continue
+        inventory_match = inventory_identity_match(row,entity)
+        site_match = official_site_identity_match(row,entity)
+        # Imported inventories bind a specific catalogue scope. A generic name
+        # and address fallback must not undo a failed bound identity check.
+        if (row.get('inventoryFacts') or row.get('siteIdentityProof')) and not (inventory_match or site_match):
+            continue
+        inventory_match = inventory_match or site_match
         reviewed_subject = row.get('reviewedSubject')
         if reviewed_subject and (row not in address_candidates or
                 reviewed_subject != {'apartmentId':apartment_id, 'name':entity.get('name')}):
             continue
-        name_match = bool(reviewed_subject or keys & row['keys'])
-        address_match = row in address_candidates
+        name_match = inventory_match or bool(reviewed_subject or keys & row['keys'])
+        address_match = row in address_candidates or inventory_match
         if not name_match and address_match:
             # Joined names such as 극동건영벽산 need the same complete parcel.
             # A numeric phase mismatch (주공1 vs 주공12) still rejects it.
@@ -355,7 +456,7 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
             if not linked:
                 result['unresolvedProjects'].append({k:row.get(k) for k in ('id','name','address','stageLabel','sourceUrl')})
                 continue
-        matches.append({**row, 'matchMethod':'exact_district_dong_parcel_and_name' if name_match and address_match
+        matches.append({**row, 'matchMethod':row['siteIdentityProof']['method'] if site_match else 'official_inventory_city_name_households_year' if inventory_match else 'exact_district_dong_parcel_and_name' if name_match and address_match
                         else 'joint_name_and_containing_boundary', 'matchedSubjectApartmentId':apartment_id})
     matches += matched_boundaries
     if not matches:
@@ -376,11 +477,31 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
     latest = max(str(row.get('sourceDate') or row.get('checkedAt') or '') for row in selected)
     selected = [row for row in selected if str(row.get('sourceDate') or row.get('checkedAt') or '') == latest]
     unique = {row['id']:row for row in selected}
-    selected = list(unique.values())
+    selected = select_current_projects(list(unique.values()))
     evidence = [{k:row.get(k) for k in ('id','name','address','stageLabel','sourceUrl','sourceDate','checkedAt','sourcePriority')}
                 for row in matches]
+    # A newer municipal notice can supply the current stage while the official
+    # business page retains the earlier milestones for that same project.
+    history_matches = {row['id']:row for row in matches
+                       if row.get('matchMethod') == 'exact_district_dong_parcel_and_name'
+                       and row.get('sourceId') == 'cleanup-business' and project_kind(row) == 'reconstruction'
+                       and not terminal(row.get('stageLabel'))}
     for row in selected:
-        result['projects'].append({k:v for k,v in row.items() if k not in ('keys','geometry','point')})
+        public = {k:v for k,v in row.items() if k not in ('keys','geometry','point')}
+        if (len(selected) == 1 and row.get('sourceId') != 'cleanup-business'
+                and project_kind(row) == 'reconstruction' and not terminal(row.get('stageLabel'))):
+            reviewed_id = row.get('stageHistoryProjectId')
+            if reviewed_id:
+                source = next((candidate for candidate in address_candidates if candidate['id'] == reviewed_id
+                               and candidate.get('sourceId') == 'cleanup-business'
+                               and project_kind(candidate) == 'reconstruction'
+                               and not terminal(candidate.get('stageLabel'))), None)
+            else:
+                source = next(iter(history_matches.values())) if len(history_matches) == 1 else None
+            if source and source.get('officialStageHistory'):
+                public.update(officialStageHistory=source['officialStageHistory'],
+                              officialStageHistoryUrl=source['officialStageHistoryUrl'])
+        result['projects'].append(public)
     result['evidence'] = evidence
     result['stageSelectionBasis'] = 'official_business_disclosure_then_published_inventory_then_reference_boundary'
     if all(terminal(row.get('stageLabel')) for row in selected):
@@ -392,9 +513,18 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
         result['projects'] = []
         return result
     result['status'] = 'confirmed'
+    known_stage = any(str(row.get('stageLabel') or '').strip() and not re.fullmatch(
+        r'알\s*수\s*없음|미상|미확인|미정|없음|-|null', str(row.get('stageLabel') or '').strip(), re.I)
+        for row in selected)
+    stage_checks=[check.get('status') if date(check.get('checkedAt')) and
+        0 <= (day-date(check['checkedAt'])).days <= policy()['maxSourceAgeDays'] else None
+        for check in [(row.get('stageCollection') or {}) for row in selected]]
+    result['stageDataStatus'] = ('collected' if known_stage else 'no_records' if all(s=='no_records' for s in stage_checks)
+                                else 'connection_error' if 'connection_error' in stage_checks else 'not_collected')
     kinds = [project_kind(row) for row in selected]
     kind = kinds[0] if kinds and kinds[0] and len(set(kinds)) == 1 else None
-    ratings = [stage_rating(row.get('stageLabel'), kind) for row in selected]
+    completed = [completed_stage_rating(row, kind, day) for row in selected]
+    ratings = [row[0] for row in completed]
     if not kind:
         conflict = len({value for value in kinds if value}) > 1
         result['rating'] = {'state':'missing', 'points':None, 'scoreText':'평가 보류',
@@ -404,13 +534,19 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
                             'version':policy()['version']}
     elif any(not r for r in ratings) or len({r['points'] for r in ratings if r}) != 1:
         result['rating'] = {'state':'missing', 'points':None, 'scoreText':'평가 보류',
-                            'reason':'공식 자료의 현재 단계를 더 확인해야 해요.',
+                            'reason':('공식 자료의 현재 단계는 확인했지만 별점 기준에 바로 대응하지 않아 점수를 비웠어요.'
+                                      if known_stage else '확인한 공식 추진경과에는 날짜별 진행 기록이 게시되지 않았어요.'
+                                      if result['stageDataStatus']=='no_records' else '공식 추진경과 연결에 실패했어요. 공식 자료 보기에서 직접 확인할 수 있어요.'
+                                      if result['stageDataStatus']=='connection_error' else '공식 사업 정보는 연결했지만 현재 단계 자료는 아직 수집하지 못했어요.'),
+                            'sourceStage':' · '.join(dict.fromkeys(str(r.get('stageLabel') or '').strip() for r in selected if r.get('stageLabel'))),
                             'projectType':kind, 'version':policy()['version']}
     else:
         stage, row = ratings[0], selected[0]
         result['rating'] = {'state':'ready', 'points':stage['points'], 'ratio':stage['points']/5,
             'stars':f"{stage['points']:.1f}", 'scoreText':f"{stage['points']:.1f}/5",
             'stageLabel':stage['label'], 'sourceStage':row.get('stageLabel'), 'projectType':kind,
+            'ratedSourceStage':completed[0][1], 'ratedStageDate':completed[0][2],
+            'usesCompletedHistory':bool(completed[0][2]),
             'sourceDate':row.get('sourceDate'), 'checkedAt':row.get('checkedAt'),
             'sourceUrl':row['sourceUrl'], 'version':policy()['version']}
     return result

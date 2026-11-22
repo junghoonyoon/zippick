@@ -61,7 +61,7 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertEqual(set(by_parcel), {"462", "331-1"})
         self.assertEqual(by_parcel["462"]["name"], "리버센SK뷰롯데캐슬")
         self.assertEqual(by_parcel["462"]["households"], 1055)
-        self.assertEqual(by_parcel["462"]["status"], "")
+        self.assertEqual(by_parcel["462"]["status"], "사용승인")
         self.assertEqual(by_parcel["331-1"]["status"], "분양권")
 
     def test_region_prefetches_apartment_and_presale_feeds_separately(self):
@@ -265,7 +265,7 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertIn('item.ageDisplayLabel', html)
         self.assertIn('`${Number(item.completionYear)}년 준공`', html)
         self.assertIn('`${Number(item.householdCount).toLocaleString("ko-KR")}세대`', html)
-        self.assertIn('class="leader-meta-detail">${esc(completion)} · ${esc(households)}</span>', html)
+        self.assertIn('class="leader-meta-detail">${location ? `${esc(location)} · ` : ""}${esc(completion)} · ${esc(households)}</span>', html)
         self.assertIn('item.ageBasisLabel || "연식"', html)
         self.assertIn('item.status ? "입주예정월 없음" : "준공일 없음"', html)
         self.assertIn('class="leader-winner-sub">${view.meta}</p>', html)

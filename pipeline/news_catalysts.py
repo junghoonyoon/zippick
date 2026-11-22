@@ -25,7 +25,7 @@ import config
 API_HUB_ENDPOINT = "https://naverapihub.apigw.ntruss.com/search/v1/news"
 DEVELOPERS_ENDPOINT = "https://openapi.naver.com/v1/search/news.json"
 CACHE_DIR = config.CACHE_DIR / "news_catalysts"
-CACHE_VERSION = "v12"
+CACHE_VERSION = "v13"
 CACHE_LOCK = threading.Lock()
 KEY_LOCKS = {}
 KEY_LOCKS_LOCK = threading.Lock()
@@ -400,6 +400,10 @@ def _own_development_news_allowed(apartment, row):
     reconstruction = row.get("category") == "reconstruction" or re.search(
         r"재건축|재개발|정비사업|정비구역|리모델링|모아타운|가로주택", text,
     )
+    if reconstruction:
+        import development_news_audit
+        if not development_news_audit.own_news_allowed(apartment,row):
+            return False
     return not reconstruction or _own_development_allowed(apartment)
 
 
@@ -655,6 +659,10 @@ def _cache_key(apartment):
     material = "|".join(
         _compact(apartment.get(field))
         for field in (
+            "apartmentId",
+            "province",
+            "district",
+            "jibun",
             "name",
             "displayName",
             "naverComplexName",
@@ -787,7 +795,9 @@ def news_bundle_for_apartment(apartment):
                     row["articleCount"] = catalyst["articleCount"]
                     break
         with CACHE_LOCK:
-            _write_cache(key, {"catalyst": catalyst, "news": related_news})
+            _write_cache(key, {"catalyst": catalyst, "news": related_news,
+                "identity":{key:apartment.get(key) for key in
+                    ('apartmentId','name','province','district','legalDong','jibun')}})
         return _validated_news_bundle(apartment, {"catalyst": catalyst, "news": related_news})
 
 

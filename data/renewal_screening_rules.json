@@ -1,0 +1,137 @@
+{
+  "version": "renewal-common-rules-v2",
+  "meaning": "집픽의 사전 검토용 비교 기준. 법적 승인 확률이나 수익성 기준이 아닙니다.",
+  "weights": {
+    "fit": 0.3,
+    "improvement": 0.3,
+    "progress": 0.25,
+    "constraints": 0.15
+  },
+  "labels": {
+    "fit": "연식 조건",
+    "improvement": "건물을 개선할 여건",
+    "progress": "확인된 추진 상황",
+    "constraints": "공사 규모"
+  },
+  "reconstructionAgeReference": 30,
+  "meaningfulRebuildingGrowthPercent": 15,
+  "reconstructionGrowthBands": [
+    [
+      0,
+      1
+    ],
+    [
+      15,
+      2
+    ],
+    [
+      35,
+      3
+    ],
+    [
+      70,
+      4
+    ],
+    [
+      null,
+      5
+    ]
+  ],
+  "remodelingFarBands": [
+    [
+      150,
+      4
+    ],
+    [
+      250,
+      3
+    ],
+    [
+      300,
+      2
+    ],
+    [
+      null,
+      1
+    ]
+  ],
+  "remodelingCoverageBands": [
+    [
+      20,
+      4
+    ],
+    [
+      30,
+      3
+    ],
+    [
+      40,
+      2
+    ],
+    [
+      null,
+      1
+    ]
+  ],
+  "remodelingFloorGrowthMinimums": [
+    [
+      20,
+      4
+    ],
+    [
+      12,
+      3
+    ],
+    [
+      0,
+      2
+    ]
+  ],
+  "remodelingGeometryWeights": {
+    "density": 0.45,
+    "layout": 0.35,
+    "floors": 0.2
+  },
+  "householdCoordinationBands": [
+    [
+      300,
+      4
+    ],
+    [
+      1000,
+      3
+    ],
+    [
+      2000,
+      2
+    ],
+    [
+      null,
+      1
+    ]
+  ],
+  "buildingCoordinationBands": [
+    [
+      5,
+      4
+    ],
+    [
+      15,
+      3
+    ],
+    [
+      30,
+      2
+    ],
+    [
+      null,
+      1
+    ]
+  ],
+  "gradeThresholds": {
+    "high": 3.5,
+    "medium": 2.5
+  },
+  "status": "retired_unvalidated_scoring",
+  "replacement": "renewal_evidence_rules.json"
+}

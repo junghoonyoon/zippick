@@ -10,9 +10,40 @@ HTML = Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html'
 pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='Node required')
 
 
+def test_property_detail_bars_explain_facts_without_changing_scores_or_missing_data():
+    run(r'''
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const item={buildingAge:28,households:2134};
+const property={metrics:[
+ {key:'station',label:'역 접근성',score:75,reason:'성신여대입구역 우이신설선 · 직선 584m'},
+ {key:'education',label:'교육 접근성',score:96,reason:'우촌초등학교 · 187m 거리'},
+ {key:'households',label:'단지 규모',score:90,reason:'2,134세대 · 2,000~2,999세대 구간'},
+ {key:'age',label:'연식',score:25,reason:'1998년 사용승인'}]};
+const original=JSON.stringify({item,property});
+const rendered=zippickCommonPropertyHtml(property,item);
+assert.match(rendered,/성신여대입구역 우이신설선까지 직선 584m예요/);
+assert.match(rendered,/우촌초등학교까지 확인된 거리는 187m/);
+assert.match(rendered,/배정 학교를 확정하지 않아요/);
+assert.match(rendered,/2,134세대의 대단지/);
+assert.match(rendered,/1998년 사용승인을 받았고, 준공 후 28년/);
+assert.match(rendered,/연식 조건은 아쉬워요/);
+assert.match(rendered,/width:25%/);
+assert.match(rendered,/>25 \/ 100</);
+assert.equal(JSON.stringify({item,property}),original);
+assert.match(zippickPropertyMetricReason({...property.metrics[0],score:55},item),/보통이에요/);
+const missing=zippickCommonPropertyHtml({metrics:[{...property.metrics[0],score:null,reason:'<script>미수집</script>'}]},item);
+assert.match(missing,/자료가 부족해 판단할 수 없어요/);
+assert.doesNotMatch(missing,/zpr-bar-tr|0 \/ 100|<script>/);
+assert.match(missing,/&lt;script&gt;/);
+const zero=zippickCommonPropertyHtml({metrics:[{...property.metrics[3],score:0}]},item);
+assert.match(zero,/width:0%/);
+assert.doesNotMatch(zero,/자료 부족/);
+''', ['zippickPropertyMetricReason','zippickCommonPropertyHtml','zippickBarTone','zippickBarHtml'])
+
+
 def run(script, extra=()):
     source = HTML.read_text()
-    names = ['zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zpNum', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict',
+    names = ['zippickReportFloorAreaRatioText', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zpNum', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict',
              'zippickLatestTradeDetails', 'zippickBuyBandTradeMatchesArea',
              'zippickTradeAreaScope', 'zippickAreaContains',
              'zippickBuyBandTier', 'zippickValuationMatchesTrade', 'candidateSignalNumber',
@@ -113,7 +144,9 @@ assert.match(verdict(item).title,/비교아파트보다 25% 비싸요/);
 Object.assign(item.priceComparison,{peerAveragePriceEok:10,differencePct:0});
 assert.match(verdict(item).title,/비교아파트의 평균 거래 가격과 같아요/);
 item.priceComparison.throughMonth='2026-05';
-assert.match(verdict(item).title,/평균 거래 가격을 비교할 자료가 부족해요/);
+assert.match(verdict(item).title,/비교아파트의 평균 거래 가격과 같아요/);
+assert.match(verdict(item).title,/마지막 거래는 2026-05/);
+assert.equal(verdict(item).scores.price,null);
 item.priceComparison.throughMonth='2026-10';item.priceIdentityVerified=false;
 assert.match(verdict(item).title,/단지 일치가 확인되지 않아/);
 assert.doesNotMatch(verdict(item).title,/비교아파트의 평균 거래 가격과 같아요/);
@@ -306,7 +339,7 @@ def test_live_shared_report_calls_common_policy_not_signal_matrix():
     assert 'zippickCommonPurchaseVerdict(item)' in report
     assert 'zippickMatrixVerdict(' not in report
     assert 'zippickGuardVerdict(' not in report
-    assert 'zippickCommonPropertyHtml(verdict.property)' in report
+    assert 'zippickCommonPropertyHtml(verdict.property, item)' in report
     assert 'zippickPriceEvidenceHtml(item, verdict.peerPriceAssessment)' in report
     assert 'zippickDecisionHtml(item, verdict)' in report
     for entry in ['openAptReport', 'loadCandidateReportSheet']:
@@ -938,9 +971,13 @@ item.priceComparison.peers.pop();
 assert.equal(verdict(item).scores.price,null);
 assert.match(render(),/2.1% 비싸요.*평소보다 싼지 비싼지는 자료가 부족해/);
 assert.doesNotMatch(render(),/평소 → 지금|zpr-price-years|평소 가격 차이를 감안하면/);
-item.priceComparison.throughMonth='2025-11';
-assert.match(render(),/평균 거래 가격을 비교할 자료가 부족해요/);
-assert.doesNotMatch(render(),/zpr-price-peer-table|비싸요/);
+item.priceComparison.throughMonth='2025-11';item.priceComparison.periodMonths=24;
+assert.match(render(),/마지막 거래는 2025-11/);
+assert.match(render(),/zpr-price-peer-table/);
+assert.match(render(),/과거 거래끼리 비교/);
+assert.match(render(),/비교 기간의 가격 차이/);
+assert.doesNotMatch(render(),/이 단지가 지금/);
+assert.equal(verdict(item).scores.price,null);
 """, ['candidateDisplayName','zippickPriceGapSentence','zippickPriceSelectionTier',
        'zippickPriceEvidenceHtml','zippickPriceComparisonHtml'])
 
@@ -1010,42 +1047,54 @@ const event=selector=>({target:{closest:value=>value===selector ? button : null}
        'refreshLocationScoreSheet','handleZippickReportScoreClick'])
 
 
-def test_rendered_header_uses_same_stars_title_and_excludes_private_finance():
-    run(r"""
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const zippickMarketVerdict=()=>({summary:'가격은 내렸고 거래는 비슷해요'});
-const zippickBuyBandHtml=()=>'';
-const zippickDecisionScoresHtml=()=>'';
-const item=base();let result=verdict(item);
-const html=zippickDecisionHtml(item,result);
-assert.equal(result.stars,4);assert.match(html,/aria-label="가격 요약"/);
-assert.match(html,/zpr-verdict-tag is-yes">매수 검토<\/span>/);assert.match(html,/단지 조건이 좋고 가격도 평소 수준 이하/);
-assert.doesNotMatch(html,/예산 안|현금.*부족|조건부로 매수 검토할 만해요/);
-item.policyImpact={cashGapEok:-100};assert.equal(zippickDecisionHtml(item,verdict(item)),html);
-item.priceComparison.method='simple';result=verdict(item);
-assert.match(zippickDecisionHtml(item,result),/판단 보류/);
-assert.doesNotMatch(zippickDecisionHtml(item,result),/매수 판단 3\/5/);
-assert.match(zippickDecisionHtml(item,result),/평균 거래 가격을 비교할 자료가 부족해요/);
-""", ['zippickSectionRatingHtml','zippickSectionRatingData','zippickCommonDecisionHtml','zippickOverallRatingHtml','zippickDecisionHtml'])
-
-
-def test_all_five_ratings_render_their_actual_fill_label_and_published_rules():
-    run(EXTREME_FIXTURE + r"""
-const esc=s=>String(s);
-const zippickReportTable=(head,rows)=>rows.map(row=>row.join(':')).join('\\n');
-const samples=[complete(),complete(),complete(),mixed(complete()),mixed(complete())];
-samples[1].priceComparison.shiftPp=0;
-samples[2].priceComparison.shiftPp=4;
-samples[3].priceComparison.shiftPp=4;
-samples[4].priceComparison.shiftPp=11;
-for(const [index,item] of samples.entries()){
- const result=verdict(item), stars=5-index;
- assert.equal(result.stars,stars);
- const html=zippickOverallRatingHtml(result,result.label);
- assert.ok(html.includes(`zpr-verdict-tag is-${result.tone}">${result.label}</span>`));
- assert.doesNotMatch(html,/매수 판단 [1-5]\/5|zpr-section-stars/);
- const rules=zippickCommonDecisionBasisHtml(result);
- for(const label of ['우선 검토','매수 검토','조건부 검토','매수 보류','다른 후보 우선','판단 보류'])assert.ok(rules.includes(label));
- assert.ok(rules.includes('판단 보류로 표시'));
+def test_past_or_single_trade_comparison_remains_visible_without_current_price_stars():
+    run(r'''
+const esc=String, candidateDisplayName=item=>item.name;
+const item=base();item.name='확인대상';
+Object.assign(item.priceComparison,{scope:'district',region:'강남구',method:'simple',
+  throughMonth:'2026-02',periodMonths:12,periodWidened:true,periodWidenedReason:'peer_evidence',
+  areaLabel:'84㎡',transactionCount:1,averagePriceEok:10,peerAveragePriceEok:12.5,differencePct:-20,
+  peers:[{name:'실제비교단지',legalDong:'논현동',region:'강남구',tier:1,transactionCount:2,
+    latestDealDate:'2026-08-10',averagePriceEok:12.5,households:500,approvalYear:2000,distanceMeters:1500}]});
+const v=verdict(item);
+assert.equal(v.scores.price,null);
+assert.equal(v.peerPriceAssessment.ready,true);
+assert.match(v.priceTitle,/실제비교단지보다 20% 싸요/);
+assert.match(v.priceTitle,/마지막 거래는 2026-02/);
+assert.doesNotMatch(v.priceTitle,/평균 거래 가격을 비교할 자료가 부족해요/);
+const table=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
+for(const evidence of ['실제비교단지','12.5억','최근 2건','마지막 거래 2026-08-10','최근 12개월','모든 단지의 비교 기간']) assert.ok(table.includes(evidence),evidence);
+assert.match(table,/이 비교는 가격 별점에 넣지 않아요/);
+item.priceComparison.throughMonth='2026-10';
+assert.match(verdict(item).priceTitle,/거래 1건으로 비교했어요/);
+assert.equal(verdict(item).scores.price,null);
+for(const invalid of ['2027-01','2026-99','']) {
+ item.priceComparison.throughMonth=invalid;
+ assert.equal(verdict(item).peerPriceAssessment.ready,false);
 }
-""", ['zippickOverallRatingHtml','zippickCommonDecisionBasisHtml'])
+item.priceComparison.throughMonth='2026-10';item.reportPeerState='error';
+assert.equal(verdict(item).peerPriceAssessment.ready,false);
+''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier'])
+
+
+def test_reference_peers_never_fabricate_target_price_or_stars():
+    run(r'''
+const esc=String,candidateDisplayName=item=>item.name;
+const item=base();item.name='대상';
+item.priceComparison={status:'reference_only',method:'peer_reference',referenceReason:'missing_target_trades',
+ region:'강남구',periodMonths:24,peers:[{name:'실제참고단지',region:'강남구',legalDong:'도곡동',exclusiveArea:84.98,
+ averagePriceEok:10,transactionCount:2,latestDealDate:'2026-08-11'}]};
+const result=verdict(item);
+assert.equal(result.scores.price,null);assert.equal(result.stars,null);
+assert.equal(result.peerPriceAssessment.ready,true);assert.equal(result.peerPriceAssessment.referenceOnly,true);
+assert.match(result.priceTitle,/최근 거래가 없어 비교 단지 1곳/);
+const html=zippickPriceEvidenceHtml(item,result.peerPriceAssessment);
+for(const evidence of ['실제참고단지','84.98㎡','10억','마지막 거래 2026-08-11','참고 단지 실거래','가격 별점에는 넣지 않아요']) assert.ok(html.includes(evidence),evidence);
+assert.doesNotMatch(html,/이 단지가 지금|이 단지가 평소|NaN|undefined/);
+assert.equal(zippickPriceAssessment(item).referenceOnly,true);
+item.priceComparison.referenceReason='different_area';
+assert.match(verdict(item).priceTitle,/다른 크기의 참고 단지/);
+assert.match(zippickPriceEvidenceHtml(item,verdict(item).peerPriceAssessment),/최대 25%/);
+item.priceIdentityVerified=false;assert.equal(verdict(item).peerPriceAssessment.ready,false);
+assert.equal(zippickPriceAssessment(item).ready,undefined);
+''', ['zippickPriceEvidenceHtml','zippickPriceComparisonHtml','zippickPriceSelectionTier','zippickPriceGapSentence','zippickPriceAssessment','zippickHasPriceComparison','zippickPriceHeading','zippickPricePeerLabel'])

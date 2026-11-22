@@ -1,0 +1,366 @@
+{
+  "11740100001542": {
+    "identity": {
+      "apartmentId": "11740100001542",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "명일동",
+      "jibun": "42"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1174010100100420000",
+    "noticeNumber": "서울특별시 제2026-427호",
+    "publishedAt": "2026-07-23",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=640663",
+    "floorAreaRatio": 299.99,
+    "buildingSiteAreaSqm": 38590.7,
+    "ratioLabel": "법적 상한",
+    "conditions": "제1종·제3종일반주거 부분과 공공주택 공급을 반영한 고시의 법적 상한이에요. 정비계획 용적률은 239.78%예요.",
+    "siteProof": {
+      "registerId": "10261471",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1174010100100420000",
+          "parcelAreaSqm": 39555.0,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1174010100100420000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "명일동 42 단일 필지·572세대와 고시가 일치. 고시의 용적률 산정표 및 건축물 계획표 모두 38,590.7㎡ 사용"
+    }
+  },
+  "11320100000447": {
+    "identity": {
+      "apartmentId": "11320100000447",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "legalDong": "도봉동",
+      "jibun": "87"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1132010800100870000",
+    "noticeNumber": "서울특별시 제2025-453호",
+    "publishedAt": "2025-08-14",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=618077",
+    "floorAreaRatio": 343.49,
+    "buildingSiteAreaSqm": 28616.5,
+    "ratioLabel": "법적 상한",
+    "conditions": "고시에서 공동주택 건축계획에 적용한 법적 상한은 343.49%예요. 정비계획 용적률 266.03%에 공공주택 공급에 따른 완화를 반영했어요.",
+    "siteProof": {
+      "registerId": "10111137",
+      "registeredParcelCount": 3,
+      "parcels": [
+        {
+          "pnu": "1132010800100870000",
+          "parcelAreaSqm": 28152.5,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010800100870000&scale=&selGbn=umd"
+        },
+        {
+          "pnu": "1132010800100870001",
+          "parcelAreaSqm": 409.6,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010800100870001&scale=&selGbn=umd"
+        },
+        {
+          "pnu": "1132010800100870002",
+          "parcelAreaSqm": 54.4,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010800100870002&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "본번과 두 부속 필지의 합계 28,616.50㎡가 건축물대장 대지면적 및 고시의 공동주택 획지와 일치"
+    }
+  },
+  "11320100000426": {
+    "identity": {
+      "apartmentId": "11320100000426",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "legalDong": "창동",
+      "jibun": "299"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1132010700102990000",
+    "noticeNumber": "서울특별시 제2025-217호",
+    "publishedAt": "2025-04-17",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=611344",
+    "floorAreaRatio": 369.62,
+    "buildingSiteAreaSqm": 23888.7,
+    "ratioLabel": "건축계획",
+    "conditions": "제3종일반주거와 준주거 부분을 합쳐 고시에 적힌 건축계획 용적률이에요. 면적을 반영한 법적 상한은 369.85%예요.",
+    "siteProof": {
+      "registerId": "10111444",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1132010700102990000",
+          "parcelAreaSqm": 23728.4,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010700102990000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "창동 299와 단지 694세대 일치. 기존 대지 23,728㎡와 토지이음 면적 23,728.4㎡ 대조. 변경 획지 23,888.7㎡"
+    }
+  },
+  "11320100000386": {
+    "identity": {
+      "apartmentId": "11320100000386",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "legalDong": "쌍문동",
+      "jibun": "388-33"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1132010500103880033",
+    "noticeNumber": "서울특별시 제2025-216호",
+    "publishedAt": "2025-04-17",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=611343",
+    "floorAreaRatio": 299.78,
+    "buildingSiteAreaSqm": 38467.7,
+    "ratioLabel": "건축계획",
+    "conditions": "쌍문한양1차 공동주택 획지의 건축계획 용적률이에요. 고시의 법적 상한은 300%예요.",
+    "siteProof": {
+      "registerId": "10111232",
+      "registeredParcelCount": 3,
+      "parcels": [
+        {
+          "pnu": "1132010500103880033",
+          "parcelAreaSqm": 35076.0,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010500103880033&scale=&selGbn=umd"
+        },
+        {
+          "pnu": "1132010500101030147",
+          "parcelAreaSqm": 5863.5,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010500101030147&scale=&selGbn=umd"
+        },
+        {
+          "pnu": "1132010500103950004",
+          "parcelAreaSqm": 305.1,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1132010500103950004&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "기존 단지 824세대 일치. 388-33과 103-147·395-4의 토지이음 면적 합계 41,244.6㎡과 구청 기존 대지 41,244㎡ 대조"
+    }
+  },
+  "11470100003174": {
+    "identity": {
+      "apartmentId": "11470100003174",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "목동",
+      "jibun": "903"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1147010200109030000",
+    "noticeNumber": "서울특별시 제2025-675호",
+    "publishedAt": "2025-12-04",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=637689",
+    "floorAreaRatio": 299.96,
+    "buildingSiteAreaSqm": 136717.3,
+    "ratioLabel": "건축계획",
+    "conditions": "공원과 사회복지시설을 제외한 공동주택 획지의 건축계획 용적률이에요. 고시의 법적 상한은 300%예요.",
+    "siteProof": {
+      "registerId": "10161673",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1147010200109030000",
+          "parcelAreaSqm": 146538.1,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010200109030000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "목동 903과 1,588세대 일치. 토지이음 면적 146,538.1㎡가 고시의 변경 전 획지 면적과 일치"
+    }
+  },
+  "11470100003177": {
+    "identity": {
+      "apartmentId": "11470100003177",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "목동",
+      "jibun": "911"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1147010200109110000",
+    "noticeNumber": "양천구 제2026-96호",
+    "publishedAt": "2026-10-22",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11470NTC202610290005/%EC%96%91%EC%B2%9C%EA%B5%AC_%EC%A0%9C2026-96%ED%98%B8_%EA%B3%A0%EC%8B%9C.pdf",
+    "floorAreaRatio": 299.35,
+    "buildingSiteAreaSqm": 90074.6,
+    "ratioLabel": "건축계획",
+    "conditions": "2026년 10월 변경 고시의 공동주택 건축계획 용적률이에요. 고시의 법적 상한은 299.87%예요.",
+    "siteProof": {
+      "registerId": "10161675",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1147010200109110000",
+          "parcelAreaSqm": 94634.5,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010200109110000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "목동 911 단일 필지를 대장·토지이음과 대조. 고시의 종전자산 1,362세대는 집픽과 일치. 건축물대장 총괄은 같은 지번에 1,368세대로 기재"
+    },
+    "existingRegisterArea": {
+      "registerId": "10161675",
+      "floorAreaForRatioSqm": 131615.62,
+      "sourceUrl": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do",
+      "sourceMonth": "2026-10",
+      "checkedAt": "2026-11-22"
+    }
+  },
+  "11215100003445": {
+    "identity": {
+      "apartmentId": "11215100003445",
+      "province": "서울특별시",
+      "district": "광진구",
+      "legalDong": "자양동",
+      "jibun": "695"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1121510500106950000",
+    "noticeNumber": "서울특별시 제2024-267호",
+    "publishedAt": "2024-05-30",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=595721",
+    "floorAreaRatio": 293.77,
+    "buildingSiteAreaSqm": 38089.84,
+    "ratioLabel": "법적 상한",
+    "conditions": "공동주택 획지 1·2에 공통으로 적용하는 고시의 예정 법적 상한이에요. 고시의 정비계획 용적률은 241.42%예요.",
+    "siteProof": {
+      "registerId": "10061555",
+      "registeredParcelCount": 2,
+      "parcels": [
+        {
+          "pnu": "1121510500106950000",
+          "parcelAreaSqm": 27139.9,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1121510500106950000&scale=&selGbn=umd"
+        },
+        {
+          "pnu": "1121510500106950001",
+          "parcelAreaSqm": 12075.4,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1121510500106950001&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "건축물대장 695·695-1과 고시 두 공동주택 획지 일치. 공공청사 1,125.46㎡ 제외"
+    },
+    "existingRegisterArea": {
+      "registerId": "10061555",
+      "floorAreaForRatioSqm": 62155.58,
+      "sourceUrl": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do",
+      "sourceMonth": "2026-10",
+      "checkedAt": "2026-11-22"
+    }
+  },
+  "11560100000972": {
+    "identity": {
+      "apartmentId": "11560100000972",
+      "province": "서울특별시",
+      "district": "영등포구",
+      "legalDong": "여의도동",
+      "jibun": "42"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1156011000100420000",
+    "noticeNumber": "영등포구 제2025-120호",
+    "publishedAt": "2025-07-03",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11560NTC202507090006/%EC%98%81%EB%93%B1%ED%8F%AC%EA%B5%AC_%EC%A0%9C2025-120%ED%98%B8_%EA%B3%A0%EC%8B%9C.pdf",
+    "floorAreaRatio": 599.72,
+    "buildingSiteAreaSqm": 31202,
+    "ratioLabel": "건축계획",
+    "conditions": "공동주택·부대복리시설·오피스텔을 포함한 복합 건축계획 용적률이에요. 고시의 상한은 600%예요.",
+    "siteProof": {
+      "registerId": "10201850",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1156011000100420000",
+          "parcelAreaSqm": 34879.0,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1156011000100420000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "여의도동 42, 단지 588세대 일치. 고시에서 획지 통합 및 변경 면적 31,202.00㎡ 확인"
+    }
+  },
+  "11560100000956": {
+    "identity": {
+      "apartmentId": "11560100000956",
+      "province": "서울특별시",
+      "district": "영등포구",
+      "legalDong": "여의도동",
+      "jibun": "41"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1156011000100410000",
+    "noticeNumber": "서울특별시 제2026-52호",
+    "publishedAt": "2026-01-29",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=640868",
+    "floorAreaRatio": 470.59,
+    "buildingSiteAreaSqm": 26876.3,
+    "ratioLabel": "법적 상한",
+    "conditions": "변경 후 복합용지의 예정 법적 상한이에요. 공공주택 공급 등에 따른 완화가 반영된 값이며 정비계획 용적률은 371.80%예요.",
+    "siteProof": {
+      "registerId": "10201716",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1156011000100410000",
+          "parcelAreaSqm": 31699.0,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1156011000100410000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "여의도동 41과 576세대 일치. 토지이음 면적 31,699㎡가 고시의 기존 주택 획지와 일치"
+    }
+  },
+  "11560100000962": {
+    "identity": {
+      "apartmentId": "11560100000962",
+      "province": "서울특별시",
+      "district": "영등포구",
+      "legalDong": "여의도동",
+      "jibun": "51"
+    },
+    "kind": "verified_mixed_zone_plan",
+    "pnu": "1156011000100510000",
+    "noticeNumber": "서울특별시 제2026-363호",
+    "publishedAt": "2026-06-25",
+    "checkedAt": "2026-11-21",
+    "sourceUrl": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11000TTC202609230005/%EA%B3%A0%EC%8B%9C%EB%AC%B8%282026-363%29_%EC%97%AC%EC%9D%98%EB%8F%84%20%EC%82%BC%EC%9D%B5%EC%95%84%ED%8C%8C%ED%8A%B8.pdf",
+    "floorAreaRatio": 534,
+    "buildingSiteAreaSqm": 13574.55,
+    "ratioLabel": "정비계획 상한",
+    "conditions": "공공임대주택·기숙사·입체공원 등의 공공기여를 반영한 복합용지 정비계획 상한이에요.",
+    "siteProof": {
+      "registerId": "10201851",
+      "registeredParcelCount": 1,
+      "parcels": [
+        {
+          "pnu": "1156011000100510000",
+          "parcelAreaSqm": 18565.0,
+          "checkedAt": "2026-11-21",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1156011000100510000&scale=&selGbn=umd"
+        }
+      ],
+      "scopeEvidence": "여의도동 51 단일 필지와 특별계획구역 18,565㎡ 일치. 고시의 용적률 산정 대지는 13,574.55㎡"
+    }
+  }
+}

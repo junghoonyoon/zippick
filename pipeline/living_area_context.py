@@ -53,6 +53,53 @@ def recent(value, day):
     return date is not None and 0 <= (day-date).days <= 120
 
 
+def _road_address(value):
+    """Normalize spelling and whitespace only; never discard the street or number."""
+    return re.sub(r'\s+', '', str(value or '').replace('서울특별시', '서울'))
+
+
+def _shared_road_address(identity, day=None):
+    """Use an existing shared address match; this must never initiate geocoding."""
+    if not identity.get('apartmentId'):
+        return ''
+    import kakao_station_distances as stations
+    record = stations.cached_record(identity) or {}
+    checked = sources.date(str(record.get('fetchedAt') or '')[:10])
+    if (record.get('source') != 'kakao-local-v2'
+            or record.get('status') not in ('ok', 'station_not_found')
+            or record.get('address') != stations.entity_address(identity)
+            or record.get('apartmentName') != identity.get('name')
+            or not checked or not 0 <= ((day or dt.date.today()) - checked).days <= 120):
+        return ''
+    return _road_address(record.get('matchedAddress'))
+
+
+def exact_binding(target, rows_by_area, *, day=None):
+    district = target.get('district', target.get('region'))
+    dong, lot = target.get('legalDong'), str(target.get('jibun') or '').strip()
+    name = re.sub(r'\s+', '', str(target.get('name') or '')).removesuffix('아파트')
+    road = _shared_road_address(target, day)
+    households = target.get('households')
+    matches = []
+    for row in rows_by_area.get((district, dong), ()):
+        code_match = target.get('kaptCode') and row['apt_cd'] == target['kaptCode']
+        name_match = re.sub(r'\s+', '', str(row.get('apt_nm') or '')).removesuffix('아파트') == name
+        lot_match = (bool(re.fullmatch(r'\d+(?:-\d+)?', lot)) and row.get('daddr') == lot
+                     and (not isinstance(households, int) or isinstance(households, bool)
+                          or households <= 0 or row.get('tnohsh') == households))
+        road_match = (road and road == _road_address(row.get('apt_rdn_addr'))
+                      and isinstance(households, int) and not isinstance(households, bool)
+                      and households > 0 and row.get('tnohsh') == households)
+        if code_match or (name and name_match and (lot_match or road_match)):
+            matches.append(row)
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    return {'sourceRecordId':row['apt_cd'], 'district':district, 'legalDong':dong,
+            'expectedName':row['apt_nm'], 'expectedRoadAddress':row['apt_rdn_addr'],
+            'expectedHouseholds':row['tnohsh']}
+
+
 def prepare(identity, projects, observation, day):
     projects = copy.deepcopy(projects)
     observation = copy.deepcopy(observation) if observation else {
@@ -115,25 +162,6 @@ def prepare(identity, projects, observation, day):
         return {'latitude':latitude,'longitude':longitude,'geometryType':'point','coordinateBasis':'official_point',
                 'verificationStatus':'verified','evidenceIds':[key], 'sourceRecordId':row['apt_cd']}
 
-    def exact_binding(target):
-        district = target.get('district', target.get('region'))
-        dong, lot = target.get('legalDong'), str(target.get('jibun') or '').strip()
-        name = re.sub(r'\s+', '', str(target.get('name') or '')).removesuffix('아파트')
-        matches = []
-        for row in rows_by_area.get((district, dong), ()):
-            code_match = target.get('kaptCode') and row['apt_cd'] == target['kaptCode']
-            name_match = re.sub(r'\s+', '', str(row.get('apt_nm') or '')).removesuffix('아파트') == name
-            # Only a complete lot number is accepted; never parse a partial address.
-            lot_match = bool(re.fullmatch(r'\d+(?:-\d+)?', lot)) and row.get('daddr') == lot
-            if code_match or (name and name_match and lot_match):
-                matches.append(row)
-        if len(matches) != 1:
-            return None
-        row = matches[0]
-        return {'sourceRecordId':row['apt_cd'], 'district':district, 'legalDong':dong,
-                'expectedName':row['apt_nm'], 'expectedRoadAddress':row['apt_rdn_addr'],
-                'expectedHouseholds':row['tnohsh']}
-
     if not observation.get('center'):
         for binding in bundle.get('bindings', []):
             if all(identity.get(k) == binding.get(k) for k in ('apartmentId','district','legalDong','jibun')):
@@ -147,11 +175,11 @@ def prepare(identity, projects, observation, day):
             point = location(binding)
             if point:
                 observation.setdefault('projectLocations', {}).setdefault(project['id'], point)
-    if not observation.get('center') and (binding := exact_binding(identity)):
+    if not observation.get('center') and (binding := exact_binding(identity, rows_by_area, day=day)):
         if point := location(binding):
             observation['center'] = point
     for project in projects:
-        if project['id'] not in observation.setdefault('projectLocations', {}) and (binding := exact_binding(project)):
+        if project['id'] not in observation.setdefault('projectLocations', {}) and (binding := exact_binding(project, rows_by_area, day=day)):
             if point := location(binding):
                 observation['projectLocations'][project['id']] = point
     return projects, observation
@@ -340,32 +368,32 @@ EARLY_STAGES = {'planning', 'designated'}
 
 # Typical durations are general practice for Korean redevelopment, not a schedule.
 TYPICAL_TIMING = {
-    'planning':'조합 설립·인가·관리처분을 모두 거쳐야 해서 입주까지 보통 10년 이상 걸려요.',
-    'designated':'조합 설립·인가·관리처분을 모두 거쳐야 해서 입주까지 보통 10년 이상 걸려요.',
-    'association':'사업 인가와 관리처분이 남아 있어 입주까지 보통 7~10년 걸려요.',
-    'approved':'관리처분과 이주를 거쳐 입주까지 보통 5~7년 걸려요.',
-    'disposal':'이주·철거 뒤 보통 1~2년 안에 착공하고, 착공 뒤 약 3년이면 입주해요.',
-    'construction':'보통 착공 뒤 약 3년이면 입주해요.',
+    'planning':'초기 단계라 입주까지 보통 10년 이상 걸려요.',
+    'designated':'초기 단계라 입주까지 보통 10년 이상 걸려요.',
+    'association':'인가와 관리처분이 남아 있어 입주까지 보통 7~10년 걸려요.',
+    'approved':'관리처분과 이주 뒤 입주까지 보통 5~7년 걸려요.',
+    'disposal':'착공까지 보통 1~2년, 그 뒤 입주까지 약 3년 걸려요.',
+    'construction':'착공 뒤 입주까지 보통 3년 걸려요.',
 }
 PROJECT_CHECK = {
-    'planning':'아직 초기라 무산되거나 크게 늦어질 수 있어요.',
-    'designated':'아직 초기라 무산되거나 크게 늦어질 수 있어요.',
-    'association':'사업 인가가 언제 나는지 확인하세요. 조합 단계에서 오래 멈추는 사업도 있어요.',
-    'approved':'관리처분 인가 시기와 분담금 갈등이 있는지 확인하세요.',
-    'disposal':'이주가 시작되면 주변 전세 수요가 잠시 늘 수 있어요.',
-    'construction':'입주가 몰리는 해에는 주변 전세가가 흔들릴 수 있어요.',
+    'planning':'초기 단계라 사업이 취소되거나 늦어질 수 있어요.',
+    'designated':'초기 단계라 사업이 취소되거나 늦어질 수 있어요.',
+    'association':'사업 인가와 관리처분까지 진행되는지 살펴보세요.',
+    'approved':'관리처분 일정과 추가 분담금을 확인하세요.',
+    'disposal':'이주가 시작되면 주변 전세 수요가 늘 수 있어요.',
+    'construction':'입주가 몰리면 주변 전세가가 흔들릴 수 있어요.',
 }
 STAGE_SHORT = {'planning':'계획', 'designated':'구역 지정', 'association':'조합 설립', 'approved':'사업 인가',
                'disposal':'관리처분', 'construction':'공사 중', 'completed':'완공'}
 
 
 def _project_impact(meters, households):
-    scale = f'{households:,.0f}세대 규모의 큰 사업이에요. ' if households and households >= 3000 else ''
+    scale = f'{households:,.0f}세대 규모예요. ' if households and households >= 3000 else ''
     if meters <= 500:
-        return scale + '걸어서 오가는 바로 옆 동네가 새 아파트 단지로 바뀌어요.'
+        return scale + '가까워 생활시설 변화가 직접 닿을 수 있어요.'
     if meters <= 1000:
-        return scale + '걸어서 갈 수 있는 거리라 상권·학교 같은 생활시설 변화를 함께 누릴 수 있어요.'
-    return scale + '같은 생활권이지만 조금 떨어져 있어, 바로 옆 사업보다 체감은 작아요.'
+        return scale + '같은 생활권이라 주변 상권·학교가 달라질 수 있어요.'
+    return scale + '거리가 있어 이 단지에 미치는 영향은 더 작을 수 있어요.'
 
 
 def key_projects(housing_component, projects, limit=3):
@@ -389,7 +417,7 @@ def key_projects(housing_component, projects, limit=3):
             timing = f'입주 예정 {year}년' + (f' {int(month[:2])}월' if month[:2].isdigit() else '') + '이에요. 공식 자료 기준이에요.'
             basis = 'official'
         else:
-            timing = (TYPICAL_TIMING.get(stage) or '진행 단계를 더 확인해야 해요.') + ' 일반적인 기간이며 공식 일정이 아니에요.'
+            timing = TYPICAL_TIMING.get(stage) or '진행 단계를 더 확인해야 해요.'
             basis = 'typical'
         cards.append({'projectId':row.get('projectId'),
                       'name':_project_label(row.get('name') or project.get('name') or '주변 사업'),
@@ -611,28 +639,21 @@ def conclude(result, identity):
     elif direct and score >= 3.5:
         verdict = 'good'
         reason = '정비사업 구역까지 걸어가는 길이 이어져 있어요'
-        advice = [f'{lead_name}에 새 아파트와 생활시설이 들어서면 {subject}에서도 가까이 누릴 수 있어요.',
-                  '완공 시점에 맞춰 주변 새 아파트와 가격 차이를 살펴보세요.']
+        advice = ['완공 시점에 주변 새 아파트 가격과 비교해 보세요.']
     elif strong_plans:
         verdict = 'good'
         reason = '정비사업과 새 역, 두 계획이 함께 있어요'
-        advice = [f'{named_subject} 주변이 새 아파트 동네로 바뀌고, 새 역도 계획된 곳이에요.',
-                  '두 계획이 함께 있는 단지는 비교 후보로 먼저 볼 만해요.',
-                  '다만 기대가 이미 가격에 들어갔는지 주변 새 아파트 가격과 비교해 보세요.']
+        advice = [f'{named_subject} 주변 새 아파트와 가격 차이를 비교해, 계획이 얼마나 반영됐는지 살펴보세요.']
     elif clustered_plans:
         verdict = 'good'
         reason = '정비사업이 몰려 있고, 예정역도 가까워요'
-        advice = [f'{named_subject} 한두 곳이 아니라 동네 전체가 바뀌는 곳이에요.',
-                  '사업마다 속도가 달라서 몇 년에 걸쳐 바뀐다고 보세요.',
-                  '가장 빠른 사업의 진행 상황부터 확인하세요.']
+        advice = ['사업마다 속도가 달라요. 가까운 사업의 단계와 일정을 살펴보세요.']
     elif score >= 3.8:
         # Rail is only a bonus now, so a large, advanced housing change alone can be good.
         verdict = 'good'
         reason = ('정비사업과 새 철도 계획이 함께 있어요' if rail_input and (transport_score or 0) >= 3.0 else
                   '정비사업 규모가 커서 동네가 크게 바뀔 곳이에요')
-        advice = [f'{named_subject} 한두 곳이 아니라 동네 전체가 새 아파트로 바뀌는 곳이에요.',
-                  '착공이 가까운 사업부터 순서대로 동네가 달라져요.',
-                  '입주가 몰리는 해에는 전세가와 새 아파트 가격 차이를 함께 확인하세요.']
+        advice = ['가까운 사업의 입주 시기와 주변 전세 물량을 함께 살펴보세요.']
     else:
         verdict = 'weak' if score < 3.0 else 'normal'
         if lead and housing_known and transport_known and housing_score >= 3.5 and transport_score < 3.0:
@@ -640,29 +661,21 @@ def conclude(result, identity):
                       if rail_component.get('noUsefulPlannedStation') else
                       ('정비사업은 많지만, ' if housing_count >= 3 else '정비사업은 기대되지만, ')
                       + ('새 교통 호재는 약해요' if rail_known else '확인한 예정역은 직선 2km 밖에 있어요'))
-            advice = [f"{named_subject} '교통이 좋아지는 곳'보다 '동네가 새 아파트로 바뀌는 곳'에 가까워요.",
-                      '매수 판단의 근거는 새 철도보다 주변 정비사업이에요.',
-                      '사업이 끝날 때마다 새 아파트와 이 단지의 가격 차이를 비교해 보세요.']
+            advice = ['가까운 정비사업이 실제 착공 단계에 들어가는지 확인하세요.']
         elif lead and rail_name and housing_known and transport_known and transport_score >= 3.5 and housing_score < 3.0:
             reason = '새 역은 기대되지만, 동네 변화는 작아요'
-            advice = [f'{named_subject} 새 역이 생기면 출퇴근이 편해질 수 있어요.',
-                      '하지만 동네 모습은 크게 바뀌지 않아요.',
-                      '착공과 개통 일정이 실제로 진행되는지가 가장 중요해요.']
+            advice = ['개통 시기와 실제 이용할 역 위치를 공식 자료에서 확인하세요.']
         elif planned_move_in and verdict == 'normal':
             reason = '주변 사업이 입주 때까지 얼마나 진행될지가 관건이에요'
-            advice = [f'{named_subject} 입주 직후에 주변이 아직 공사 중일 수 있어요.',
-                      '주변 사업이 끝나면 이 단지와 새 아파트가 서로 비교 대상이 돼요.',
-                      '입주 시기와 주변 공사 일정을 겹쳐서 보세요.']
+            advice = ['입주 시점에 주변 공사가 끝나지 않는 곳이 있는지 확인하세요.']
         elif verdict == 'weak':
             if lead and lead_stage in EARLY_STAGES and isinstance(lead_meters, (int, float)) and lead_meters > 1000:
                 reason = '계획은 있지만, 아직 초기이고 거리도 멀어요'
-                advice = [f'{named_subject} 몇 년 뒤 주변이 바뀔 수는 있지만, 지금 가격에 넣기에는 이른 단계예요.',
-                          '사업이 조합 설립이나 인가로 넘어가면 다시 볼 만해요.']
+                advice = ['사업이 조합 설립이나 인가까지 진행되는지 공식 자료를 확인하세요.']
             else:
                 reason = ('주변 계획은 있지만, 가점이 될 만큼 크지 않아요' if lead or rail_name else
                           '주변에 큰 변화 계획이 아직 없어요')
-                advice = [f'{named_subject} 변화를 기대하고 사는 단지는 아니에요.',
-                          '지금의 교통, 학교, 상권이 마음에 드는지로 판단하세요.']
+                advice = ['현재 교통·학교·상권이 생활에 맞는지 먼저 확인하세요.']
         else:
             reason = ('정비사업과 새 철도 계획은 있지만, 교통 가점은 없어요'
                       if lead and rail_component.get('noUsefulPlannedStation') else
@@ -670,8 +683,7 @@ def conclude(result, identity):
                       '정비사업은 있지만, 새 교통 계획은 확인되지 않았어요' if lead else
                       '새 철도 계획은 있지만, 주변 정비사업은 확인되지 않았어요' if rail_name else
                       '확인된 계획의 실제 효과는 더 지켜봐야 해요')
-            advice = [f'{named_subject} 변화 계획은 있지만, 바로 체감할 정도는 아니에요.',
-                      '가장 가까운 사업의 진행 단계를 지켜보세요.']
+            advice = ['가까운 사업의 진행 단계와 일정이 공식 자료로 확인되는지 살펴보세요.']
 
     if lead_meters is not None or rail_meters is not None:
         caveats.insert(0, '거리는 모두 직선 기준이에요. 실제 걸어가는 길과 달라요.')

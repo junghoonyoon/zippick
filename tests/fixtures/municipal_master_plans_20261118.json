@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "records": {
+    "분당-2035": {
+      "status": "approved_master_plan",
+      "province": "경기도",
+      "city": "성남시",
+      "name": "2035 분당 노후계획도시 정비기본계획",
+      "districtPlanNames": [
+        "분당"
+      ],
+      "targetScope": "zone_apartment_reference",
+      "apartmentFarByZone": {
+        "제3종일반주거지역": 326
+      },
+      "sourceUrl": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
+      "approvalSourceUrl": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=66080&subject_Code=BO01",
+      "approvalConfirmedAt": "2025-05-28",
+      "checkedAt": "2026-11-18T13:42:13.158713+00:00",
+      "sourceDate": "2026-02-04",
+      "documentSha256": "e1f50bc7080a120be2798a9c0d5dde756074335dc0d5a6c0e71a7c7636764e60",
+      "requirements": [
+        "해당 노후계획도시 기본계획 범위 안의 아파트로 정비하는 조건",
+        "특별정비계획의 구역·공공기여·높이·기반시설과 심의 결과에 따라 실제 적용 용적률 결정"
+      ]
+    },
+    "일산-2035": {
+      "status": "approved_master_plan",
+      "province": "경기도",
+      "city": "고양시",
+      "name": "2035 일산 노후계획도시 정비기본계획",
+      "districtPlanNames": [
+        "일산",
+        "일산지구"
+      ],
+      "targetScope": "zone_apartment_reference",
+      "apartmentFarByZone": {
+        "제3종일반주거지역": 300
+      },
+      "sourceUrl": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
+      "approvalSourceUrl": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=66080&subject_Code=BO01",
+      "approvalConfirmedAt": "2025-05-28",
+      "checkedAt": "2026-11-18T13:42:13.158851+00:00",
+      "sourceDate": "2026-02-04",
+      "documentSha256": "e1f50bc7080a120be2798a9c0d5dde756074335dc0d5a6c0e71a7c7636764e60",
+      "requirements": [
+        "해당 노후계획도시 기본계획 범위 안의 아파트로 정비하는 조건",
+        "특별정비계획의 구역·공공기여·높이·기반시설과 심의 결과에 따라 실제 적용 용적률 결정"
+      ]
+    },
+    "중동-2035": {
+      "status": "approved_master_plan",
+      "province": "경기도",
+      "city": "부천시",
+      "name": "2035 중동 노후계획도시 정비기본계획",
+      "districtPlanNames": [
+        "중동",
+        "중동지구"
+      ],
+      "targetScope": "zone_apartment_reference",
+      "apartmentFarByZone": {
+        "제3종일반주거지역": 350
+      },
+      "sourceUrl": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
+      "approvalSourceUrl": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=66080&subject_Code=BO01",
+      "approvalConfirmedAt": "2025-05-28",
+      "checkedAt": "2026-11-18T13:42:13.158940+00:00",
+      "sourceDate": "2026-02-04",
+      "documentSha256": "e1f50bc7080a120be2798a9c0d5dde756074335dc0d5a6c0e71a7c7636764e60",
+      "requirements": [
+        "해당 노후계획도시 기본계획 범위 안의 아파트로 정비하는 조건",
+        "특별정비계획의 구역·공공기여·높이·기반시설과 심의 결과에 따라 실제 적용 용적률 결정"
+      ]
+    },
+    "산본-2035": {
+      "status": "approved_master_plan",
+      "province": "경기도",
+      "city": "군포시",
+      "name": "2035 산본 노후계획도시 정비기본계획",
+      "districtPlanNames": [
+        "산본",
+        "산본지구"
+      ],
+      "targetScope": "zone_apartment_reference",
+      "apartmentFarByZone": {
+        "제3종일반주거지역": 330
+      },
+      "sourceUrl": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
+      "approvalSourceUrl": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=66080&subject_Code=BO01",
+      "approvalConfirmedAt": "2025-05-28",
+      "checkedAt": "2026-11-18T13:42:13.159025+00:00",
+      "sourceDate": "2026-02-04",
+      "documentSha256": "e1f50bc7080a120be2798a9c0d5dde756074335dc0d5a6c0e71a7c7636764e60",
+      "requirements": [
+        "해당 노후계획도시 기본계획 범위 안의 아파트로 정비하는 조건",
+        "특별정비계획의 구역·공공기여·높이·기반시설과 심의 결과에 따라 실제 적용 용적률 결정"
+      ]
+    },
+    "평촌-2035": {
+      "status": "approved_master_plan",
+      "province": "경기도",
+      "city": "안양시",
+      "name": "2035 평촌 노후계획도시 정비기본계획",
+      "districtPlanNames": [
+        "평촌",
+        "평촌지구"
+      ],
+      "targetScope": "zone_apartment_reference",
+      "apartmentFarByZone": {
+        "제3종일반주거지역": 330
+      },
+      "sourceUrl": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
+      "approvalSourceUrl": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=66080&subject_Code=BO01",
+      "approvalConfirmedAt": "2025-05-28",
+      "checkedAt": "2026-11-18T13:42:13.159108+00:00",
+      "sourceDate": "2026-02-04",
+      "documentSha256": "e1f50bc7080a120be2798a9c0d5dde756074335dc0d5a6c0e71a7c7636764e60",
+      "requirements": [
+        "해당 노후계획도시 기본계획 범위 안의 아파트로 정비하는 조건",
+        "특별정비계획의 구역·공공기여·높이·기반시설과 심의 결과에 따라 실제 적용 용적률 결정"
+      ]
+    }
+  }
+}

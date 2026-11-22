@@ -135,6 +135,26 @@ UI는 **같은 데이터**, **같은 정보**, **같은 UI 형태**를 보여줘
 http://127.0.0.1:8766
 ```
 
+### 로컬과 운영의 수집 자료
+
+실거래·역·학교·시세 지수는 **운영 공용 원본 한 곳**을 기준으로 한다.
+로컬 서버는 시작할 때 원본을 받고, 기본 1분마다 변경 여부를 확인한다.
+새 자료의 검증이 끝나야 읽기 자료를 교체한다. 로컬에서 별도로 수집하거나
+운영 자료를 덮어쓰지 않는다. SSH 접속 권한과 `ssh`, `rsync`가 필요하다.
+
+연결 상태는 `/api/status`의 `sharedData`에서 확인한다. `ready`는 연결 정상,
+`stale`은 연결 실패로 마지막 정상 자료를 사용 중이라는 뜻이다.
+처음 연결에 실패했고 정상 자료도 없으면 서버를 시작하지 않는다.
+
+```bash
+.venv/bin/python pipeline/shared_data.py --status
+```
+
+`ZIPPICK_DATA_MODE=auto`가 기본이다. 운영 공용 폴더는 원본을 갱신하는
+`primary`, 로컬은 읽기 전용인 `replica`로 동작한다. 단위 검사는
+`tests/conftest.py`에서 `isolated` 모드를 사용해 실제 원본과 분리한다.
+호출 실패를 자료 없음으로 저장하거나 예전 로컬 파일로 몰래 대체하지 않는다.
+
 지역별 대장 순위를 저장된 거래 데이터만으로 수동 확인하려면:
 
 ```bash
@@ -144,7 +164,8 @@ PYTHONPATH=pipeline python3 pipeline/apartment_leaders.py \
   --category price --cache-only
 ```
 
-카카오 REST 키를 설정한 뒤 지역별 지하철 거리를 수집하려면:
+카카오 REST 키를 설정한 **운영 서버의 공용 캐시를 사용하는 작업 폴더**에서
+지역별 지하철 거리를 수집하려면:
 
 ```bash
 PYTHONPATH=pipeline python3 pipeline/kakao_station_distances.py \

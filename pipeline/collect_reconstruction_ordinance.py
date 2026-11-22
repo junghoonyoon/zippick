@@ -1,12 +1,14 @@
-"""Recheck the official current Seoul ordinance version on the primary."""
+"""Recheck current municipal ordinance versions on the shared primary."""
 import datetime as dt
+import hashlib
+from pathlib import Path
 from html.parser import HTMLParser
 import json
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from urllib.error import URLError
+from urllib.error import URLError, HTTPError
 from urllib.request import Request, urlopen
 
 import apartment_reconstruction as reconstruction
@@ -94,21 +96,94 @@ def collect(*, opener=urlopen):
             'unprocessed': 0, 'status': status, 'effectiveAt': current}
 
 
+
+def configured_regions():
+    records=json.loads(reconstruction.ORDINANCES_PATH.read_text())['records']
+    return [(province+'|'+city if 'municipalities' in value else province,city,rule)
+            for province,value in records.items()
+            for city,rule in (value.get('municipalities') or {province:value}).items()]
+
+
+class _VisibleText(HTMLParser):
+    def __init__(self):super().__init__();self.hidden=0;self.parts=[]
+    def handle_starttag(self,tag,attrs):
+        if tag in ('script','style'):self.hidden+=1
+    def handle_endtag(self,tag):
+        if tag in ('script','style'):self.hidden=max(0,self.hidden-1)
+    def handle_data(self,value):
+        if not self.hidden:self.parts.append(value)
+
+
+def collect_regions(*,opener=urlopen,refresh=False):
+    """Version changes suppress numerical rules until reviewed; never guess new law."""
+    shared_data.require_writer();path=shared_data.cache_path(FILE);regions=configured_regions()
+    stats={'total':len(regions),'processed':0,'success':0,'failed':0,'reused':0,'unprocessed':0,'requests':0,'stoppedCode':None}
+    for key,city,rule in regions:
+        data=store.read_json_object(path) if path.exists() else {'records':{}}
+        old=(data.get('records') or {}).get(key) or {};checked=reconstruction._date(old.get('checkedAt'))
+        if (not refresh and checked and 0<=(dt.date.today()-checked).days<REFRESH_DAYS
+                and not old.get('lastError') and old.get('effectiveAt')==rule.get('effectiveAt')
+                and old.get('sourceUrl')==rule.get('verificationUrl',URL)):
+            stats['reused']+=1;stats['processed']+=1;continue
+        source=rule.get('verificationUrl') or (URL if key=='서울특별시' else rule['sourceUrl'])
+        record=None
+        try:
+            stats['requests']+=1
+            with opener(Request(source,headers={'User-Agent':'Zippick/1.0 public-ordinance-verification'}),timeout=20) as f:landing=f.read(1_000_001)
+            if len(landing)>1_000_000:raise ValueError('oversize')
+            seq=re.search(r'id="ordinSeq"\s+value="(\d+)"',landing.decode())[1]
+            document='https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq='+seq+'&gubun=ELIS&chrClsCd=010202'
+            stats['requests']+=1
+            with opener(Request(document,headers={'User-Agent':'Zippick/1.0 public-ordinance-verification'}),timeout=20) as f:raw=f.read(3_000_001)
+            if len(raw)>3_000_000:raise ValueError('oversize')
+            text=_VisibleText();text.feed(raw.decode());plain=' '.join(text.parts)
+            match=re.search(r'\[시행\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.',plain)
+            if not match or city not in plain[:1000]:raise ValueError('title/date')
+            effective=dt.date(*map(int,match.groups())).isoformat()
+            record={'status':'verified' if effective==rule['effectiveAt'] else 'changed','effectiveAt':effective,
+                    'checkedAt':_now(),'sourceUrl':source,'documentUrl':document,'ordinanceSequence':seq,
+                    'sha256':hashlib.sha256(raw).hexdigest()}
+            archive=shared_data.cache_path('source_documents/municipal_ordinances');archive.mkdir(parents=True,exist_ok=True)
+            import os,tempfile
+            target=archive/(key.replace('|','_')+'.html')
+            fd,tmp=tempfile.mkstemp(dir=archive,prefix='.ordinance-')
+            try:
+                with os.fdopen(fd,'wb') as f:f.write(raw)
+                os.replace(tmp,target)
+            finally:
+                if os.path.exists(tmp):os.unlink(tmp)
+            stats['success']+=1
+        except (URLError,OSError,ValueError,TypeError,UnicodeError) as exc:
+            code=str(getattr(exc,'code',''));failure={'status':'access_denied' if code in ('401','403','429') else 'connection_error','checkedAt':_now(),'errorCode':code}
+            record={**old,'lastError':failure} if old else {**failure,'sourceUrl':source}
+            stats['failed']+=1
+            if code in ('401','403','429'):stats['stoppedCode']=code
+        with store.exclusive_file_lock(path):
+            current=store.read_json_object(path) if path.exists() else {'version':1,'records':{}}
+            if not isinstance(current.get('records'),dict):raise ValueError('invalid ordinance source')
+            current['records'][key]=record;current['updatedAt']=_now();store.write_json_atomically(path,current)
+        stats['processed']+=1
+        if stats['stoppedCode']:break
+    stats['unprocessed']=stats['total']-stats['processed'];return stats
+
 def request():
     global _JOB, _LAST_ATTEMPT
     if shared_data.read_only(): return False
     path = shared_data.cache_path(FILE)
     try:
         data = reconstruction._read(str(path), reconstruction._stamp(path))
-        record = data['records'].get('서울특별시') or {}
-        checked = reconstruction._date(record.get('checkedAt'))
-        if checked and 0 <= (dt.date.today() - checked).days < REFRESH_DAYS and not record.get('lastError'):
-            return False
+        recent=True
+        for key,city,rule in configured_regions():
+            record=data['records'].get(key) or {};checked=reconstruction._date(record.get('checkedAt'))
+            if not (checked and 0 <= (dt.date.today()-checked).days < REFRESH_DAYS and not record.get('lastError')
+                    and record.get('sourceUrl')==rule.get('verificationUrl',URL)):
+                recent=False;break
+        if recent:return False
     except (OSError, ValueError, TypeError):
         return False
     with _LOCK:
         if _JOB and not _JOB.done(): return True
         if time.monotonic() - _LAST_ATTEMPT < 900: return False
         _LAST_ATTEMPT = time.monotonic()
-        _JOB = _POOL.submit(collect)
+        _JOB = _POOL.submit(collect_regions)
     return True

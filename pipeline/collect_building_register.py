@@ -13,6 +13,7 @@ import shared_data
 import building_register_identity
 
 STOP_CODES = {"20", "21", "22", "30", "31", "32", "99", "401", "403", "429", "missing_key"}
+RETRY_CODES = {"connection_error", "500", "502", "503", "504"}
 _POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="building-register")
 _LOCK = threading.Lock()
 _JOBS = {}
@@ -117,7 +118,7 @@ def collect(entities, *, refresh=False, fetcher=None):
                     snapshot = fetcher(parcel["sigunguCd"], parcel["bjdongCd"], parcel["bun"], parcel["ji"], plat_gb_cd=parcel["platGbCd"])
                     break
                 except building_hub.BuildingHubError as exc:
-                    if exc.code != "connection_error" or attempt:
+                    if exc.code not in RETRY_CODES or attempt:
                         raise
                     time.sleep(0.5)
             state = "ok" if snapshot["records"] else "no_records"

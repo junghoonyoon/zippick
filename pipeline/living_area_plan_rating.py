@@ -214,7 +214,7 @@ def calculate(projects, spatial, day, extra_rail=()):
     if unscored_rail_lines and output['subScores']['transport'] is None:
         output['missingReasons']['transport'] = (
             f'직선 2km 안에 예정역 참고 위치가 있지만, {len(unscored_rail_lines)}개 노선은 단계가 미확인됐거나 이 점수의 대상이 아니어서 보류했어요.')
-    output['stagePolicy'] = '주거 사업 실현 가능성: 계획 10% · 구역 지정 20% · 조합 설립 35% · 사업 인가 55% · 관리처분 70% · 착공 90%'
+    output['stagePolicy'] = '주거 사업 단계별 반영 비중(성공 확률 아님): 계획 10% · 구역 지정 20% · 조합 설립 35% · 사업 인가 55% · 관리처분 70% · 착공 90%'
     output['aggregationPolicy'] = '주거환경 점수에 새 철도 가점(최대 +1점)을 더해요. 종합점수는 5점을 넘지 않아요.'
     output['distancePolicy'] = '주거 거리 계수: 직선 0m 100% · 800m 60% · 2km 20%. 철도는 이 계수를 바탕으로 참고 위치 접근성을 계산해요.'
     return output

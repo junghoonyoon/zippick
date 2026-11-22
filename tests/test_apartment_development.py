@@ -46,6 +46,9 @@ def registry(*rows):
     ('하안주공7단지','하안주공6·7단지','하안동'),
     ('목동신시가지아파트7단지','목동7','목동'),
     ('가락(1차)쌍용아파트','가락쌍용1차아파트 리모델링주택조합','가락동'),
+    ('현대(6차)','가락현대6차아파트 가로주택정비사업','가락동'),
+    ('개포주공7단지','개포주공6,7단지아파트 재건축정비사업조합','개포동'),
+    ('중계4단지주공아파트','중계주공4단지 재건축사업','중계동'),
 ])
 def test_name_variations_preserve_actual_complex_number(left,right,dong):
     assert development.name_keys(left,dong) & development.name_keys(right,dong)
@@ -58,6 +61,10 @@ def test_full_parcels_and_explicit_excluded_buildings_stay_distinct():
     assert '현대' not in development.name_keys('현대(5차)','가락동')
     assert not (development.name_keys('가락(2차)쌍용아파트','가락동')
                 & development.name_keys('가락쌍용1차아파트 리모델링주택조합','가락동'))
+    assert not (development.name_keys('현대(5차)','가락동')
+                & development.name_keys('가락현대6차아파트 가로주택정비사업','가락동'))
+    assert not (development.name_keys('중계14단지주공아파트','중계동')
+                & development.name_keys('중계주공4단지 재건축사업','중계동'))
 
 
 def test_phase_and_lot_conflicts_do_not_become_own_development():
@@ -113,6 +120,29 @@ def test_unknown_or_young_building_and_unconfirmed_stages_are_not_positive():
     assert result['rating']['points'] is None
 
 
+def test_registered_project_and_missing_stage_collection_are_separate():
+    result=development.for_apartment(SUBJECT,day=DAY,registry=registry(project(stageLabel='')))
+    assert result['status']=='confirmed' and result['projects']
+    assert result['stageDataStatus']=='not_collected'
+    assert result['rating']['points'] is None
+    assert '아직 수집하지 못했어요' in result['rating']['reason']
+    with_stage=development.for_apartment(SUBJECT,day=DAY,registry=registry(project(stageLabel='조합설립인가 신청')))
+    assert with_stage['stageDataStatus']=='collected' and with_stage['rating']['points'] is None
+
+
+def test_checked_empty_history_is_not_an_uncollected_stage_or_a_missing_business():
+    row=project(stageLabel='',stageCollection={'status':'no_records','checkedAt':DAY.isoformat()})
+    own=development.for_apartment(SUBJECT,day=DAY,registry=registry(row))
+    assert own['status']=='confirmed' and own['stageDataStatus']=='no_records'
+    assert '게시되지 않았어요' in own['rating']['reason'] and own['rating']['points'] is None
+    row['stageCollection']['status']='connection_error'
+    failed=development.for_apartment(SUBJECT,day=DAY,registry=registry(row))
+    assert failed['stageDataStatus']=='connection_error'
+    row['stageCollection']['checkedAt']='2026-10-21'
+    future=development.for_apartment(SUBJECT,day=DAY,registry=registry(row))
+    assert future['stageDataStatus']=='not_collected'
+
+
 @pytest.mark.parametrize('kind,stage,points,label',[
     ('재건축','안전진단',1.0,'계획 검토·진단'),
     ('재건축','현지조사 통과',1.0,'계획 검토·진단'),
@@ -120,6 +150,8 @@ def test_unknown_or_young_building_and_unconfirmed_stages_are_not_positive():
     ('재건축','추진위구성',2.0,'추진위원회 구성'),
     ('재건축','추진위원회승인',2.5,'추진위원회 승인'),
     ('재건축','정비구역지정 (추진위승인)',2.5,'추진위원회 승인'),
+    ('재건축','정비구역',2.0,'정비구역 지정'),
+    ('재건축','자문중',1.5,'후보지·대상지 선정'),
     ('재건축','조합설립인가',3.0,'조합 설립'),
     ('재건축','건축심의',3.0,'건축 심의'),
     ('재건축','사업시행자지정(신탁사)',3.0,'사업시행자 지정'),
@@ -158,7 +190,7 @@ def test_ambiguous_or_inapplicable_remodeling_stage_has_no_score(stage):
     assert result['rating']['points'] is None
 
 
-@pytest.mark.parametrize('stage',['정비구역','사업계획승인(리모델링허가)',
+@pytest.mark.parametrize('stage',['사업계획승인(리모델링허가)',
                                   '사업시행인가 신청','관리처분인가 예정'])
 def test_ambiguous_or_inapplicable_reconstruction_stage_has_no_score(stage):
     result=development.for_apartment(SUBJECT,day=DAY,registry=registry(project(stageLabel=stage)))
@@ -295,6 +327,7 @@ def test_policy_matches_frontend_and_every_audited_confirmed_apartment_renders()
     code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_MILESTONES = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_DEVELOPMENT_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
+    code+='\n'+re.search(r'    const ZIPPICK_RECONSTRUCTION_MILESTONES = \[.*?\n    \];',html,re.S).group()
     code+='\n'+re.search(r'    const ZIPPICK_REMODELING_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
     code+='\n'+'\n'.join(re.findall(r'    const ZIPPICK_(?:DEVELOPMENT_PATTERN|DEVELOPMENT_EXCLUDED_PATTERN|MINIMUM_ARTICLE_RECONSTRUCTION_AGE) = .*?;',html))
     cases_path=Path('/tmp/zippick-development-render-cases.json')
@@ -304,7 +337,7 @@ def test_policy_matches_frontend_and_every_audited_confirmed_apartment_renders()
     assert cases, 'audit must contain actual confirmed apartments'
     import real_estate_search as search
     from future_transformation import apartment_key
-    entities={str(apartment_key(entity)):entity for entity in search.APARTMENT_MASTER if not entity.get('aggregate')}
+    entities={str(entity['apartmentId']):entity for entity in search._search_entities() if entity.get('apartmentId') and not entity.get('aggregate')}
     current_registry=development.index()
     for item in cases:
         entity=entities.get(item['apartmentId'])
@@ -333,6 +366,10 @@ for (const item of cases) {
   assert.match(body,/단지 변화/,item.apartmentId);
   const rating=item.futureTransformation.ownDevelopment.rating;
   if (rating.state==='ready') assert.ok(body.includes(rating.scoreText),item.apartmentId);
+  for (const project of item.futureTransformation.ownDevelopment.projects) {
+    assert.ok(body.includes(project.stageLabel),item.apartmentId+': '+project.stageLabel);
+    if (project.stageEventLabel) assert.ok(body.includes(project.stageEventLabel),item.apartmentId);
+  }
   const other={...item,apartmentId:'wrong-apartment'};
   assert.equal(zippickOwnDevelopmentModel(other),null);
   const terminal={...item,futureTransformation:{ownDevelopment:{...item.futureTransformation.ownDevelopment,status:'completed_or_cancelled'}}};
@@ -343,3 +380,20 @@ console.log(JSON.stringify({rendered:cases.length}));
 '''
     run=subprocess.run(['node'],input=code,text=True,capture_output=True)
     assert run.returncode==0,run.stderr[:3000]
+
+
+def test_current_notice_inherits_history_only_from_a_verified_reconstruction_project():
+    events = [{'stageLabel':'조합설립인가', 'date':'2013-12-19'}]
+    history_url = 'https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=test'
+    notice = project(id='notice', sourcePriority=115, stageLabel='사업시행인가')
+    source = project(id='cleanup:verified', sourceId='cleanup-business',
+                     officialStageHistory=events, officialStageHistoryUrl=history_url)
+    report = development.for_apartment(SUBJECT, day=DAY, registry=registry(notice, source))
+    assert report['projects'][0]['officialStageHistory'] == events
+    assert report['projects'][0]['officialStageHistoryUrl'] == history_url
+    assert report['rating']['sourceStage'] == '사업시행인가'
+    unrelated = project(id='cleanup:unrelated', sourceId='cleanup-business', address='월계동 13',
+                        officialStageHistory=events, officialStageHistoryUrl=history_url)
+    report = development.for_apartment(SUBJECT, day=DAY, registry=registry(
+        {**notice, 'stageHistoryProjectId':'cleanup:unrelated'}, unrelated))
+    assert 'officialStageHistory' not in report['projects'][0]

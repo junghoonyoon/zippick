@@ -2,6 +2,55 @@
 from test_common_purchase_verdict import run
 
 
+def test_recorded_title_ratio_is_labeled_as_unverified_without_changing_ratings():
+    run("""
+const item=base();item.apartmentId='taejin';item.legalDong='염창동';item.jibun='263';
+const before=verdict(item);
+const reference={status:'recorded_only',value:271.21,scope:'all_residential_building_titles',siteScopeVerified:false,affectsScore:false};
+item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentId:'taejin',status:'partial',
+ identity:{legalDong:'염창동',jibun:'263'},
+ profile:{status:'partial',scope:'whole_registered_site',floorAreaRatio:null,floorAreaRatioReference:reference}};
+const after=verdict(item);
+assert.equal(after.floorAreaRatioText,'동별 대장 기재 용적률은 271.21%예요 (단지 전체 미확인)');
+assert.deepEqual(after.scores,before.scores);assert.equal(after.stars,before.stars);
+for(const patch of [{value:null},{value:0},{scope:'single_building'},{status:'stale'},{affectsScore:true},{siteScopeVerified:true}]) {
+ item.reconstructionConditions.profile.floorAreaRatioReference={...reference,...patch};
+ assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+}
+item.reconstructionConditions.profile.floorAreaRatioReference=reference;
+item.reconstructionConditions.status='stale';
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+item.reconstructionConditions.status='partial';item.reconstructionConditions.apartmentId='another';
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+""", ['zippickReconstructionModel','zippickReconstructionVerdictCopy','zippickReconstructionFeasibility'])
+
+
+def test_report_floor_area_ratio_requires_matching_whole_site_facts():
+    run("""
+const item=base();item.apartmentId='a';item.legalDong='무악동';item.jibun='82';
+const before=verdict(item);
+item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentId:'a',status:'basis_missing',
+ identity:{legalDong:'무악동',jibun:'82'},
+ profile:{status:'ready',scope:'whole_registered_site',floorAreaRatio:218.7}};
+const v=verdict(item);
+assert.equal(v.floorAreaRatioText,'용적률은 218.7%예요');
+assert.deepEqual(v.scores,before.scores);assert.equal(v.stars,before.stars);
+for(const value of [null,'',0,-1,'invalid']) {
+ item.reconstructionConditions.profile.floorAreaRatio=value;
+ assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+}
+item.reconstructionConditions.profile.floorAreaRatio=218.7;
+item.reconstructionConditions.apartmentId='b';
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+item.reconstructionConditions.apartmentId='a';
+item.reconstructionConditions.profile.scope='single_building';
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+item.reconstructionConditions.profile.scope='whole_registered_site';
+item.reconstructionConditions.status='stale';
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+""", ['zippickReconstructionModel','zippickReconstructionVerdictCopy','zippickReconstructionFeasibility'])
+
+
 def test_summary_keeps_age_caution_and_both_price_judgments():
     run("""
 const item=base();item.buildingAge=28;item.locationScore.parts[1].details[1].score=25;

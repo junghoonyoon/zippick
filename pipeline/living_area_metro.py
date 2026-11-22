@@ -186,8 +186,9 @@ def _center(apartment_id,province,district,dong,lot,day):
         tmp=CENTER_PATH.with_suffix('.tmp');tmp.write_text(json.dumps(cache,ensure_ascii=False));tmp.replace(CENTER_PATH)
     return point
 
+
 def shared_station_center(identity, day):
-    """Reuse a shared address lookup, never a keyword-only apartment match."""
+    """Use the shared address-geocoded apartment point as a reference only."""
     import kakao_station_distances as stations
     from living_area import distance
     if not all(identity.get(k) for k in ('apartmentId', 'province', 'district', 'legalDong', 'jibun', 'name')):
@@ -203,7 +204,8 @@ def shared_station_center(identity, day):
             or record.get('coordinateMatchType') not in (None, 'address_cache')
             or not checked or not 0 <= (day - checked).days <= 120):
         return None
-    # The returned road address must still identify the same province/district.
+    # Provider output must still be in the same province and district. Never
+    # use keyword-only matches, which can identify a different complex.
     parts = str(record.get('matchedAddress') or '').split()
     provinces = {'서울특별시': ('서울', '서울특별시'), '경기도': ('경기', '경기도')}
     if not parts or parts[0] not in provinces.get(identity['province'], ()):
@@ -227,6 +229,7 @@ def center_for(identity,day):
     if reviewed:return reviewed
     shared = shared_station_center(identity, day)
     if shared:return shared
+    # Replica must never silently collect a different location from production.
     import shared_data
     if shared_data.read_only():return None
     return _center(identity['apartmentId'],identity['province'],identity['district'],identity['legalDong'],str(identity['jibun']),day.isoformat())

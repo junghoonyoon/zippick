@@ -27,6 +27,8 @@ def store(tmp_path, monkeypatch):
     monkeypatch.setattr(buildings, "_JOBS", {})
     monkeypatch.setattr(buildings, "_BLOCKED_UNTIL", 0)
     monkeypatch.setattr(refresh, "_SYNC_JOB", None)
+    monkeypatch.setattr(refresh, "_SYNC_WAITING", {})
+    monkeypatch.setattr(refresh, "_SYNC_VALIDATIONS", {})
     monkeypatch.setattr(reconstruction, "_SOURCE_CONFIRMATIONS", {})
     reconstruction._read.cache_clear()
     return tmp_path
@@ -156,6 +158,60 @@ def test_replica_reuses_identical_facts_without_an_unnecessary_source_download(s
     monkeypatch.setattr(shared_data, "sync_once", sync)
     assert refresh.refresh(ENTITY)["profile"]["floorAreaRatio"] == 160
     sync.assert_not_called()
+
+
+def completed_missing_source_sync(store, monkeypatch):
+    monkeypatch.setenv('ZIPPICK_DATA_MODE','replica')
+    state={'status':'ready'}
+    monkeypatch.setattr(shared_data,'status',lambda:dict(state))
+    remote=json.loads(json.dumps(reconstruction.analyze(ENTITY)))
+    # Older production calculations can describe the same absent source
+    # differently. A completed source sync must finish rather than loop.
+    remote['feasibility']['version']='previous-calculation'
+    monkeypatch.setattr(refresh,'_request_primary',Mock(side_effect=lambda entity:remote))
+    sync=Mock(side_effect=lambda:dict(state))
+    monkeypatch.setattr(shared_data,'sync_once',sync)
+    assert refresh.refresh(ENTITY)['status']=='loading'
+    refresh._SYNC_JOB.result(timeout=5)
+    assert refresh.refresh(ENTITY)['status']=='not_collected'
+    return state,remote,sync
+
+
+def test_verified_missing_source_finishes_and_reuses_the_snapshot_across_areas(store,monkeypatch):
+    state,remote,sync=completed_missing_source_sync(store,monkeypatch)
+    for area in ('59','84','59'):
+        result=refresh.refresh({**ENTITY,'areaLabel':area})
+        assert result['status']=='not_collected'
+        assert result['profile']=={}
+    sync.assert_called_once()
+    assert not (store/reconstruction.FACT_FILE).exists()
+
+
+def test_collection_at_another_parcel_does_not_restart_this_sites_completed_sync(store,monkeypatch):
+    state,remote,sync=completed_missing_source_sync(store,monkeypatch)
+    unrelated={**ENTITY,'jibun':'999'}
+    (store/reconstruction.FACT_FILE).write_text(json.dumps({'records':{reconstruction.parcel_key(unrelated):entry()}}))
+    result=refresh.refresh(ENTITY)
+    assert result['status']=='not_collected' and result['profile']=={}
+    sync.assert_called_once()
+
+
+@pytest.mark.parametrize('change',['local_source','primary_reply','shared_connection'])
+def test_sync_proof_cannot_hide_a_new_source_or_connection_change(store,monkeypatch,change):
+    state,remote,sync=completed_missing_source_sync(store,monkeypatch)
+    if change=='local_source':
+        (store/reconstruction.FACT_FILE).write_text(json.dumps({'records':{reconstruction.parcel_key(ENTITY):entry()}}))
+    elif change=='primary_reply':
+        remote['status']='no_records'
+    else:
+        state.update(status='stale',errorReason='ssh_timeout')
+    assert refresh.refresh(ENTITY)['status']=='loading'
+    refresh._SYNC_JOB.result(timeout=5)
+    assert sync.call_count==2
+    if change=='shared_connection':
+        failed=refresh.refresh(ENTITY)
+        assert failed['status']=='connection_error'
+        assert failed['sourceConnection']['status']=='error'
 
 
 def test_python_certificate_failure_uses_verified_system_https_and_validates_identity(monkeypatch):

@@ -81,6 +81,7 @@ LEADER_PRICE_AREA_EXPONENT = None
 LEADER_PRICE_LOOKBACK_MONTHS = 6
 NATIONAL_AREA_LABEL = LEADER_AREA_PROFILES[NATIONAL_AREA_BUCKET]["label"]
 RANKABLE_PRESALE_STATUSES = frozenset(molit_transactions.PRESALE_STATUSES)
+RANKABLE_STATUSES = RANKABLE_PRESALE_STATUSES | {"", "사용승인", "준공"}
 
 
 def _load_settings():
@@ -484,7 +485,7 @@ def matching_entities(sido, sigungu):
         status = str(entity.get("status") or "").strip()
         if (
             entity.get("aggregate")
-            or (status and status not in RANKABLE_PRESALE_STATUSES)
+            or status not in RANKABLE_STATUSES
             or not _region_matches(entity.get("province"), sido)
             or not _region_matches(entity.get("district"), sigungu)
         ):
@@ -501,7 +502,7 @@ def leader_regions():
     grouped = {}
     for entity in real_estate_search.APARTMENT_MASTER:
         status = str(entity.get("status") or "").strip()
-        if entity.get("aggregate") or (status and status not in RANKABLE_PRESALE_STATUSES):
+        if entity.get("aggregate") or status not in RANKABLE_STATUSES:
             continue
         sido = str(entity.get("province") or "").strip()
         sigungu = str(entity.get("district") or "").strip()
@@ -920,7 +921,7 @@ def _reason_candidates(row, category):
         reasons.append((
             "price",
             row.get("priceScore") or 0,
-            f"{basis} {leader_price} · {row['sigungu']} 상위 {price_top}%",
+            f"{basis} {leader_price} · {row.get('rankingRegionLabel') or row['sigungu']} 상위 {price_top}%",
         ))
     if category == "leadership" and row.get("return6m") is not None:
         reasons.append((
@@ -1133,6 +1134,7 @@ def calculate_rankings_from_pairs(
     ]
     for row in metrics:
         row["areaBucket"] = area_bucket_value
+        row["rankingRegionLabel"] = sigungu or f"{sido} 전체"
     _score_metrics(metrics, reference)
     rankings = {
         category: _rank_category(
@@ -1353,8 +1355,8 @@ def main(argv=None):
     parser.add_argument("--cache-only", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    if not args.sido or not args.sigungu:
-        parser.error("--sido와 --sigungu를 입력해 주세요.")
+    if not args.sido:
+        parser.error("--sido를 입력해 주세요.")
     payload = get_leaders(
         args.sido,
         args.sigungu,

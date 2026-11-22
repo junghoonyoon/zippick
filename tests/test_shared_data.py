@@ -3,6 +3,8 @@ import datetime
 import os
 from pathlib import Path
 import subprocess
+import sys
+import base64
 import tempfile
 import unittest
 from unittest import mock
@@ -74,6 +76,21 @@ class SharedDataTest(unittest.TestCase):
         self.assertEqual(result["status"], "ready")
         transfer.assert_not_called()
 
+    def test_named_replica_bootstraps_from_verified_main_replica(self):
+        main = self.root / 'shared_source'
+        named = self.root / 'shared_source-review'
+        with mock.patch.object(shared_data, 'MIRROR_ROOT', main):
+            self.assertEqual(self.sync()['status'], 'ready')
+        with mock.patch.object(shared_data, 'MIRROR_ROOT', named), \
+             mock.patch.object(shared_data, '_REPLICA_NAME', 'review'), \
+             mock.patch.object(shared_data.config, 'CACHE_DIR', self.root), \
+             mock.patch.object(shared_data, '_source_manifest', return_value=self.manifest()), \
+             mock.patch.object(shared_data.subprocess, 'run', side_effect=self.copy) as transfer:
+            result = shared_data.sync_once()
+        self.assertEqual(result['status'], 'ready')
+        self.assertIn('--link-dest=' + str((main / 'current').resolve()), transfer.call_args.args[0])
+        self.assertNotEqual(main, named)
+
     def test_failed_connection_keeps_last_good_version_and_reports_stale(self):
         self.sync()
         original = shared_data.revision()
@@ -99,7 +116,6 @@ class SharedDataTest(unittest.TestCase):
         self.assertEqual(recovered['status'], 'ready')
         self.assertNotIn('errorReason', recovered)
 
-
     def test_first_connection_failure_is_not_reported_as_missing_apartment_data(self):
         with mock.patch.object(shared_data, "_source_manifest", side_effect=OSError("offline")):
             self.assertEqual(shared_data.sync_once()["status"], "unavailable")
@@ -110,11 +126,93 @@ class SharedDataTest(unittest.TestCase):
     def test_source_changing_mid_copy_does_not_replace_last_good_version(self):
         self.sync()
         original = shared_data.revision()
-        with mock.patch.object(shared_data, "_source_manifest", side_effect=[self.manifest(2), self.manifest(3)]), \
+        with mock.patch.object(shared_data, "_source_manifest", side_effect=[self.manifest(i) for i in range(2, 7)]), \
+             mock.patch.object(shared_data, '_capture_reconstruction_sources', side_effect=shared_data.SharedDataError('changing')), \
              mock.patch.object(shared_data.subprocess, "run", side_effect=self.copy):
             result = shared_data.sync_once()
         self.assertEqual(result["status"], "stale")
         self.assertEqual(shared_data.revision(), original)
+
+    def test_source_change_catches_up_only_changed_files_before_publishing(self):
+        self.sync()
+        first = self.manifest(2)
+        latest = dict(first)
+        changed_name = 'molit_transactions/11440_202610.json'
+        latest[changed_name] = [first[changed_name][0], 3]
+        with mock.patch.object(shared_data, '_source_manifest', side_effect=[first, latest, latest]), \
+             mock.patch.object(shared_data.subprocess, 'run', side_effect=self.copy) as transfer:
+            result = shared_data.sync_once()
+        self.assertEqual(result['status'], 'ready')
+        self.assertEqual(shared_data.revision(), shared_data._manifest_revision(latest))
+        self.assertEqual(transfer.call_count, 2)
+        self.assertEqual(transfer.call_args.kwargs['input'].splitlines(), [changed_name])
+
+    def test_fast_capture_publishes_only_when_other_source_files_match(self):
+        name = 'building_register_records.json'
+        self.facts[name] = {'version': 1, 'records': {}}
+        self.sync()
+        previous = shared_data.cache_path(name).read_bytes()
+        stable = self.manifest(2)
+        changes = []
+        for marker in range(3, 7):
+            item = dict(stable)
+            item[name] = [stable[name][0], marker]
+            changes.append(item)
+        updated = {'version': 1, 'records': {'p': {'status': 'no_records'}}}
+        payload = json.dumps(updated).encode()
+        captured = dict(changes[-1])
+        captured[name] = [len(payload), 7]
+        old_root = (shared_data.MIRROR_ROOT / 'current').resolve()
+        def linked_copy(command, **kwargs):
+            destination = Path(command[-1])
+            for filename in kwargs['input'].splitlines():
+                path = destination / filename
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.unlink(missing_ok=True)
+                os.link(old_root / filename, path)
+            return subprocess.CompletedProcess(command, 0)
+        with mock.patch.object(shared_data, '_source_manifest', side_effect=[stable, *changes]), \
+             mock.patch.object(shared_data, '_capture_reconstruction_sources', return_value=(captured, {name: payload})), \
+             mock.patch.object(shared_data.subprocess, 'run', side_effect=linked_copy):
+            result = shared_data.sync_once()
+        self.assertEqual(result['status'], 'ready')
+        self.assertEqual(json.loads(shared_data.cache_path(name).read_text()), updated)
+        old = shared_data.MIRROR_ROOT / 'generations' / shared_data._manifest_revision(self.manifest()) / name
+        self.assertEqual(old.read_bytes(), previous)
+
+    def test_capture_script_reads_a_stable_source_without_changing_it(self):
+        name = 'building_register_records.json'
+        self.facts[name] = {'version': 1, 'records': {'p': {'status': 'no_records'}}}
+        source = self.root / 'source'
+        for filename, value in self.facts.items():
+            path = source / filename
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(value))
+        before = (source / name).read_bytes()
+        result = subprocess.run([sys.executable, '-c', shared_data._CAPTURE_SCRIPT, str(source)],
+                                check=True, capture_output=True, text=True)
+        captured = json.loads(result.stdout)
+        self.assertEqual(base64.b64decode(captured['content'][name]), before)
+        self.assertEqual((source / name).read_bytes(), before)
+        self.assertEqual(captured['manifest'][name][0], len(before))
+
+    def test_fast_capture_leaves_large_stable_files_to_verified_regular_transfer(self):
+        name = 'building_register_crosschecks.json'
+        source = self.root / 'source'
+        source.mkdir()
+        large = source / name
+        with large.open('wb') as f:
+            f.truncate(50000001)
+        small = source / 'reconstruction_planning_records.json'
+        small.write_text(json.dumps({'records': {}}))
+        before = large.stat().st_mtime_ns
+        result = subprocess.run([sys.executable, '-c', shared_data._CAPTURE_SCRIPT, str(source)],
+                                check=True, capture_output=True, text=True)
+        captured = json.loads(result.stdout)
+        self.assertNotIn(name, captured['content'])
+        self.assertEqual(captured['manifest'][name], [50000001, before])
+        self.assertIn('reconstruction_planning_records.json', captured['content'])
+        self.assertEqual(large.stat().st_mtime_ns, before)
 
     def test_corrupt_or_partial_copy_is_never_published(self):
         self.sync()

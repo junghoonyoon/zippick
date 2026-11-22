@@ -25,6 +25,7 @@ import apartment_identity
 import reconstruction_refresh
 import apartment_leaders
 import apartment_reconstruction
+import apartment_identity
 import reconstruction_refresh
 import collect_reconstruction_ordinance
 import collect_reconstruction_planning
@@ -533,7 +534,6 @@ def _budget_cache_key(arguments):
         "educationRevision": education_environment._dataset_revision(),
         "sharedDataRevision": source_revision,
         "futureRevision": future_transformation.data_revision(),
-        "sharedDataRevision": source_revision,
         "reconstructionRevision": apartment_reconstruction.revision(),
     }
     encoded = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -1427,23 +1427,17 @@ def _apartment_location_score(arguments):
     ).strip()
     if len(name) < 2 or len(region) < 2:
         return {"error": "단지명과 지역을 확인해 주세요."}, 400
-    identities = {
-        "apartmentId": str(arguments.get("apartmentId") or arguments.get("apartment_id") or "").strip(),
-        "kaptCode": str(arguments.get("kaptCode") or arguments.get("kapt_code") or "").strip(),
-        "complexNo": str(arguments.get("complexNo") or arguments.get("complex_no") or "").strip(),
-    }
-    resolution = budget_candidates.resolve_apartment_identity(
-        name,
-        region,
-        str(arguments.get("legalDong") or arguments.get("legal_dong") or "").strip(),
-        str(arguments.get("jibun") or "").strip(),
-        identities=identities,
-        allow_semantic=False,
-    )
-    entity = resolution.get("entity")
+    try:
+        if any(arguments.get(key) for key in (
+            "apartmentId", "kaptCode", "complexNo", "legalDong", "jibun",
+        )):
+            entity = budget_candidates._price_lookup_entity({**arguments, "name": name, "region": region})
+        else:
+            entity = budget_candidates._find_entity(name, region)
+    except Exception:
+        entity = None
     if not entity:
-        status = 409 if resolution.get("status") == "ambiguous" else 404
-        return {"error": "단지 정보를 정확히 찾지 못했어요."}, status
+        return {"error": "단지 정보를 찾지 못했어요."}, 404
 
     try:
         if not shared_data.read_only() and kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
@@ -3775,8 +3769,8 @@ class Handler(BaseHTTPRequestHandler):
                 limit = int(params.get("limit", ["5"])[0])
             except ValueError:
                 limit = 5
-            if not sido or not sigungu:
-                self._json({"error": "시·도와 시·군·구를 선택해 주세요."}, 400)
+            if not sido:
+                self._json({"error": "시·도를 선택해 주세요."}, 400)
                 return
             try:
                 payload = apartment_leaders.get_leaders(
@@ -4431,7 +4425,9 @@ def _observe_source_revision():
 def main():
     shared_data.subscribe(_shared_data_changed)
     price_data_collection.subscribe(_transaction_data_changed)
-    reconstruction_refresh.start()
+    shared_data.start()
+    collect_seoul_reconstruction_plans.request()
+    collect_reconstruction_ordinance.request()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
     # 준비되는 동안 단지별 시장 스냅샷 인덱스와 가격대를 미리 메모리에 올린다.
     _load_market_snapshots()

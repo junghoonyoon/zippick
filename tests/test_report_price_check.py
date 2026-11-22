@@ -291,7 +291,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           // 비교 단지를 어떤 기준으로 골랐는지 실제 단계와 단지별 사실을 보여준다.
           if (!fairHtml.includes('비교 단지는 이렇게 골랐어요') || !fairHtml.includes('송파구에서 세대수 차이 50% 이내, 준공연도 차이 10년 이내') || !fairHtml.includes('가격은 보지 않았어요')) process.exit(82);
           const factsHtml = (() => { const saved = item.priceComparison; item.priceComparison = {...saved, peers:[{...saved.peers[0], households:6864, approvalYear:2008, distanceMeters:2561, tier:3}, saved.peers[1]]}; const html = zippickPriceEvidenceHtml(item); item.priceComparison = saved; return html; })();
-          if (!factsHtml.includes('6,864세대 · 2008년 준공 · 직선 2.6km') || !factsHtml.includes('송파구에서 100세대 이상')) process.exit(83);
+          if (!factsHtml.includes('6,864세대 · 2008년 준공 · 직선 2.6km') || !factsHtml.includes('송파구에서 세대수·준공연도 조건을 넓혀 찾은 단지')) process.exit(83);
           if (fairHtml.includes('zpr-comparison-facts') || fairHtml.includes('비교할 후보') || fairHtml.includes('확인하세요')) process.exit(69);
           item.priceComparison = {...item.priceComparison, shiftPp:4.1, currentGapPct:-6, position:'high', lowData:true,
             peers:item.priceComparison.peers.map(peer => ({...peer, transactionCount:4, lowData:true}))};
