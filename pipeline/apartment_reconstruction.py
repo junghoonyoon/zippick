@@ -137,6 +137,9 @@ def revision(*, include_ai=True):
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
             _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)),building_register_crosscheck.revision(),municipal_renewal_policy.revision(), reconstruction_project_plans.supply_revision(), remodeling_supply.revision(), regional_reconstruction_plans.stamp(), remodeling_assessment.revision()]
+    import redevelopment_planning
+    if redevelopment_planning.enabled():
+        sources.append(redevelopment_planning.revision())
     return sources + [reconstruction_ai.revision()] if include_ai else sources
 
 
@@ -706,5 +709,7 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
 
 
 def attach(row, entity=None):
-    row["reconstructionConditions"] = analyze(entity or row)
+    import redevelopment_planning
+    subject = entity or row
+    row["reconstructionConditions"] = redevelopment_planning.with_planning(analyze(subject), subject)
     return row

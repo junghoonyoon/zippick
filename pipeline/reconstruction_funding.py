@@ -181,6 +181,14 @@ def _comparable_cost_basis(record):
 
 def estimate(model, entity, price=None):
     result = {"method": "reconstruction-sale-coverage-v1", "status": "unavailable"}
+    if data := model.get("redevelopmentPlanning"):
+        plan = data["planning"]
+        project = plan.get("project") or {}
+        return {**result, "status": "needsReview", "needsReview": True,
+                "reasonCode": "integrated_project_scope" if project.get("scope") == "integrated"
+                              else "verified_project_finances_missing",
+                "targetFar": plan["far"]["approved"], "plannedHouseholds": None, "generalSaleHouseholds": None,
+                "stars": None, "affectsOverallScore": False}
     regulatory = (model.get("aiReview") or {}).get("regulatoryComparison") or {}
     capacity = regulatory.get("capacityReview") or {}
     observed = regulatory.get("observed") or {}

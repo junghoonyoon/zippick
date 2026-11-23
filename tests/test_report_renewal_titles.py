@@ -16,7 +16,7 @@ DEVELOPMENT_FUNCTIONS = [
     'zippickDevelopmentProjectWord', 'zippickDevelopmentPolicyKind', 'zippickDevelopmentRatingView',
     'zippickDevelopmentCompletedOfficialZone', 'zippickActiveOfficialDevelopmentZones',
     'zippickDevelopmentIdentityKeys', 'zippickDevelopmentOfficialZoneSelfMatch',
-    'zippickDevelopmentRatingBasisHtml', 'zippickReconstructionMilestone', 'zippickReconstructionProgressHtml', 'zippickDevelopmentHtml', 'zippickLocationHeading',
+    'zippickDevelopmentRatingBasisHtml', 'zippickReconstructionMilestone', 'zippickReconstructionProgressHtml', 'zippickReconstructionTimelineHtml', 'zippickDevelopmentHtml', 'zippickLocationHeading',
     'zippickReconstructionModel', 'zippickReconstructionFeasibility',
     'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
     'zippickReconstructionConclusion', 'zippickReconstructionReportHtml',
@@ -187,6 +187,10 @@ assert.doesNotMatch(html,/일반분양 예정/);
 assert.ok(html.includes(assessment.title) && html.includes(assessment.reason));
 assert.equal(html.includes('리모델링 증축 여건 별점 5점 만점에 3점'),HAS_SCORE);
 assert.doesNotMatch(html,/재건축 평가|재건축 사업성|재건축과 리모델링 적용 기준 비교/);
+item.futureTransformation.ownDevelopment.rating.state='missing';
+const unscored=zippickDevelopmentHtml(item);
+assert.match(unscored,/zpr-development-stage">조합설립인가<\/span>[\s\S]*<h5>공식 자료에서 리모델링 ‘조합설립인가’ 단계를 확인했어요<\/h5>/);
+assert.doesNotMatch(unscored,/<h5>[^<]*현재 공식 단계가 확인되지 않았어요/);
 '''.replace('HAS_SCORE', 'true' if has_score else 'false'))
 
 
@@ -212,16 +216,29 @@ item.reconstructionConditions={version:'reconstruction-conditions-v1', ...identi
 
 const html=zippickDevelopmentHtml(item);
 assert.match(html,/<article class="zpr-active-renewal">\s*<div class="zpr-active-summary">[\s\S]*추진 단계[\s\S]*2\.5\/5[\s\S]*zpr-development-stage">정비구역 지정<\/span>[\s\S]*정비구역이 지정됐고 추진위원회도 승인을 받았어요[\s\S]*건축 여력 별점 5점 만점에 5점[\s\S]*건축 여력은 좋은 편이에요[\s\S]*<summary>건축 여력 근거 보기<\/summary>[\s\S]*<section class="zpr-density-criteria" aria-label="고시에 나온 추정분담금">[\s\S]*74\.42%[\s\S]*3\.66억~3\.91억 원[\s\S]*<section class="zpr-active-progress" aria-label="추진 경과와 공식 자료">[\s\S]*공식 자료 보기[\s\S]*<\/article>/);
-assert.equal((html.match(/<details\b/g) || []).length,1);
+assert.equal((html.match(/<details\b/g) || []).length,2);
+assert.match(html, /zpr-renewal-track[\s\S]*<summary>전체 단계 보기<\/summary>/);
 const table=html.match(/<table class="zpr-renewal-progress-table"[^>]*>[\s\S]*?<\/table>/)[0];
 assert.equal((table.match(/scope="row"/g) || []).length,11);
 assert.match(table,/<tr aria-current="step">\s*<td><span class="zpr-renewal-progress-number">4<\/span><\/td>\s*<th scope="row"><span class="zpr-renewal-progress-label">현재 단계<\/span>정비구역 지정\s*<\/th>\s*<td><time datetime="2026-01-15">2026\.01\.15<\/time>/);
 assert.match(table,/<tr>\s*<td><span class="zpr-renewal-progress-number">3<\/span><\/td>\s*<th scope="row">추진위원회 승인\s*<\/th>\s*<td><a href="https:\/\/example\.com\/approval"[^>]*><time datetime="2025-12-24">2025\.12\.24<\/time>/);
 assert.match(table,/<time datetime="2023-01">2023\.01<\/time>/);
 assert.doesNotMatch(table,/2026\.02\.28/);
+item.reconstructionConditions.redevelopmentPlanning={complexId:item.apartmentId,planning:{
+  far:{conditionalMax:330},farEvidence:{conditionalMax:{ceiling:true,sources:[
+    {ruleId:'max',noticeNumber:'공식 고시',verified:true}]}},
+  conditions:[{ruleId:'upper',type:'public_contribution',description:'공공기여'},
+    {ruleId:'max',type:'public_contribution',description:'공공기여'}],
+  farAssessment:{basis:'conditionalMax',currentFar:150,targetFar:330,differencePp:180,stars:5},
+}};
+const combined=zippickDevelopmentHtml(item);
+assert.match(combined,/zpr-development-stage">정비구역 지정<\/span>/);
+assert.match(combined,/재건축 종합 · 참고 별점 5점 만점에 3\.75점/);
+assert.match(combined,/조건부 최대 330% 이하 · 공식 고시 · 공공기여/);
+assert.doesNotMatch(combined,/>2\.5\/5<|>5\/5<|<h5>정비구역이 지정됐고/);
 item.futureTransformation.ownDevelopment.status='not_found';
 assert.doesNotMatch(zippickDevelopmentHtml(item),/zpr-active-renewal/);
-''')
+''', extra=['zippickPlanningHtml'])
 
 
 def test_wrong_identity_unavailable_completed_and_unknown_stages_never_become_positive():

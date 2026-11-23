@@ -227,6 +227,21 @@ def _reference(entity, model, data, day):
     return {}
 
 
+def planning_zoning_evidence(entity, model, day):
+    """Expose the same verified current parcel source to the optional planning view."""
+    from redevelopment_planning import current_zoning
+
+    comparison = (model.get("aiReview") or {}).get("regulatoryComparison") or {}
+    parcel = comparison.get("parcel") or {}
+    if comparison.get("sourceState") or not parcel.get("zones") or not _same(model.get("identity") or {}, entity):
+        return None
+    reference = _reference(entity, model, dataset(), day)
+    if not reference or reference.get("pnu") != parcel.get("pnu"):
+        return None
+    return current_zoning({**reference, "zones": parcel["zones"]},
+                          whole_site=parcel.get("wholeSiteZoningVerified") is True)
+
+
 def _whole_site(entity, profile, reference, data, day):
     """Require a complete registered parcel proof, not a similar land area."""
     proof = data.get("siteProofs", {}).get(str(entity.get("apartmentId")), {})
@@ -1621,7 +1636,8 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         missing = [row for row in missing if row["code"] != "district_plan_envelope"]
     if scoring_cap and scoring_cap["scoreBasis"] in ("site_notice", "district_plan_reference"):
         missing = [row for row in missing if row["code"] != "district_plan_envelope"]
-    physical = site_assessment(scoring_observed, profile, entity, scoring_cap, restricted and whole,
+    import redevelopment_planning
+    physical = None if redevelopment_planning.enabled() else site_assessment(scoring_observed, profile, entity, scoring_cap, restricted and whole,
                                comparison=comparison, require_cap=True,
                                scoped_plan=scoped_plan)
     plan_area = (capacity or {}).get("areaComparison")

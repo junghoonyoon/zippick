@@ -20,6 +20,7 @@ import config
 import shared_data
 import price_data_collection
 import apartment_reconstruction
+import redevelopment_planning
 import reconstruction_funding
 import apartment_identity
 import reconstruction_refresh
@@ -1161,6 +1162,8 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
 
 def _reconstruction_funding(row, entity, *, lookup_trade=False):
     reconstruction = row["reconstructionConditions"]
+    if reconstruction.get("redevelopmentPlanning"):
+        return reconstruction_funding.estimate(reconstruction, entity)
     day = datetime.date.today()
     price = reconstruction_funding.local_price(entity) or reconstruction_funding.trade_price(row, day=day)
     result = reconstruction_funding.estimate(reconstruction, entity, price)
@@ -4064,7 +4067,7 @@ class Handler(BaseHTTPRequestHandler):
                         and apartment_identity.region_matches(region, entity)
                         and (not legal_dong or entity.get("legalDong") == legal_dong)
                         and (not jibun or entity.get("jibun") == jibun)):
-                    result = apartment_reconstruction.analyze(entity)
+                    result = redevelopment_planning.with_planning(apartment_reconstruction.analyze(entity), entity)
                     self._json({"reconstructionConditions": result,
                                 "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity)})
                     return
@@ -4074,7 +4077,7 @@ class Handler(BaseHTTPRequestHandler):
             if not entity:
                 self._json({"error": "단지 고유번호와 주소를 확인하지 못했어요."}, 404)
                 return
-            result = reconstruction_refresh.refresh(entity)
+            result = redevelopment_planning.with_planning(reconstruction_refresh.refresh(entity), entity)
             self._json({"reconstructionConditions": result,
                         "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity),
                         "sharedData": reconstruction_refresh.shared_data.status()})

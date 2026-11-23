@@ -1,0 +1,87 @@
+{
+  "synthetic": true,
+  "asOf": "2026-11-22",
+  "areas": [
+    {
+      "id": "synthetic-plan",
+      "name": "예시 지구단위계획",
+      "type": "district_unit_plan",
+      "jurisdictionCode": "41210",
+      "status": "designated",
+      "geometrySourceUrl": "https://www.eum.go.kr/web/op/sv/svItemDet.jsp?dataCd=005&dataTypeCd=SHP",
+      "geometryAsOf": "2026-11-22",
+      "crs": "EPSG:4326",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.869,
+              37.461
+            ],
+            [
+              126.873,
+              37.461
+            ],
+            [
+              126.873,
+              37.465
+            ],
+            [
+              126.869,
+              37.465
+            ],
+            [
+              126.869,
+              37.461
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "complexes": [
+    {
+      "id": "planning-fixture-001",
+      "apartmentId": "planning-fixture-001",
+      "province": "경기도",
+      "district": "광명시",
+      "legalDong": "하안동",
+      "jibun": "99999",
+      "matchMethod": "polygon",
+      "completeBoundaryVerified": true,
+      "boundarySourceUrl": "https://www.data.go.kr/data/15045882/fileData.do",
+      "boundaryAsOf": "2026-11-22",
+      "crs": "EPSG:4326",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.87,
+              37.462
+            ],
+            [
+              126.872,
+              37.462
+            ],
+            [
+              126.872,
+              37.464
+            ],
+            [
+              126.87,
+              37.464
+            ],
+            [
+              126.87,
+              37.462
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "documents": [],
+  "rules": []
+}
