@@ -1,0 +1,3864 @@
+{
+  "version": 1,
+  "archiveAsOf": "2026-10-31",
+  "archiveSha256": {
+    "recap": "78c226497a7deea8b87dfdb32061624f32b8da76ad1a04b87f12e2b6df567684",
+    "attachedParcels": "108b0f84d7246735ce6c74d360dea97b363577cbfd1df3d1599c4a04ddc60732"
+  },
+  "registerArchive": {
+    "2812510100101220000": {
+      "mgmBldrgstPk": "10551117",
+      "regstrKindCd": "1",
+      "bldNm": "만석비치타운 주공아파트",
+      "sigunguCd": "28125",
+      "bjdongCd": "10100",
+      "platGbCd": "0",
+      "bun": "0122",
+      "ji": "0000",
+      "platArea": "49383.9",
+      "archArea": "7359.815",
+      "bcRat": "14.9",
+      "vlRatEstmTotArea": "113882.138",
+      "vlRat": "230.61",
+      "mainPurpsCdNm": "공동주택",
+      "hhldCnt": "1273",
+      "bylotCnt": "0"
+    },
+    "2812510300101540000": {
+      "mgmBldrgstPk": "10551139",
+      "regstrKindCd": "1",
+      "bldNm": "솔빛마을 주공아파트",
+      "sigunguCd": "28125",
+      "bjdongCd": "10300",
+      "platGbCd": "0",
+      "bun": "0154",
+      "ji": "0000",
+      "platArea": "91272.6",
+      "archArea": "17964.974",
+      "bcRat": "19.68",
+      "vlRatEstmTotArea": "243141.549",
+      "vlRat": "266.39",
+      "mainPurpsCdNm": "공동주택",
+      "hhldCnt": "2711",
+      "bylotCnt": "0"
+    }
+  },
+  "attachedParcels": {
+    "4127310900111860000": {
+      "registerId": "11011100342415",
+      "pnus": [
+        "4127310900111860000",
+        "4127310900111830000"
+      ],
+      "count": 1
+    },
+    "4121010200106250000": {
+      "registerId": "1098139",
+      "pnus": [
+        "4121010200106250000",
+        "4121010200106170000",
+        "4121010200106200000",
+        "4121010200106220000",
+        "4121010200106240001"
+      ],
+      "count": 4
+    },
+    "4121010300102600000": {
+      "registerId": "10981104",
+      "pnus": [
+        "4121010300102600000",
+        "4121010300102600002",
+        "4121010300102600003"
+      ],
+      "count": 2
+    },
+    "4113510700101650000": {
+      "registerId": "10891117757",
+      "pnus": [
+        "4113510700101650000",
+        "4113510700101660000"
+      ],
+      "count": 1
+    },
+    "4113510300101980000": {
+      "registerId": "10891118026",
+      "pnus": [
+        "4113510300101980000",
+        "4113510300101990000"
+      ],
+      "count": 1
+    },
+    "4111113600108810000": {
+      "registerId": "10841269",
+      "pnus": [
+        "4111113600108810000",
+        "4111113600108740000",
+        "4111113600108750000",
+        "4111113600108780000",
+        "4111113600108830000"
+      ],
+      "count": 4
+    },
+    "1168011000104560000": {
+      "registerId": "10241200",
+      "pnus": [
+        "1168011000104560000",
+        "1168011000104560001",
+        "1168011000104580000",
+        "1168011000104680000",
+        "1168011000104680001",
+        "1168011000104680002",
+        "1168011000104680003",
+        "1168011000104690000",
+        "1168011000104690001"
+      ],
+      "count": 8
+    },
+    "1159010700101050000": {
+      "registerId": "102111026",
+      "pnus": [
+        "1159010700101050000",
+        "1159010700101050002"
+      ],
+      "count": 1
+    },
+    "1144010800108060000": {
+      "registerId": "10151100276183",
+      "pnus": [
+        "1144010800108060000",
+        "1144010800108070000",
+        "1144011000101260000",
+        "1144011000101270000"
+      ],
+      "count": 3
+    },
+    "1144010200104790000": {
+      "registerId": "10151100280563",
+      "pnus": [
+        "1144010200104790000",
+        "1144010200104800000"
+      ],
+      "count": 1
+    },
+    "1144010900105330000": {
+      "registerId": "10151100287443",
+      "pnus": [
+        "1144010900105330000",
+        "1144010800108150000"
+      ],
+      "count": 1
+    },
+    "1147010100113260000": {
+      "registerId": "10161100243688",
+      "pnus": [
+        "1147010100113260000",
+        "1147010100113260001"
+      ],
+      "count": 1
+    },
+    "1153010100106420000": {
+      "registerId": "10181169",
+      "pnus": [
+        "1153010100106420000",
+        "1153010200112640000"
+      ],
+      "count": 1
+    },
+    "1138011000102580000": {
+      "registerId": "1000000000000001170621",
+      "pnus": [
+        "1138011000102580000",
+        "1138011000102590000",
+        "1138011000102600000",
+        "1138011000102610000"
+      ],
+      "count": 3
+    },
+    "1141012000103850000": {
+      "registerId": "10141100216842",
+      "pnus": [
+        "1141012000103850000",
+        "1141012000103820000",
+        "1141012000103830000",
+        "1141012000103840000",
+        "1141012000103860000"
+      ],
+      "count": 4
+    },
+    "1144012500104460000": {
+      "registerId": "101511127",
+      "pnus": [
+        "1144012500104460000",
+        "1144012500104500000"
+      ],
+      "count": 1
+    },
+    "1144010100107770000": {
+      "registerId": "10151100227334",
+      "pnus": [
+        "1144010100107770000",
+        "1144010100107670000",
+        "1144010100107740000",
+        "1144010100107790000"
+      ],
+      "count": 3
+    },
+    "1135010200100130000": {
+      "registerId": "10121638",
+      "pnus": [
+        "1135010200100130000",
+        "1135010200100170000"
+      ],
+      "count": 1
+    },
+    "1123010900100570000": {
+      "registerId": "100716",
+      "pnus": [
+        "1123010900100570000",
+        "1123010900100570003",
+        "1123010900100570004",
+        "1123010900100570006"
+      ],
+      "count": 3
+    },
+    "2872036021106800000": {
+      "registerId": "10631537",
+      "pnus": [
+        "2872036021106800000",
+        "2872036021106790003",
+        "2872036021106800009",
+        "2872036021106800010",
+        "2872036021106800012",
+        "2872036021106800013",
+        "2872036021106800014",
+        "2872036021106800015",
+        "2872036021106800019",
+        "2872036021106800020",
+        "2872036021106800021",
+        "2872036021106800022",
+        "2872036021106800023",
+        "2872036021106800024",
+        "2872036021106800025",
+        "2872036021106850000",
+        "2872036021106890002",
+        "2872036021108960000",
+        "2872036021113080001",
+        "2872036021113090001",
+        "2872036021201260004",
+        "2872036021201270003",
+        "2872036021201940006",
+        "2872036021201940008",
+        "2872036021201940009",
+        "2872036021201940010",
+        "2872036021201940011",
+        "2872036021201960001",
+        "2872036021201970001"
+      ],
+      "count": 28
+    },
+    "2824510300105800000": {
+      "registerId": "10601238",
+      "pnus": [
+        "2824510300105800000",
+        "2824510300105550001",
+        "2824510300105560001",
+        "2824510300105570001",
+        "2824510300105800005",
+        "2824510300105860004",
+        "2824510300105860005",
+        "2824510300105900000",
+        "2824510300106330001",
+        "2824510300107470025",
+        "2824510300107470028",
+        "2824510300107470030"
+      ],
+      "count": 11
+    },
+    "4136025021101450004": {
+      "registerId": "1110191",
+      "pnus": [
+        "4136025021101450004",
+        "4136025021101520001",
+        "4136025021101570000",
+        "4136025021101600003",
+        "4136025021101610001",
+        "4136025021101680001"
+      ],
+      "count": 5
+    },
+    "4136011200140020001": {
+      "registerId": "111011298",
+      "pnus": [
+        "4136011200140020001",
+        "4136011200131980011",
+        "4136011200131980064",
+        "4136011200140010010",
+        "4136011200140020010",
+        "4136011200140020029",
+        "4136011200140020030",
+        "4136011200140020031",
+        "4136011200140020032",
+        "4136011200140020038",
+        "4136011200140020039",
+        "4136011200140020078"
+      ],
+      "count": 11
+    },
+    "2817710500116140000": {
+      "registerId": "10561100181955",
+      "pnus": [
+        "2817710500116140000",
+        "2817710500116140001",
+        "2817710500116170000",
+        "2817710500116170001",
+        "2817710500116180000",
+        "2817710500116180001"
+      ],
+      "count": 5
+    },
+    "4128710400125700000": {
+      "registerId": "11041227171",
+      "pnus": [
+        "4128710400125700000",
+        "4128710400125710000"
+      ],
+      "count": 1
+    },
+    "4143010700108440000": {
+      "registerId": "11141100179191",
+      "pnus": [
+        "4143010700108440000",
+        "4143010700108440001",
+        "4143010700108440002",
+        "4143010700108440003",
+        "4143010700108450000",
+        "4143010700108450001",
+        "4143010700108450002"
+      ],
+      "count": 6
+    },
+    "4159331021100920000": {
+      "registerId": "112412363",
+      "pnus": [
+        "4159331021100920000",
+        "4159331021100920004"
+      ],
+      "count": 1
+    }
+  },
+  "parcelZoning": {
+    "1123010900100570000": {
+      "pnu": "1123010900100570000",
+      "parcelAreaSqm": 74805.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123010900100570000&scale=&selGbn=umd"
+    },
+    "1123010900100570003": {
+      "pnu": "1123010900100570003",
+      "parcelAreaSqm": 673.7,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123010900100570003&scale=&selGbn=umd"
+    },
+    "1123010900100570004": {
+      "pnu": "1123010900100570004",
+      "parcelAreaSqm": 704.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123010900100570004&scale=&selGbn=umd"
+    },
+    "1123010900100570006": {
+      "pnu": "1123010900100570006",
+      "parcelAreaSqm": 256.5,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123010900100570006&scale=&selGbn=umd"
+    },
+    "1135010200100130000": {
+      "pnu": "1135010200100130000",
+      "parcelAreaSqm": 115804.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1135010200100130000&scale=&selGbn=umd"
+    },
+    "1135010200100170000": {
+      "pnu": "1135010200100170000",
+      "parcelAreaSqm": 84054.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1135010200100170000&scale=&selGbn=umd"
+    },
+    "1135010600103660000": {
+      "pnu": "1135010600103660000",
+      "parcelAreaSqm": 55884.6,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1135010600103660000&scale=&selGbn=umd"
+    },
+    "1138011000102580000": {
+      "pnu": "1138011000102580000",
+      "parcelAreaSqm": 24446.6,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1138011000102580000&scale=&selGbn=umd"
+    },
+    "1138011000102590000": {
+      "pnu": "1138011000102590000",
+      "parcelAreaSqm": 14088.7,
+      "zoneNames": [
+        "제2종일반주거지역",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1138011000102590000&scale=&selGbn=umd"
+    },
+    "1138011000102600000": {
+      "pnu": "1138011000102600000",
+      "parcelAreaSqm": 12673.5,
+      "zoneNames": [
+        "제2종일반주거지역",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1138011000102600000&scale=&selGbn=umd"
+    },
+    "1138011000102610000": {
+      "pnu": "1138011000102610000",
+      "parcelAreaSqm": 4288.6,
+      "zoneNames": [
+        "제2종일반주거지역",
+        "준주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1138011000102610000&scale=&selGbn=umd"
+    },
+    "1141012000103820000": {
+      "pnu": "1141012000103820000",
+      "parcelAreaSqm": 7885.3,
+      "zoneNames": [
+        "제2종일반주거지역(2020-02-27)(12층이하)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141012000103820000&scale=&selGbn=umd"
+    },
+    "1141012000103830000": {
+      "pnu": "1141012000103830000",
+      "parcelAreaSqm": 3287.8,
+      "zoneNames": [
+        "제2종일반주거지역(2020-02-27)(12층이하)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141012000103830000&scale=&selGbn=umd"
+    },
+    "1141012000103840000": {
+      "pnu": "1141012000103840000",
+      "parcelAreaSqm": 61163.4,
+      "zoneNames": [
+        "제2종일반주거지역(12층이하)",
+        "제2종일반주거지역(2020-02-27)(12층이하)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141012000103840000&scale=&selGbn=umd"
+    },
+    "1141012000103850000": {
+      "pnu": "1141012000103850000",
+      "parcelAreaSqm": 114020.2,
+      "zoneNames": [
+        "제3종일반주거지역(2020-02-27)"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141012000103850000&scale=&selGbn=umd"
+    },
+    "1141012000103860000": {
+      "pnu": "1141012000103860000",
+      "parcelAreaSqm": 14660.7,
+      "zoneNames": [
+        "제2종일반주거지역(2012-06-07)(12층이하)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141012000103860000&scale=&selGbn=umd"
+    },
+    "1144010100107670000": {
+      "pnu": "1144010100107670000",
+      "parcelAreaSqm": 33940.5,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010100107670000&scale=&selGbn=umd"
+    },
+    "1144010100107740000": {
+      "pnu": "1144010100107740000",
+      "parcelAreaSqm": 48507.7,
+      "zoneNames": [
+        "제2종일반주거지역",
+        "제2종일반주거지역(7층이하)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010100107740000&scale=&selGbn=umd"
+    },
+    "1144010100107770000": {
+      "pnu": "1144010100107770000",
+      "parcelAreaSqm": 24079.0,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010100107770000&scale=&selGbn=umd"
+    },
+    "1144010100107790000": {
+      "pnu": "1144010100107790000",
+      "parcelAreaSqm": 39971.3,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010100107790000&scale=&selGbn=umd"
+    },
+    "1144010200104790000": {
+      "pnu": "1144010200104790000",
+      "parcelAreaSqm": 7988.3,
+      "zoneNames": [
+        "준주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010200104790000&scale=&selGbn=umd"
+    },
+    "1144010200104800000": {
+      "pnu": "1144010200104800000",
+      "parcelAreaSqm": 4241.2,
+      "zoneNames": [
+        "준주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010200104800000&scale=&selGbn=umd"
+    },
+    "1144010800108060000": {
+      "pnu": "1144010800108060000",
+      "parcelAreaSqm": 36134.1,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010800108060000&scale=&selGbn=umd"
+    },
+    "1144010800108070000": {
+      "pnu": "1144010800108070000",
+      "parcelAreaSqm": 10241.5,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010800108070000&scale=&selGbn=umd"
+    },
+    "1144010800108150000": {
+      "pnu": "1144010800108150000",
+      "parcelAreaSqm": 7.8,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010800108150000&scale=&selGbn=umd"
+    },
+    "1144010900105150001": {
+      "pnu": "1144010900105150001",
+      "parcelAreaSqm": 19741.7,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010900105150001&scale=&selGbn=umd"
+    },
+    "1144010900105330000": {
+      "pnu": "1144010900105330000",
+      "parcelAreaSqm": 37183.5,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144010900105330000&scale=&selGbn=umd"
+    },
+    "1144011000101260000": {
+      "pnu": "1144011000101260000",
+      "parcelAreaSqm": 799.4,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144011000101260000&scale=&selGbn=umd"
+    },
+    "1144011000101270000": {
+      "pnu": "1144011000101270000",
+      "parcelAreaSqm": 1058.0,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144011000101270000&scale=&selGbn=umd"
+    },
+    "1144012500104460000": {
+      "pnu": "1144012500104460000",
+      "parcelAreaSqm": 38336.2,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144012500104460000&scale=&selGbn=umd"
+    },
+    "1144012500104500000": {
+      "pnu": "1144012500104500000",
+      "parcelAreaSqm": 137451.3,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1144012500104500000&scale=&selGbn=umd"
+    },
+    "1147010100113260000": {
+      "pnu": "1147010100113260000",
+      "parcelAreaSqm": 46227.9,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010100113260000&scale=&selGbn=umd"
+    },
+    "1147010100113260001": {
+      "pnu": "1147010100113260001",
+      "parcelAreaSqm": 14435.9,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010100113260001&scale=&selGbn=umd"
+    },
+    "1153010100106420000": {
+      "pnu": "1153010100106420000",
+      "parcelAreaSqm": 73716.2,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153010100106420000&scale=&selGbn=umd"
+    },
+    "1153010200112640000": {
+      "pnu": "1153010200112640000",
+      "parcelAreaSqm": 358.9,
+      "zoneNames": [
+        "제3종일반주거지역(2003-09-02)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153010200112640000&scale=&selGbn=umd"
+    },
+    "1159010700101050000": {
+      "pnu": "1159010700101050000",
+      "parcelAreaSqm": 143827.4,
+      "zoneNames": [
+        "제2종일반주거지역",
+        "제3종일반주거지역(2026-01-22)"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1159010700101050000&scale=&selGbn=umd"
+    },
+    "1159010700101050002": {
+      "pnu": "1159010700101050002",
+      "parcelAreaSqm": 34265.7,
+      "zoneNames": [
+        "제3종일반주거지역(2026-01-22)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1159010700101050002&scale=&selGbn=umd"
+    },
+    "1168011000104560000": {
+      "pnu": "1168011000104560000",
+      "parcelAreaSqm": 63320.9,
+      "zoneNames": [
+        "제3종일반주거지역",
+        "준주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104560000&scale=&selGbn=umd"
+    },
+    "1168011000104560001": {
+      "pnu": "1168011000104560001",
+      "parcelAreaSqm": 1008.2,
+      "zoneNames": [
+        "제2종일반주거지역(12층이하입안)",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104560001&scale=&selGbn=umd"
+    },
+    "1168011000104580000": {
+      "pnu": "1168011000104580000",
+      "parcelAreaSqm": 47867.8,
+      "zoneNames": [
+        "제1종일반주거지역",
+        "제2종일반주거지역",
+        "제3종일반주거지역",
+        "준주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104580000&scale=&selGbn=umd"
+    },
+    "1168011000104680000": {
+      "pnu": "1168011000104680000",
+      "parcelAreaSqm": 1433.8,
+      "zoneNames": [
+        "제3종일반주거지역",
+        "제3종일반주거지역(입안)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104680000&scale=&selGbn=umd"
+    },
+    "1168011000104680001": {
+      "pnu": "1168011000104680001",
+      "parcelAreaSqm": 49.7,
+      "zoneNames": [
+        "제3종일반주거지역",
+        "제3종일반주거지역(입안)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104680001&scale=&selGbn=umd"
+    },
+    "1168011000104680002": {
+      "pnu": "1168011000104680002",
+      "parcelAreaSqm": 1173.7,
+      "zoneNames": [
+        "제3종일반주거지역",
+        "제3종일반주거지역(입안)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104680002&scale=&selGbn=umd"
+    },
+    "1168011000104680003": {
+      "pnu": "1168011000104680003",
+      "parcelAreaSqm": 2.5,
+      "zoneNames": [
+        "제3종일반주거지역",
+        "제3종일반주거지역(입안)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104680003&scale=&selGbn=umd"
+    },
+    "1168011000104690000": {
+      "pnu": "1168011000104690000",
+      "parcelAreaSqm": 6544.8,
+      "zoneNames": [
+        "제3종일반주거지역",
+        "제3종일반주거지역(입안)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104690000&scale=&selGbn=umd"
+    },
+    "1168011000104690001": {
+      "pnu": "1168011000104690001",
+      "parcelAreaSqm": 803.6,
+      "zoneNames": [
+        "제2종일반주거지역(12층이하입안)",
+        "제3종일반주거지역",
+        "제3종일반주거지역(입안)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1168011000104690001&scale=&selGbn=umd"
+    },
+    "2817710500116140000": {
+      "pnu": "2817710500116140000",
+      "parcelAreaSqm": 33373.8,
+      "zoneNames": [
+        "일반상업지역(2025-12-08)",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500116140000&scale=&selGbn=umd"
+    },
+    "2817710500116140001": {
+      "pnu": "2817710500116140001",
+      "parcelAreaSqm": 1738.7,
+      "zoneNames": [
+        "일반상업지역(2025-12-08)",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500116140001&scale=&selGbn=umd"
+    },
+    "2817710500116170000": {
+      "pnu": "2817710500116170000",
+      "parcelAreaSqm": 56404.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500116170000&scale=&selGbn=umd"
+    },
+    "2817710500116170001": {
+      "pnu": "2817710500116170001",
+      "parcelAreaSqm": 1640.3,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500116170001&scale=&selGbn=umd"
+    },
+    "2817710500116180000": {
+      "pnu": "2817710500116180000",
+      "parcelAreaSqm": 20248.1,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500116180000&scale=&selGbn=umd"
+    },
+    "2817710500116180001": {
+      "pnu": "2817710500116180001",
+      "parcelAreaSqm": 541.1,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500116180001&scale=&selGbn=umd"
+    },
+    "2818510300105350002": {
+      "pnu": "2818510300105350002",
+      "parcelAreaSqm": 56495.9,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2818510300105350002&scale=&selGbn=umd"
+    },
+    "2824510300105550001": {
+      "pnu": "2824510300105550001",
+      "parcelAreaSqm": 63.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105550001&scale=&selGbn=umd"
+    },
+    "2824510300105560001": {
+      "pnu": "2824510300105560001",
+      "parcelAreaSqm": 3.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105560001&scale=&selGbn=umd"
+    },
+    "2824510300105570001": {
+      "pnu": "2824510300105570001",
+      "parcelAreaSqm": 3.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105570001&scale=&selGbn=umd"
+    },
+    "2824510300105800000": {
+      "pnu": "2824510300105800000",
+      "parcelAreaSqm": 55255.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-16",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105800000&scale=&selGbn=umd"
+    },
+    "2824510300105800005": {
+      "pnu": "2824510300105800005",
+      "parcelAreaSqm": 36.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105800005&scale=&selGbn=umd"
+    },
+    "2824510300105860004": {
+      "pnu": "2824510300105860004",
+      "parcelAreaSqm": 4266.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105860004&scale=&selGbn=umd"
+    },
+    "2824510300105860005": {
+      "pnu": "2824510300105860005",
+      "parcelAreaSqm": 59.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105860005&scale=&selGbn=umd"
+    },
+    "2824510300105900000": {
+      "pnu": "2824510300105900000",
+      "parcelAreaSqm": 6458.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300105900000&scale=&selGbn=umd"
+    },
+    "2824510300106330001": {
+      "pnu": "2824510300106330001",
+      "parcelAreaSqm": 253.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300106330001&scale=&selGbn=umd"
+    },
+    "2824510300107470025": {
+      "pnu": "2824510300107470025",
+      "parcelAreaSqm": 134.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300107470025&scale=&selGbn=umd"
+    },
+    "2824510300107470028": {
+      "pnu": "2824510300107470028",
+      "parcelAreaSqm": 293.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300107470028&scale=&selGbn=umd"
+    },
+    "2824510300107470030": {
+      "pnu": "2824510300107470030",
+      "parcelAreaSqm": 1945.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510300107470030&scale=&selGbn=umd"
+    },
+    "2824510600102130002": {
+      "pnu": "2824510600102130002",
+      "parcelAreaSqm": 39112.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-16",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2824510600102130002&scale=&selGbn=umd"
+    },
+    "2872036021106790003": {
+      "pnu": "2872036021106790003",
+      "parcelAreaSqm": 61.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106790003&scale=&selGbn=umd"
+    },
+    "2872036021106800000": {
+      "pnu": "2872036021106800000",
+      "parcelAreaSqm": 42913.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800000&scale=&selGbn=umd"
+    },
+    "2872036021106800009": {
+      "pnu": "2872036021106800009",
+      "parcelAreaSqm": 1809.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800009&scale=&selGbn=umd"
+    },
+    "2872036021106800010": {
+      "pnu": "2872036021106800010",
+      "parcelAreaSqm": 389.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800010&scale=&selGbn=umd"
+    },
+    "2872036021106800012": {
+      "pnu": "2872036021106800012",
+      "parcelAreaSqm": 95.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800012&scale=&selGbn=umd"
+    },
+    "2872036021106800013": {
+      "pnu": "2872036021106800013",
+      "parcelAreaSqm": 202.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800013&scale=&selGbn=umd"
+    },
+    "2872036021106800014": {
+      "pnu": "2872036021106800014",
+      "parcelAreaSqm": 34.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800014&scale=&selGbn=umd"
+    },
+    "2872036021106800015": {
+      "pnu": "2872036021106800015",
+      "parcelAreaSqm": 989.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800015&scale=&selGbn=umd"
+    },
+    "2872036021106800019": {
+      "pnu": "2872036021106800019",
+      "parcelAreaSqm": 331.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800019&scale=&selGbn=umd"
+    },
+    "2872036021106800020": {
+      "pnu": "2872036021106800020",
+      "parcelAreaSqm": 3193.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800020&scale=&selGbn=umd"
+    },
+    "2872036021106800021": {
+      "pnu": "2872036021106800021",
+      "parcelAreaSqm": 3200.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800021&scale=&selGbn=umd"
+    },
+    "2872036021106800022": {
+      "pnu": "2872036021106800022",
+      "parcelAreaSqm": 765.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800022&scale=&selGbn=umd"
+    },
+    "2872036021106800023": {
+      "pnu": "2872036021106800023",
+      "parcelAreaSqm": 4727.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800023&scale=&selGbn=umd"
+    },
+    "2872036021106800024": {
+      "pnu": "2872036021106800024",
+      "parcelAreaSqm": 18480.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800024&scale=&selGbn=umd"
+    },
+    "2872036021106800025": {
+      "pnu": "2872036021106800025",
+      "parcelAreaSqm": 619.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106800025&scale=&selGbn=umd"
+    },
+    "2872036021106850000": {
+      "pnu": "2872036021106850000",
+      "parcelAreaSqm": 281.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106850000&scale=&selGbn=umd"
+    },
+    "2872036021106890002": {
+      "pnu": "2872036021106890002",
+      "parcelAreaSqm": 247.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021106890002&scale=&selGbn=umd"
+    },
+    "2872036021108960000": {
+      "pnu": "2872036021108960000",
+      "parcelAreaSqm": 704.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021108960000&scale=&selGbn=umd"
+    },
+    "2872036021113080001": {
+      "pnu": "2872036021113080001",
+      "parcelAreaSqm": 4.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021113080001&scale=&selGbn=umd"
+    },
+    "2872036021113090001": {
+      "pnu": "2872036021113090001",
+      "parcelAreaSqm": 461.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021113090001&scale=&selGbn=umd"
+    },
+    "2872036021201260004": {
+      "pnu": "2872036021201260004",
+      "parcelAreaSqm": 208.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201260004&scale=&selGbn=umd"
+    },
+    "2872036021201270003": {
+      "pnu": "2872036021201270003",
+      "parcelAreaSqm": 858.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201270003&scale=&selGbn=umd"
+    },
+    "2872036021201940006": {
+      "pnu": "2872036021201940006",
+      "parcelAreaSqm": 4926.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201940006&scale=&selGbn=umd"
+    },
+    "2872036021201940008": {
+      "pnu": "2872036021201940008",
+      "parcelAreaSqm": 11346.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201940008&scale=&selGbn=umd"
+    },
+    "2872036021201940009": {
+      "pnu": "2872036021201940009",
+      "parcelAreaSqm": 5656.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201940009&scale=&selGbn=umd"
+    },
+    "2872036021201940010": {
+      "pnu": "2872036021201940010",
+      "parcelAreaSqm": 80.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201940010&scale=&selGbn=umd"
+    },
+    "2872036021201940011": {
+      "pnu": "2872036021201940011",
+      "parcelAreaSqm": 888.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201940011&scale=&selGbn=umd"
+    },
+    "2872036021201960001": {
+      "pnu": "2872036021201960001",
+      "parcelAreaSqm": 34.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201960001&scale=&selGbn=umd"
+    },
+    "2872036021201970001": {
+      "pnu": "2872036021201970001",
+      "parcelAreaSqm": 2760.0,
+      "zoneNames": [
+        "계획관리지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2872036021201970001&scale=&selGbn=umd"
+    },
+    "4111113600108740000": {
+      "pnu": "4111113600108740000",
+      "parcelAreaSqm": 638.8,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111113600108740000&scale=&selGbn=umd"
+    },
+    "4111113600108750000": {
+      "pnu": "4111113600108750000",
+      "parcelAreaSqm": 1534.1,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111113600108750000&scale=&selGbn=umd"
+    },
+    "4111113600108780000": {
+      "pnu": "4111113600108780000",
+      "parcelAreaSqm": 968.3,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111113600108780000&scale=&selGbn=umd"
+    },
+    "4111113600108810000": {
+      "pnu": "4111113600108810000",
+      "parcelAreaSqm": 191659.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111113600108810000&scale=&selGbn=umd"
+    },
+    "4111113600108830000": {
+      "pnu": "4111113600108830000",
+      "parcelAreaSqm": 1360.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111113600108830000&scale=&selGbn=umd"
+    },
+    "4111513800106500000": {
+      "pnu": "4111513800106500000",
+      "parcelAreaSqm": 55091.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111513800106500000&scale=&selGbn=umd"
+    },
+    "4113510300101980000": {
+      "pnu": "4113510300101980000",
+      "parcelAreaSqm": 35585.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4113510300101980000&scale=&selGbn=umd"
+    },
+    "4113510300101990000": {
+      "pnu": "4113510300101990000",
+      "parcelAreaSqm": 28885.3,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4113510300101990000&scale=&selGbn=umd"
+    },
+    "4113510700101650000": {
+      "pnu": "4113510700101650000",
+      "parcelAreaSqm": 19405.0,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4113510700101650000&scale=&selGbn=umd"
+    },
+    "4113510700101660000": {
+      "pnu": "4113510700101660000",
+      "parcelAreaSqm": 24734.8,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4113510700101660000&scale=&selGbn=umd"
+    },
+    "4117310400110550000": {
+      "pnu": "4117310400110550000",
+      "parcelAreaSqm": 36103.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4117310400110550000&scale=&selGbn=umd"
+    },
+    "4117310400110550001": {
+      "pnu": "4117310400110550001",
+      "parcelAreaSqm": 41034.8,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4117310400110550001&scale=&selGbn=umd"
+    },
+    "4121010200106170000": {
+      "pnu": "4121010200106170000",
+      "parcelAreaSqm": 1972.7,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010200106170000&scale=&selGbn=umd"
+    },
+    "4121010200106200000": {
+      "pnu": "4121010200106200000",
+      "parcelAreaSqm": 400.5,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010200106200000&scale=&selGbn=umd"
+    },
+    "4121010200106220000": {
+      "pnu": "4121010200106220000",
+      "parcelAreaSqm": 324.2,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010200106220000&scale=&selGbn=umd"
+    },
+    "4121010200106250000": {
+      "pnu": "4121010200106250000",
+      "parcelAreaSqm": 64935.6,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010200106250000&scale=&selGbn=umd"
+    },
+    "4121010300102600000": {
+      "pnu": "4121010300102600000",
+      "parcelAreaSqm": 79077.9,
+      "zoneNames": [
+        "제2종일반주거지역(구역계외)"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010300102600000&scale=&selGbn=umd"
+    },
+    "4121010300102600002": {
+      "pnu": "4121010300102600002",
+      "parcelAreaSqm": 3650.0,
+      "zoneNames": [
+        "제2종일반주거지역(구역계외)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010300102600002&scale=&selGbn=umd"
+    },
+    "4121010300102600003": {
+      "pnu": "4121010300102600003",
+      "parcelAreaSqm": 700.0,
+      "zoneNames": [
+        "제2종일반주거지역(구역계외)"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4121010300102600003&scale=&selGbn=umd"
+    },
+    "4127310900111830000": {
+      "pnu": "4127310900111830000",
+      "parcelAreaSqm": 6822.8,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4127310900111830000&scale=&selGbn=umd"
+    },
+    "4127310900111860000": {
+      "pnu": "4127310900111860000",
+      "parcelAreaSqm": 9075.7,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4127310900111860000&scale=&selGbn=umd"
+    },
+    "4128112300109480000": {
+      "pnu": "4128112300109480000",
+      "parcelAreaSqm": 106338.5,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128112300109480000&scale=&selGbn=umd"
+    },
+    "4128112800106920000": {
+      "pnu": "4128112800106920000",
+      "parcelAreaSqm": 37772.4,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128112800106920000&scale=&selGbn=umd"
+    },
+    "4128112800107670000": {
+      "pnu": "4128112800107670000",
+      "parcelAreaSqm": 37886.5,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128112800107670000&scale=&selGbn=umd"
+    },
+    "4128510200115660000": {
+      "pnu": "4128510200115660000",
+      "parcelAreaSqm": 36260.7,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128510200115660000&scale=&selGbn=umd"
+    },
+    "4128510200115740000": {
+      "pnu": "4128510200115740000",
+      "parcelAreaSqm": 48856.7,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128510200115740000&scale=&selGbn=umd"
+    },
+    "4128510200115750000": {
+      "pnu": "4128510200115750000",
+      "parcelAreaSqm": 47779.2,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128510200115750000&scale=&selGbn=umd"
+    },
+    "4128510500107170000": {
+      "pnu": "4128510500107170000",
+      "parcelAreaSqm": 67328.5,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128510500107170000&scale=&selGbn=umd"
+    },
+    "4128710400125700000": {
+      "pnu": "4128710400125700000",
+      "parcelAreaSqm": 46269.9,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128710400125700000&scale=&selGbn=umd"
+    },
+    "4128710400125710000": {
+      "pnu": "4128710400125710000",
+      "parcelAreaSqm": 22072.3,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4128710400125710000&scale=&selGbn=umd"
+    },
+    "4131010300106670001": {
+      "pnu": "4131010300106670001",
+      "parcelAreaSqm": 28107.7,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4131010300106670001&scale=&selGbn=umd"
+    },
+    "4136011200131980011": {
+      "pnu": "4136011200131980011",
+      "parcelAreaSqm": 449.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200131980011&scale=&selGbn=umd"
+    },
+    "4136011200131980064": {
+      "pnu": "4136011200131980064",
+      "parcelAreaSqm": 24.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200131980064&scale=&selGbn=umd"
+    },
+    "4136011200140010010": {
+      "pnu": "4136011200140010010",
+      "parcelAreaSqm": 2209.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140010010&scale=&selGbn=umd"
+    },
+    "4136011200140020001": {
+      "pnu": "4136011200140020001",
+      "parcelAreaSqm": 293713.0,
+      "zoneNames": [
+        "자연녹지지역",
+        "제1종일반주거지역",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020001&scale=&selGbn=umd"
+    },
+    "4136011200140020010": {
+      "pnu": "4136011200140020010",
+      "parcelAreaSqm": 1061.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020010&scale=&selGbn=umd"
+    },
+    "4136011200140020029": {
+      "pnu": "4136011200140020029",
+      "parcelAreaSqm": 230.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020029&scale=&selGbn=umd"
+    },
+    "4136011200140020030": {
+      "pnu": "4136011200140020030",
+      "parcelAreaSqm": 84.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020030&scale=&selGbn=umd"
+    },
+    "4136011200140020031": {
+      "pnu": "4136011200140020031",
+      "parcelAreaSqm": 571.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020031&scale=&selGbn=umd"
+    },
+    "4136011200140020032": {
+      "pnu": "4136011200140020032",
+      "parcelAreaSqm": 800.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020032&scale=&selGbn=umd"
+    },
+    "4136011200140020038": {
+      "pnu": "4136011200140020038",
+      "parcelAreaSqm": 111.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020038&scale=&selGbn=umd"
+    },
+    "4136011200140020039": {
+      "pnu": "4136011200140020039",
+      "parcelAreaSqm": 660.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020039&scale=&selGbn=umd"
+    },
+    "4136011200140020078": {
+      "pnu": "4136011200140020078",
+      "parcelAreaSqm": 63.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136011200140020078&scale=&selGbn=umd"
+    },
+    "4136025021101450004": {
+      "pnu": "4136025021101450004",
+      "parcelAreaSqm": 10600.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-17",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025021101450004&scale=&selGbn=umd"
+    },
+    "4136025021101520001": {
+      "pnu": "4136025021101520001",
+      "parcelAreaSqm": 770.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025021101520001&scale=&selGbn=umd"
+    },
+    "4136025021101570000": {
+      "pnu": "4136025021101570000",
+      "parcelAreaSqm": 2312.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025021101570000&scale=&selGbn=umd"
+    },
+    "4136025021101600003": {
+      "pnu": "4136025021101600003",
+      "parcelAreaSqm": 982.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025021101600003&scale=&selGbn=umd"
+    },
+    "4136025021101610001": {
+      "pnu": "4136025021101610001",
+      "parcelAreaSqm": 21290.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025021101610001&scale=&selGbn=umd"
+    },
+    "4136025021101680001": {
+      "pnu": "4136025021101680001",
+      "parcelAreaSqm": 15850.0,
+      "zoneNames": [
+        "제1종일반주거지역",
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4136025021101680001&scale=&selGbn=umd"
+    },
+    "4137010300108070000": {
+      "pnu": "4137010300108070000",
+      "parcelAreaSqm": 44617.5,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4137010300108070000&scale=&selGbn=umd"
+    },
+    "4143010700108440000": {
+      "pnu": "4143010700108440000",
+      "parcelAreaSqm": 60755.5,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-15",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108440000&scale=&selGbn=umd"
+    },
+    "4143010700108440001": {
+      "pnu": "4143010700108440001",
+      "parcelAreaSqm": 125.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108440001&scale=&selGbn=umd"
+    },
+    "4143010700108440002": {
+      "pnu": "4143010700108440002",
+      "parcelAreaSqm": 222.4,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108440002&scale=&selGbn=umd"
+    },
+    "4143010700108440003": {
+      "pnu": "4143010700108440003",
+      "parcelAreaSqm": 73.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108440003&scale=&selGbn=umd"
+    },
+    "4143010700108450000": {
+      "pnu": "4143010700108450000",
+      "parcelAreaSqm": 66915.0,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108450000&scale=&selGbn=umd"
+    },
+    "4143010700108450001": {
+      "pnu": "4143010700108450001",
+      "parcelAreaSqm": 369.9,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108450001&scale=&selGbn=umd"
+    },
+    "4143010700108450002": {
+      "pnu": "4143010700108450002",
+      "parcelAreaSqm": 425.1,
+      "zoneNames": [
+        "제3종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010700108450002&scale=&selGbn=umd"
+    },
+    "4159331021100920000": {
+      "pnu": "4159331021100920000",
+      "parcelAreaSqm": 2249.0,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-18",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4159331021100920000&scale=&selGbn=umd"
+    },
+    "4159331021100920004": {
+      "pnu": "4159331021100920004",
+      "parcelAreaSqm": 51.0,
+      "zoneNames": [
+        "제2종일반주거지역"
+      ],
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4159331021100920004&scale=&selGbn=umd"
+    }
+  },
+  "singleParcelRecaps": {
+    "1123010200107980000": {
+      "registerId": "1000000000000002496330",
+      "landAreaSqm": 15988.4,
+      "attachedParcelCount": 0
+    },
+    "1126010300104620000": {
+      "registerId": "1000000000000007171501",
+      "landAreaSqm": 32443.7,
+      "attachedParcelCount": 0
+    },
+    "2817710400109840000": {
+      "registerId": "10561100233941",
+      "landAreaSqm": 9645.6,
+      "attachedParcelCount": 0
+    },
+    "2820010300100170000": {
+      "registerId": "105811366",
+      "landAreaSqm": 35318.0,
+      "attachedParcelCount": 0
+    },
+    "2820011000105770000": {
+      "registerId": "105811165",
+      "landAreaSqm": 47772.1,
+      "attachedParcelCount": 0
+    },
+    "2823710200101820095": {
+      "registerId": "10591296",
+      "landAreaSqm": 6006.0,
+      "attachedParcelCount": 0
+    },
+    "2823710200106170000": {
+      "registerId": "10591100257699",
+      "landAreaSqm": 8865.1,
+      "attachedParcelCount": 0
+    },
+    "2824510200109540030": {
+      "registerId": "10601935",
+      "landAreaSqm": 16727.9,
+      "attachedParcelCount": 0
+    },
+    "2824510900103090000": {
+      "registerId": "10601117",
+      "landAreaSqm": 9375.8,
+      "attachedParcelCount": 0
+    },
+    "2829010300108920000": {
+      "registerId": "10611367",
+      "landAreaSqm": 23351.5,
+      "attachedParcelCount": 0
+    },
+    "2829011000101850040": {
+      "registerId": "106111313",
+      "landAreaSqm": 7931.0,
+      "attachedParcelCount": 0
+    },
+    "2829011000103080000": {
+      "registerId": "106111423",
+      "landAreaSqm": 68821.0,
+      "attachedParcelCount": 0
+    },
+    "4111113000100080019": {
+      "registerId": "1000000000000003331698",
+      "landAreaSqm": 2807.9,
+      "attachedParcelCount": 0
+    },
+    "4111113200104190000": {
+      "registerId": "10841127",
+      "landAreaSqm": 44132.0,
+      "attachedParcelCount": 0
+    },
+    "4111113200104680000": {
+      "registerId": "10841100174580",
+      "landAreaSqm": 22176.0,
+      "attachedParcelCount": 0
+    },
+    "4111312900109460000": {
+      "registerId": "1084180813",
+      "landAreaSqm": 36126.6,
+      "attachedParcelCount": 0
+    },
+    "4111313500100820005": {
+      "registerId": "1084181794",
+      "landAreaSqm": 10814.0,
+      "attachedParcelCount": 0
+    },
+    "4111314000108140000": {
+      "registerId": "10841100296087",
+      "landAreaSqm": 27026.8,
+      "attachedParcelCount": 0
+    },
+    "4111513300103000000": {
+      "registerId": "1000000000000002354637",
+      "landAreaSqm": 164447.0,
+      "attachedParcelCount": 0
+    },
+    "4111513700103100000": {
+      "registerId": "10841100458711",
+      "landAreaSqm": 201487.7,
+      "attachedParcelCount": 0
+    },
+    "4111513800100110011": {
+      "registerId": "10841167233",
+      "landAreaSqm": 19257.0,
+      "attachedParcelCount": 0
+    },
+    "4111513800102500004": {
+      "registerId": "10841100211265",
+      "landAreaSqm": 85624.2,
+      "attachedParcelCount": 0
+    },
+    "4111514000101380000": {
+      "registerId": "10841167141",
+      "landAreaSqm": 11195.5,
+      "attachedParcelCount": 0
+    },
+    "4111514000106000000": {
+      "registerId": "10841167286",
+      "landAreaSqm": 114637.9,
+      "attachedParcelCount": 0
+    },
+    "4111514100101630000": {
+      "registerId": "10841167173",
+      "landAreaSqm": 13890.0,
+      "attachedParcelCount": 0
+    },
+    "4111514100111710000": {
+      "registerId": "10841100456251",
+      "landAreaSqm": 8770.6,
+      "attachedParcelCount": 0
+    },
+    "4111514100111730000": {
+      "registerId": "1000000000000004983597",
+      "landAreaSqm": 129442.0,
+      "attachedParcelCount": 0
+    },
+    "4111710700105090002": {
+      "registerId": "10841236977",
+      "landAreaSqm": 8376.4,
+      "attachedParcelCount": 0
+    },
+    "4111710700106910000": {
+      "registerId": "10841236807",
+      "landAreaSqm": 31052.8,
+      "attachedParcelCount": 0
+    },
+    "4111710700106980000": {
+      "registerId": "10841236841",
+      "landAreaSqm": 52964.2,
+      "attachedParcelCount": 0
+    },
+    "4111710700107250000": {
+      "registerId": "10841100346380",
+      "landAreaSqm": 35718.0,
+      "attachedParcelCount": 0
+    },
+    "4113110100169610000": {
+      "registerId": "1000000000000004472031",
+      "landAreaSqm": 65034.0,
+      "attachedParcelCount": 0
+    },
+    "4113110100169630000": {
+      "registerId": "1000000000000004469816",
+      "landAreaSqm": 43967.0,
+      "attachedParcelCount": 0
+    },
+    "4113511600105910000": {
+      "registerId": "10891100340473",
+      "landAreaSqm": 26374.0,
+      "attachedParcelCount": 0
+    },
+    "4113511600105920000": {
+      "registerId": "10891100339917",
+      "landAreaSqm": 31334.0,
+      "attachedParcelCount": 0
+    },
+    "4113511600105950000": {
+      "registerId": "10891100343291",
+      "landAreaSqm": 38885.0,
+      "attachedParcelCount": 0
+    },
+    "4113511600106410000": {
+      "registerId": "10891100339247",
+      "landAreaSqm": 31980.0,
+      "attachedParcelCount": 0
+    },
+    "4113511600106420000": {
+      "registerId": "10891100346511",
+      "landAreaSqm": 35904.0,
+      "attachedParcelCount": 0
+    },
+    "4115010200103080139": {
+      "registerId": "10931682",
+      "landAreaSqm": 15621.0,
+      "attachedParcelCount": 0
+    },
+    "4115010400101670020": {
+      "registerId": "10931443",
+      "landAreaSqm": 15859.0,
+      "attachedParcelCount": 0
+    },
+    "4115010400104510006": {
+      "registerId": "1093117",
+      "landAreaSqm": 3920.0,
+      "attachedParcelCount": 0
+    },
+    "4115010400108310000": {
+      "registerId": "1000000000000004192712",
+      "landAreaSqm": 18560.7,
+      "attachedParcelCount": 0
+    },
+    "4115010600108470000": {
+      "registerId": "10931100232113",
+      "landAreaSqm": 84067.7,
+      "attachedParcelCount": 0
+    },
+    "4115010900100660000": {
+      "registerId": "109311408",
+      "landAreaSqm": 7612.9,
+      "attachedParcelCount": 0
+    },
+    "4115011200109450000": {
+      "registerId": "10931100277327",
+      "landAreaSqm": 54387.0,
+      "attachedParcelCount": 0
+    },
+    "4117110100100900001": {
+      "registerId": "10941634",
+      "landAreaSqm": 56225.7,
+      "attachedParcelCount": 0
+    },
+    "4117110200101680004": {
+      "registerId": "1094157",
+      "landAreaSqm": 18317.6,
+      "attachedParcelCount": 0
+    },
+    "4117110200103740005": {
+      "registerId": "10941100184177",
+      "landAreaSqm": 24818.2,
+      "attachedParcelCount": 0
+    },
+    "4117310100111850000": {
+      "registerId": "10941100292507",
+      "landAreaSqm": 100653.6,
+      "attachedParcelCount": 0
+    },
+    "4117310400109710001": {
+      "registerId": "10941100216642",
+      "landAreaSqm": 1392.9,
+      "attachedParcelCount": 0
+    },
+    "4119210100102220000": {
+      "registerId": "10971100337409",
+      "landAreaSqm": 7432.1,
+      "attachedParcelCount": 0
+    },
+    "4119210800112930001": {
+      "registerId": "10971100249890",
+      "landAreaSqm": 26596.9,
+      "attachedParcelCount": 0
+    },
+    "4119410500104630106": {
+      "registerId": "10971100186555",
+      "landAreaSqm": 19821.2,
+      "attachedParcelCount": 0
+    },
+    "4119610100101790000": {
+      "registerId": "10971216287",
+      "landAreaSqm": 18824.0,
+      "attachedParcelCount": 0
+    },
+    "4122010100111160000": {
+      "registerId": "10991100188609",
+      "landAreaSqm": 40295.6,
+      "attachedParcelCount": 0
+    },
+    "4122010400106010000": {
+      "registerId": "109913633",
+      "landAreaSqm": 20458.0,
+      "attachedParcelCount": 0
+    },
+    "4122010900106710000": {
+      "registerId": "109913286",
+      "landAreaSqm": 11380.0,
+      "attachedParcelCount": 0
+    },
+    "4122011000112170000": {
+      "registerId": "109913054",
+      "landAreaSqm": 30231.0,
+      "attachedParcelCount": 0
+    },
+    "4122011100104680000": {
+      "registerId": "10991387",
+      "landAreaSqm": 16519.4,
+      "attachedParcelCount": 0
+    },
+    "4122011400104770000": {
+      "registerId": "10991100351308",
+      "landAreaSqm": 25223.0,
+      "attachedParcelCount": 0
+    },
+    "4122011800109220000": {
+      "registerId": "109913441",
+      "landAreaSqm": 6536.0,
+      "attachedParcelCount": 0
+    },
+    "4122012000105730000": {
+      "registerId": "10991100372725",
+      "landAreaSqm": 40072.6,
+      "attachedParcelCount": 0
+    },
+    "4122012000105970000": {
+      "registerId": "10991100382250",
+      "landAreaSqm": 69298.0,
+      "attachedParcelCount": 0
+    },
+    "4122012300106970000": {
+      "registerId": "10991100431360",
+      "landAreaSqm": 135062.0,
+      "attachedParcelCount": 0
+    },
+    "4122012800124610001": {
+      "registerId": "1000000000000000559592",
+      "landAreaSqm": 40621.0,
+      "attachedParcelCount": 0
+    },
+    "4122031030103660001": {
+      "registerId": "109911146",
+      "landAreaSqm": 6137.0,
+      "attachedParcelCount": 0
+    },
+    "4122033026105230000": {
+      "registerId": "10991100497232",
+      "landAreaSqm": 90897.3,
+      "attachedParcelCount": 0
+    },
+    "4125010300108330000": {
+      "registerId": "11001100205916",
+      "landAreaSqm": 15732.9,
+      "attachedParcelCount": 0
+    },
+    "4136010100102150001": {
+      "registerId": "111012377",
+      "landAreaSqm": 7314.0,
+      "attachedParcelCount": 0
+    },
+    "4136010100103710000": {
+      "registerId": "111011391",
+      "landAreaSqm": 15338.0,
+      "attachedParcelCount": 0
+    },
+    "4136010100107110000": {
+      "registerId": "11101238",
+      "landAreaSqm": 14821.5,
+      "attachedParcelCount": 0
+    },
+    "4136010100107230000": {
+      "registerId": "11101100176447",
+      "landAreaSqm": 21651.4,
+      "attachedParcelCount": 0
+    },
+    "4136010300106120000": {
+      "registerId": "11101738",
+      "landAreaSqm": 7150.4,
+      "attachedParcelCount": 0
+    },
+    "4136011200133950000": {
+      "registerId": "111011962",
+      "landAreaSqm": 10023.7,
+      "attachedParcelCount": 0
+    },
+    "4136011200137180000": {
+      "registerId": "11101100178044",
+      "landAreaSqm": 32577.1,
+      "attachedParcelCount": 0
+    },
+    "4136011200144320002": {
+      "registerId": "111011187",
+      "landAreaSqm": 17449.0,
+      "attachedParcelCount": 0
+    },
+    "4136011200144330000": {
+      "registerId": "111011769",
+      "landAreaSqm": 24042.5,
+      "attachedParcelCount": 0
+    },
+    "4136011200144340000": {
+      "registerId": "11101100209631",
+      "landAreaSqm": 11529.9,
+      "attachedParcelCount": 0
+    },
+    "4136025021105540001": {
+      "registerId": "111012486",
+      "landAreaSqm": 35634.0,
+      "attachedParcelCount": 0
+    },
+    "4136025321100510001": {
+      "registerId": "111012446",
+      "landAreaSqm": 22181.0,
+      "attachedParcelCount": 0
+    },
+    "4136025321100790001": {
+      "registerId": "111012448",
+      "landAreaSqm": 22694.0,
+      "attachedParcelCount": 0
+    },
+    "4136025321106210000": {
+      "registerId": "11101100202085",
+      "landAreaSqm": 18497.7,
+      "attachedParcelCount": 0
+    },
+    "4136025321107010000": {
+      "registerId": "111012891",
+      "landAreaSqm": 28631.7,
+      "attachedParcelCount": 0
+    },
+    "4136025321107020000": {
+      "registerId": "11101100190094",
+      "landAreaSqm": 24427.7,
+      "attachedParcelCount": 0
+    },
+    "4136025321107100000": {
+      "registerId": "11101100202700",
+      "landAreaSqm": 45712.7,
+      "attachedParcelCount": 0
+    },
+    "4136025324108460000": {
+      "registerId": "11101100220429",
+      "landAreaSqm": 29248.0,
+      "attachedParcelCount": 0
+    },
+    "4136025328109840000": {
+      "registerId": "11101100199905",
+      "landAreaSqm": 21907.5,
+      "attachedParcelCount": 0
+    },
+    "4136025328110800000": {
+      "registerId": "11101100203772",
+      "landAreaSqm": 66518.7,
+      "attachedParcelCount": 0
+    },
+    "4136025328111080000": {
+      "registerId": "11101100208651",
+      "landAreaSqm": 50196.8,
+      "attachedParcelCount": 0
+    },
+    "4136025328111150000": {
+      "registerId": "11101100200431",
+      "landAreaSqm": 45752.3,
+      "attachedParcelCount": 0
+    },
+    "4136025328111170000": {
+      "registerId": "11101100204932",
+      "landAreaSqm": 70944.4,
+      "attachedParcelCount": 0
+    },
+    "4136025621100710004": {
+      "registerId": "111011070",
+      "landAreaSqm": 28860.0,
+      "attachedParcelCount": 0
+    },
+    "4136025621105520000": {
+      "registerId": "111012175",
+      "landAreaSqm": 40294.2,
+      "attachedParcelCount": 0
+    },
+    "4136025622106260000": {
+      "registerId": "11101100219506",
+      "landAreaSqm": 28269.6,
+      "attachedParcelCount": 0
+    },
+    "4136025626110740000": {
+      "registerId": "11101100289406",
+      "landAreaSqm": 49467.4,
+      "attachedParcelCount": 0
+    },
+    "4136025630108750000": {
+      "registerId": "11101100188646",
+      "landAreaSqm": 29189.3,
+      "attachedParcelCount": 0
+    },
+    "4136026221101090000": {
+      "registerId": "111011145",
+      "landAreaSqm": 11558.0,
+      "attachedParcelCount": 0
+    },
+    "4136026221108070000": {
+      "registerId": "11101100185314",
+      "landAreaSqm": 55584.0,
+      "attachedParcelCount": 0
+    },
+    "4136026221108070002": {
+      "registerId": "11101100186187",
+      "landAreaSqm": 29134.1,
+      "attachedParcelCount": 0
+    },
+    "4136026223105190000": {
+      "registerId": "111012321",
+      "landAreaSqm": 17904.0,
+      "attachedParcelCount": 0
+    },
+    "4136026223108870000": {
+      "registerId": "111011897",
+      "landAreaSqm": 11347.9,
+      "attachedParcelCount": 0
+    },
+    "4136026223108880000": {
+      "registerId": "111012612",
+      "landAreaSqm": 26432.7,
+      "attachedParcelCount": 0
+    },
+    "4136026223108910000": {
+      "registerId": "11101100192901",
+      "landAreaSqm": 33101.0,
+      "attachedParcelCount": 0
+    },
+    "4136031021105800000": {
+      "registerId": "11101100203411",
+      "landAreaSqm": 5854.0,
+      "attachedParcelCount": 0
+    },
+    "4137010200108150000": {
+      "registerId": "11111100257519",
+      "landAreaSqm": 51126.0,
+      "attachedParcelCount": 0
+    },
+    "4137010300100300000": {
+      "registerId": "11111616",
+      "landAreaSqm": 32815.0,
+      "attachedParcelCount": 0
+    },
+    "4137010300105520004": {
+      "registerId": "11111622",
+      "landAreaSqm": 13971.0,
+      "attachedParcelCount": 0
+    },
+    "4137011000108990000": {
+      "registerId": "11111100225780",
+      "landAreaSqm": 51154.1,
+      "attachedParcelCount": 0
+    },
+    "4137012200102700000": {
+      "registerId": "11111100175931",
+      "landAreaSqm": 39555.9,
+      "attachedParcelCount": 0
+    },
+    "4139010100106930000": {
+      "registerId": "11121100320822",
+      "landAreaSqm": 50360.0,
+      "attachedParcelCount": 0
+    },
+    "4139010800103670000": {
+      "registerId": "111211513",
+      "landAreaSqm": 11273.0,
+      "attachedParcelCount": 0
+    },
+    "4139010900100650000": {
+      "registerId": "11121679",
+      "landAreaSqm": 26068.0,
+      "attachedParcelCount": 0
+    },
+    "4139013100110640001": {
+      "registerId": "1000000000000000207985",
+      "landAreaSqm": 21368.2,
+      "attachedParcelCount": 0
+    },
+    "4139013200113940002": {
+      "registerId": "111211584",
+      "landAreaSqm": 20282.8,
+      "attachedParcelCount": 0
+    },
+    "4143010500101040020": {
+      "registerId": "111412",
+      "landAreaSqm": 8261.0,
+      "attachedParcelCount": 0
+    },
+    "4145010600105680000": {
+      "registerId": "11151851",
+      "landAreaSqm": 6810.0,
+      "attachedParcelCount": 0
+    },
+    "4145010800109460000": {
+      "registerId": "11151100234737",
+      "landAreaSqm": 30230.6,
+      "attachedParcelCount": 0
+    },
+    "4145010800109470000": {
+      "registerId": "11151100288519",
+      "landAreaSqm": 13133.2,
+      "attachedParcelCount": 0
+    },
+    "4145011500105030000": {
+      "registerId": "1000000000000001587912",
+      "landAreaSqm": 43306.0,
+      "attachedParcelCount": 0
+    },
+    "4146125324106690000": {
+      "registerId": "111614333",
+      "landAreaSqm": 17864.7,
+      "attachedParcelCount": 0
+    },
+    "4146310500105700000": {
+      "registerId": "1116178054",
+      "landAreaSqm": 80828.6,
+      "attachedParcelCount": 0
+    },
+    "4146311200105220000": {
+      "registerId": "1000000000000001855820",
+      "landAreaSqm": 26200.4,
+      "attachedParcelCount": 0
+    },
+    "4146311300106410000": {
+      "registerId": "11161100239265",
+      "landAreaSqm": 18677.9,
+      "attachedParcelCount": 0
+    },
+    "4146510100111980000": {
+      "registerId": "11161100336707",
+      "landAreaSqm": 49673.2,
+      "attachedParcelCount": 0
+    },
+    "4146510300108590000": {
+      "registerId": "11161181256",
+      "landAreaSqm": 21472.5,
+      "attachedParcelCount": 0
+    },
+    "4146510300109230000": {
+      "registerId": "11161100226056",
+      "landAreaSqm": 65949.0,
+      "attachedParcelCount": 0
+    },
+    "4146510300109710000": {
+      "registerId": "1000000000000004261570",
+      "landAreaSqm": 3978.5,
+      "attachedParcelCount": 0
+    },
+    "4146510700108690000": {
+      "registerId": "11161181386",
+      "landAreaSqm": 93717.7,
+      "attachedParcelCount": 0
+    },
+    "4148010900110060000": {
+      "registerId": "1000000000000002808697",
+      "landAreaSqm": 43173.5,
+      "attachedParcelCount": 0
+    },
+    "4148011300117810000": {
+      "registerId": "11201100420397",
+      "landAreaSqm": 190680.7,
+      "attachedParcelCount": 0
+    },
+    "4148011300121180000": {
+      "registerId": "1000000000000001172575",
+      "landAreaSqm": 30706.9,
+      "attachedParcelCount": 0
+    },
+    "4148011300122430000": {
+      "registerId": "1000000000000002985613",
+      "landAreaSqm": 75397.0,
+      "attachedParcelCount": 0
+    },
+    "4148025021101420000": {
+      "registerId": "112014021",
+      "landAreaSqm": 33795.6,
+      "attachedParcelCount": 0
+    },
+    "4150010700103070007": {
+      "registerId": "11211100218624",
+      "landAreaSqm": 8905.0,
+      "attachedParcelCount": 0
+    },
+    "4150031025112710000": {
+      "registerId": "112113",
+      "landAreaSqm": 25415.4,
+      "attachedParcelCount": 0
+    },
+    "4155011900103000000": {
+      "registerId": "112214249",
+      "landAreaSqm": 39793.0,
+      "attachedParcelCount": 0
+    },
+    "4155012500105870000": {
+      "registerId": "1000000000000004560211",
+      "landAreaSqm": 69435.4,
+      "attachedParcelCount": 0
+    },
+    "4155025025107520000": {
+      "registerId": "112213510",
+      "landAreaSqm": 72944.0,
+      "attachedParcelCount": 0
+    },
+    "4155025025107570000": {
+      "registerId": "1000000000000002443258",
+      "landAreaSqm": 25510.1,
+      "attachedParcelCount": 0
+    },
+    "4155025025107630000": {
+      "registerId": "1000000000000004096255",
+      "landAreaSqm": 23548.6,
+      "attachedParcelCount": 0
+    },
+    "4155025030100450006": {
+      "registerId": "11221789",
+      "landAreaSqm": 7479.0,
+      "attachedParcelCount": 0
+    },
+    "4155025030105900000": {
+      "registerId": "112215017",
+      "landAreaSqm": 21187.0,
+      "attachedParcelCount": 0
+    },
+    "4155034033104050000": {
+      "registerId": "11221100196145",
+      "landAreaSqm": 24671.4,
+      "attachedParcelCount": 0
+    },
+    "4155035031108200000": {
+      "registerId": "11221100246201",
+      "landAreaSqm": 112273.9,
+      "attachedParcelCount": 0
+    },
+    "4155038026103610000": {
+      "registerId": "11221100278192",
+      "landAreaSqm": 35377.6,
+      "attachedParcelCount": 0
+    },
+    "4157010100109020000": {
+      "registerId": "112313368",
+      "landAreaSqm": 9904.4,
+      "attachedParcelCount": 0
+    },
+    "4157010400121870000": {
+      "registerId": "11231100339277",
+      "landAreaSqm": 38004.0,
+      "attachedParcelCount": 0
+    },
+    "4157010500106960000": {
+      "registerId": "11231100255846",
+      "landAreaSqm": 66386.3,
+      "attachedParcelCount": 0
+    },
+    "4157010600103850000": {
+      "registerId": "11231205",
+      "landAreaSqm": 9362.0,
+      "attachedParcelCount": 0
+    },
+    "4157010600114790000": {
+      "registerId": "112312505",
+      "landAreaSqm": 10670.6,
+      "attachedParcelCount": 0
+    },
+    "4157010600114810000": {
+      "registerId": "11231100366505",
+      "landAreaSqm": 61727.9,
+      "attachedParcelCount": 0
+    },
+    "4157010700107640000": {
+      "registerId": "11231100203793",
+      "landAreaSqm": 27516.4,
+      "attachedParcelCount": 0
+    },
+    "4157010700109360000": {
+      "registerId": "11231100372085",
+      "landAreaSqm": 126388.0,
+      "attachedParcelCount": 0
+    },
+    "4157010700110600000": {
+      "registerId": "11231100317069",
+      "landAreaSqm": 148592.0,
+      "attachedParcelCount": 0
+    },
+    "4157010800106370003": {
+      "registerId": "11231100343916",
+      "landAreaSqm": 94353.3,
+      "attachedParcelCount": 0
+    },
+    "4157010800106380004": {
+      "registerId": "11231100476346",
+      "landAreaSqm": 62163.5,
+      "attachedParcelCount": 0
+    },
+    "4157010800106720001": {
+      "registerId": "11231100477485",
+      "landAreaSqm": 43423.9,
+      "attachedParcelCount": 0
+    },
+    "4157010800106720003": {
+      "registerId": "11231100368665",
+      "landAreaSqm": 41995.9,
+      "attachedParcelCount": 0
+    },
+    "4157025324112960000": {
+      "registerId": "1000000000000003390674",
+      "landAreaSqm": 16180.0,
+      "attachedParcelCount": 0
+    },
+    "4159125621120010000": {
+      "registerId": "112418020",
+      "landAreaSqm": 60586.0,
+      "attachedParcelCount": 0
+    },
+    "4159125622115630000": {
+      "registerId": "112418238",
+      "landAreaSqm": 32996.0,
+      "attachedParcelCount": 0
+    },
+    "4159125622115720000": {
+      "registerId": "1000000000000000175423",
+      "landAreaSqm": 53845.5,
+      "attachedParcelCount": 0
+    },
+    "4159125622115740000": {
+      "registerId": "1000000000000000184900",
+      "landAreaSqm": 59935.1,
+      "attachedParcelCount": 0
+    },
+    "4159134024106920001": {
+      "registerId": "11241113",
+      "landAreaSqm": 26685.0,
+      "attachedParcelCount": 0
+    },
+    "4159325024106520000": {
+      "registerId": "1000000000000001859681",
+      "landAreaSqm": 28003.3,
+      "attachedParcelCount": 0
+    },
+    "4159325025102390000": {
+      "registerId": "112419333",
+      "landAreaSqm": 16879.8,
+      "attachedParcelCount": 0
+    },
+    "4159325025105970000": {
+      "registerId": "11241100464956",
+      "landAreaSqm": 57739.9,
+      "attachedParcelCount": 0
+    },
+    "4159332024118410000": {
+      "registerId": "1000000000000004427532",
+      "landAreaSqm": 41130.9,
+      "attachedParcelCount": 0
+    },
+    "4159510200108720000": {
+      "registerId": "11241100456036",
+      "landAreaSqm": 11241.0,
+      "attachedParcelCount": 0
+    },
+    "4159510900102100000": {
+      "registerId": "112416859",
+      "landAreaSqm": 29998.0,
+      "attachedParcelCount": 0
+    },
+    "4159710100111310000": {
+      "registerId": "11241100207434",
+      "landAreaSqm": 68672.4,
+      "attachedParcelCount": 0
+    },
+    "4159710100111320000": {
+      "registerId": "11241100185823",
+      "landAreaSqm": 47747.9,
+      "attachedParcelCount": 0
+    },
+    "4159710100111340000": {
+      "registerId": "11241100196671",
+      "landAreaSqm": 68546.8,
+      "attachedParcelCount": 0
+    },
+    "4159710100111370000": {
+      "registerId": "11241100179017",
+      "landAreaSqm": 52642.6,
+      "attachedParcelCount": 0
+    },
+    "4159710100111500000": {
+      "registerId": "11241100210834",
+      "landAreaSqm": 48537.4,
+      "attachedParcelCount": 0
+    },
+    "4159710100111510000": {
+      "registerId": "11241100184410",
+      "landAreaSqm": 55251.0,
+      "attachedParcelCount": 0
+    },
+    "4159710200101410000": {
+      "registerId": "11241100249904",
+      "landAreaSqm": 44556.7,
+      "attachedParcelCount": 0
+    },
+    "4159710500105140000": {
+      "registerId": "11241100487593",
+      "landAreaSqm": 22502.0,
+      "attachedParcelCount": 0
+    },
+    "4159710500105410000": {
+      "registerId": "11241100391372",
+      "landAreaSqm": 103613.0,
+      "attachedParcelCount": 0
+    },
+    "4159710500105450000": {
+      "registerId": "11241100405652",
+      "landAreaSqm": 63201.0,
+      "attachedParcelCount": 0
+    },
+    "4159710500105500000": {
+      "registerId": "11241100374852",
+      "landAreaSqm": 38762.0,
+      "attachedParcelCount": 0
+    },
+    "4159710600107160000": {
+      "registerId": "11241100419852",
+      "landAreaSqm": 64430.0,
+      "attachedParcelCount": 0
+    },
+    "4159710600108840000": {
+      "registerId": "11241100537293",
+      "landAreaSqm": 58541.9,
+      "attachedParcelCount": 0
+    },
+    "4159710600108900000": {
+      "registerId": "11241100640216",
+      "landAreaSqm": 46280.0,
+      "attachedParcelCount": 0
+    },
+    "4159710800108740000": {
+      "registerId": "1000000000000003655653",
+      "landAreaSqm": 28747.7,
+      "attachedParcelCount": 0
+    },
+    "4159710800108800000": {
+      "registerId": "1000000000000003654745",
+      "landAreaSqm": 51394.3,
+      "attachedParcelCount": 0
+    },
+    "4159710800108850000": {
+      "registerId": "1000000000000000917068",
+      "landAreaSqm": 56432.5,
+      "attachedParcelCount": 0
+    },
+    "4159710800108980000": {
+      "registerId": "1000000000000000095066",
+      "landAreaSqm": 57821.0,
+      "attachedParcelCount": 0
+    },
+    "4163010600101310004": {
+      "registerId": "11261335",
+      "landAreaSqm": 30071.0,
+      "attachedParcelCount": 0
+    },
+    "4163010600103130004": {
+      "registerId": "11261783",
+      "landAreaSqm": 19158.0,
+      "attachedParcelCount": 0
+    },
+    "4163010800106840001": {
+      "registerId": "11261674",
+      "landAreaSqm": 33553.3,
+      "attachedParcelCount": 0
+    },
+    "4163011400108680000": {
+      "registerId": "1000000000000003258070",
+      "landAreaSqm": 124074.0,
+      "attachedParcelCount": 0
+    },
+    "4163011400108690000": {
+      "registerId": "1000000000000001756433",
+      "landAreaSqm": 64837.0,
+      "attachedParcelCount": 0
+    },
+    "4163011400108860000": {
+      "registerId": "1000000000000003089116",
+      "landAreaSqm": 51723.0,
+      "attachedParcelCount": 0
+    },
+    "4163011400109430000": {
+      "registerId": "11261100257394",
+      "landAreaSqm": 35232.0,
+      "attachedParcelCount": 0
+    },
+    "4163011600104170001": {
+      "registerId": "11261352",
+      "landAreaSqm": 15688.0,
+      "attachedParcelCount": 0
+    },
+    "4163011600106690000": {
+      "registerId": "11261126",
+      "landAreaSqm": 11741.0,
+      "attachedParcelCount": 0
+    },
+    "4163011600109470000": {
+      "registerId": "1000000000000000879004",
+      "landAreaSqm": 35718.0,
+      "attachedParcelCount": 0
+    },
+    "4163025023100800000": {
+      "registerId": "112611137",
+      "landAreaSqm": 30477.0,
+      "attachedParcelCount": 0
+    },
+    "4163025024106050000": {
+      "registerId": "11261100174156",
+      "landAreaSqm": 30207.0,
+      "attachedParcelCount": 0
+    },
+    "4163034025100270001": {
+      "registerId": "112611116",
+      "landAreaSqm": 18589.0,
+      "attachedParcelCount": 0
+    },
+    "4165010100103150004": {
+      "registerId": "112714985",
+      "landAreaSqm": 8101.0,
+      "attachedParcelCount": 0
+    },
+    "4165037023107970000": {
+      "registerId": "112715949",
+      "landAreaSqm": 9510.3,
+      "attachedParcelCount": 0
+    },
+    "4167010800105720000": {
+      "registerId": "11281100250580",
+      "landAreaSqm": 38705.5,
+      "attachedParcelCount": 0
+    },
+    "4167012200106840000": {
+      "registerId": "11281100212134",
+      "landAreaSqm": 15880.0,
+      "attachedParcelCount": 0
+    },
+    "4180025321106840000": {
+      "registerId": "112911454",
+      "landAreaSqm": 15793.4,
+      "attachedParcelCount": 0
+    },
+    "4183025021108100000": {
+      "registerId": "1000000000000003519358",
+      "landAreaSqm": 25200.0,
+      "attachedParcelCount": 0
+    },
+    "4183025032108440000": {
+      "registerId": "1000000000000001648547",
+      "landAreaSqm": 20987.3,
+      "attachedParcelCount": 0
+    }
+  },
+  "mixedDensityArchive": {
+    "11680100051425": {
+      "identity": {
+        "apartmentId": "11680100051425",
+        "province": "서울특별시",
+        "district": "강남구",
+        "legalDong": "압구정동",
+        "jibun": "434"
+      },
+      "pnu": "1168011000104340000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10241196",
+      "households": 765,
+      "currentFar": 179.95,
+      "landAreaSqm": 60626.4,
+      "floorAreaSqm": 109097.68,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11530100002004": {
+      "identity": {
+        "apartmentId": "11530100002004",
+        "province": "서울특별시",
+        "district": "구로구",
+        "legalDong": "구로동",
+        "jibun": "74-30"
+      },
+      "pnu": "1153010200100740030",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10181531",
+      "households": 397,
+      "currentFar": 255.38,
+      "landAreaSqm": 14616.1,
+      "floorAreaSqm": 37326.32,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11350100002511": {
+      "identity": {
+        "apartmentId": "11350100002511",
+        "province": "서울특별시",
+        "district": "노원구",
+        "legalDong": "상계동",
+        "jibun": "721"
+      },
+      "pnu": "1135010500107210000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10121166",
+      "households": 840,
+      "currentFar": 93.36,
+      "landAreaSqm": 33854.6,
+      "floorAreaSqm": 31606.76,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11350100248557": {
+      "identity": {
+        "apartmentId": "11350100248557",
+        "province": "서울특별시",
+        "district": "노원구",
+        "legalDong": "상계동",
+        "jibun": "1307"
+      },
+      "pnu": "1135010500113070000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10121530",
+      "households": 100,
+      "currentFar": 238.85,
+      "landAreaSqm": 4335.9,
+      "floorAreaSqm": 10356.117,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11590100604917": {
+      "identity": {
+        "apartmentId": "11590100604917",
+        "province": "서울특별시",
+        "district": "동작구",
+        "legalDong": "신대방동",
+        "jibun": "364-55"
+      },
+      "pnu": "1159010900103640055",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "1021114",
+      "households": 60,
+      "currentFar": 114.48,
+      "landAreaSqm": 3340.0,
+      "floorAreaSqm": 3823.48,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11650100002901": {
+      "identity": {
+        "apartmentId": "11650100002901",
+        "province": "서울특별시",
+        "district": "서초구",
+        "legalDong": "반포동",
+        "jibun": "70-1"
+      },
+      "pnu": "1165010700100700001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10231460",
+      "households": 414,
+      "currentFar": 216.51,
+      "landAreaSqm": 21408.0,
+      "floorAreaSqm": 46350.45,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003172": {
+      "identity": {
+        "apartmentId": "11470100003172",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "901"
+      },
+      "pnu": "1147010200109010000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161671",
+      "households": 1882,
+      "currentFar": 123.54,
+      "landAreaSqm": 163197.4,
+      "floorAreaSqm": 201619.59,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003173": {
+      "identity": {
+        "apartmentId": "11470100003173",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "902"
+      },
+      "pnu": "1147010200109020000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161672",
+      "households": 1640,
+      "currentFar": 124.36,
+      "landAreaSqm": 155041.1,
+      "floorAreaSqm": 192809.51,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003174": {
+      "identity": {
+        "apartmentId": "11470100003174",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "903"
+      },
+      "pnu": "1147010200109030000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161673",
+      "households": 1588,
+      "currentFar": 122.07,
+      "landAreaSqm": 146538.1,
+      "floorAreaSqm": 178877.01,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003175": {
+      "identity": {
+        "apartmentId": "11470100003175",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "904"
+      },
+      "pnu": "1147010200109040000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161674",
+      "households": 1382,
+      "currentFar": 124.73,
+      "landAreaSqm": 101514.5,
+      "floorAreaSqm": 126616.32,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470120071020": {
+      "identity": {
+        "apartmentId": "11470120071020",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "931"
+      },
+      "pnu": "1147010200109310000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161731",
+      "households": 540,
+      "currentFar": 309.63,
+      "landAreaSqm": 7792.6,
+      "floorAreaSqm": 24127.92,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003239": {
+      "identity": {
+        "apartmentId": "11470100003239",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신월동",
+        "jibun": "987-1"
+      },
+      "pnu": "1147010300109870001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161542",
+      "households": 2256,
+      "currentFar": 132.42,
+      "landAreaSqm": 113975.0,
+      "floorAreaSqm": 150928.85,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003277": {
+      "identity": {
+        "apartmentId": "11470100003277",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "326"
+      },
+      "pnu": "1147010100103260000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161637",
+      "households": 1860,
+      "currentFar": 123.22,
+      "landAreaSqm": 121591.9,
+      "floorAreaSqm": 149828.62,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003279": {
+      "identity": {
+        "apartmentId": "11470100003279",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "329"
+      },
+      "pnu": "1147010100103290000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "1016168",
+      "households": 3100,
+      "currentFar": 453.27,
+      "landAreaSqm": 68960.9,
+      "floorAreaSqm": 312580.06,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003280": {
+      "identity": {
+        "apartmentId": "11470100003280",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "314"
+      },
+      "pnu": "1147010100103140000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161570",
+      "households": 1352,
+      "currentFar": 163.14,
+      "landAreaSqm": 71410.3,
+      "floorAreaSqm": 116499.48,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11470100003281": {
+      "identity": {
+        "apartmentId": "11470100003281",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "312"
+      },
+      "pnu": "1147010100103120000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10161569",
+      "households": 2030,
+      "currentFar": 231.59,
+      "landAreaSqm": 99278.3,
+      "floorAreaSqm": 229914.34,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11560100001062": {
+      "identity": {
+        "apartmentId": "11560100001062",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "신길동",
+        "jibun": "4501"
+      },
+      "pnu": "1156013200145010000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10201325",
+      "households": 214,
+      "currentFar": 179.71,
+      "landAreaSqm": 9606.0,
+      "floorAreaSqm": 17262.68,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11560100000955": {
+      "identity": {
+        "apartmentId": "11560100000955",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "28"
+      },
+      "pnu": "1156011000100280000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "102011325",
+      "households": 576,
+      "currentFar": 183.7,
+      "landAreaSqm": 43042.0,
+      "floorAreaSqm": 79068.92,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11560100000956": {
+      "identity": {
+        "apartmentId": "11560100000956",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "41"
+      },
+      "pnu": "1156011000100410000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10201716",
+      "households": 576,
+      "currentFar": 205.05,
+      "landAreaSqm": 31699.0,
+      "floorAreaSqm": 64997.78,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11560100000962": {
+      "identity": {
+        "apartmentId": "11560100000962",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "51"
+      },
+      "pnu": "1156011000100510000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10201851",
+      "households": 360,
+      "currentFar": 241.51,
+      "landAreaSqm": 18565.0,
+      "floorAreaSqm": 44835.73,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11560100000967": {
+      "identity": {
+        "apartmentId": "11560100000967",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "52"
+      },
+      "pnu": "1156011000100520000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10201852",
+      "households": 360,
+      "currentFar": 240.39,
+      "landAreaSqm": 18565.0,
+      "floorAreaSqm": 44629.29,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11560100000972": {
+      "identity": {
+        "apartmentId": "11560100000972",
+        "province": "서울특별시",
+        "district": "영등포구",
+        "legalDong": "여의도동",
+        "jibun": "42"
+      },
+      "pnu": "1156011000100420000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10201850",
+      "households": 588,
+      "currentFar": 245.3,
+      "landAreaSqm": 34879.0,
+      "floorAreaSqm": 85559.29,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "11170100000855": {
+      "identity": {
+        "apartmentId": "11170100000855",
+        "province": "서울특별시",
+        "district": "용산구",
+        "legalDong": "이촌동",
+        "jibun": "300-301"
+      },
+      "pnu": "1117012900103000301",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "1000000000000005678416",
+      "households": 0,
+      "currentFar": 177.71,
+      "landAreaSqm": 17191.1,
+      "floorAreaSqm": 30550.65,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41287100008047": {
+      "identity": {
+        "apartmentId": "41287100008047",
+        "province": "경기도",
+        "district": "고양일산서구",
+        "legalDong": "일산동",
+        "jibun": "1818"
+      },
+      "pnu": "4128710100118180000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "11041226946",
+      "households": 120,
+      "currentFar": 168.33,
+      "landAreaSqm": 3683.0,
+      "floorAreaSqm": 6199.73,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41287100007902": {
+      "identity": {
+        "apartmentId": "41287100007902",
+        "province": "경기도",
+        "district": "고양일산서구",
+        "legalDong": "일산동",
+        "jibun": "587-2"
+      },
+      "pnu": "4128710100105870002",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "11041225841",
+      "households": 95,
+      "currentFar": 149.11,
+      "landAreaSqm": 3282.0,
+      "floorAreaSqm": 4893.75,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41390100009311": {
+      "identity": {
+        "apartmentId": "41390100009311",
+        "province": "경기도",
+        "district": "시흥시",
+        "legalDong": "매화동",
+        "jibun": "220-1"
+      },
+      "pnu": "4139010800102200001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "111211523",
+      "households": 144,
+      "currentFar": 208.75,
+      "landAreaSqm": 6673.0,
+      "floorAreaSqm": 13929.73,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41390100009271": {
+      "identity": {
+        "apartmentId": "41390100009271",
+        "province": "경기도",
+        "district": "시흥시",
+        "legalDong": "포동",
+        "jibun": "13-3"
+      },
+      "pnu": "4139010400100130003",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "111211882",
+      "households": 954,
+      "currentFar": 279.08,
+      "landAreaSqm": 30304.0,
+      "floorAreaSqm": 84572.18,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41173100006636": {
+      "identity": {
+        "apartmentId": "41173100006636",
+        "province": "경기도",
+        "district": "안양동안구",
+        "legalDong": "비산동",
+        "jibun": "571-10"
+      },
+      "pnu": "4117310100105710010",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "1094176280",
+      "households": 45,
+      "currentFar": 165.07,
+      "landAreaSqm": 1679.1,
+      "floorAreaSqm": 2771.7,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41171100006826": {
+      "identity": {
+        "apartmentId": "41171100006826",
+        "province": "경기도",
+        "district": "안양만안구",
+        "legalDong": "박달동",
+        "jibun": "152"
+      },
+      "pnu": "4117110300101520000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10941330",
+      "households": 296,
+      "currentFar": 284.69,
+      "landAreaSqm": 10240.0,
+      "floorAreaSqm": 29152.02,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41171100006804": {
+      "identity": {
+        "apartmentId": "41171100006804",
+        "province": "경기도",
+        "district": "안양만안구",
+        "legalDong": "석수동",
+        "jibun": "275-2"
+      },
+      "pnu": "4117110200102750002",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10941360",
+      "households": 204,
+      "currentFar": 152.31,
+      "landAreaSqm": 9038.9,
+      "floorAreaSqm": 13767.32,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41171100006576": {
+      "identity": {
+        "apartmentId": "41171100006576",
+        "province": "경기도",
+        "district": "안양만안구",
+        "legalDong": "안양동",
+        "jibun": "627-72"
+      },
+      "pnu": "4117110100106270072",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10941695",
+      "households": 275,
+      "currentFar": 228.65,
+      "landAreaSqm": 12412.1,
+      "floorAreaSqm": 28380.62,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41171100006613": {
+      "identity": {
+        "apartmentId": "41171100006613",
+        "province": "경기도",
+        "district": "안양만안구",
+        "legalDong": "안양동",
+        "jibun": "908-4"
+      },
+      "pnu": "4117110100109080004",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10941536",
+      "households": 432,
+      "currentFar": 183.45,
+      "landAreaSqm": 18384.0,
+      "floorAreaSqm": 33725.2,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41630100007208": {
+      "identity": {
+        "apartmentId": "41630100007208",
+        "province": "경기도",
+        "district": "양주시",
+        "legalDong": "복지리",
+        "jibun": "복지리 41-1"
+      },
+      "pnu": "4163025023100410001",
+      "basis": "archive_register_value",
+      "registerId": "1126126",
+      "households": 203,
+      "currentFar": 199.8,
+      "landAreaSqm": 8497.0,
+      "floorAreaSqm": 16977.26,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 2
+    },
+    "41630100051924": {
+      "identity": {
+        "apartmentId": "41630100051924",
+        "province": "경기도",
+        "district": "양주시",
+        "legalDong": "삼숭동",
+        "jibun": "569"
+      },
+      "pnu": "4163010800105690000",
+      "basis": "archive_register_value",
+      "registerId": "11261362",
+      "households": 0,
+      "currentFar": 175.34,
+      "landAreaSqm": 45956.0,
+      "floorAreaSqm": 80578.255,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 2
+    },
+    "41670100255353": {
+      "identity": {
+        "apartmentId": "41670100255353",
+        "province": "경기도",
+        "district": "여주시",
+        "legalDong": "심석리",
+        "jibun": "심석리 123-5"
+      },
+      "pnu": "4167025027101230005",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "11281532",
+      "households": 80,
+      "currentFar": 99.78,
+      "landAreaSqm": 4201.0,
+      "floorAreaSqm": 4191.84,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41670100007229": {
+      "identity": {
+        "apartmentId": "41670100007229",
+        "province": "경기도",
+        "district": "여주시",
+        "legalDong": "태평리",
+        "jibun": "태평리 106-1"
+      },
+      "pnu": "4167025021101060001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "11281285",
+      "households": 65,
+      "currentFar": 108.21,
+      "landAreaSqm": 3425.0,
+      "floorAreaSqm": 3706.25,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41370100007386": {
+      "identity": {
+        "apartmentId": "41370100007386",
+        "province": "경기도",
+        "district": "오산시",
+        "legalDong": "수청동",
+        "jibun": "11"
+      },
+      "pnu": "4137010800100110000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "11111499",
+      "households": 310,
+      "currentFar": 87.48,
+      "landAreaSqm": 16680.0,
+      "floorAreaSqm": 14591.74,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41150100006481": {
+      "identity": {
+        "apartmentId": "41150100006481",
+        "province": "경기도",
+        "district": "의정부시",
+        "legalDong": "신곡동",
+        "jibun": "685"
+      },
+      "pnu": "4115010400106850000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "1093127",
+      "households": 324,
+      "currentFar": 138.15,
+      "landAreaSqm": 29042.2,
+      "floorAreaSqm": 40122.38,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 2
+    },
+    "41500100008219": {
+      "identity": {
+        "apartmentId": "41500100008219",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "갈산동",
+        "jibun": "614-2"
+      },
+      "pnu": "4150010800106140002",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "112113146",
+      "households": 95,
+      "currentFar": 134.63,
+      "landAreaSqm": 3654.0,
+      "floorAreaSqm": 4919.55,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41500100008262": {
+      "identity": {
+        "apartmentId": "41500100008262",
+        "province": "경기도",
+        "district": "이천시",
+        "legalDong": "사동리",
+        "jibun": "사동리 산92-1"
+      },
+      "pnu": "4150035026200920001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "112111314",
+      "households": 70,
+      "currentFar": 153.9,
+      "landAreaSqm": 2281.0,
+      "floorAreaSqm": 3510.5,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41220100007305": {
+      "identity": {
+        "apartmentId": "41220100007305",
+        "province": "경기도",
+        "district": "평택시",
+        "legalDong": "장당동",
+        "jibun": "473-1"
+      },
+      "pnu": "4122010200104730001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10991529",
+      "households": 215,
+      "currentFar": 311.14,
+      "landAreaSqm": 7231.0,
+      "floorAreaSqm": 22498.74,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41220100007337": {
+      "identity": {
+        "apartmentId": "41220100007337",
+        "province": "경기도",
+        "district": "평택시",
+        "legalDong": "견산리",
+        "jibun": "견산리 27-6"
+      },
+      "pnu": "4122031030100270006",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "109912904",
+      "households": 160,
+      "currentFar": 129.82,
+      "landAreaSqm": 6788.0,
+      "floorAreaSqm": 8812.08,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41650100008154": {
+      "identity": {
+        "apartmentId": "41650100008154",
+        "province": "경기도",
+        "district": "포천시",
+        "legalDong": "송우리",
+        "jibun": "송우리 222-22"
+      },
+      "pnu": "4165025021102220022",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "112712453",
+      "households": 80,
+      "currentFar": 135.48,
+      "landAreaSqm": 2741.0,
+      "floorAreaSqm": 3713.55,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "41650100008156": {
+      "identity": {
+        "apartmentId": "41650100008156",
+        "province": "경기도",
+        "district": "포천시",
+        "legalDong": "송우리",
+        "jibun": "송우리 150"
+      },
+      "pnu": "4165025021101500000",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "112712452",
+      "households": 489,
+      "currentFar": 232.43,
+      "landAreaSqm": 21625.0,
+      "floorAreaSqm": 50263.0,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28177100005555": {
+      "identity": {
+        "apartmentId": "28177100005555",
+        "province": "인천광역시",
+        "district": "미추홀구",
+        "legalDong": "학익동",
+        "jibun": "41-3"
+      },
+      "pnu": "2817710300100410003",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "1056114",
+      "households": 254,
+      "currentFar": 174.23,
+      "landAreaSqm": 15063.0,
+      "floorAreaSqm": 26244.11,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 2
+    },
+    "28177100005525": {
+      "identity": {
+        "apartmentId": "28177100005525",
+        "province": "인천광역시",
+        "district": "미추홀구",
+        "legalDong": "도화동",
+        "jibun": "574-3"
+      },
+      "pnu": "2817710400105740003",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "105611225",
+      "households": 80,
+      "currentFar": 148.09,
+      "landAreaSqm": 3424.8,
+      "floorAreaSqm": 5071.63,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28177100005524": {
+      "identity": {
+        "apartmentId": "28177100005524",
+        "province": "인천광역시",
+        "district": "미추홀구",
+        "legalDong": "도화동",
+        "jibun": "601-1"
+      },
+      "pnu": "2817710400106010001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10561844",
+      "households": 496,
+      "currentFar": 316.11,
+      "landAreaSqm": 15618.1,
+      "floorAreaSqm": 49369.91,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28200100009023": {
+      "identity": {
+        "apartmentId": "28200100009023",
+        "province": "인천광역시",
+        "district": "남동구",
+        "legalDong": "만수동",
+        "jibun": "5-397"
+      },
+      "pnu": "2820010300100050397",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "105811364",
+      "households": 432,
+      "currentFar": 178.21,
+      "landAreaSqm": 15461.0,
+      "floorAreaSqm": 27553.32,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28200100009009": {
+      "identity": {
+        "apartmentId": "28200100009009",
+        "province": "인천광역시",
+        "district": "남동구",
+        "legalDong": "남촌동",
+        "jibun": "571-1"
+      },
+      "pnu": "2820010700105710001",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "105811477",
+      "households": 132,
+      "currentFar": 166.28,
+      "landAreaSqm": 4968.0,
+      "floorAreaSqm": 8260.92,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28260100009089": {
+      "identity": {
+        "apartmentId": "28260100009089",
+        "province": "인천광역시",
+        "district": "서구",
+        "legalDong": "가정동",
+        "jibun": "284-401"
+      },
+      "pnu": "2827510600102840401",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10611101",
+      "households": 555,
+      "currentFar": 363.61,
+      "landAreaSqm": 12202.0,
+      "floorAreaSqm": 44367.26,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28260100009111": {
+      "identity": {
+        "apartmentId": "28260100009111",
+        "province": "인천광역시",
+        "district": "서구",
+        "legalDong": "가정동",
+        "jibun": "341-14"
+      },
+      "pnu": "2827510600103410014",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10611102",
+      "households": 495,
+      "currentFar": 228.91,
+      "landAreaSqm": 18755.0,
+      "floorAreaSqm": 42932.81,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28260100009197": {
+      "identity": {
+        "apartmentId": "28260100009197",
+        "province": "인천광역시",
+        "district": "서구",
+        "legalDong": "가좌동",
+        "jibun": "81-22"
+      },
+      "pnu": "2827511000100810022",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10611402",
+      "households": 460,
+      "currentFar": 278.22,
+      "landAreaSqm": 16531.0,
+      "floorAreaSqm": 45993.31,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    },
+    "28260100009163": {
+      "identity": {
+        "apartmentId": "28260100009163",
+        "province": "인천광역시",
+        "district": "서구",
+        "legalDong": "가좌동",
+        "jibun": "81-59"
+      },
+      "pnu": "2827511000100810059",
+      "basis": "archive_and_cadastre_scenario",
+      "registerId": "10611517",
+      "households": 510,
+      "currentFar": 400.98,
+      "landAreaSqm": 14730.0,
+      "floorAreaSqm": 59063.68,
+      "archiveParcelCount": "0",
+      "latestStatus": "ok",
+      "latestType": "recap",
+      "latestRows": 1
+    }
+  }
+}

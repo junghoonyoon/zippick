@@ -33,7 +33,7 @@ for(const value of ['힐스테이트 신촌','홍제역 해링턴플레이스','
 assert.match(html,/최근 거래가 있는 2곳/);
 const header=zippickOverallRatingHtml(result,result.label);
 const heading=header.match(/<h3 class="zpr-overall-opinion">(.*?)<\/h3>/s)[1];
-assert.equal(heading.replace(/<[^>]+>/g,''),result.reviewHeadline.replace(' 매수는 신중히 검토하세요.',''));
+assert.equal(heading.replace(/<[^>]+>/g,''),result.insightHeadline);
 assert.match(header,/zpr-verdict-tag is-conditional/);
 ''', ['zippickPriceComparisonHtml', 'zippickPriceSelectionTier', 'zippickOverallRatingHtml'])
 

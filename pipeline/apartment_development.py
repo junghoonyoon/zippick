@@ -172,8 +172,10 @@ def select_current_projects(rows):
 
 def terminal(label):
     text = re.sub(r'\s+', '', str(label or ''))
-    return text in {'completed', 'cancelled', '준공', '준공인가', '준공완료', '입주', '입주완료',
-                    '사용승인', '이전고시', '조합해산', '조합청산', '청산및조합해산', '해제', '폐지', '취소'}
+    return text in {'completed', 'cancelled', '준공', '준공인가', '준공인가및고시', '준공완료',
+                    '입주', '입주완료', '입주중', '입주진행중', '입주개시', '입주시작',
+                    '사용승인', '사용승인완료', '이전고시', '조합해산', '조합청산', '청산및조합해산',
+                    '해제', '정비구역해제', '정비구역지정해제', '폐지', '사업폐지', '취소', '사업취소', '사업완료'}
 
 
 def excluded_member(name, entity):
@@ -506,6 +508,8 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
     result['stageSelectionBasis'] = 'official_business_disclosure_then_published_inventory_then_reference_boundary'
     if all(terminal(row.get('stageLabel')) for row in selected):
         result['status'] = 'completed_or_cancelled'
+        result['terminalProjects'] = [{key: row.get(key) for key in ('name', 'projectTypeLabel', 'stageLabel', 'sourceUrl')}
+                                      for row in result['projects']]
         result['projects'] = []
         return result
     if age is None:

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "sites": {
+    "11320100000422": {
+      "identity": {
+        "apartmentId": "11320100000422",
+        "province": "서울특별시",
+        "district": "도봉구",
+        "legalDong": "창동",
+        "jibun": "26"
+      },
+      "pnu": "1132010700100260000",
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://www.dobong.go.kr/Contents.asp?code=10010110",
+      "sourceLabel": "도봉구 창동동아아파트 재건축 추진현황",
+      "landAreaSqm": 30722.4,
+      "households": 600,
+      "residentialBuildingCount": 6
+    }
+  },
+  "sharedManagement": {
+    "1129010300106090001": {
+      "name": "돈암한신한진아파트",
+      "registerName": "한신한진",
+      "memberIds": [
+        "11290100000307",
+        "11290100000308"
+      ],
+      "households": 3929,
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13606004"
+    },
+    "1141012000103850000": {
+      "name": "DMC파크뷰자이아파트",
+      "registerName": "DMC파크뷰자이",
+      "memberIds": [
+        "11410120327177",
+        "11410120327178",
+        "11410120327179",
+        "11410120327180",
+        "11410120327181"
+      ],
+      "catalogueHouseholds": 3550,
+      "households": 4300,
+      "checkedAt": "2026-11-30",
+      "sourceUrl": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A10027817"
+    }
+  }
+}

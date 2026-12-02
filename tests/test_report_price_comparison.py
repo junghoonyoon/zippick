@@ -233,8 +233,24 @@ class ReportPriceComparisonTest(unittest.TestCase):
         self.assertTrue(result["periodWidened"])
         self.assertTrue(result["lowData"])
         self.assertEqual(result["transactionCount"], 9)
+        self.assertEqual(result["recentTransactionCount"], 1)
+        single = result["recentSingleComparison"]
+        self.assertEqual(single["priceEok"], 27)
+        self.assertEqual(single["differencePct"], -10)
+        self.assertEqual(len(single["peers"]), 2)
         self.assertEqual(result["position"], "high")
         self.assertEqual(sorted(result["peers"][0]["yearlyRatios"]), ["2023", "2024", "2025"])
+
+    def test_two_recent_trades_stay_in_the_six_month_window(self):
+        peers = [_complex("비교1"), _complex("비교2")]
+        self.trades = {"대상": _series([27] * 8, counts={0: 2, 1: 8}),
+                       **{peer["name"]: _series([30] * 8) for peer in peers}}
+        result = self._compare(peers)
+        self.assertEqual(result["method"], "usual_gap")
+        self.assertEqual(result["periodMonths"], 6)
+        self.assertEqual(result["transactionCount"], 2)
+        self.assertEqual(result["recentTransactionCount"], 2)
+        self.assertNotIn("recentSingleComparison", result)
 
     def test_very_thin_target_uses_the_last_two_years(self):
         peers = [_complex("비교1"), _complex("비교2")]

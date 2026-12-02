@@ -19,13 +19,14 @@ const reason='입지는 좋지만 가격은 부담돼요.';
 for(const label of ['조건부 검토','매수는 신중히 검토하세요.']) {
  const verdict={common:true,tone:'conditional',label,reviewHeadline:reason+' 매수는 신중히 검토하세요.'};
  const before=JSON.stringify(verdict),html=zippickOverallRatingHtml(verdict,label);
- assert.match(html,/zpr-verdict-tag is-conditional">조건부 검토<\/span>/);
+ assert.match(html,/zpr-verdict-tag is-conditional is-graded"[\s\S]*?zpr-verdict-tag-grade">보통<\/span>/);
  assert.ok(html.includes(`<h3 class="zpr-overall-opinion">${reason}</h3>`));
  assert.equal(JSON.stringify(verdict),before);
 }
-for(const [tone,label] of [['yes','매수 검토'],['hold','매수 보류'],['risk','다른 후보 우선'],['missing','판단 보류']]) {
+for(const [tone,label,grade] of [['yes','매수 검토','좋음'],['yes','우선 검토','매우 좋음'],['hold','매수 보류','아쉬움'],['risk','다른 후보 우선','매우 아쉬움'],['missing','판단 보류','평가 보류']]) {
  const html=zippickOverallRatingHtml({common:true,tone,label,reviewHeadline:reason},label);
- assert.ok(html.includes(`zpr-verdict-tag is-${tone}">${label}</span>`));
+ assert.ok(html.includes(`zpr-verdict-tag is-${tone}`));
+ assert.ok(html.includes(`>${grade}</span>`));
 }
 ''')
 

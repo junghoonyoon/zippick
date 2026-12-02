@@ -66,32 +66,30 @@ def test_olympic_family_uses_regional_age_baseline_when_size_comparison_is_spars
     assert comparison["count"] == 109
     assert comparison["thresholds"] == {"buildingCoverageRatio": (18.42, 26.72)}
     plan = {"ordinaryFar": 297.5, "scoreBasis": "site_notice"}
-    for coverage, stars in ((18, 5), (19, 4), (30, 3)):
+    for coverage in (18, 19, 30):
         assessment = subject.site_assessment(
             {"floorAreaRatio": 231.7, "buildingCoverageRatio": coverage},
             {}, entity, plan, False, comparison=comparison, require_cap=True)
-        assert assessment["stars"] == stars
+        assert assessment["stars"] == 3
         assert "109곳과 비교하면" in assessment["coverageImpact"]
-        if stars != 5:
-            assert f"5점에서 {stars}점" in assessment["coverageImpact"]
+        assert "별점" not in assessment["coverageImpact"]
 
 
-@pytest.mark.parametrize(("coverage", "band", "reason"), [
-    (18, "낮은 기준은 18.42% 이하", "차지하는 땅이 비교적 적어 유리하게 반영"),
-    (19, "낮은 기준 18.42%와 높은 기준 26.72% 사이", "불리한 항목의 비중이 줄어"),
+@pytest.mark.parametrize(("coverage", "band"), [
+    (18, "낮은 기준은 18.42% 이하"),
+    (19, "낮은 기준 18.42%와 높은 기준 26.72% 사이"),
 ])
-def test_coverage_impact_explains_why_reconstruction_score_rises_from_one_to_two(coverage, band, reason):
+def test_coverage_describes_density_without_changing_reconstruction_points(coverage, band):
     comparison = {"thresholds": {"buildingCoverageRatio": (18.42, 26.72)}}
     assessment = subject.site_assessment(
         {"floorAreaRatio": 290, "buildingCoverageRatio": coverage},
         {}, {}, {"ordinaryFar": 300, "scoreBasis": "site_notice"}, False,
         comparison=comparison, require_cap=True)
     impact = assessment["coverageImpact"]
-    assert assessment["stars"] == 2
+    assert assessment["stars"] == 1
     assert f"건폐율 {coverage}%" in impact
     assert band in impact
-    assert reason in impact
-    assert "1점에서 2점" in impact
+    assert "별점" not in impact
 
 
 def test_old_complex_can_use_an_older_capital_area_coverage_sample():
@@ -117,8 +115,8 @@ def test_hongjewon_uses_300_for_reconstruction_and_displays_general_rule_separat
     assert '30.23%p' in review['summary'] and '13,392㎡' in review['summary']
     assert cap == {'ordinaryFar': 300, 'scoreBasis': 'reconstruction_reference'}
     result = subject.site_assessment(observed, {}, entity, cap, False, comparison=PEERS)
-    assert result['stars'] == 3 and '11.2%' in result['scoreReason']
-    assert '300%' in result['title'] and result['override'] is None
+    assert result['stars'] == 2 and '11.2%' in result['scoreReason']
+    assert '300%' in result['title'] and result['override'] == 'small_ordinary_margin'
     district_review, district_cap = subject.capacity_review(entity, {}, observed, None, reference, ordinance, zones,
                                                            one_zone=True, district_plan='별도 계획', day=DAY)
     assert district_cap == cap and '지구단위계획' in district_review['summary']
@@ -522,20 +520,29 @@ def test_site_stars_respect_verified_restrictions_and_missing_evidence():
     assert subject.site_assessment({}, {}, {}, None, False, comparison=PEERS) is None
 
 
-@pytest.mark.parametrize(('coverage', 'floors', 'expected'), [(26.43, 24, 3), (12, 15, 5), (55, 30, 1), (26, 14, 3)])
-def test_remodeling_grade_compares_existing_building(coverage, floors, expected):
-    observed = {'buildingCoverageRatio': coverage, 'maxFloors': floors}
-    profile = {'floorScope': 'all_residential_buildings'}
-    assessment = subject.remodeling_site_assessment(observed, profile, True, True)
-    assert assessment['stars'] == expected
-    assert f"가장 높은 {floors}층 건물" in assessment['reason']
-    assert "일반분양할 집이 늘면" in assessment['reason']
-    assert "조합원 분담금이 줄어들 수 있어요" in assessment['reason']
-    assert assessment["buildingCoverage"]["value"] == coverage
-    assert f"최대 {2 if floors < 15 else 3}층" in assessment['reason']
-    assert subject.remodeling_site_assessment(observed, {}, True, True)['stars'] is None
-    assert subject.remodeling_site_assessment(observed, profile, False, True)['stars'] is None
-    assert subject.remodeling_site_assessment(observed, profile, True, False)['stars'] is None
+@pytest.mark.parametrize("floors,coverage,vertical,horizontal,total", [
+    (10, 14, 5, 5, 5), (14, 20, 3, 3, 3), (15, 25, 5, 2, 5), (20, 30, 4, 1, 4),
+    (29, 17, 3, 4, 4), (35, 30, 2, 1, 2), (30, 15, 3, 4, 4), (None, 17, None, 4, None),
+    (61, 100, 1, 1, 1), (27, 49.62, 3, 1, 3), (60, None, 2, None, None),
+    (True, 101, None, None, None), (2.4, 0, None, None, None),
+])
+def test_remodeling_grade_compares_existing_building(floors, coverage, vertical, horizontal, total):
+    observed = {"buildingCoverageRatio": coverage, "maxFloors": floors}
+    profile = {"floorScope": "all_residential_buildings"}
+    for age in (False, True, None):
+        assessment = subject.remodeling_site_assessment(observed, profile, age, True)
+        assert (assessment["verticalScore"], assessment["horizontalScore"], assessment["stars"]) == (vertical, horizontal, total)
+    stale = subject.remodeling_site_assessment(observed, profile, True, False)
+    assert (stale["verticalScore"], stale["horizontalScore"], stale["stars"]) == (None, horizontal, None)
+
+
+def test_verified_buildings_take_precedence_over_highest_floor_estimate():
+    profile = {"floorScope": "all_residential_buildings", "residentialBuildingFloors": [
+        {"name": "101동", "floors": 10}, {"name": "102동", "floors": 35}]}
+    result = subject.remodeling_site_assessment({"buildingCoverageRatio": 34, "maxFloors": 35}, profile, True, True)
+    assert [row["score"] for row in result["buildingEvaluations"]] == [5, 2]
+    assert result["verticalEfficiency"] == pytest.approx(500 / 45)
+    assert result["stars"] == 3
 
 
 @pytest.mark.parametrize('attached,conflict,expected', [(0, False, True), (1, False, False), (None, False, False), (0, True, False)])

@@ -189,8 +189,8 @@ def test_compact_peer_table_preserves_selection_metadata_and_unknowns():
       assert.match(html,/&lt;A&gt;/);assert.doesNotMatch(html,/<A>|59㎡㎡/);
       assert.match(html,/최근 평균 가격은 강서구 단지 1곳과의 평소 가격 차이를 감안하면 비싸요/);
       assert.match(html,/세대수가 이 단지의 30% 이상, 준공연도 차이 15년 이내/);
-      assert.match(html,/가까운 곳에 비교할 단지가 부족해 강서구로 넓혔어요/);
-      assert.match(html,/세대수나 연식 차이가 큰 단지도 포함/);
+      assert.match(html,/강서구에서 세대수가 이 단지의 30% 이상, 준공연도 차이 15년 이내인 단지 중 최근 거래가 있는 1곳/);
+      assert.doesNotMatch(html,/가까운 곳에 비교할 단지가 부족해 강서구로 넓혔어요/);
       assert.match(html,/<details.*계산 근거 보기/s);
       assert.equal(JSON.stringify(item),before);
       const unknown=render(simple([{name:'이름만 확인된 단지',averagePriceEok:null,currentRatio:null,usualRatio:null}]));

@@ -65,7 +65,7 @@ class DevelopmentEvidenceTest(unittest.TestCase):
             "zippickConfirmedOwnDevelopmentRow", "zippickOwnDevelopmentProgressRow",
             "zippickOwnDevelopmentRows", "zippickOwnDevelopmentZones",
             "zippickDevelopmentSelfMatch", "zippickDevelopmentHtml",
-            "zippickReconstructionMilestone", "zippickReconstructionProgressHtml",
+            "zippickReconstructionMilestone", "zippickReconstructionProgressHtml", "zippickReconstructionTimelineHtml",
             "zippickOwnDevelopmentModel",
             "candidateChoiceCatalyst", "candidateRelatedNewsHtml",
             "zippickDevelopmentCompletedOfficialZone", "zippickActiveOfficialDevelopmentZones",

@@ -30,14 +30,13 @@ PRICE_BANDS_CSV = config.ROOT / "data" / "apartment_price_bands.csv"
 MOLIT_PRICE_BANDS_CSV = config.ROOT / "data" / "seoul_small_apartment_price_bands.csv"
 PRICE_BAND_CSV_PATHS = [PRICE_BANDS_CSV, MOLIT_PRICE_BANDS_CSV]
 VERIFIED_PRICE_SOURCES = {"molit", "molit_csv", "molit_reference"}
-MAX_PURCHASE_POWER_RATIO = 1.05
-SHORTLIST_EXTENSION_MAX_RATIO = 1.10
-SHORTLIST_EXTENSION_LIMIT = 3
+MIN_PURCHASE_POWER_RATIO = 0.98
+MAX_PURCHASE_POWER_RATIO = 1.03
 # 앱의 후보 한 페이지 크기(CANDIDATE_PAGE_SIZE)와 같다.
 FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v11: 최근 거래를 제외한 매수 판단 밴드 가격대가 모든 후보 응답에 포함된다.
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
-CANDIDATE_RESULT_SCHEMA_VERSION = 16
+CANDIDATE_RESULT_SCHEMA_VERSION = 17
 _ENTITY_LOOKUP = None
 _PARCEL_LOOKUP = None
 GENERIC_APARTMENT_NAMES = {
@@ -185,7 +184,7 @@ def _candidate_purchase_cap_price(row):
 
     A candidate card can present the latest deal and the adjusted three-month
     average as concrete purchase scenarios even when its smoothed estimate is
-    much lower.  The +5% result cap must therefore cover every actionable
+    much lower.  The +3% result cap must therefore cover every actionable
     scenario, not only ``midPriceEok``.
 
     ``maxPriceEok`` is only a distribution boundary when a representative or
@@ -234,15 +233,12 @@ def _candidate_display_price(row):
     return 0.0
 
 
-def _candidate_within_extension_cap(row, budget_eok):
-    price = _candidate_purchase_cap_price(row)
-    return bool(budget_eok > 0 and price > 0 and price <= budget_eok * SHORTLIST_EXTENSION_MAX_RATIO + 1e-9)
-
-
-def _shortlist_extension_cash_gap(row):
-    impact = row.get("policyImpact") or {}
-    value = impact.get("cashGapEok")
-    return _float_value(value) if value is not None else None
+def _price_in_purchase_range(price, budget_eok):
+    return (
+        budget_eok > 0
+        and budget_eok * MIN_PURCHASE_POWER_RATIO - 1e-9 <= price
+        <= budget_eok * MAX_PURCHASE_POWER_RATIO + 1e-9
+    )
 
 
 def _budget_eok(value):
@@ -1194,6 +1190,7 @@ def _candidate_from_price_row(
         "priceIdentityVerified": identity_verified,
         "marketDataStatus": "verified" if identity_verified else "pending",
         "transactionCount": row.get("transactionCount") or 0,
+        "latestDealPriceEok": _float_value(row.get("latestDealPriceEok")),
         "latestDealDate": row.get("latestDealDate") or "",
         "sourceUrl": row.get("sourceUrl") or "",
         "areaMin": area_min,
@@ -1286,6 +1283,67 @@ def _apply_stored_live_price(row, preferred_min_area=0):
     return _apply_live_band(row, live, comparison)
 
 
+def _cached_budget_range_rows(
+    region, min_area, min_households, max_building_age, budget_eok,
+    purpose, priority, commute, price_strategy,
+):
+    """Find known deals in range before the general lookup budget is applied."""
+    leads = molit_transactions.cached_sales_in_price_range(
+        budget_eok * MIN_PURCHASE_POWER_RATIO - 1e-9,
+        budget_eok * MAX_PURCHASE_POWER_RATIO + 1e-9,
+    )
+    checked = set()
+    for lawd_cd, trade in leads:
+        area = _float_value(trade.get("exclusiveArea"))
+        name, dong, jibun = (trade.get(key) for key in ("apartment", "legalDong", "jibun"))
+        if not (name and dong and jibun and area > 0) or area < min_area:
+            continue
+        entities = [
+            entity for entity in _find_entities(name, legal_dong=dong, jibun=jibun)
+            if not entity.get("aggregate")
+            and _matches_region({}, entity, region)
+            and not _is_rental_apartment({"name": name}, entity)
+        ]
+        matching = [
+            entity for entity in entities
+            if any(
+                lawd_cd in molit_transactions.related_lawd_codes(molit_transactions._row_lawd_cd(source))
+                and molit_transactions._matches_transaction(
+                    source, trade, entity["name"],
+                    allow_relocated=lawd_cd != molit_transactions._row_lawd_cd(source),
+                )
+                for source in molit_transactions.source_rows_for_entity(entity)
+            )
+        ]
+        if len(matching) != 1:
+            continue
+        entity = matching[0]
+        area_label = f"전용 {int(area)}㎡"
+        key = (id(entity), area_label)
+        if key in checked:
+            continue
+        checked.add(key)
+        row = _candidate_from_entity(
+            entity, region, min_area, budget_eok, purpose, priority, commute, price_strategy,
+        )
+        if row["households"] < min_households or (
+            max_building_age and not 0 < (row["buildingAge"] or 0) <= max_building_age
+        ):
+            continue
+        row["areaLabel"] = area_label
+        row["areaMin"], row["areaMax"] = _area_range(area_label)
+        band = _cached_live_band_for_seed(row, entity, 0)
+        if not band or _float_value(band.get("latestDealExclusiveArea")) < min_area:
+            continue
+        if not _price_in_purchase_range(_float_value(band.get("latestDealPriceEok")), budget_eok):
+            continue
+        _apply_live_band(row, band)
+        _apply_fit(row, budget_eok)
+        row["_score"] = _candidate_score(row, entity, purpose, priority, commute, price_strategy)
+        row.pop("_liveLookup", None)
+        yield row
+
+
 def _seed_region_key(row):
     raw_region = row.get("region", "")
     return region_adjacency.normalize_region(raw_region) or str(raw_region or "").strip()
@@ -1361,7 +1419,7 @@ def _balanced_live_seed_rows(entries, limit):
 def _fast_cached_seed_rows(entries, min_area, budget_eok, purpose, priority, commute, price_strategy, filtered=None):
     """1차(빠른) 응답용: 네트워크 없이 로컬 캐시로만 시드 가격을 붙인다.
 
-    가격이 확인된 시드는 즉시 검토 기준선(+5%) 필터를 적용해 초과 단지가
+    가격이 확인된 시드는 즉시 가격 범위를 확인해 범위를 벗어난 단지가
     '확인 중' 상태로 노출되는 것을 막고, 캐시에 없는 시드는 가격 미확인
     상태로 유지해 2차 보강이 채우게 한다.
     """
@@ -1372,7 +1430,9 @@ def _fast_cached_seed_rows(entries, min_area, budget_eok, purpose, priority, com
         if live:
             _apply_live_band(row, live)
             _apply_fit(row, budget_eok)
-            if _candidate_over_purchase_cap(row, budget_eok):
+            if _candidate_over_purchase_cap(row, budget_eok) or not _price_in_purchase_range(
+                _candidate_display_price(row), budget_eok
+            ):
                 if filtered is not None:
                     filtered["price"] += 1
                 continue
@@ -1391,7 +1451,6 @@ def _broad_region_live_seed_rows(
     commute,
     price_strategy,
     fast_mode=False,
-    include_shortlist_extension=False,
 ):
     """Use cached prices first, then keep a bounded, region-balanced lookup set."""
     seed_limit = max(1, config.BUDGET_BROAD_REGION_LIVE_SEED_LIMIT)
@@ -1421,8 +1480,8 @@ def _broad_region_live_seed_rows(
             continue
         _apply_live_band(row, live)
         _apply_fit(row, budget_eok)
-        if _candidate_over_purchase_cap(row, budget_eok) and not (
-            include_shortlist_extension and _candidate_within_extension_cap(row, budget_eok)
+        if _candidate_over_purchase_cap(row, budget_eok) or not _price_in_purchase_range(
+            _candidate_display_price(row), budget_eok
         ):
             continue
         row["_score"] = _candidate_score(row, entity, purpose, priority, commute, price_strategy)
@@ -1439,16 +1498,13 @@ def _broad_region_live_seed_rows(
             seed_limit - len(lookup_entries),
         ))
 
-    cached_rows.sort(key=_budget_near_sort_key)
+    cached_rows.sort(key=lambda row: _candidate_price_distance_key(row, budget_eok))
     balanced_lookup = _balanced_live_seed_rows(lookup_entries, seed_limit)
     # 캐시 후보는 이미 가격 검증이 끝났으므로 결과 상한만큼 유지한다.
     # 미확인 후보만 별도 상한으로 제한해 실제 국토부 조회량을 통제한다.
     cached_limit = max(1, config.BUDGET_ALL_MATCHES_RESULT_LIMIT)
-    cached_main = [row for row in cached_rows if not _candidate_over_purchase_cap(row, budget_eok)]
-    cached_extension = [row for row in cached_rows if _candidate_over_purchase_cap(row, budget_eok)]
     return [
-        *cached_main[:cached_limit],
-        *cached_extension[:SHORTLIST_EXTENSION_LIMIT * 4],
+        *cached_rows[:cached_limit],
         *(row for row, _entity in balanced_lookup),
     ]
 
@@ -1862,7 +1918,7 @@ def _fit_status(mid_price, budget):
         return ("예산 여유", "up", 1)
     if ratio <= 1.0:
         return ("예산 안", "up", 0)
-    if ratio <= MAX_PURCHASE_POWER_RATIO:
+    if ratio <= MAX_PURCHASE_POWER_RATIO + 1e-9:
         return ("상한 근접", "wait", 2)
     return ("제외", "mention", 3)
 
@@ -1980,21 +2036,14 @@ def _budget_near_sort_key(row):
     )
 
 
-def _limit_budget_near_rows(rows, result_limit, budget_eok):
-    """Keep the closest candidates, including rows within the 5% stretch cap."""
-    if len(rows) <= result_limit:
-        return rows
-    ordered = sorted(rows, key=_budget_near_sort_key)
-    def closeness_key(row):
-        price = float(row.get("midPriceEok") or 0)
-        return (
-            abs(price - budget_eok),
-            1 if price > budget_eok else 0,
-            -float(row.get("_score") or 0),
-            row.get("name", ""),
-        )
-    selected = sorted(ordered, key=closeness_key)[:result_limit]
-    return sorted(selected, key=_budget_near_sort_key)
+def _candidate_price_distance_key(row, budget_eok):
+    price = _candidate_display_price(row)
+    return (
+        abs(price - budget_eok) if price else float("inf"),
+        price > budget_eok,
+        -_float_value(row.get("_score")),
+        row.get("name", ""),
+    )
 
 
 def _priority_reason(row, priority):
@@ -3037,11 +3086,19 @@ def budget_candidates(
             _candidate_over_purchase_cap(candidate, budget_eok)
             and _has_verified_price(candidate)
             and not (molit_transactions.enabled() and min_area)
-            and not (all_matches and not fast_mode and _candidate_within_extension_cap(candidate, budget_eok))
         ):
             filtered["price"] += 1
             continue
         rows.append(candidate)
+
+    cached_range_rows = []
+    if all_matches and not fast_mode and molit_transactions.enabled():
+        cached_range_rows = list(_cached_budget_range_rows(
+            region, min_area, min_households, max_building_age, budget_eok,
+            purpose, priority, commute, price_strategy,
+        ))
+    rows.extend(cached_range_rows)
+    cached_range_ids = {id(row) for row in cached_range_rows}
 
     live_seed_count = 0
     # fast_mode에서도 시드 후보를 포함한다. 정적 가격대가 없는 지역에서
@@ -3125,10 +3182,9 @@ def budget_candidates(
                 commute,
                 price_strategy,
                 fast_mode=fast_mode,
-                include_shortlist_extension=all_matches and not fast_mode,
             )
         elif fast_mode:
-            # 1차 응답에서도 캐시로 가격을 붙여 상한(+5%) 초과 단지를 걸러낸다.
+            # 1차 응답에서도 캐시로 가격을 붙여 98~103% 범위 밖 단지를 걸러낸다.
             live_seed_rows = _fast_cached_seed_rows(
                 live_seed_entries,
                 min_area,
@@ -3194,11 +3250,13 @@ def budget_candidates(
             if all_matches
             else max(config.MOLIT_TRANSACTION_ENRICH_LIMIT, max(limit, 1))
         ))
-        priced_rows = [row for row in rows if not row.get("_liveLookup")]
+        priced_rows = [
+            row for row in rows if not row.get("_liveLookup") and id(row) not in cached_range_ids
+        ]
         live_lookup_rows = [row for row in rows if row.get("_liveLookup")]
         ranked_priced = sorted(
             priced_rows,
-            key=_budget_near_sort_key,
+            key=lambda row: _candidate_price_distance_key(row, budget_eok),
         )
         ranked_live = sorted(
             live_lookup_rows,
@@ -3290,7 +3348,6 @@ def budget_candidates(
                 continue
 
     verified_rows = []
-    extension_rows = []
     unverified_price_count = 0
     last_deal_over_budget_count = 0
     no_last_deal_count = 0
@@ -3301,12 +3358,6 @@ def budget_candidates(
             filtered["price"] += 1
             if last_observed_price and _fit_status(last_observed_price, budget_eok)[0] == "제외":
                 last_deal_over_budget_count += 1
-            if (
-                all_matches and not fast_mode
-                and _has_verified_price(row)
-                and _candidate_within_extension_cap(row, budget_eok)
-            ):
-                extension_rows.append(row)
             continue
         if not _has_verified_price(row):
             if not _float_value(row.get("lastObservedDealPriceEok")):
@@ -3319,42 +3370,18 @@ def budget_candidates(
                 no_last_deal_count += 1
                 continue
             unverified_price_count += 1
-            if all_matches:
-                verified_rows.append(row)
+            if not all_matches:
+                continue
+        if not _price_in_purchase_range(_candidate_display_price(row), budget_eok):
+            filtered["price"] += 1
             continue
         verified_rows.append(row)
     rows = verified_rows
 
-    picked = list(rows)
-    picked.sort(key=_budget_near_sort_key)
+    picked = sorted(rows, key=lambda row: _candidate_price_distance_key(row, budget_eok))
     unique_rows = _dedupe_candidate_rows(picked)
 
     total_matched_count = len(unique_rows)
-    result_limit = max(1, config.BUDGET_ALL_MATCHES_RESULT_LIMIT)
-    if all_matches and len(unique_rows) > result_limit:
-        unique_rows = _limit_budget_near_rows(unique_rows, result_limit, budget_eok)
-
-    extension_candidates = []
-    if all_matches and not fast_mode and budget_eok > 0:
-        extension_rows.sort(key=_budget_near_sort_key)
-        possible_extension = [
-            row for row in _dedupe_candidate_rows(extension_rows)
-            if MAX_PURCHASE_POWER_RATIO + 1e-9
-            < _candidate_display_price(row) / budget_eok
-            <= SHORTLIST_EXTENSION_MAX_RATIO + 1e-9
-        ]
-        possible_extension.sort(key=lambda row: (
-            _candidate_display_price(row),
-            -_float_value(row.get("_score")),
-            row.get("name", ""),
-        ))
-        possible_extension = possible_extension[:SHORTLIST_EXTENSION_LIMIT * 8]
-        _attach_policy_impacts(possible_extension, policy_profile)
-        extension_candidates = [
-            row for row in possible_extension
-            if (row.get("policyImpact") or {}).get("status") == "short"
-            and (_shortlist_extension_cash_gap(row) or 0) < 0
-        ][:SHORTLIST_EXTENSION_LIMIT]
 
     progress("policy_check", processed=0, total=len(unique_rows))
     _attach_policy_impacts(unique_rows, policy_profile)
@@ -3383,7 +3410,7 @@ def budget_candidates(
 
     candidates = policy_allowed_rows if all_matches else policy_allowed_rows[:limit]
     policy_excluded_candidates = [] if all_matches else policy_excluded_rows[:limit]
-    display_rows = [*candidates, *policy_excluded_candidates, *extension_candidates]
+    display_rows = [*candidates, *policy_excluded_candidates]
     # 프론트가 실제로 표시하는 후보가 비어 있으면 인접 지역 추천을 계산한다.
     # all_matches 응답은 정책상 needs_input/restricted 후보도 candidates에 담지만,
     # 화면에서는 possible/short 및 가격 확인 후보만 노출한다.
@@ -3420,7 +3447,6 @@ def budget_candidates(
     def result_payload(score_data_ready):
         public_candidates = candidates
         public_excluded = policy_excluded_candidates
-        public_extension = extension_candidates
         if not score_data_ready:
             public_candidates = [
                 {key: value for key, value in row.items() if not key.startswith("_")}
@@ -3429,10 +3455,6 @@ def budget_candidates(
             public_excluded = [
                 {key: value for key, value in row.items() if not key.startswith("_")}
                 for row in policy_excluded_candidates
-            ]
-            public_extension = [
-                {key: value for key, value in row.items() if not key.startswith("_")}
-                for row in extension_candidates
             ]
         return {
             "candidateResultSchemaVersion": CANDIDATE_RESULT_SCHEMA_VERSION,
@@ -3450,7 +3472,6 @@ def budget_candidates(
             "moveTimingLabel": MOVE_TIMING_LABELS.get(move_timing, ""),
             "candidates": public_candidates,
             "policyExcludedCandidates": public_excluded,
-            "shortlistExtensionCandidates": public_extension,
             "policyExcludedCount": 0 if all_matches else len(policy_excluded_rows),
             "policyEligibleCount": len(policy_allowed_rows),
             "allMatches": bool(all_matches),
@@ -3458,8 +3479,8 @@ def budget_candidates(
             "verifiedResultReady": not fast_mode,
             "candidateScoreDataReady": bool(score_data_ready),
             "totalMatchedCount": total_matched_count,
-            "resultLimited": total_matched_count > len(unique_rows),
-            "resultLimit": result_limit if all_matches else limit,
+            "resultLimited": False,
+            "resultLimit": total_matched_count if all_matches else limit,
             "excludedCount": filtered["price"],
             "filterSummary": filtered,
             "eligibleCount": len(rows),
@@ -3517,7 +3538,6 @@ def budget_candidates(
             *candidates[:FIRST_LOOK_FUTURE_ROW_LIMIT],
             *visible_candidates[:FIRST_LOOK_FUTURE_ROW_LIMIT],
             *policy_excluded_candidates,
-            *extension_candidates,
         ] if verified_result_callback else None,
     )
     return result_payload(True)

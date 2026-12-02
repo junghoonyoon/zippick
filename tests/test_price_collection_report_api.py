@@ -94,3 +94,31 @@ def test_source_change_during_report_recomputes_instead_of_returning_stale_data(
     assert status == 200 and len(calls) == 2
     assert result['report']['priceComparison']['shiftPp'] == 2
     assert result['report']['priceDataCollection']['sourceRevision'] == calls[-1]
+
+
+def test_renewal_only_report_uses_exact_identity_without_price_collection(monkeypatch):
+    subject = entity()
+    monkeypatch.setattr(search_server.budget_candidates, 'resolve_apartment_identity',
+                        lambda *args, **kwargs: {'entity': subject})
+
+    def request_prices(*args, **kwargs):
+        pytest.fail('A renewal-only report must not start price collection')
+
+    def attach(row, matched):
+        assert matched is subject
+        row['reconstructionConditions'] = {'statutoryAssessment': {'status': 'ready'}}
+
+    monkeypatch.setattr(search_server.price_data_collection, 'request', request_prices)
+    monkeypatch.setattr(search_server.apartment_reconstruction, 'attach', attach)
+    own_development = {'apartmentId': subject['apartmentId'], 'status': 'confirmed'}
+    monkeypatch.setattr(search_server.apartment_development, 'for_apartment',
+                        lambda matched, **kwargs: own_development if matched is subject else None)
+    monkeypatch.setattr(search_server, '_reconstruction_funding', lambda *args: {})
+    params = {'name': subject['name'], 'apartment_id': subject['apartmentId'], 'renewal_only': '1'}
+    status, result = invoke('/api/apartment-report', params)
+    assert status == 200 and result['report']['reportScope'] == 'renewal_only'
+    assert result['report']['apartmentId'] == subject['apartmentId']
+    assert result['report']['reconstructionConditions']['statutoryAssessment']['status'] == 'ready'
+    assert result['report']['futureTransformation']['ownDevelopment'] == own_development
+    subject['aggregate'] = True
+    assert invoke('/api/apartment-report', params)[0] == 404

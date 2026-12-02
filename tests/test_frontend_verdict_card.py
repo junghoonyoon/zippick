@@ -41,9 +41,11 @@ class VerdictCardTest(unittest.TestCase):
             report.index("${zippickBreakevenHtml(item)}"),
         )
         self.assertLess(
+            report.index("${zippickDecisionHtml(item, verdict)}"),
             report.index("${zippickBreakevenHtml(item)}"),
-            report.index('<details class="zpr-details"><summary>왜 이런 매수 판단이 나왔는지 자세히 보기</summary>'),
         )
+        decision = _function_body(self.html, "zippickCommonDecisionHtml")
+        self.assertNotIn("<summary>매수판정 점수 기준 보기</summary>", decision)
         self.assertNotIn("참고: 매수 비용·내 자금 계산 보기", report)
 
     def test_card_is_hidden_when_breakeven_is_missing(self):

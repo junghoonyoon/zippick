@@ -19,11 +19,13 @@ from urllib.parse import parse_qs, unquote, urlparse
 import config
 import shared_data
 import price_data_collection
+import apartment_development
 import apartment_reconstruction
 import redevelopment_planning
 import reconstruction_funding
 import apartment_identity
 import reconstruction_refresh
+import reconstruction_screening_jev
 import apartment_leaders
 import apartment_reconstruction
 import apartment_identity
@@ -599,7 +601,7 @@ def _write_budget_cache(cache_key, payload):
 def _budget_payload_rows(payload):
     rows = []
     seen = set()
-    for key in ("allCandidates", "policyDefaultCandidates", "candidates", "policyExcludedCandidates", "shortlistExtensionCandidates"):
+    for key in ("allCandidates", "policyDefaultCandidates", "candidates", "policyExcludedCandidates"):
         for row in payload.get(key) or []:
             marker = id(row)
             if marker in seen:
@@ -1182,6 +1184,21 @@ def _reconstruction_funding(row, entity, *, lookup_trade=False):
     return reconstruction_funding.estimate(reconstruction, entity, price) if price else result
 
 
+def _renewal_only_report(entity, collection=None):
+    row = {key: entity.get(key) for key in ("name", "aliases", "province", "district", "legalDong",
+           "jibun", "address", "apartmentId", "kaptCode", "complexNo", "households", "status")}
+    row.update(region=entity.get("district"), reportScope="renewal_only", priceComparison={"status": "unavailable"},
+               **budget_candidates._building_profile(entity))
+    if collection is not None:
+        row["priceDataCollection"] = collection
+    apartment_reconstruction.attach(row, entity)
+    row["futureTransformation"] = apartment_development.attach(
+        {"apartmentId": row["apartmentId"]}, entity, datetime.date.today())
+    reconstruction_screening_jev.review_report(row["reconstructionConditions"])
+    row["reconstructionFunding"] = _reconstruction_funding(row, entity)
+    return {"report": row}
+
+
 def _apartment_report(name, region, target_households=0, target_price_eok=0, area_label="", legal_dong="", jibun="", entity_override=None):
     """예산 흐름 없이 단지 하나의 상승 흐름 리포트를 만든다.
 
@@ -1280,6 +1297,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
     row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
     apartment_reconstruction.attach(row, entity)
+    reconstruction_screening_jev.review_report(row["reconstructionConditions"])
     latest_lookup_status = "lookup_unavailable"
     if molit_transactions.configured():
         try:
@@ -1338,6 +1356,11 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
                 if last_date >= str(row.get("latestDealDate") or ""):
                     for key in ("latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"):
                         row[key] = last_deal.get(key)
+                    if entity and (entity.get("apartmentId") or (
+                        row.get("legalDong") and row.get("jibun") and budget_candidates._price_lookup_entity(row)
+                    )):
+                        row["priceIdentityVerified"] = True
+                        row["priceSource"] = "molit"
                     area = last_deal.get("latestDealExclusiveArea")
                     if area and not area_label:
                         row["displayAreaLabel"] = f"{area}㎡"
@@ -1403,6 +1426,12 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
                           "exclusiveArea": row.get("latestDealExclusiveArea"),
                           "floor": row.get("latestDealFloor")}
     row["latestTradeStatus"] = "available" if row.get("latestDealPriceEok") else latest_lookup_status
+    if row["latestTradeStatus"] == "no_selected_area_trade" and entity and row["tradeAreaScope"]:
+        try:
+            options, _ = _molit_area_options_with_fallback(row["name"], row["region"], 24, entity=entity)
+            row["reportAreaOptions"] = options
+        except Exception:
+            pass
     row["reconstructionFunding"] = _reconstruction_funding(row, entity, lookup_trade=True)
     try:
         price_valuation.attach_valuations([row])
@@ -4078,6 +4107,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "단지 고유번호와 주소를 확인하지 못했어요."}, 404)
                 return
             result = redevelopment_planning.with_planning(reconstruction_refresh.refresh(entity), entity)
+            reconstruction_screening_jev.review_report(result)
             self._json({"reconstructionConditions": result,
                         "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity),
                         "sharedData": reconstruction_refresh.shared_data.status()})
@@ -4115,25 +4145,26 @@ class Handler(BaseHTTPRequestHandler):
                     return
             if not matched:
                 matched = budget_candidates._find_entity(name, region, legal_dong, jibun)
+            def exact_report_entity():
+                return matched and not matched.get("aggregate") and (
+                    any(identities.values()) or (legal_dong or jibun or region)
+                    and budget_candidates.resolve_apartment_identity(
+                        name, region, legal_dong, jibun, identities=identities,
+                        allow_semantic=False).get("entity") == matched)
+
+            if parsed.path == "/api/apartment-report" and params.get("renewal_only", [""])[0] == "1":
+                if exact_report_entity():
+                    self._json(_renewal_only_report(matched))
+                else:
+                    self._json({"error": "재건축 검토를 표시할 단지를 정확히 찾지 못했어요."}, 404)
+                return
             collection = price_data_collection.request(
                 matched, retry=params.get("retry", [""])[0] == "1")
             if parsed.path == "/api/apartment-price-source":
                 self._json({"priceDataCollection": collection})
                 return
-            if (collection.get("status") == "error" and matched and not matched.get("aggregate")
-                    and (any(identities.values()) or (legal_dong or jibun or region)
-                         and budget_candidates.resolve_apartment_identity(
-                             name, region, legal_dong, jibun, identities=identities,
-                             allow_semantic=False).get("entity") == matched)):
-                # Price collection and building age have independent evidence.
-                row = {k: matched.get(k) for k in ("name", "aliases", "province", "district", "legalDong",
-                       "jibun", "address", "apartmentId", "kaptCode", "complexNo", "households", "status")}
-                row.update(region=matched.get("district"), reportScope="renewal_only",
-                           priceDataCollection=collection, priceComparison={"status": "unavailable"},
-                           **budget_candidates._building_profile(matched))
-                apartment_reconstruction.attach(row, matched)
-                row["reconstructionFunding"] = _reconstruction_funding(row, matched)
-                self._json({"report": row})
+            if collection.get("status") == "error" and exact_report_entity():
+                self._json(_renewal_only_report(matched, collection))
                 return
             if collection.get("status") == "error":
                 self._json({"error": collection.get("message") or "실거래 원본을 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.",
@@ -4425,7 +4456,14 @@ def _observe_source_revision():
                 _transaction_data_changed()
 
 
+def configure_local_planning():
+    """Apply the same local default for direct Python and desktop launcher starts."""
+    if PORT == 8766 and HOST.lower() in {"localhost", "127.0.0.1", "::1"} and shared_data.read_only():
+        os.environ.setdefault(redevelopment_planning.FLAG, "1")
+
+
 def main():
+    configure_local_planning()
     shared_data.subscribe(_shared_data_changed)
     price_data_collection.subscribe(_transaction_data_changed)
     shared_data.start()

@@ -305,6 +305,9 @@ def _apply_titles(entity,profile,entry,*,day=None):
     if floor_coverage_verified and all(x and x.is_integer() and x<=200 for x in floors):
         out.update(minFloors=min(floors),maxFloors=max(floors),floorScope='all_residential_buildings',
                    floorSourceUrl=snapshot['sourceUrl'],floorFetchedAt=snapshot['fetchedAt'],residentialBuildingCount=len(res))
+        if named_buildings or len(res) == 1:
+            out['residentialBuildingFloors'] = [{'name': name or '주거동', 'floors': int(floor)}
+                                               for name, floor in zip(names, floors)]
         result.update(status='verified_partial',verifiedFields=['minFloors','maxFloors'],
                       reason='전체 주거동의 층수와 세대수 합계가 맞는 공식 대장을 확인했어요.'
                              + (' 단지 전체 비율의 충돌 값은 계속 제외했어요.' if unresolved_ratios else ''))

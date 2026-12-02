@@ -60,7 +60,8 @@ def _cached_history(row):
     if not entity:
         return [], "identity_unavailable"
     area = _positive(row.get("latestDealExclusiveArea"))
-    area_label = f"전용 {area:g}㎡" if area else row.get("displayAreaLabel") or row.get("areaLabel")
+    area_label = ((row.get("tradeAreaScope") or {}).get("label") or row.get("displayAreaLabel")
+                  or row.get("areaLabel") or (f"전용 {area:g}㎡" if area else ""))
     if not area_label:
         return [], "area_unavailable"
     transactions = molit_transactions.transactions_for_apartment_cached(
@@ -95,6 +96,7 @@ def _comparison_inputs(row, today):
     latest_price = _positive(row.get("latestDealPriceEok"))
     latest_floor = _number(row.get("latestDealFloor"))
     target_area = _positive(row.get("latestDealExclusiveArea"))
+    scope = row.get("tradeAreaScope")
     pool, removed = [], False
     for trade in cached:
         date = str(trade.get("dealDate") or "")[:10]
@@ -106,13 +108,17 @@ def _comparison_inputs(row, today):
             continue
         if not price or date > latest_date or date > today.isoformat():
             continue
-        if target_area and (not area or abs(area - target_area) > 1):
+        if scope and (not area or area < scope["minSqm"] or area > scope["maxSqm"]
+                      or (area == scope["maxSqm"] and not scope["upperInclusive"])):
+            continue
+        if not scope and target_area and (not area or abs(area - target_area) > 1):
             continue
         if not latest_price and date == latest_date:
             # A missing target price cannot identify the evaluated deal safely.
             continue
         same_floor = latest_floor is None or _number(trade.get("floor")) == latest_floor
-        if not removed and date == latest_date and latest_price and abs(price - latest_price) < .005 and same_floor:
+        same_area = target_area is None or (area is not None and abs(area - target_area) < 0.00001)
+        if not removed and date == latest_date and latest_price and abs(price - latest_price) < .005 and same_floor and same_area:
             removed = True
             continue
         pool.append([date, price, str(trade.get("floor") or "")])
@@ -553,6 +559,6 @@ def verdict_for_price(valuation, price_eok):
 def attach_valuations(candidates, today=None):
     for row in candidates or []:
         scope = molit_transactions.area_scope(row.get("areaLabel") or row.get("displayAreaLabel") or "")
-        if scope:
+        if scope and not row.get("tradeAreaScope"):
             row["tradeAreaScope"] = scope
         row["valuation"] = valuation_for_candidate(row, today=today)

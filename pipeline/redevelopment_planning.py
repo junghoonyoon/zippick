@@ -46,7 +46,8 @@ def official_url(value):
         host = url.hostname or ""
         return (url.scheme == "https" and url.username is None and url.password is None
                 and url.port in (None, 443)
-                and (host == "go.kr" or host.endswith(".go.kr") or host == "seoul.kr" or host.endswith(".seoul.kr")))
+                and (host == "go.kr" or host.endswith(".go.kr") or host == "seoul.kr" or host.endswith(".seoul.kr")
+                     or host in ("si.re.kr", "www.si.re.kr")))
     except ValueError:
         return False
 
@@ -117,7 +118,9 @@ def current_zoning(reference, *, whole_site=False):
     if not zones or not official_url(reference.get("sourceUrl")) or not date(reference.get("checkedAt")):
         return None
     return {"zoning": ", ".join(zones), "zones": list(zones), "sourceUrl": reference["sourceUrl"],
-            "asOf": reference["checkedAt"], "scope": "whole_site" if whole_site else "representative_parcel"}
+            "asOf": reference["checkedAt"], "scope": "whole_site" if whole_site else "representative_parcel",
+            "parcelAreaSqm": reference.get("parcelAreaSqm"),
+            "districtPlanName": reference.get("districtPlanName") or ", ".join(reference.get("districtPlans") or [])}
 
 
 def validate_snapshot(snapshot):
@@ -147,7 +150,10 @@ def validate_snapshot(snapshot):
     for key, row in matches.items():
         if (not isinstance(row, dict) or not isinstance(row.get("identity"), dict)
                 or row["identity"].get("apartmentId") != key or not all(identity(row["identity"]).values())
-                or not date(row.get("boundaryAsOf")) or not isinstance(row.get("matches"), list)):
+                or not isinstance(row.get("matches"), list)
+                or (not date(row.get("boundaryAsOf")) and not (
+                    row.get("boundaryAsOf") is None and row.get("status") == "needs_review"
+                    and not row["matches"] and text(row.get("reviewReason"))))):
             raise ValueError("invalid planning match record")
         for match in row["matches"]:
             if (not isinstance(match, dict) or match.get("areaId") not in areas
@@ -191,7 +197,9 @@ def _rule_applicability(rule, matched, area, complex_id):
     scope = rule.get("appliesTo")
     if matched.get("boundaryScope") == "representative_parcel" and not (
         scope == "parcel" and (rule["ruleType"] == "project_membership"
-        or rule["ruleType"] == "far" and rule.get("legalStatus") == "future_conditional")
+        or rule["ruleType"] == "far"
+        and (rule.get("farKind") != "approved" or rule.get("assessmentScope") == "project_only")
+        and rule.get("legalStatus") in ("current_effective", "future_conditional"))
     ):
         return False
     if scope == "building_complex":
@@ -228,6 +236,19 @@ def _rule_value(rule, document, current):
             return None
         return (rule["projectId"], rule["projectName"], rule["projectScope"], homes)
     if kind == "far":
+        baseline = rule.get("comparisonBaseline")
+        if "assessmentScope" in rule and (
+            rule["assessmentScope"] != "project_only" or far_kind != "approved"
+            or not (text(rule.get("comparisonReviewReason")) or text(rule.get("comparisonNote")))
+        ):
+            return None
+        if baseline is not None and (
+            rule.get("assessmentScope") != "project_only" or not isinstance(baseline, dict)
+            or not number(baseline.get("currentFar")) or not official_url(baseline.get("sourceUrl"))
+            or not text(baseline.get("sourceLabel")) or not text(baseline.get("section"))
+            or not re.fullmatch(r"[a-f0-9]{64}", baseline.get("fileHash") or "")
+        ):
+            return None
         far = rule.get("farPercent")
         if not number(far) or far_kind not in FAR_KEYS:
             return None
@@ -269,6 +290,8 @@ def evaluate(entity, current, snapshot, *, day, data_status="ready"):
     out = result["planning"]
     if not all(subject.values()) or entity.get("aggregate") or entity.get("sectionIdentity"):
         return result
+    out["parcelLookupAddress"] = " ".join(dict.fromkeys(subject[field] for field in (
+        "province", "district", "legalDong", "jibun")))
     record = snapshot.get("complexPlanningMatches", {}).get(complex_id)
     as_of = date(snapshot.get("asOf"))
     if as_of is not None and (as_of > day or (data_status == "ready" and day - as_of > BOUNDARY_MAX_AGE)):
@@ -287,6 +310,10 @@ def evaluate(entity, current, snapshot, *, day, data_status="ready"):
             out["status"] = "current_only"
     out["boundaryAsOf"] = record.get("boundaryAsOf")
     out["spatialStatus"] = record.get("status")
+    out["coverageConfirmed"] = record.get("coverageConfirmed") is True
+    out["spatialReviewReason"] = record.get("reviewReason")
+    if record.get("noticeReview"):
+        out["noticeReview"] = record["noticeReview"]
     areas = snapshot["planningAreas"]
     documents = snapshot["planningDocuments"]
     rules = snapshot["planningRules"]
@@ -371,7 +398,8 @@ def evaluate(entity, current, snapshot, *, day, data_status="ready"):
 
     for (rule_type, far_kind), candidates in grouped.items():
         # Different conditions can mean different legal options even at the same number.
-        values = {(value, rule["legalStatus"],
+        values = {(value, rule["legalStatus"], rule.get("assessmentScope"), rule.get("comparisonReviewReason"),
+                   rule.get("comparisonNote"), json.dumps(rule.get("comparisonBaseline"), sort_keys=True),
                    tuple(sorted((c["type"], c["description"], c.get("verified", False)) for c in rule["conditions"])))
                   for rule, _, value in candidates}
         if len(values) > 1:
@@ -418,6 +446,11 @@ def evaluate(entity, current, snapshot, *, day, data_status="ready"):
                                        "scope": "representative_parcel" if rule.get("appliesTo") == "parcel"
                                        and any(m["areaId"] == rule["planningAreaId"] and m.get("boundaryScope") == "representative_parcel"
                                                for m in out["matchedAreas"]) else "whole_site"}
+            if rule.get("assessmentScope") == "project_only":
+                out["farEvidence"][key].update(scope="project_only",
+                                               comparisonReviewReason=rule.get("comparisonReviewReason"),
+                                               comparisonNote=rule.get("comparisonNote"),
+                                               comparisonBaseline=rule.get("comparisonBaseline"))
         else:
             out["restrictions"].append({"type": rule_type, "value": value, "sources": sources,
                                         "status": rule["legalStatus"]})
@@ -453,45 +486,103 @@ def for_apartment(entity, current, *, day):
 
 
 def with_planning(model, entity, *, day=None):
+    import reconstruction_statutory
+
     if not enabled():
-        return model
+        return model if model.get("statutoryAssessment") else reconstruction_statutory.apply(model, entity, day=day)
     from renewal_regulatory_assessment import planning_zoning_evidence
 
     day = day or dt.date.today()
     current = planning_zoning_evidence(entity, model, day)
     data = for_apartment(entity, current, day=day)
-    return apply_to_report(model, data, entity=entity)
+    return reconstruction_statutory.apply(apply_to_report(model, data, entity=entity), entity, day=day)
 
 
-def planning_far_assessment(plan, regulatory, profile, entity):
-    """Compare the table's measured density against a verified planning limit."""
-    from renewal_regulatory_assessment import density_peer_comparison, site_assessment
-
+def planning_far_assessment(plan, regulatory, profile, entity, key):
+    """Compare the table's measured density against one verified planning limit."""
     if plan["dataStatus"] != "ready" or plan["status"] == "conflict":
         return None
-    for key in ("conditionalMax", "upper"):
-        target = plan["far"].get(key)
-        evidence = plan["farEvidence"].get(key, {})
-        if number(target) and any(source.get("verified") is True for source in evidence.get("sources", [])):
-            break
-    else:
+    target = plan["far"].get(key)
+    evidence = plan["farEvidence"].get(key, {})
+    if not number(target) or not any(source.get("verified") is True for source in evidence.get("sources", [])):
         return None
 
     assessment = {"basis": key, "targetFar": target, "scope": evidence.get("scope"),
                   "stars": None, "affectsOverallScore": False}
+    if evidence.get("scope") == "project_only":
+        baseline = evidence.get("comparisonBaseline")
+        if baseline:
+            result = _assess_far_reference(assessment, {"observed": {"floorAreaRatio": baseline["currentFar"]}},
+                                           {}, entity, "district_plan_reference")
+            return {**result, "currentFarSource": baseline, "comparisonNote": evidence.get("comparisonNote")}
+        if evidence.get("comparisonReviewReason"):
+            return {**assessment, "reviewStatus": "needsReview",
+                    "comparisonReviewReason": evidence["comparisonReviewReason"]}
+    return _assess_far_reference(assessment, regulatory, profile, entity, "district_plan_reference")
+
+
+def zoning_reference_assessment(data, regulatory, profile, entity, *, rated):
+    """Compare residential limits separately from an approved project FAR."""
+    from renewal_zoning_policy import NATIONAL_RANGES, NATIONAL_SOURCE
+
+    plan = data["planning"]
+    current = data.get("current") or {}
+    parcel = regulatory.get("parcel") or {}
+    zones = ["".join(zone.split()) for zone in current.get("zones") or []]
+    parcel_zones = ["".join(zone.split()) for zone in parcel.get("zones") or []]
+    if (plan["dataStatus"] != "ready" or plan["status"] == "conflict" or plan["conflicts"]
+            or regulatory.get("sourceState") or len(zones) != 1 or parcel_zones != zones):
+        return None
+
+    zone = zones[0]
+    if not zone.endswith("주거지역") or zone not in NATIONAL_RANGES:
+        return None
+    row = next((value for value in regulatory.get("ordinanceReferences", [])
+                if "".join((value.get("zoneName") or "").split()) == zone), {})
+    ordinance_far = row.get("apartmentFar") or row.get("generalFar")
+    clause = row.get("apartmentFarClause") or row.get("farClause")
+    source_url = row.get("sourceUrl")
+    ordinance = None
+    if number(ordinance_far) and official_url(source_url) and clause:
+        ordinance = {"far": ordinance_far, "sourceUrl": source_url,
+                     "sourceLabel": clause, "checkedAt": row.get("checkedAt")}
+    basis = "national_residential_maximum"
+    reference = {"sourceUrl": NATIONAL_SOURCE["url"], "sourceLabel": NATIONAL_SOURCE["label"],
+                 "basis": basis, "targetFar": NATIONAL_RANGES[zone][1], "scope": current["scope"],
+                 "stars": None, "affectsOverallScore": False, "approvedCapacity": False,
+                 "zone": zone, "ordinance": ordinance}
+    if zone in ("제1종전용주거지역", "제1종일반주거지역"):
+        reference["useRestriction"] = f"{zone}은 일반 규정상 아파트 신축이 제한돼 별도 요건을 확인해야 해요."
+    return _assess_far_reference(reference, regulatory, profile, entity, basis) if rated else reference
+
+
+def _assess_far_reference(assessment, regulatory, profile, entity, score_basis):
+    from renewal_regulatory_assessment import density_peer_comparison, site_assessment
+
+    target = assessment["targetFar"]
     observed = regulatory.get("observed") or {}
     estimates = regulatory.get("ratioEvidence") or {}
     current = observed.get("floorAreaRatio")
-    if (regulatory.get("sourceState") or profile.get("householdScopeDiffers")
-            or not number(current) or estimates.get("floorAreaRatio", {}).get("estimated")):
-        return assessment
+    if estimates.get("floorAreaRatio", {}).get("estimated"):
+        return {**assessment, "scoreReviewReason": "current_far_estimated"}
+    if regulatory.get("sourceState") or not number(current):
+        return {**assessment, "scoreReviewReason": "current_far_unverified"}
+    scope_differs = profile.get("householdScopeDiffers")
+    if scope_differs:
+        land = profile.get("landAreaSqm")
+        floor = profile.get("floorAreaForRatioSqm")
+        if not (score_basis == "national_residential_maximum"
+                and profile.get("scope") == "whole_registered_site"
+                and number(land) and number(floor)
+                and math.isclose(current, 100 * floor / land, abs_tol=0.1)):
+            return {**assessment, "scoreReviewReason": "current_far_scope_differs"}
 
     measured = {"floorAreaRatio": current}
     coverage = observed.get("buildingCoverageRatio")
-    if number(coverage, 100) and not estimates.get("buildingCoverageRatio", {}).get("estimated"):
+    if not scope_differs and number(coverage, 100) and not estimates.get("buildingCoverageRatio", {}).get("estimated"):
         measured["buildingCoverageRatio"] = coverage
     comparison = density_peer_comparison(entity, profile) if "buildingCoverageRatio" in measured else {}
-    site = site_assessment(measured, {}, {}, {"ordinaryFar": target, "scoreBasis": "district_plan_reference"},
+    site = site_assessment(measured, {}, {}, {"ordinaryFar": target, "scoreBasis": score_basis},
                            False, comparison=comparison, require_cap=True)
     return {**assessment, "currentFar": current, "differencePp": round(target - current, 2),
             "stars": site["stars"], "scoreReason": site["scoreReason"], "coverageImpact": site["coverageImpact"],
@@ -514,9 +605,9 @@ def apply_to_report(model, data, *, entity=None):
     elif plan["status"] == "conflict":
         reason = "conflicting_evidence"
     elif not plan["matchedAreas"]:
-        reason = "no_verified_area_match"
+        reason = plan.get("spatialReviewReason") or "no_verified_area_match"
     elif not plan["sources"]:
-        reason = "no_applicable_verified_rule"
+        reason = (plan.get("noticeReview") or {}).get("reason") or "no_applicable_verified_rule"
     else:
         reason = None if approved is not None else "approved_project_far_unconfirmed"
     plan["decisionTrace"] = {
@@ -531,8 +622,28 @@ def apply_to_report(model, data, *, entity=None):
         scenarios.append({"basisKind": capacity["basisKind"], "assumedFar": capacity["targetFar"],
                           "sources": capacity.get("sources", []), "affectsOverallScore": False})
     plan["scenarios"] = scenarios
-    plan["farAssessment"] = planning_far_assessment(
-        plan, regulatory, model.get("profile") or {}, entity or model.get("identity") or {})
+    profile = model.get("profile") or {}
+    subject = entity or model.get("identity") or {}
+    conditional = planning_far_assessment(plan, regulatory, profile, subject, "conditionalMax")
+    upper = planning_far_assessment(plan, regulatory, profile, subject, "upper")
+    approved_assessment = planning_far_assessment(plan, regulatory, profile, subject, "approved")
+    ordinary_confirmed = (plan.get("spatialStatus") == "no_match" and plan.get("coverageConfirmed")
+                          and not (regulatory.get("parcel") or {}).get("districtPlanName")
+                          and (model.get("projectPlan") or {}).get("status") == "not_found")
+    reference = (None if conditional or upper or approved_assessment else
+                 zoning_reference_assessment(data, regulatory, profile, subject, rated=ordinary_confirmed))
+    plan["farAssessment"] = approved_assessment or conditional or upper or (reference if ordinary_confirmed else None)
+    plan["farReviewStatus"] = "ready" if plan["farAssessment"] else "needsReview"
+    plan["decisionTrace"]["assessmentBasis"] = (plan["farAssessment"] or {}).get("basis")
+    if (plan["farAssessment"] or {}).get("reviewStatus") == "needsReview":
+        plan["decisionTrace"]["reviewReason"] = "project_scope_not_comparable"
+    if score_reason := (plan["farAssessment"] or {}).get("scoreReviewReason"):
+        plan["decisionTrace"]["scoreReviewReason"] = score_reason
+    plan["zoningReferenceAssessment"] = reference
+    if reference and reference["ordinance"]:
+        plan["scenarios"] = [scenario for scenario in scenarios
+                             if scenario["assumedFar"] != reference["ordinance"]["far"]]
+    plan["decisionTrace"]["zoningReferenceBasis"] = reference["basis"] if reference else None
     headline = ("통합 정비사업의 고시 내용을 확인했어요." if integrated else
                 "정비사업의 확정 용적률을 확인했어요." if approved is not None else
                 "정비사업의 확정 용적률을 확인할 자료가 필요해요.")

@@ -20,6 +20,30 @@ import real_estate_search  # noqa: E402
 
 
 class MolitTransactionsTest(unittest.TestCase):
+    def test_cached_sale_price_search_uses_normal_recent_sales_at_both_bounds(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            for name in ("11680_202611.json", "11680_202610.json", "presale_11680_202611.json"):
+                (cache / name).touch()
+
+            items = [
+                {"dealAmountEok": 23.51},
+                {"dealAmountEok": 23.52},
+                {"dealAmountEok": 24.72},
+                {"dealAmountEok": 24.73},
+                {"dealAmountEok": 24, "dealType": "직거래"},
+                {"dealAmountEok": 24, "cancellationType": "O"},
+            ]
+            with mock.patch.object(molit_transactions, "TRANSACTION_CACHE_DIR", cache), \
+                 mock.patch.object(molit_transactions, "_deal_months", return_value=["202611"]), \
+                 mock.patch.object(molit_transactions, "_read_cached_month_memory", return_value=items) as lookup:
+                matches = list(molit_transactions.cached_sales_in_price_range(23.52, 24.72))
+
+        lookup.assert_called_once_with("11680", "202611")
+        self.assertEqual(matches, [("11680", items[1]), ("11680", items[2])])
+
     def test_generic_same_district_name_fails_closed_but_exact_entity_resolves(self):
         columns = ["단지종류명", "대표단지명", "자치구", "법정동", "지번", "필지고유번호"]
         rows = [

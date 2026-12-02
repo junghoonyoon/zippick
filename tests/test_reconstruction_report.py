@@ -2,9 +2,9 @@
 import json
 
 from test_report_loading import run_js
-from test_common_purchase_verdict import run
+from test_report_renewal_titles import renewal_run
 
-NAMES = ["zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionHtml", "refreshZippickReconstruction"]
+NAMES = ["zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionHtml", "zippickRenewalChoiceHeading", "zippickRenewalRatingHtml", "refreshZippickReconstruction"]
 HARNESS = """
 const esc=value=>String(value).replaceAll('<','&lt;'), spinnerHtml=()=>'<span>loading</span>';
 const item={apartmentId:'complex-3',name:'예시3단지',legalDong:'월계동',jibun:'320-11',areaLabel:'59'};
@@ -227,7 +227,7 @@ const getJson=async()=>{if(failed)throw new Error('offline');return {reconstruct
 
 
 def test_reconstruction_changes_explanation_but_never_scores_or_price():
-    run("""
+    renewal_run("""
 const item=base();item.apartmentId='example';item.legalDong='월계동';item.jibun='320-11';item.buildingAge=31;
 const before=verdict(item);
 item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentId:'example',
@@ -241,7 +241,7 @@ item.reconstructionConditions.status='ready';item.reconstructionConditions.apart
 item.reconstructionConditions.apartmentId='example';item.reconstructionConditions.status='reference';
 item.reconstructionConditions.grade='reference';item.reconstructionConditions.summary='대표 지번의 조례 기준보다 현재 용적률이 낮아요.';
 assert.deepEqual(verdict(item),before);
-""", extra=["zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionVerdictCopy"])
+""")
 
 
 def test_building_facts_become_readable_insights_without_inventing_capacity():
@@ -412,6 +412,23 @@ assert.doesNotMatch(zippickReconstructionHtml(item),/role="img"|--zpr-far-fill/)
 ''')
 
 
+def test_verified_facts_without_a_business_grade_do_not_become_an_unfavorable_verdict():
+    renewal_run("""
+const item=oldApartment();
+const identity={legalDong:item.legalDong,jibun:item.jibun};
+const facts={version:'reconstruction-feasibility-v2',assessmentScope:'verified_facts_only',
+ status:'assessed',direction:'not_assessed',headline:'확인된 기준은 현재보다 30%p 높아요.',
+ reason:'같은 땅 범위에서 비교했어요.',comparison:{currentFloorAreaRatio:220,referenceFloorAreaRatio:250,
+ siteScopeVerified:true,differencePp:30}};
+item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentId:item.apartmentId,
+ identity,status:'ready',profile:{scope:'whole_registered_site',floorAreaRatio:220},feasibility:facts};
+assert.equal(zippickReconstructionConclusion(item).headline,facts.headline);
+assert.equal(verdict(item).reconstructionAdjustment,undefined);
+delete facts.assessmentScope;
+assert.equal(zippickReconstructionFeasibility(item),null);
+""")
+
+
 def test_section_subtitle_preserves_numbering_order_and_existing_ratings():
     run_js(['zippickNumberSteps','zippickOptionalSectionHtml'], r'''
 const esc=String,calls=[];
@@ -430,7 +447,7 @@ assert.match(zippickOptionalSectionHtml(source),/· 재건축 사업성 검토/)
 
 
 def test_remodeling_keeps_current_building_facts_without_reconstruction_claims():
-    run_js(NAMES + ["zippickOwnDevelopmentModel"], HARNESS + r'''
+    run_js(NAMES, HARNESS + r'''
 item.futureTransformation={ownDevelopment:{version:'apartment-development-v1',apartmentId:item.apartmentId,
  identity:{legalDong:item.legalDong,jibun:item.jibun},status:'confirmed',projects:[{projectTypeLabel:'리모델링'}],
  rating:{projectType:'remodeling',state:'ready',sourceStage:'도시계획심의'}}};

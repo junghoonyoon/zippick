@@ -138,6 +138,7 @@ def _multi_title_profile(entity, rows, snapshot, land, parcel_reference):
         'landAreaSqm': land, 'floorAreaForRatioSqm': round(floor_area, 4),
         'households': households, 'registeredTitleCount': len(rows),
         'residentialBuildingCount': len(rows), 'minFloors': min(building_floors),
+        'residentialBuildingFloors': [{'name': row['dongNm'], 'floors': count} for row, count in zip(rows, building_floors)],
         'maxFloors': max(building_floors), 'floorScope': 'all_residential_buildings',
         'source': snapshot.get('source'), 'sourceUrl': snapshot['sourceUrl'],
         'fetchedAt': snapshot['fetchedAt'], 'referenceMonth': snapshot.get('referenceMonth'),

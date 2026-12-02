@@ -33,7 +33,7 @@ def identity_key(entity):
 def revision():
     try:
         stamp = PATH.stat()
-        return VERSION, stamp.st_mtime_ns, stamp.st_size
+        return VERSION, stamp.st_mtime_ns, stamp.st_size, "potential-v1"
     except OSError:
         return VERSION, None, None
 
@@ -74,12 +74,59 @@ def coverage_value(value):
             and math.isfinite(value) and 0 < value <= 100)
 
 
+GRADES = (None, "매우 나쁨", "나쁨", "보통", "좋음", "매우 좋음")
+
+
+def valid_floors(value):
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value > 0 and int(value) == value)
+
+
+def vertical_score(efficiency):
+    return 1 + sum(efficiency >= boundary for boundary in (5, 10, 15, 20))
+
+
+def potential(floors, coverage, buildings=None, *, legal_current=True):
+    floor = int(floors) if valid_floors(floors) else None
+    limit = (3 if floor >= 15 else 2) if floor and legal_current else None
+    efficiency = 100 * limit / floor if limit else None
+    rows = []
+    if (limit and buildings and all(valid_floors(row.get("floors")) for row in buildings)
+            and max(row["floors"] for row in buildings) == floor):
+        for building in buildings:
+            count = int(building["floors"])
+            added = 3 if count >= 15 else 2
+            rate = 100 * added / count
+            rows.append({"name": building["name"], "floors": count, "addedFloors": added,
+                         "efficiency": rate, "score": vertical_score(rate)})
+        # Equal floor plates when floor areas for the individual stories are unknown.
+        efficiency = 100 * sum(row["addedFloors"] for row in rows) / sum(row["floors"] for row in rows)
+    vertical = vertical_score(efficiency) if efficiency is not None else None
+    horizontal = 1 + sum(coverage < boundary for boundary in (15, 20, 25, 30)) if coverage_value(coverage) else None
+    stars = max(vertical, horizontal) if vertical and horizontal else None
+    grade_text = ("매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요")
+    title = f"리모델링 잠재력은 {grade_text[stars - 1]}." if stars else "리모델링 잠재력은 일부 자료가 더 필요해요."
+    missing = []
+    if not floor:
+        missing.append("주거동 층수")
+    elif not legal_current:
+        missing.append("수직증축 법령 기준")
+    if not horizontal:
+        missing.append("단지 전체 건폐율")
+    reason = ("종합 점수를 매기려면 " + " 및 ".join(missing) + " 확인이 필요해요." if missing else
+              "수직증축과 수평증축 중 점수가 높은 쪽을 대표 점수로 써요.")
+    return {"scoreVersion": "potential-v1", "stars": stars, "grade": GRADES[stars] if stars else None,
+            "title": title, "reason": reason, "verticalScore": vertical, "horizontalScore": horizontal,
+            "verticalGrade": GRADES[vertical] if vertical else None, "horizontalGrade": GRADES[horizontal] if horizontal else None,
+            "maxAddedFloors": limit, "verticalEfficiency": efficiency, "buildingEvaluations": rows}
+
+
 def evaluate(entity, profile, *, day=None):
     key = identity_key(entity)
     if not key:
         return None
     evidence = _read(revision()).get(key, {})
-    if not entity.get("apartmentId") and not evidence.get("floor"):
+    if not entity.get("apartmentId") and not evidence:
         return None
     registered = profile if profile.get("scope") == "whole_registered_site" else {}
     coverage = evidence.get("coverage")
@@ -91,38 +138,19 @@ def evaluate(entity, profile, *, day=None):
     floor = evidence.get("floor")
     day = day or dt.date.today()
     bounds = _approval_bounds(evidence.get("approvedAt") or entity.get("approvedAt") or registered.get("approvedAt"))
-    result = {"version": VERSION, "status": "missing", "stars": None, "highestResidentialFloors": floor,
-              "buildingCoverage": coverage, "legalSourceUrl": FLOOR_RULE_URL, "ageSourceUrl": LAW_URL,
-              "title": "리모델링은 증축 여건을 평가할 자료가 부족해요."}
+    if registered.get("floorScope") == "all_residential_buildings" and valid_floors(registered.get("maxFloors")):
+        floor = {"value": int(registered["maxFloors"]), "method": "건축물대장 주거동 대조",
+                 "sourceUrl": registered.get("floorSourceUrl") or registered.get("sourceUrl")}
+    assessment = potential((floor or {}).get("value"), (coverage or {}).get("value"),
+                           registered.get("residentialBuildingFloors"))
+    threshold = 15 if entity.get("province") in VERIFIED_15_YEAR_REGIONS else 20
+    age_status = "unknown"
+    if bounds and bounds[0] <= day:
+        ages = [day.year - date.year - ((day.month, day.day) < (date.month, date.day)) for date in bounds[::-1]]
+        age_status = "met" if ages[0] >= threshold else "not_yet" if ages[1] < 15 else "unknown"
+    result = {**assessment, "version": VERSION, "status": "rated" if assessment["stars"] else "missing",
+              "ageStatus": age_status, "highestResidentialFloors": floor, "buildingCoverage": coverage,
+              "legalSourceUrl": FLOOR_RULE_URL, "ageSourceUrl": LAW_URL}
     if not entity.get("apartmentId"):
         result["addressIdentity"] = {field: entity[field] for field in ("name", *ADDRESS_FIELDS)}
-    if not bounds or bounds[0] > day:
-        return {**result, "reason": "사용승인일을 확인해야 증축형 리모델링 연한을 판단할 수 있어요."}
-
-    ages = [day.year - date.year - ((day.month, day.day) < (date.month, date.day)) for date in bounds[::-1]]
-    if ages[1] < 15:
-        return {**result, "status": "under_age", "title": "증축형 리모델링을 검토할 연한 전이에요.",
-                "reason": "사용승인 후 15년이 아직 지나지 않았어요."}
-    threshold = 15 if entity.get("province") in VERIFIED_15_YEAR_REGIONS else 20
-    if ages[0] < threshold:
-        return {**result, "reason": "사용승인일과 이 지역에 적용하는 증축형 리모델링 연한을 더 확인해야 해요."}
-
-    missing = []
-    if not floor:
-        missing.append("주거동 최고 층수")
-    if not coverage:
-        missing.append("단지 전체 건폐율")
-    if missing:
-        return {**result, "reason": " 및 ".join(missing) + " 자료를 확인해야 해요."}
-
-    floors = floor["value"]
-    limit = 2 if floors < 15 else 3
-    share = 100 * limit / floors
-    ratio = coverage["value"]
-    footprint_vote = 1 if ratio <= 19 else -1 if ratio >= 49 else 0
-    height_vote = 1 if share >= 20 else -1 if share <= 10 else 0
-    stars = 3 + footprint_vote + height_vote
-    grade = "좋은 편이에요" if stars >= 4 else "불리한 편이에요" if stars <= 2 else "보통이에요"
-    return {**result, "status": "rated", "stars": stars, "maxAddedFloors": limit,
-            "title": f"리모델링은 증축 여건이 {grade}.",
-            "reason": f"가장 높은 주거동은 {floors}층으로, 법령상 최대 {limit}층을 더 올리는 방안을 검토할 수 있어요. 실제 증축 가능 여부와 규모는 안전진단과 설계로 확인해야 해요."}
+    return result

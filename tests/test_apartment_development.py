@@ -102,12 +102,13 @@ def test_junggye_green_official_stage_binds_to_the_exact_catalogue_complex():
         assert development.for_apartment({**subject, **change}, day=day, registry=data)['status'] != 'confirmed'
 
 
-@pytest.mark.parametrize('label',['조합해산','준공인가','조합청산','이전고시','해제','취소'])
+@pytest.mark.parametrize('label',['조합해산','준공인가','조합청산','이전고시','해제','취소','준공인가 및 고시','입주 개시','정비구역 해제'])
 def test_completed_or_cancelled_evidence_cannot_revive_old_project(label):
     result=development.for_apartment(SUBJECT,day=DAY,registry=registry(project(stageLabel=label),
         project(id='old',sourcePriority=40,stageLabel='조합설립인가')))
     assert result['status']=='completed_or_cancelled'
     assert not result['projects'] and 'rating' not in result
+    assert [row['stageLabel'] for row in result['terminalProjects']] == [label]
 
 
 def test_unknown_or_young_building_and_unconfirmed_stages_are_not_positive():
@@ -322,7 +323,9 @@ def test_policy_matches_frontend_and_every_audited_confirmed_apartment_renders()
            'zippickConfirmedOwnDevelopmentRows','zippickDevelopmentStageTier','zippickDevelopmentProjectWord','zippickDevelopmentPolicyKind',
            'zippickOwnDevelopmentCopy', 'zippickDevelopmentRatingView','zippickDevelopmentRatingBasisHtml','zippickDevelopmentHtml',
            'zippickSectionRatingData','zippickSectionRatingHtml','zippickNumberSteps',
-           'zippickReconstructionMilestone','zippickReconstructionProgressHtml',
+           'zippickReconstructionMilestone','zippickReconstructionProgressHtml','zippickReconstructionTimelineHtml',
+           'zippickReconstructionStageHeadline','zippickReconstructionSourceIsOfficial','zippickOfficialReconstructionProgress',
+           'zippickDevelopmentCompletedOfficialZone',
            'zippickReconstructionModel','zippickReconstructionFeasibility','zippickReconstructionConclusion']
     code='\n'.join(re.search(r'    function '+name+r'\(.*?\n    \}',html,re.S).group() for name in names)
     code+='\n'+re.search(r'    const ZIPPICK_DEVELOPMENT_STAGE_RATINGS = \[.*?\n    \];',html,re.S).group()
@@ -364,8 +367,16 @@ assert.equal(zippickDevelopmentProjectWord([{title:'인근 재개발 소식'}],[
 for (const item of cases) {
   const body=zippickNumberSteps(zippickDevelopmentHtml(item),item);
   assert.match(body,/단지 변화/,item.apartmentId);
-  const rating=item.futureTransformation.ownDevelopment.rating;
+  const own=item.futureTransformation.ownDevelopment;
+  const rating=own.rating;
   if (rating.state==='ready') assert.ok(body.includes(rating.scoreText),item.apartmentId);
+  if (rating.projectType==='reconstruction' && own.projects.every(p=>zippickReconstructionSourceIsOfficial(p.sourceUrl))) {
+    const labels=new Set(own.projects.map(p=>zippickReconstructionStageHeadline(p.stageLabel,'재건축')));
+    if (labels.size===1 && !labels.has('')) {
+      const progress=zippickOfficialReconstructionProgress(own,rating,null);
+      assert.equal(progress?.text,[...labels][0],item.apartmentId);
+    }
+  }
   for (const project of item.futureTransformation.ownDevelopment.projects) {
     assert.ok(body.includes(project.stageLabel),item.apartmentId+': '+project.stageLabel);
     if (project.stageEventLabel) assert.ok(body.includes(project.stageEventLabel),item.apartmentId);

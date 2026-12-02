@@ -189,6 +189,10 @@ def estimate(model, entity, price=None):
                               else "verified_project_finances_missing",
                 "targetFar": plan["far"]["approved"], "plannedHouseholds": None, "generalSaleHouseholds": None,
                 "stars": None, "affectsOverallScore": False}
+    if (model.get("statutoryAssessment") or {}).get("sharedSite"):
+        return {**result, "status": "needsReview", "needsReview": True,
+                "reasonCode": "shared_site_project_finances_missing", "plannedHouseholds": None,
+                "generalSaleHouseholds": None, "stars": None, "affectsOverallScore": False}
     regulatory = (model.get("aiReview") or {}).get("regulatoryComparison") or {}
     capacity = regulatory.get("capacityReview") or {}
     observed = regulatory.get("observed") or {}

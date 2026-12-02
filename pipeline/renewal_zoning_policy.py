@@ -11,7 +11,7 @@ CHECKED_AT = dt.date(2026, 11, 16)
 VERSION = 'zone-specific-renewal-v2'
 SCHEME = 'zoning_relief'
 NATIONAL_SOURCE = {'label':'국토계획법 시행령 제85조',
-    'url':'https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000616250'}
+    'url':'https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1034175789'}
 RELIEF_SOURCE = {'label':'도시정비법 제54조',
     'url':'https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1032612567'}
 SEOUL_SOURCE = {'label':'서울시 도시계획 조례 제48조·제50조',

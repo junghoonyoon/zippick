@@ -76,9 +76,9 @@ class BudgetCandidatesTest(unittest.TestCase):
         self.assertEqual(fields["address"], "서울특별시 영등포구 문래동2가 35")
         self.assertEqual(fields["aliases"], ["남성", "남성맨션아파트", "문래동 남성"])
 
-    def test_purchase_power_stretch_includes_up_to_five_percent(self):
-        self.assertEqual(budget_candidates._fit_status(10.5, 10)[0], "상한 근접")
-        self.assertEqual(budget_candidates._fit_status(10.51, 10)[0], "제외")
+    def test_purchase_power_stretch_includes_up_to_three_percent(self):
+        self.assertEqual(budget_candidates._fit_status(10.3, 10)[0], "상한 근접")
+        self.assertEqual(budget_candidates._fit_status(10.31, 10)[0], "제외")
 
     def test_budget_near_sort_key_prefers_prices_close_to_upper_budget(self):
         slightly_over_budget = {
@@ -118,22 +118,14 @@ class BudgetCandidatesTest(unittest.TestCase):
             ["상한근접", "중간가격", "저가고점수", "조금초과"],
         )
 
-    def test_budget_result_limit_keeps_a_five_percent_stretch_candidate(self):
-        rows = [
-            {"name": "예산안1", "midPriceEok": 9.9, "budgetGapEok": 0.1, "_fitRank": 0},
-            {"name": "예산안2", "midPriceEok": 9.0, "budgetGapEok": 1.0, "_fitRank": 1},
-            {"name": "상한근접초과", "midPriceEok": 10.4, "budgetGapEok": -0.4, "_fitRank": 2},
-        ]
-
-        selected = budget_candidates._limit_budget_near_rows(rows, 2, 10)
-
-        self.assertEqual([row["name"] for row in selected], ["예산안1", "상한근접초과"])
-
-    def test_extra_cash_candidates_stay_separate_and_stop_at_ten_percent(self):
+    def test_budget_result_sorts_and_filters_24_eok_on_recent_deal(self):
         prices = [
-            ("상한근처1", 9.9), ("상한근처2", 10.1),
-            ("추가자금1", 10.6), ("추가자금2", 11.0),
-            ("확대범위밖", 11.1), ("저가후보", 5.0),
+            ("하한미달", 23.51, 24.0),
+            ("하한", 23.52, 23.52),
+            ("예산근접", 24.05, 23.7),
+            ("상한", 24.72, 24.72),
+            ("상한초과", 24.73, 24.0),
+            ("철산자이더헤리티지", 20.1, 24.0),
         ]
         price_rows = [
             {
@@ -142,39 +134,34 @@ class BudgetCandidatesTest(unittest.TestCase):
                 "legalDong": "역삼동",
                 "jibun": str(index + 1),
                 "areaLabel": "전용 59㎡",
-                "midPriceEok": price,
-                "averagePriceEok": price,
+                "midPriceEok": estimate,
+                "latestDealPriceEok": price,
+                "averagePriceEok": estimate,
                 "minPriceEok": price,
                 "maxPriceEok": price,
                 "latestDealDate": "2026-09-14",
                 "priceSource": "molit_csv",
                 "transactionCount": 3,
             }
-            for index, (name, price) in enumerate(prices)
+            for index, (name, price, estimate) in enumerate(prices)
         ]
 
         with mock.patch.object(budget_candidates, "_load_price_bands", return_value=price_rows), \
              mock.patch.object(budget_candidates, "_find_entities", return_value=[]), \
              mock.patch.object(budget_candidates.real_estate_search, "APARTMENT_MASTER", []), \
-             mock.patch.object(budget_candidates, "_finalize_candidate_rows"):
+             mock.patch.object(budget_candidates, "_finalize_candidate_rows"), \
+             mock.patch.object(budget_candidates.config, "BUDGET_ALL_MATCHES_RESULT_LIMIT", 2):
             result = budget_candidates.budget_candidates(
-                "10억", all_matches=True, home_ownership="no_home", first_time="true",
+                "24억", all_matches=True, home_ownership="no_home", first_time="true",
                 cash_eok=5, annual_income=9000, mortgage_rate=4.3, purchase_cost_rate=3,
             )
 
+        self.assertEqual(result["totalMatchedCount"], 3)
+        self.assertFalse(result["resultLimited"])
         self.assertEqual(
-            {row["name"] for row in result["shortlistExtensionCandidates"]},
-            {"추가자금1", "추가자금2"},
+            [row["name"] for row in result["candidates"]],
+            ["예산근접", "하한", "상한"],
         )
-        self.assertFalse(
-            {"추가자금1", "추가자금2", "확대범위밖"}
-            & {row["name"] for row in result["candidates"]}
-        )
-        self.assertTrue(all(row["policyImpact"]["cashGapEok"] < 0 for row in result["shortlistExtensionCandidates"]))
-        self.assertTrue(all(
-            abs(row["policyImpact"]["cashGapEok"]) > row["midPriceEok"] - 10
-            for row in result["shortlistExtensionCandidates"]
-        ))
 
     def test_jeonse_ratio_uses_bundled_snapshot_when_live_rent_api_fails(self):
         row = {
@@ -249,9 +236,9 @@ class BudgetCandidatesTest(unittest.TestCase):
                 "legalDong": "테스트동",
                 "jibun": str(index + 1),
                 "areaLabel": "전용 59~60㎡",
-                "minPriceEok": 8.0,
-                "midPriceEok": 8.0 + index / 100,
-                "maxPriceEok": 9.0,
+                "minPriceEok": 9.8,
+                "midPriceEok": 9.8 + index / 100,
+                "maxPriceEok": 10.0,
                 "priceSource": "molit_csv",
                 "transactionCount": 8,
                 "latestDealDate": "2026-07-01",
@@ -390,7 +377,7 @@ class BudgetCandidatesTest(unittest.TestCase):
             side_effect=attach_verdicts,
         ):
             step_payload = budget_candidates.budget_candidates(
-                "10",
+                "8.5",
                 region="테스트구",
                 min_area=59,
                 all_matches=True,
@@ -400,7 +387,7 @@ class BudgetCandidatesTest(unittest.TestCase):
                 entity["name"],
                 region="테스트구",
                 search_region="테스트구",
-                budget="10",
+                budget="8.5",
                 min_area=59,
             )
 
@@ -443,7 +430,7 @@ class BudgetCandidatesTest(unittest.TestCase):
             {key: direct_candidate.get(key) for key in common_fields},
         )
 
-    def test_every_actionable_candidate_price_obeys_five_percent_cap(self):
+    def test_every_actionable_candidate_price_obeys_three_percent_cap(self):
         price_fields = (
             "latestDealPriceEok",
             "lastObservedDealPriceEok",
@@ -457,11 +444,11 @@ class BudgetCandidatesTest(unittest.TestCase):
         for field in price_fields:
             with self.subTest(field=field, boundary="included"):
                 self.assertFalse(budget_candidates._candidate_over_purchase_cap(
-                    {field: 10.5}, 10,
+                    {field: 10.3}, 10,
                 ))
             with self.subTest(field=field, boundary="excluded"):
                 self.assertTrue(budget_candidates._candidate_over_purchase_cap(
-                    {field: 10.51}, 10,
+                    {field: 10.31}, 10,
                 ))
 
     def test_candidate_cap_uses_highest_visible_scenario_but_not_range_ceiling(self):
@@ -523,7 +510,7 @@ class BudgetCandidatesTest(unittest.TestCase):
         ]
         live_bands = {
             "상한초과": {"midPriceEok": 10.51},
-            "상한근접": {"midPriceEok": 10.5},
+            "상한근접": {"midPriceEok": 10.3},
             "최근거래상한초과": {
                 "midPriceEok": 10.0,
                 "latestDealPriceEok": 12.0,
@@ -673,8 +660,8 @@ class BudgetCandidatesTest(unittest.TestCase):
                 "region": "강남구",
                 "legalDong": "역삼동",
                 "jibun": "1",
-                "midPriceEok": 8.0,
-                "averagePriceEok": 8.0,
+                "midPriceEok": 10.0,
+                "averagePriceEok": 10.0,
                 "minPriceEok": 7.8,
                 "maxPriceEok": 8.2,
                 "priceSource": "molit_csv",
@@ -823,7 +810,7 @@ class BudgetCandidatesTest(unittest.TestCase):
 
     def test_city_name_matches_district_price_rows(self):
         result = budget_candidates.budget_candidates(
-            "20억",
+            "16.55억",
             region="성남시",
             purpose="live",
             priority="transport",
@@ -842,7 +829,7 @@ class BudgetCandidatesTest(unittest.TestCase):
 
     def test_candidate_explains_commute_and_data_limit(self):
         result = budget_candidates.budget_candidates(
-            "20억",
+            "16.55억",
             region="성남시",
             purpose="live",
             priority="transport",
@@ -917,7 +904,7 @@ class BudgetCandidatesTest(unittest.TestCase):
 
     def test_investment_profile_shows_missing_cost_inputs(self):
         result = budget_candidates.budget_candidates(
-            "20억",
+            "16.55억",
             region="성남시",
             purpose="invest",
             priority="price_buffer",

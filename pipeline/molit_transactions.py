@@ -307,6 +307,19 @@ def _entity_cache_identity(entity):
     } if entity else None
 
 
+def cached_sales_in_price_range(min_price_eok, max_price_eok):
+    """Find price-qualified sale leads in the existing official monthly cache."""
+    months = set(_deal_months())
+    for path in TRANSACTION_CACHE_DIR.glob("[0-9][0-9][0-9][0-9][0-9]_*.json"):
+        lawd_cd, deal_ymd = path.stem.split("_", 1)
+        if deal_ymd not in months:
+            continue
+        for item in _read_cached_month_memory(lawd_cd, deal_ymd) or ():
+            price = _float_value(item.get("dealAmountEok"))
+            if min_price_eok <= price <= max_price_eok and _is_market_transaction(item):
+                yield lawd_cd, item
+
+
 def _price_band_cache_key(name, region, area_label, lookback_months, entity=None):
     global _PRICE_BAND_SOURCE_SIGNATURE
     if _PRICE_BAND_SOURCE_SIGNATURE is None:

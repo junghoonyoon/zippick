@@ -235,4 +235,5 @@ def refresh(entity):
     if result['aiReview']['status'] in ('pending','error') or any(row['status']=='error' for row in result['aiReview']['rows']):
         reconstruction_ai.request(entity, result)
         result['aiReview'] = reconstruction_ai.review(entity, result)
-    return result
+    import reconstruction_statutory
+    return reconstruction_statutory.apply(result, entity)

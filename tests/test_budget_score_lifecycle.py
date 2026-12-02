@@ -30,7 +30,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_reload_restarts_unfinished_scores_but_preserves_complete_results(self):
-        self.run_js(["budgetStateNeedsRefresh"], """
+        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetStateNeedsRefresh"], """
           const assert=require('node:assert/strict');
           const CANDIDATE_RESULT_SCHEMA_VERSION=33;
           const locationScoreNeedsRefresh=row=>!!row.stale;
@@ -38,7 +38,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
             enrichmentPending:false,candidateScoreDataReady:true,candidates:[{stale:false}]};
           const saved={currentPurchasePower:{budgetEok:9.2},currentBudgetData:complete};
           assert.equal(budgetStateNeedsRefresh(saved),false);
-          for (const flags of [{enrichmentPending:true},{initialStage:true},
+          for (const flags of [{enrichmentPending:true},{initialStage:true},{resultLimited:true},
                               {candidateScoreDataReady:false,enrichmentStage:'score_error'},
                               {candidateScoreDataReady:false,enrichmentStage:'timeout'}]) {
             assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,...flags}}),true);

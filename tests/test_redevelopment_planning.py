@@ -23,6 +23,29 @@ SOURCE = "https://www.eum.go.kr/web/gs/gv/gvGosiList.jsp"
 CURRENT = {"zoning": "제2종 일반주거지역", "zones": ["제2종 일반주거지역"], "scope": "whole_site"}
 
 
+@pytest.mark.parametrize(("host", "port", "mode", "setting", "expected"), [
+    ("127.0.0.1", 8766, "replica", None, True),
+    ("localhost", 8766, "replica", "0", False),
+    ("127.0.0.1", 8766, "primary", None, False),
+    ("127.0.0.1", 8766, "isolated", None, False),
+    ("127.0.0.1", 18770, "replica", None, False),
+    ("0.0.0.0", 8766, "replica", None, False),
+    ("127.0.0.1", 18770, "replica", "1", True),
+])
+def test_local_main_planning_startup_default(monkeypatch, host, port, mode, setting, expected):
+    import search_server as server
+
+    monkeypatch.setattr(server, "HOST", host)
+    monkeypatch.setattr(server, "PORT", port)
+    monkeypatch.setenv("ZIPPICK_DATA_MODE", mode)
+    # Register the original environment value for restoration, including if absent.
+    monkeypatch.setenv(planning.FLAG, setting or "")
+    if setting is None:
+        monkeypatch.delenv(planning.FLAG)
+    server.configure_local_planning()
+    assert planning.enabled() is expected
+
+
 @pytest.fixture
 def manifest():
     return json.loads(FIXTURE.read_text())
@@ -236,7 +259,10 @@ def test_snapshot_refresh_is_idempotent_identity_bound_and_recovers(manifest, tm
     assert planning.for_apartment(entity, CURRENT, day=DAY)["planning"]["dataStatus"] == "unavailable"
     monkeypatch.delenv(planning.FLAG, raising=False)
     model = {"version": "reconstruction-conditions-v1", "feasibility": {"points": 3}}
-    assert planning.with_planning(model, entity, day=DAY) is model
+    result = planning.with_planning(model, entity, day=DAY)
+    assert "redevelopmentPlanning" not in result
+    assert result["statutoryAssessment"]["legalMaximum"] is True
+    assert result["feasibility"] == model["feasibility"]
 
 
 def test_batch_example_and_no_failed_build_overwrite(tmp_path):
@@ -255,7 +281,7 @@ def test_batch_example_and_no_failed_build_overwrite(tmp_path):
 @pytest.mark.skipif(not shutil.which("node"), reason="Node required")
 def test_report_html_keeps_current_and_legacy_view_and_escapes_source_text(manifest):
     html = (ROOT / "앱화면/real-estate-search.html").read_text()
-    function = re.search(r"    function zippickPlanningHtml\(.*?(?=    function refreshZippickReconstructionSection)",
+    function = re.search(r"    function zippickReconstructionPlanningData\(.*?(?=    function refreshZippickReconstructionSection)",
                          html, re.S).group()
     add_upper(manifest)
     manifest["areas"][0]["name"] = "<b>검증용 구역</b>"
@@ -280,21 +306,123 @@ assert.match(rendered, /<table class="zpr-table zpr-rebuild-summary"[^>]*aria-la
 assert.match(rendered, /<th scope="row">상한 용적률<\/th>.*280%/s);
 assert.match(rendered, /<details[^>]*><summary>공식 고시 및 적용 조건/);
 const item = {reconstructionConditions:{apartmentId:data.complexId, redevelopmentPlanning:data}};
+const headroom = (current, target, points=3) => zippickFarHeadroomCard({
+    current, target, points, currentLabel:"현재 용적률", targetLabel:"법령상 최대 용적률", coverage:17.9});
+const sample = headroom(230,300);
+assert.match(sample, /재건축 잠재력은 보통이에요/);
+assert.match(sample, /zpr-section-stars[^>]*--zpr-rating-fill:60%">★★★★★<\/span>\s*<span>3\.0\/5<\/span>/);
+assert.match(sample, /3\.0\/5.*230%.*용적률 300%로 재건축하면.*30\.4% 늘어요.*\+70%p.*17\.9%/s);
+for (const [target, expected] of [[75,1], [100,1], [109.999,1], [110,2], [124.999,2],
+    [125,3], [149.999,3], [150,4], [199.999,4], [200,5]]) {
+    assert.ok(headroom(100,target,expected).includes('data-zpr-far-points="'+expected+'"'));
+}
+const excess = headroom(342.72,300,1);
+assert.match(excess, /용적률 300%로 재건축하면.*연면적이 .*12\.5% 줄어요.*기준 초과 42\.72%p.*class="zpr-far-excess"/s);
+assert.doesNotMatch(excess, /class="zpr-far-delta"/);
+assert.match(sample, /class="zpr-far-delta"/);
+assert.doesNotMatch(sample, /zpr-far-excess/);
+assert.doesNotMatch(headroom(100,100), /class="zpr-far-delta"/);
+assert.equal(headroom(null,300), "");
+assert.equal(headroom(0,300), "");
+assert.equal(headroom(230,null), "");
 const integrated = zippickPlanningHtml(data, {observed:{floorAreaRatio:195.23, buildingCoverageRatio:14.39}});
 const section = zippickDevelopmentWithPlanningHtml(item, `<section>${integrated}</section>`);
 assert.equal((section.match(/aria-label="재건축 주요 수치"/g) || []).length, 1);
 assert.match(section, /현재 용적률.*195.23%.*건폐율.*14.39%/s);
-assert.match(section, /재건축 사업성이 좋은 편이에요.*195\.23%에서 280%로 오르면.*바닥 면적 100㎡당 약 143\.4㎡.*용적률 84\.77%p 증가/s);
-assert.match(section, /재건축 사업성 · 참고 별점 5점 만점에 5점/);
+assert.equal((section.match(/재건축 잠재력은 보통이에요/g) || []).length,1);
+assert.equal((section.match(/조합원 분담금은 공사비와 분양 수입/g) || []).length,1);
+assert.doesNotMatch(section, /재건축 사업성 판단 근거|사업성 참고 별점 근거 보기/);
+assert.match(section, /현재 용적률 195.23%, 비교 기준 280%, 차이 \+84.77%p/);
+assert.doesNotMatch(section, /100㎡당|바닥 면적/);
+assert.match(section, /재건축 사업성 5점 만점에 3점/);
 assert.match(section, /zpr-planning-far-badge">상한 280% · 테스트 고시 notice/);
 const combined = zippickPlanningHtml(data, {}, "", {state:"ready", projectType:"reconstruction", points:3.5});
-assert.match(combined, /재건축 종합 · 참고 별점 5점 만점에 4.25점/);
-assert.match(combined, /추진 단계 3.5점과 사업성 5점의 평균/);
+assert.match(combined, /재건축 사업성 5점 만점에 3점/);
+assert.doesNotMatch(combined, /사업성 .*점의 평균/);
 const remodeling = zippickPlanningHtml(data, {}, "", {state:"ready", projectType:"remodeling", points:3});
-assert.match(remodeling, /재건축 사업성 · 참고 별점 5점 만점에 5점/);
+assert.match(remodeling, /재건축 사업성 5점 만점에 3점/);
 const weak = {...data, planning:{...data.planning, farAssessment:{
     basis:"upper", targetFar:280, currentFar:300, differencePp:-20, stars:1}}};
-assert.match(zippickPlanningHtml(weak), /사업성이 아쉬워요.*고시 기준\(280%\)이 현재 용적률\(300%\)보다 20%p 낮아요/s);
+assert.match(zippickPlanningHtml(weak), /재건축 잠재력은 매우 낮아요.*현재 용적률 300%, 비교 기준 280%, 차이 −20%p/s);
+const selected = {basis:"national_residential_maximum", targetFar:300, currentFar:348.44,
+    differencePp:-48.44, stars:1, scope:"representative_parcel", ordinance:{far:250}, sourceLabel:"제85조"};
+const maximum = {...data, planning:{...data.planning, farAssessment:{...selected}, far:{upper:280}, potentialZoning:null,
+    zoningReferenceAssessment:selected}};
+const maximumHtml = zippickPlanningHtml(maximum);
+assert.match(maximumHtml, /재건축 사업성 5점 만점에 1점/);
+assert.match(maximumHtml, /현재 용적률 348\.44%, 비교 기준 300%, 차이 −48\.44%p/);
+assert.match(maximumHtml, /법령상 최대 용적률.*300% 이하/s);
+assert.match(maximumHtml, /조례 일반 용적률.*250% 이하/s);
+assert.match(maximumHtml, /<th scope="row">상한 용적률<\/th>.*280%/s);
+assert.match(maximumHtml, /사업 확정 용적률<\/th><td><strong>확정 수치 확인 전/);
+assert.match(maximumHtml, /기준 용적률<\/th><td><strong>확인한 자료에 수치가 없어요/);
+const noPlan = {...maximum, planning:{...maximum.planning, sources:[], conflicts:[]}};
+assert.match(zippickPlanningHtml(noPlan), /기준 용적률<\/th><td><strong>공식 기준 확인 전/);
+for (const [state, label] of [["unavailable","계획 자료 조회 실패"], ["stale","최신 계획 자료 확인 필요"]]) {
+    const missing = {...noPlan, planning:{...noPlan.planning, dataStatus:state}};
+    const html = zippickPlanningHtml(missing, {sourceState:"connection_error"});
+    assert.ok(html.includes(`사업 확정 용적률</th><td><strong>${label}`));
+    assert.ok(html.includes("건폐율</th><td><strong>건축 자료 조회 실패"));
+}
+assert.match(zippickPlanningHtml({...noPlan, planning:{...noPlan.planning,status:"conflict"}}),
+  /사업 확정 용적률<\/th><td><strong>계획 자료 대조 필요/);
+const shared = {basis:"national_residential_maximum", status:"insufficient", currentFar:233.35,
+    currentFarSource:{sourceLabel:"공동 대지 건축물대장"}, headline:"공동 대지에 서로 다른 용도지역이 적용돼요.",
+    reason:"구역별 건축 범위를 확인해야 해요.", sharedSite:{name:"같은 대지 아파트", households:1000,
+      buildingCoverage:18.25, parcelCount:2, verifiedParcels:[{}, {}]}};
+const sharedHtml = zippickPlanningHtml(noPlan, {statutoryAssessment:shared,
+    observed:{floorAreaRatio:320, buildingCoverageRatio:47}});
+assert.match(sharedHtml, /재건축 사업성.*검토 필요/s);
+assert.match(sharedHtml, /현재 용적률.*233\.35%.*건폐율.*18\.25%/s);
+assert.match(sharedHtml, /대표·부속 필지.*용도지역 확인 2필지/s);
+assert.doesNotMatch(sharedHtml, /320%|47%|data-zpr-business-rated|NaN/);
+const plainSite = {current:{zoning:"제3종일반주거지역", sourceUrl:"https://www.eum.go.kr/"},
+    planning:{status:"current_only", dataStatus:"ready", spatialStatus:"no_match", far:{}}};
+const sharedRated = {...shared, status:"ready", currentFar:234.93, targetFar:300, differencePp:65.07, stars:5,
+    headline:"공동 대지 기준으로 더 지을 여유가 있어요."};
+const bareHtml = zippickPlanningHtml(plainSite, {statutoryAssessment:sharedRated});
+assert.match(bareHtml, /재건축 잠재력은 매우 높아요.*현재 용적률 234\.93%, 비교 기준 300%, 차이 \+65\.07%p/s);
+assert.match(bareHtml, /현재 용도지역 출처/);
+assert.doesNotMatch(bareHtml, /더 지을 여유|공식 고시 및 적용 조건|사업 확정 용적률|계획 자료 미연결|상한 용적률/);
+const preliminary = {...shared, preliminaryReview:{
+    headline:"이 가정에서는 재건축으로 용적률을 더 늘리기 어려워요.",
+    current:{label:"현재 용적률",low:270.96,high:270.96},
+    target:{label:"용도지역별 상한 합산 참고 범위",low:258.58,high:264.78},
+    differencePp:{low:-12.38,high:-6.18}, affectsOverallScore:false
+}};
+const preliminaryHtml = zippickPlanningHtml(plainSite,{statutoryAssessment:preliminary});
+assert.match(preliminaryHtml, /data-zpr-business-scenario.*참고 시나리오.*늘리기 어려워요/s);
+assert.match(preliminaryHtml, /현재 용적률 270\.96%.*258\.58~264\.78%.*현재보다 6\.18~12\.38%p 낮아요/s);
+assert.doesNotMatch(preliminaryHtml, /data-zpr-business-rated|NaN/);
+const uncertain = {...shared, preliminaryReview:{kind:"comparison",
+    headline:"보수적으로 보면 재건축 사업성은 보통이에요.",
+    verdict:{grade:"typical", method:"lowest_growth", currentFar:200,targetFar:230,growthPercent:{low:15,high:25}},
+    current:{label:"추정한 현재 용적률",low:200,high:200}, target:{label:"비교 용적률",low:230,high:250},
+    differencePp:{low:30,high:50},affectsOverallScore:false}};
+const uncertainHtml = zippickPlanningHtml(plainSite,{statutoryAssessment:uncertain});
+assert.match(uncertainHtml, /참고 시나리오.*보수적으로 보면 재건축 사업성은 보통이에요/s);
+assert.match(uncertainHtml, /현재 면적 대비 \+15%~\+25%.*현재 용적률 200%, 비교 기준 230%/s);
+assert.doesNotMatch(uncertainHtml, /data-zpr-business-rated|NaN/);
+const jevReference = {...uncertain, preliminaryReview:{...uncertain.preliminaryReview,
+    headline:"수집한 추정치로 보면 재건축 사업성은 좋아요.", verdict:{...uncertain.preliminaryReview.verdict,
+    grade:"favorable", method:"jev", selected:"reported_estimate", currentFar:200,targetFar:250}}};
+const jevHtml = zippickPlanningHtml(plainSite,{statutoryAssessment:jevReference});
+assert.match(jevHtml, /참고 시나리오.*재건축 사업성은 좋아요.*Jev가 현재 용적률의 대표 추정치를 골랐어요.*비교 기준 250%/s);
+assert.doesNotMatch(jevHtml, /data-zpr-business-rated|NaN/);
+const standalone = {reconstructionConditions:{apartmentId:data.complexId, statutoryAssessment:{
+    ...preliminary, preliminaryReview:{kind:"threshold", headline:"현재 용적률이 비교 기준보다 낮아야 늘릴 여지가 생겨요.",
+    target:{label:"대표 필지 용도지역의 법령상 최대",low:300,high:300}, detail:"현재 용적률을 확인해야 해요."}}}};
+const standaloneHtml = zippickDevelopmentWithPlanningHtml(standalone);
+assert.match(standaloneHtml, /기존 정보.*재건축 사업성.*비교 기준.*늘릴 여지가 생겨요/s);
+assert.match(standaloneHtml, /대표 필지 용도지역의 법령상 최대 300%/);
+assert.doesNotMatch(standaloneHtml, /data-zpr-business-rated|NaN/);
+assert.equal(zippickDevelopmentWithPlanningHtml(standalone, standaloneHtml), standaloneHtml);
+const syntheticFallback = {...plainSite, planning:{...plainSite.planning,dataStatus:"not_collected"}};
+assert.doesNotMatch(zippickPlanningHtml(syntheticFallback, {statutoryAssessment:sharedRated}),
+    /계획구역 자료가 아직 연결되지|공식 고시 및 적용 조건|사업 확정 용적률/);
+const flat = {...sharedRated, stars:3, currentFar:300, differencePp:0};
+assert.match(zippickPlanningHtml(plainSite,{statutoryAssessment:flat}),
+    /재건축 잠재력은 보통이에요.*용적률 .*로 재건축하면 같은 대지에서 용적률 산정 연면적이 지금과 같아요/s);
 assert.match(rendered, /&lt;b>검증용 구역/);
 assert.doesNotMatch(rendered, /<b>검증용 구역|정비계획 확정 용적률|3종/);
 assert.equal(zippickDevelopmentWithPlanningHtml({reconstructionConditions: {
@@ -396,7 +524,10 @@ def test_http_refresh_adds_planning_only_while_enabled(manifest, tmp_path, monke
     try:
         monkeypatch.delenv(planning.FLAG, raising=False)
         with urlopen(url, timeout=5) as response:
-            assert json.load(response)["reconstructionConditions"] == model
+            unplanned = json.load(response)["reconstructionConditions"]
+        assert "redevelopmentPlanning" not in unplanned
+        assert unplanned["statutoryAssessment"]["legalMaximum"] is True
+        assert unplanned["feasibility"] == model["feasibility"]
         monkeypatch.setenv(planning.FLAG, "1")
         with urlopen(url, timeout=5) as response:
             result = json.load(response)["reconstructionConditions"]
@@ -441,6 +572,40 @@ def test_haan4_official_parcel_scope_preserves_current_zoning_and_conditional_li
     assert planning.evaluate({**site, "jibun": "651-1"}, None, snapshot, day=DAY)["current"] is None
 
 
+def test_haan8_official_special_zone_beats_general_zoning_reference_for_both_sections():
+    folder = ROOT / "data/redevelopment_planning"
+    manifest = json.loads((folder / "haan4.json").read_text())
+    supplement = json.loads((folder / "haan8.json").read_text())
+    manifest["asOf"] = supplement["asOf"]
+    manifest["areas"][0]["documentedWholeParcels"].update(
+        supplement["existingAreaParcelProofs"]["haan-district-unit-plan"]
+    )
+    for key in ("areas", "complexes", "documents", "rules", "reviewLog"):
+        manifest[key].extend(supplement[key])
+    snapshot = importer.compile_snapshot(manifest)
+    day = dt.date.fromisoformat(supplement["asOf"])
+
+    for site in supplement["complexes"]:
+        data = planning.evaluate(site, None, snapshot, day=day)
+        assert data["current"]["pnu"] == "4121010300102600000"
+        assert data["current"]["scope"] == "representative_parcel"
+        result = planning.apply_to_report({"aiReview": {"regulatoryComparison": {
+            "observed": {"floorAreaRatio": 160.42},
+            "parcel": {"zones": ["제2종일반주거지역"]},
+        }}}, data, entity=site)
+        out = result["redevelopmentPlanning"]["planning"]
+        assert out["decisionTrace"]["matchedAreaIds"] == [
+            "haan-district-unit-plan", "haan-8-special-planning-zone"
+        ]
+        assert all(area["matchStatus"] == "confirmed"
+                   and area["measuredIntersectionRatio"] > 0.99999 for area in out["matchedAreas"])
+        assert out["far"] == {"base": 220, "permitted": 250, "upper": 280, "conditionalMax": 330, "approved": None}
+        assert out["farAssessment"]["basis"] == "conditionalMax"
+        assert out["farAssessment"]["targetFar"] == 330
+        assert out["farAssessment"]["scope"] == "representative_parcel"
+        assert out["needsReview"] and out["project"] is None
+
+
 def test_haan4_report_and_funding_reject_legacy_ordinance_and_solo_allocation(monkeypatch, tmp_path):
     import apartment_reconstruction
     import reconstruction_funding
@@ -464,6 +629,9 @@ def test_haan4_report_and_funding_reject_legacy_ordinance_and_solo_allocation(mo
     model = row["reconstructionConditions"]
     decision = model["redevelopmentPlanning"]["planning"]
     assert decision["decisionTrace"]["legacyBasisKind"] == "apartment_ordinance"
+    assert decision["farAssessment"]["basis"] == "conditionalMax"
+    assert decision["farAssessment"]["targetFar"] == 330
+    assert decision["zoningReferenceAssessment"] is None
     assert decision["decisionTrace"]["reviewReason"] == "approved_project_far_unconfirmed"
     assert not decision["decisionTrace"]["fallbackUsed"]
     assert len(decision["decisionTrace"]["matchedAreaIds"]) == 2
@@ -486,6 +654,203 @@ def test_haan4_report_and_funding_reject_legacy_ordinance_and_solo_allocation(mo
     assert plan["needsReview"] and plan["decisionTrace"]["reviewReason"] == "no_verified_area_match"
     assert plan["scenarios"][0]["assumedFar"] == 240
     assert unknown["aiReview"]["regulatoryComparison"]["capacityReview"] is None
+
+
+@pytest.mark.parametrize(("zone", "ordinance_far", "maximum_far"), [
+    ("제1종일반주거지역", 150, 200),
+    ("제2종일반주거지역", 200, 250),
+    ("제3종일반주거지역", 250, 300),
+])
+def test_missing_plan_keeps_regulatory_maximum_unrated(manifest, zone, ordinance_far, maximum_far):
+    entity = {"apartmentId": "11380100000661", "province": "서울특별시", "district": "은평구",
+              "legalDong": "증산동", "jibun": "244"}
+    current = {"zoning": zone, "zones": [zone],
+               "scope": "representative_parcel", "sourceUrl": SOURCE}
+    regulatory = {
+        "parcel": {"zones": [zone], "districtPlanName": ""},
+        "observed": {"floorAreaRatio": 348.44, "buildingCoverageRatio": 25.22},
+        "ordinanceReferences": [{"zoneName": zone, "generalFar": ordinance_far,
+                                 "apartmentFar": ordinance_far, "farClause": "제48조",
+                                 "sourceUrl": "https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2149501",
+                                 "checkedAt": DAY.isoformat()}],
+        "capacityReview": {"basisKind": "seoul_far_estimate", "targetFar": 300},
+    }
+    model = {"identity": entity, "projectPlan": {"status": "not_found"},
+             "aiReview": {"regulatoryComparison": regulatory}}
+    snapshot = importer.compile_snapshot(manifest)
+
+    def report():
+        return planning.apply_to_report(
+            model, planning.evaluate(entity, current, snapshot, day=DAY), entity=entity)
+
+    result = report()
+    plan = result["redevelopmentPlanning"]["planning"]
+    reference = plan["zoningReferenceAssessment"]
+    assert reference["targetFar"] == maximum_far
+    assert plan["farAssessment"] is None and plan["farReviewStatus"] == "needsReview"
+    assert reference["ordinance"]["far"] == ordinance_far
+    assert bool(reference.get("useRestriction")) == (zone == "제1종일반주거지역")
+    assert reference["stars"] is None
+    assert not reference["affectsOverallScore"] and not reference["approvedCapacity"]
+    assert set(plan["far"].values()) == {None}
+    assert plan["needsReview"]
+    assert not plan["decisionTrace"]["fallbackUsed"]
+    assert plan["decisionTrace"]["zoningReferenceBasis"] == "national_residential_maximum"
+    assert result["feasibility"]["rating"] is None
+
+    regulatory["parcel"]["districtPlanName"] = "별도 계획 확인 필요"
+    assert report()["redevelopmentPlanning"]["planning"]["farAssessment"] is None
+    regulatory["parcel"]["districtPlanName"] = ""
+    model["projectPlan"]["status"] = "ready"
+    assert report()["redevelopmentPlanning"]["planning"]["farAssessment"] is None
+    model["projectPlan"]["status"] = "not_found"
+    regulatory["ordinanceReferences"][0].pop("sourceUrl")
+    reference = report()["redevelopmentPlanning"]["planning"]["zoningReferenceAssessment"]
+    assert reference["targetFar"] == maximum_far and reference["ordinance"] is None
+
+
+def test_verified_upper_used_when_conditional_max_is_absent(manifest):
+    add_upper(manifest)
+    model = {"aiReview": {"regulatoryComparison": {
+        "parcel": {"zones": ["제2종일반주거지역"]},
+        "observed": {"floorAreaRatio": 200},
+    }}}
+    result = planning.apply_to_report(model, assess(manifest))["redevelopmentPlanning"]["planning"]
+    assert (result["farAssessment"]["basis"], result["farAssessment"]["targetFar"]) == ("upper", 280)
+    assert result["far"]["upper"] == 280
+    assert result["farAssessment"]["differencePp"] == 80
+    assert result["decisionTrace"]["assessmentBasis"] == "upper"
+
+
+def test_genuinely_absent_plan_uses_national_maximum_with_matching_site_ratios(manifest):
+    manifest["areas"][0]["geometry"] = box(126.8, 37.4, 126.81, 37.41)
+    manifest["complexes"][0]["coverageConfirmed"] = True
+    model = {"projectPlan": {"status": "not_found"},
+             "aiReview": {"regulatoryComparison": {"parcel": {}}},
+             "profile": {"scope": "whole_registered_site", "householdScopeDiffers": True,
+                         "floorAreaForRatioSqm": 125488.46, "landAreaSqm": 43239.8}}
+    regulatory = model["aiReview"]["regulatoryComparison"]
+    regulatory["parcel"]["zones"] = ["제3종일반주거지역"]
+    regulatory["observed"] = {"floorAreaRatio": 290.22, "buildingCoverageRatio": 22.96}
+    current = {**CURRENT, "zoning": "제3종일반주거지역", "zones": ["제3종일반주거지역"]}
+    data = planning.evaluate(manifest["complexes"][0], current, importer.compile_snapshot(manifest), day=DAY)
+    result = planning.apply_to_report(model, data)["redevelopmentPlanning"]["planning"]["farAssessment"]
+    assert (result["targetFar"], result["differencePp"], result["stars"]) == (300, 9.78, 1)
+    assert result["coverageVote"] is None
+    model["profile"]["landAreaSqm"] = 42000
+    result = planning.apply_to_report(model, data)["redevelopmentPlanning"]["planning"]["farAssessment"]
+    assert result["stars"] is None
+
+
+
+def test_haan_catalogue_uses_verified_parcel_limits_and_separates_designation():
+    inputs = ROOT / "data/redevelopment_planning"
+    manifest = importer.load_manifest(inputs / "haan4.json", [inputs / name for name in (
+        "haan7.json", "haan8.json", "haan_remaining.json")])
+    snapshot = importer.compile_snapshot(manifest)
+    day = dt.date(2026, 11, 25)
+    assert len(manifest["complexes"]) == 14
+    for entity in manifest["complexes"]:
+        decision = planning.evaluate(entity, CURRENT, snapshot, day=day)
+        plan = planning.apply_to_report({}, decision)["redevelopmentPlanning"]["planning"]
+        is_haan13 = entity["jibun"] == "200"
+        key = "upper" if is_haan13 else "conditionalMax"
+        target = 250 if is_haan13 else 330
+        assert (plan["farAssessment"]["basis"], plan["farAssessment"]["targetFar"]) == (key, target)
+        assert plan["farReviewStatus"] == "ready"
+        assert plan["far"]["approved"] is None
+        assert all(row["matchStatus"] == "confirmed" for row in plan["matchedAreas"])
+        assert not plan["decisionTrace"]["fallbackUsed"]
+        if entity["jibun"] in {"650", "651", "296", "295", "30", "27"}:
+            assert plan["project"]["scope"] == "integrated"
+        if is_haan13:
+            assert plan["far"]["conditionalMax"] is None
+            assert plan["farEvidence"]["upper"]["scope"] == "representative_parcel"
+
+
+def test_catalogue_batch_records_parcel_only_evidence_and_missing_boundaries(manifest, monkeypatch):
+    from redevelopment_planning import identity
+    import redevelopment_planning_batch as batch
+
+    source = manifest["complexes"][0]
+    curated = identity(source)
+    with_parcel = {**curated, "apartmentId": "catalogue-with-parcel", "jibun": "2"}
+    no_parcel = {**curated, "apartmentId": "catalogue-no-parcel", "jibun": "3"}
+    missing_identity = {**curated, "apartmentId": "catalogue-no-identity", "jibun": ""}
+    local_pnu = "4121010300100020000"
+    absent_pnu = "4121010300100030000"
+    approved = {**manifest["areas"][0], "id": "unreviewed-gis", "status": "unknown"}
+    boundary = {"pnu": local_pnu, "geometry": source["geometry"], "crs": source["crs"], "asOf": DAY.isoformat()}
+    monkeypatch.setattr(batch, "candidate_pnus", lambda entities, day: {
+        with_parcel["apartmentId"]: local_pnu, no_parcel["apartmentId"]: absent_pnu})
+    monkeypatch.setattr(batch, "cadastral_parcels", lambda archives, pnus: {local_pnu: boundary})
+    monkeypatch.setattr(batch, "plan_areas", lambda *args: ([approved], [("41", "district_unit_plan")], {}))
+    add_upper(manifest)
+    snapshot, audit = batch.build([curated, with_parcel, no_parcel, missing_identity], manifest,
+                                  cadastre=[], plans=None)
+
+    matched = snapshot["complexPlanningMatches"][with_parcel["apartmentId"]]
+    assert matched["status"] == "needs_review"
+    assert all(row["boundaryScope"] == "representative_parcel" for row in matched["matches"])
+    assert "unreviewed-gis" not in snapshot["planningRules"]
+    assert audit[with_parcel["apartmentId"]]["state"] == "plan_overlap_needs_review"
+    assert audit[no_parcel["apartmentId"]]["state"] == "parcel_boundary_missing"
+    assert audit[missing_identity["apartmentId"]]["state"] == "identity_unresolved"
+    assert audit[curated["apartmentId"]]["verifiedRuleIds"] == ["upper"]
+    for site in (with_parcel, no_parcel, missing_identity):
+        decision = planning.evaluate(site, CURRENT, snapshot, day=DAY)
+        plan = planning.apply_to_report({}, decision)["redevelopmentPlanning"]["planning"]
+        assert plan["farAssessment"] is None and plan["farReviewStatus"] == "needsReview"
+        assert not plan["decisionTrace"]["fallbackUsed"]
+
+
+def test_notice_index_and_attachment_text_do_not_create_verified_rules(manifest):
+    from redevelopment_notice_batch import review
+
+    area = manifest["areas"][0]
+    area["name"] = "광명예시지구단위계획구역"
+    area["status"] = "unknown"
+    subject = manifest["complexes"][0]
+    identity = planning.identity(subject)
+    cid = subject["apartmentId"]
+    snapshot = importer.compile_snapshot(manifest)
+    audit = {"complexes": {cid: {"identity": identity, "pnu": "4121010300100010000",
+                                "state": "plan_overlap_needs_review", "matches": [area["id"]]}}}
+    notice = {"number": "광명시 고시 제2026-12호", "date": "2026-11-20",
+              "url": SOURCE, "title": "광명예시 지구단위계획 결정"}
+    future = {**notice, "date": "2026-12-31", "url": SOURCE + "?future=1"}
+    originals = {SOURCE: [{"text": f"{identity['legalDong']} {identity['jibun']}번지 320%", "sha256": "a"*64}]}
+    result = review(snapshot, audit, [notice, future], {}, [], originals)
+    row = result["rows"][cid]
+    assert row["reason"] == "original_scope_needs_review"
+    assert len(row["candidates"]) == 1
+    assert row["candidates"][0]["originalCheck"] == "parcel_text_found"
+    plan = planning.apply_to_report({}, planning.evaluate(subject, CURRENT, snapshot, day=DAY))["redevelopmentPlanning"]["planning"]
+    assert plan["farReviewStatus"] == "needsReview" and plan["farAssessment"] is None
+    assert plan["decisionTrace"]["reviewReason"] == "original_scope_needs_review"
+
+
+def test_reviewed_approval_compares_published_existing_far_and_keeps_scope():
+    manifest = importer.read(ROOT / "data/redevelopment_planning/notice_review_20261125.json")
+    snapshot = importer.compile_snapshot(manifest)
+    model = {"aiReview": {"regulatoryComparison": {"observed": {"floorAreaRatio": 150}}}}
+    for subject in manifest["complexes"]:
+        decision = planning.evaluate(subject, CURRENT, snapshot, day=dt.date(2026, 11, 25))
+        plan = planning.apply_to_report(model, decision)["redevelopmentPlanning"]["planning"]
+        assessment = plan["farAssessment"]
+        assert assessment and not plan["decisionTrace"]["fallbackUsed"]
+        if subject["jibun"] == "27":
+            assert plan["far"]["approved"] == 322.6
+            assert (assessment["scope"], assessment["currentFar"], assessment["differencePp"]) == ("project_only", 138, 184.6)
+            assert assessment["currentFarSource"]["sourceLabel"] == "서울연구원 공개자료"
+            assert assessment["stars"] is not None and not assessment["affectsOverallScore"]
+            assert plan["decisionTrace"]["assessmentBasis"] == "approved"
+        elif subject["jibun"] == "32":
+            assert (assessment["basis"], assessment["targetFar"]) == ("upper", 504.54)
+        else:
+            assert assessment["basis"] == "conditionalMax"
+            assert assessment["targetFar"] == (297.5 if subject["jibun"] == "150" else 300)
+            assert assessment["stars"] is not None
 
 
 def test_real_registry_requires_original_document_hash():
@@ -536,8 +901,8 @@ def test_haan4_refresh_http_publishes_only_project_scoped_facts(tmp_path, monkey
         worker.join(timeout=5)
 
 @pytest.mark.parametrize("conditional_max,upper,current,estimated,key,stars", [
-    (330, 280, 195.23, False, "conditionalMax", 5),
-    (None, 280, 250, False, "upper", 3),
+    (330, 280, 195.23, False, "conditionalMax", 4),
+    (None, 280, 250, False, "upper", 2),
     (None, 280, 300, False, "upper", 1),
     (None, 280, 280, False, "upper", 1),
     (330, 280, 195.23, True, "conditionalMax", None),
@@ -551,7 +916,7 @@ def test_business_rating_uses_verified_table_limit(conditional_max, upper, curre
             "farEvidence": {"conditionalMax": evidence, "upper": evidence}}
     regulatory = {"observed": {"floorAreaRatio": current},
                   "ratioEvidence": {"floorAreaRatio": {"estimated": estimated}}}
-    result = planning.planning_far_assessment(plan, regulatory, {}, {})
+    result = planning.planning_far_assessment(plan, regulatory, {}, {}, key or "upper")
     if key is None:
         assert result is None
     else:
@@ -571,10 +936,10 @@ def test_business_rating_uses_verified_coverage_and_ignores_unverified_limits(mo
             "farEvidence": {"upper": {"sources": [{"verified": True}], "scope": "whole_site"}}}
     observed = {"floorAreaRatio": 200, "buildingCoverageRatio": 30}
     comparison = {"observed": observed}
-    result = planning.planning_far_assessment(plan, comparison, {}, {})
+    result = planning.planning_far_assessment(plan, comparison, {}, {}, "upper")
     assert result["basis"] == "upper" and result["stars"] == 3
     assert result["peerSummary"] == "비교 단지"
     comparison["ratioEvidence"] = {"buildingCoverageRatio": {"estimated": True}}
-    assert planning.planning_far_assessment(plan, comparison, {}, {})["stars"] == 5
+    assert planning.planning_far_assessment(plan, comparison, {}, {}, "upper")["stars"] == 3
     plan["status"] = "conflict"
-    assert planning.planning_far_assessment(plan, comparison, {}, {}) is None
+    assert planning.planning_far_assessment(plan, comparison, {}, {}, "upper") is None

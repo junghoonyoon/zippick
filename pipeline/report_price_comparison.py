@@ -19,9 +19,9 @@ WINDOW_MONTHS = 6
 # '지금'은 최근 6개월, '평소'는 지난 연도별 가격 차이의 중간값이다.
 HISTORY_YEARS = 4
 LOOKBACK_MONTHS = 60
-# 이 단지 거래가 뜸하면 '지금'을 6개월 → 12개월 → 24개월로 넓힌다.
+# 거래가 뜸하면 과거 비교 기간을 넓히고, 최근 6개월 표본 수는 따로 전달한다.
 CURRENT_MONTHS = (6, 12, 24)
-MIN_OWN_TRADES = 3
+MIN_WIDER_WINDOW_TRADES = 3
 MIN_WINDOW_TRADES = 2
 LOW_DATA_TRADES = 5
 MIN_USUAL_YEARS = 2
@@ -449,15 +449,33 @@ def compare(row, entity, peers, area_label, today=None):
     except Exception:
         own_trades = []
     own = _priced(own_trades, today)
-    months = next((value for value in CURRENT_MONTHS if _recent(own, today, value)[1] >= MIN_OWN_TRADES), CURRENT_MONTHS[-1])
+    recent_price, recent_count = _recent(own, today, WINDOW_MONTHS)
+    months = WINDOW_MONTHS if recent_count >= MIN_WINDOW_TRADES else next(
+        (value for value in CURRENT_MONTHS[1:] if _recent(own, today, value)[1] >= MIN_WIDER_WINDOW_TRADES),
+        CURRENT_MONTHS[-1],
+    )
+    current_evidence = {"recentTransactionCount": recent_count}
     if _recent(own, today, months)[1] < 1:
         reference = _reference_comparison(entity, area_label, today, "insufficient_recent_trades", criteria)
         if reference:
-            return reference
-        return {"status": "unavailable", "reasonCode": "insufficient_recent_trades",
+            return {**reference, **current_evidence}
+        return {**current_evidence, "status": "unavailable", "reasonCode": "insufficient_recent_trades",
                 "reason": "이 단지의 최근 2년 거래가 적어 다른 단지와 비교하기 어려워요.", "selectionCriteria": criteria}
 
     candidate_cache, priced_cache = {}, {}
+    if recent_count == 1:
+        _, plain_recent, _ = _select_peers(entity, own, area_label, WINDOW_MONTHS, today,
+                                           candidate_cache=candidate_cache, priced_cache=priced_cache)
+        verified = [peer for peer in plain_recent if peer["transactionCount"] >= MIN_WINDOW_TRADES][:MAX_PEERS]
+        if verified:
+            peer_average = statistics.mean(peer["averagePriceEok"] for peer in verified)
+            current_evidence["recentSingleComparison"] = {
+                "dealDate": max(date.isoformat() for date, _ in own),
+                "priceEok": round(recent_price, 4),
+                "differencePct": round((recent_price / peer_average - 1) * 100, 1),
+                "peers": [{key: peer[key] for key in ("name", "tier", "transactionCount", "averagePriceEok")}
+                          for peer in verified],
+            }
     initial_months = months
     gap_rows, plain_rows, excluded = _select_window(
         entity, own, own_trades, area_label, months, today, candidate_cache, priced_cache)
@@ -477,8 +495,8 @@ def compare(row, entity, peers, area_label, today=None):
     if not gap_rows and not plain_rows:
         reference = _reference_comparison(entity, area_label, today, "insufficient_peers", criteria)
         if reference:
-            return reference
-        return {"status": "unavailable", "reasonCode": "insufficient_peers",
+            return {**reference, **current_evidence}
+        return {**current_evidence, "status": "unavailable", "reasonCode": "insufficient_peers",
                 "reason": "같은 구에 최근 거래가 있는 비교 단지를 찾지 못했어요.", "selectionCriteria": criteria}
 
     simple = bool(plain_rows) and len(gap_rows) < MIN_PEERS
@@ -519,8 +537,9 @@ def compare(row, entity, peers, area_label, today=None):
         position = "low" if shift < -SHIFT_THRESHOLD_PP else "high" if shift > SHIFT_THRESHOLD_PP else "similar"
     scope = "nearby" if tier == 0 else "district"
     conditions_relaxed = tier >= 2
-    latest_month = max((str(trade.get("dealDate") or "")[:7] for trade in own_trades), default="")
+    latest_month = max(date.isoformat()[:7] for date, _ in own)
     return {
+        **current_evidence,
         "status": "ready",
         "method": "simple" if simple else "usual_gap",
         "region": entity.get("district") or row.get("region") or "",

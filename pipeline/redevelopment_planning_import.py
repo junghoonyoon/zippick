@@ -17,6 +17,7 @@ PROJECTED_CRS = "EPSG:5179"
 WGS84 = "EPSG:4326"
 AREA_TOLERANCE = 0.01  # Square metres; filters floating-point boundary contacts.
 PARCEL_SEAM_TOLERANCE = 1  # Only with independent, exact parcel evidence.
+MAX_DOCUMENTED_PARCEL_SEAM = 2  # Square metres with a separately recorded boundary discrepancy.
 RULE_LIFECYCLES = {"draft", "reviewed", "verified", "rejected", "superseded"}
 DOCUMENT_STATES = {"raw", "extracted", "needs_review", "verified", "rejected"}
 AREA_STATES = {"designated", "proposed", "superseded", "unknown"}
@@ -145,8 +146,9 @@ def match_areas(areas, shapes, complexes, *, as_of):
                     continue
                 ratio = min(1, size / geom.area)
                 remainder = geom.area - size
-                recorded_parcel = (single_pnu and single_pnu in area.get("documentedWholeParcels", {})
-                                   and remainder <= PARCEL_SEAM_TOLERANCE and ratio >= 0.9999)
+                proof = area.get("documentedWholeParcels", {}).get(single_pnu)
+                seam = (proof or {}).get("boundarySeamToleranceSqm", PARCEL_SEAM_TOLERANCE)
+                recorded_parcel = proof is not None and remainder <= seam and ratio >= 0.9999
                 if recorded_parcel:
                     # The decision record explicitly covers this complete cadastral parcel.
                     measured_ratio = ratio
@@ -157,7 +159,7 @@ def match_areas(areas, shapes, complexes, *, as_of):
             matches.append({"areaId": area["id"], "intersectionRatio": ratio,
                             "matchMethod": method, "matchStatus": status, "wholeSitePnu": single_pnu,
                             "boundarySourceUrl": row["boundarySourceUrl"],
-                            "boundaryScope": "representative_parcel" if representative else "whole_site"})
+                            "boundaryScope": "representative_parcel" if method == "parcel_union" and not exact_boundary else "whole_site"})
             if method != "point_based_estimate" and recorded_parcel:
                 matches[-1].update(measuredIntersectionRatio=measured_ratio,
                                    parcelScopeBasis=area["documentedWholeParcels"][single_pnu])
@@ -166,6 +168,10 @@ def match_areas(areas, shapes, complexes, *, as_of):
                   else "confirmed" if matches else "no_match" if exact_boundary else "needs_review")
         results[complex_id] = {"identity": subject, "matches": matches, "status": status,
                                "boundaryAsOf": row["boundaryAsOf"], "boundarySourceUrl": row["boundarySourceUrl"]}
+        if row.get("coverageConfirmed") is True and exact_boundary:
+            results[complex_id]["coverageConfirmed"] = True
+        if row.get("reviewReason"):
+            results[complex_id]["reviewReason"] = row["reviewReason"]
         if zoning:
             results[complex_id]["currentZoning"] = zoning
     return results
@@ -242,7 +248,10 @@ def compile_snapshot(manifest):
         for pnu, proof in area.get("documentedWholeParcels", {}).items():
             document = documents.get(proof.get("documentId"), {})
             if (len(pnu) != 19 or not pnu.isascii() or not pnu.isdigit()
-                    or document.get("reviewStatus") != "verified" or not planning.text(proof.get("section"))):
+                    or document.get("reviewStatus") != "verified" or not planning.text(proof.get("section"))
+                    or ("boundarySeamToleranceSqm" in proof and (
+                        not planning.number(proof["boundarySeamToleranceSqm"], MAX_DOCUMENTED_PARCEL_SEAM)
+                        or not planning.text(proof.get("boundarySeamNote"))))):
                 raise ValueError(f"{area['id']}: invalid documented parcel scope")
     rules_by_area = defaultdict(list)
     for key, rule in sorted(rules.items()):
@@ -366,6 +375,24 @@ def install_snapshot(path, snapshot, *, allow_rollback=False):
         return affected
 
 
+def load_manifest(path, supplements=()):
+    manifest = read(path)
+    for supplement_path in supplements:
+        extra = read(supplement_path)
+        if not planning.date(extra.get("asOf")) or extra.get("synthetic", False) != manifest.get("synthetic", False):
+            raise ValueError("incompatible planning supplement")
+        manifest["asOf"] = max(manifest["asOf"], extra["asOf"])
+        parents = index(manifest["areas"], "areas")
+        for area_id, proof in extra.get("existingAreaParcelProofs", {}).items():
+            existing = parents[area_id].setdefault("documentedWholeParcels", {})
+            if existing.keys() & proof.keys():
+                raise ValueError("duplicate existing area parcel proof")
+            existing.update(proof)
+        for key in ("areas", "complexes", "documents", "rules", "reviewLog"):
+            manifest.setdefault(key, []).extend(extra.get(key, []))
+    return manifest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -396,20 +423,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "build":
-            manifest = read(args.manifest)
-            for supplement_path in args.supplement:
-                extra = read(supplement_path)
-                if not planning.date(extra.get("asOf")) or extra.get("synthetic", False) != manifest.get("synthetic", False):
-                    raise ValueError("incompatible planning supplement")
-                manifest["asOf"] = max(manifest["asOf"], extra["asOf"])
-                parents = index(manifest["areas"], "areas")
-                for area_id, proof in extra.get("existingAreaParcelProofs", {}).items():
-                    existing = parents[area_id].setdefault("documentedWholeParcels", {})
-                    if existing.keys() & proof.keys():
-                        raise ValueError("duplicate existing area parcel proof")
-                    existing.update(proof)
-                for key in ("areas", "complexes", "documents", "rules", "reviewLog"):
-                    manifest.setdefault(key, []).extend(extra.get(key, []))
+            manifest = load_manifest(args.manifest, args.supplement)
             for area_file in args.areas_from:
                 manifest.setdefault("areas", []).extend(read(area_file))
             snapshot = compile_snapshot(manifest)

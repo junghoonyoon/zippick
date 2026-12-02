@@ -29,6 +29,16 @@ def test_grade_uses_both_coverages_and_the_applied_far(current, target, grade):
     assert result["coverageLow"] <= result["coverageHigh"]
 
 
+def test_shared_register_evidence_does_not_authorize_single_complex_funding_estimates():
+    shared = model(225, 300, statutoryAssessment={"sharedSite": {"pnu": "1141012000103850000"}})
+    result = funding.estimate(shared, ENTITY, PRICE)
+    assert result["reasonCode"] == "shared_site_project_finances_missing"
+    assert result["plannedHouseholds"] is None
+    assert result["generalSaleHouseholds"] is None
+    assert result["stars"] is None
+    assert result["affectsOverallScore"] is False
+
+
 def test_hongje_estimate_sets_aside_member_and_public_areas():
     result = funding.estimate(model(estimate_kind="standard"), ENTITY, PRICE)
     assert result["generalSaleHouseholds"] == 6

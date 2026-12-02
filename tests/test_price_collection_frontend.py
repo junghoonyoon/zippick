@@ -55,6 +55,7 @@ def test_failed_collection_is_not_cached_and_can_be_retried():
     run(r'''
 let reportCalls=0, failed=true;
 const getJson=async url=>{
+ if(url.includes('renewal_only=1')) throw new Error('no identified complex');
  if(url.startsWith('/api/apartment-price-source')) return {priceDataCollection: failed
   ? {status:'error',message:'실거래 연결 실패'} : {status:'ready',sourceRevision:'v2'}};
  reportCalls++;
@@ -188,3 +189,30 @@ const scheduleZippickReportMaps=()=>{},refreshZippickReconstructionSection=()=>{
 """
     result = subprocess.run(['node'], input=script, text=True, capture_output=True, timeout=15)
     assert result.returncode == 0, result.stderr
+
+
+def test_transport_failure_or_delayed_prices_show_the_same_complex_renewal_report():
+    run(r'''
+let getJson, mode='failure', statusCalls=0;
+getJson=async url=>{
+ const params=new URL(url,'http://127.0.0.1').searchParams;
+ assert.equal(params.get('apartment_id'),'exact-id');
+ assert.equal(params.get('area_label'),'84');
+ if(params.get('renewal_only')==='1') return {report:{apartmentId:'exact-id',reportScope:'renewal_only'}};
+ if(url.startsWith('/api/apartment-price-source')) {
+  statusCalls++;
+  return {priceDataCollection:{status:'collecting'}};
+ }
+ if(mode==='failure') throw new Error('prices offline');
+ return {report:{priceDataCollection:{status:'queued'}}};
+};
+(async()=>{
+ const item={apartmentId:'exact-id',name:'단지',region:'예시구',areaLabel:'84'};
+ const first=(await fetchAptReport(item.name,item.region,item)).report;
+ assert.equal(first.reportScope,'renewal_only');assert.equal(first.apartmentId,item.apartmentId);
+ mode='delayed';
+ const second=(await fetchAptReport(item.name,item.region,item)).report;
+ assert.equal(second.reportScope,'renewal_only');assert.equal(second.priceDataCollection.status,'collecting');
+ assert.equal(statusCalls,3);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+''')

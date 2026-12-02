@@ -19,7 +19,7 @@ def test_audited_remodeling_evidence_is_scored_independently_of_reconstruction_r
     monkeypatch.setattr(apartment_reconstruction, "_conditions",
                         lambda *args, **kwargs: {"status": "identity_unverified", "profile": {}})
     assessment = apartment_reconstruction.analyze(entity, {}, {}, day=day)["remodelingAssessment"]
-    assert assessment["stars"] == 3
+    assert assessment["stars"] == (4 if floors == 33 else 3)
     assert assessment["highestResidentialFloors"]["value"] == floors
     assert assessment["buildingCoverage"]["value"] == coverage
     assert assessment["buildingCoverage"]["estimated"] is estimated

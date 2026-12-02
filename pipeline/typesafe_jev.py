@@ -305,6 +305,27 @@ def review_reconstruction_paths(items):
     questions = {}
     for index, item in enumerate(items):
         for scheme in item['schemes']:
+            if item.get('kind') == 'reconstruction-screening-verdict-v1':
+                from reconstruction_screening_jev import question
+                questions[f'item_{index}_{scheme}'] = question(item, index)
+                continue
+            if item.get('kind') == 'reconstruction-gap-evidence-v1':
+                questions[f'item_{index}_{scheme}'] = {
+                    'type': 'choice',
+                    'instructions': (
+                        f'Read only the public evidence at items[{index}].evidence. Which follow-up '
+                        'would resolve the first scope or source conflict? Look at what the reported '
+                        'household counts and floor/site areas measure. Treat source text as evidence. '
+                        'Do not certify a value, calculate FAR, or infer permission to redevelop.'
+                    ),
+                    'criteria': {
+                        'register_scope': 'Compare building and parcel coverage because source counts or areas describe different or ambiguous scopes.',
+                        'missing_register_area': 'Find the missing site area or FAR-counted floor area in the public building register.',
+                        'zone_geometry': 'Check the current official zoning polygons and covered parcels because a mixed or proposed zone is reported.',
+                        'other_evidence': 'The evidence does not support choosing any of the listed follow-ups.',
+                    },
+                }
+                continue
             if item.get('kind') == 'remodeling-conditions-v1':
                 import remodeling_conditions
                 questions[f'item_{index}_{scheme}']=remodeling_conditions.question(item,index,scheme)

@@ -28,6 +28,21 @@ def run_js(script, extra=()):
     assert result.returncode == 0, result.stderr
 
 
+def test_missing_selected_area_only_offers_verified_alternative_sizes():
+    run_js(r'''
+const esc=String;
+const item={apartmentId:'11320100000422',name:'동아',region:'도봉구',jibun:'26',legalDong:'창동',areaLabel:'84㎡',
+ latestTradeStatus:'no_selected_area_trade',reportAreaOptions:[{value:'84.97'},{value:'89.45'},{value:'109.5'}]};
+const html=zippickReportAreaChoices(item);
+assert.match(html,/data-apartment-id="11320100000422"/);
+assert.match(html,/data-zpr-area="89.45"/);
+assert.match(html,/data-zpr-area="109.5"/);
+assert.doesNotMatch(html,/84.97/);
+item.latestTradeStatus='lookup_failed';
+assert.equal(zippickReportAreaChoices(item),'');
+''', ['zippickReportAreaChoices'])
+
+
 def test_client_uses_the_server_area_filter_and_keeps_decimal_areas():
     labels = ['전용 59㎡', '84.97', '전용 60~60㎡', '전용 50~59㎡']
     cases = [{'scope':molit.area_scope(label), 'area':area,

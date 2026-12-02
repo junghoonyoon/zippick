@@ -13,7 +13,7 @@ def test_collected_remodeling_facts_reach_the_regulatory_report():
              "status": "identity_unverified", "profile": {}}
     review = rules.evaluate(RICENZ, model, day=DAY)
     assessment = review["remodelingAssessment"]
-    assert assessment["stars"] == 3
+    assert assessment["stars"] == 4
     assert assessment["highestResidentialFloors"]["value"] == 33
     assert assessment["buildingCoverage"]["value"] == 15.17
     assert not assessment["buildingCoverage"]["estimated"]
@@ -34,7 +34,7 @@ def test_collected_floor_can_use_an_available_coverage_estimate():
         evidence={"floor": evidence["floor"]},
         coverage_evidence={"estimated": True, "sourceUrls": ["https://www.vworld.kr/"]},
     )
-    assert assessment["stars"] == 2
+    assert assessment["stars"] == 3
     assert assessment["buildingCoverage"]["estimated"]
     assert assessment["buildingCoverage"]["value"] == 22.63
 
@@ -57,4 +57,4 @@ def test_registered_current_coverage_precedes_a_collected_ratio():
     )
     assert assessment["highestResidentialFloors"]["value"] == 14
     assert assessment["buildingCoverage"]["value"] == 20
-    assert "최대 2층" in assessment["reason"]
+    assert assessment["maxAddedFloors"] == 2

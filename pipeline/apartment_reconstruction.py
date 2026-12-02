@@ -132,12 +132,19 @@ def _stamp(path):
 
 
 def revision(*, include_ai=True):
+    import reconstruction_statutory
     sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
             _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)),building_register_crosscheck.revision(),municipal_renewal_policy.revision(), reconstruction_project_plans.supply_revision(), remodeling_supply.revision(), regional_reconstruction_plans.stamp(), remodeling_assessment.revision()]
     import redevelopment_planning
+    import reconstruction_gap_evidence
+    import reconstruction_mixed_screening
+    import reconstruction_screening_jev
+    sources.extend((_stamp(Path(reconstruction_statutory.__file__)), _stamp(Path(reconstruction_mixed_screening.__file__)),
+                    _stamp(Path(reconstruction_screening_jev.__file__)), reconstruction_screening_jev.revision(),
+                    _stamp(Path(reconstruction_gap_evidence.__file__)), _stamp(reconstruction_gap_evidence.PATH), _stamp(reconstruction_gap_evidence.CATALOGUE_PATH), _stamp(reconstruction_gap_evidence.SHARED_INPUTS_PATH)))
     if redevelopment_planning.enabled():
         sources.append(redevelopment_planning.revision())
     return sources + [reconstruction_ai.revision()] if include_ai else sources
@@ -705,7 +712,8 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
     if result['feasibility']['status'] in ('assessed', 'conditional'):
         result['heading'] = result['feasibility']['headline']
     result['aiReview'] = reconstruction_ai.review(entity, result, day=day)
-    return result
+    import reconstruction_statutory
+    return reconstruction_statutory.apply(result, entity, day=day)
 
 
 def attach(row, entity=None):

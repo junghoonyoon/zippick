@@ -1,0 +1,659 @@
+{
+  "version": 1,
+  "records": {
+    "11500100050583": {
+      "identity": {
+        "apartmentId": "11500100050583",
+        "province": "서울특별시",
+        "district": "강서구",
+        "legalDong": "등촌동",
+        "jibun": "713"
+      },
+      "reference": {
+        "pnu": "1150010200107130000",
+        "address": "서울특별시 강서구 등촌동 713",
+        "parcelAreaSqm": 7130.0,
+        "zoneNames": [
+          "준공업지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1150010200107130000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11500100001939": {
+      "identity": {
+        "apartmentId": "11500100001939",
+        "province": "서울특별시",
+        "district": "강서구",
+        "legalDong": "방화동",
+        "jibun": "831"
+      },
+      "reference": {
+        "pnu": "1150010900108310000",
+        "address": "서울특별시 강서구 방화동 831",
+        "parcelAreaSqm": 36136.1,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1150010900108310000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11500100249058": {
+      "identity": {
+        "apartmentId": "11500100249058",
+        "province": "서울특별시",
+        "district": "강서구",
+        "legalDong": "방화동",
+        "jibun": "567-4"
+      },
+      "reference": {
+        "pnu": "1150010900105670004",
+        "address": "서울특별시 강서구 방화동 567-4",
+        "parcelAreaSqm": 3360.0,
+        "zoneNames": [
+          "제2종일반주거지역(7층이하)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1150010900105670004&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11500100050589": {
+      "identity": {
+        "apartmentId": "11500100050589",
+        "province": "서울특별시",
+        "district": "강서구",
+        "legalDong": "방화동",
+        "jibun": "877"
+      },
+      "reference": {
+        "pnu": "1150010900108770000",
+        "address": "서울특별시 강서구 방화동 877",
+        "parcelAreaSqm": 2407.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(2025-12-26)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1150010900108770000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11530100002038": {
+      "identity": {
+        "apartmentId": "11530100002038",
+        "province": "서울특별시",
+        "district": "구로구",
+        "legalDong": "고척동",
+        "jibun": "52-332"
+      },
+      "reference": {
+        "pnu": "1153010600100520332",
+        "address": "서울특별시 구로구 고척동 52-332",
+        "parcelAreaSqm": 10693.0,
+        "zoneNames": [
+          "준공업지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1153010600100520332&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11410100000520": {
+      "identity": {
+        "apartmentId": "11410100000520",
+        "province": "서울특별시",
+        "district": "서대문구",
+        "legalDong": "홍제동",
+        "jibun": "342"
+      },
+      "reference": {
+        "pnu": "1141011100103420000",
+        "address": "서울특별시 서대문구 홍제동 342",
+        "parcelAreaSqm": 4129.0,
+        "zoneNames": [
+          "제2종일반주거지역(12층이하)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141011100103420000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11410100248694": {
+      "identity": {
+        "apartmentId": "11410100248694",
+        "province": "서울특별시",
+        "district": "서대문구",
+        "legalDong": "홍제동",
+        "jibun": "335-10"
+      },
+      "reference": {
+        "pnu": "1141011100103350010",
+        "address": "서울특별시 서대문구 홍제동 335-10",
+        "parcelAreaSqm": 492.0,
+        "zoneNames": [
+          "제2종일반주거지역(7층이하)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1141011100103350010&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11470100003165": {
+      "identity": {
+        "apartmentId": "11470100003165",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "808-5"
+      },
+      "reference": {
+        "pnu": "1147010200108080005",
+        "address": "서울특별시 양천구 목동 808-5",
+        "parcelAreaSqm": 2376.3,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010200108080005&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11470100248851": {
+      "identity": {
+        "apartmentId": "11470100248851",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "목동",
+        "jibun": "502-1"
+      },
+      "reference": {
+        "pnu": "1147010200105020001",
+        "address": "서울특별시 양천구 목동 502-1",
+        "parcelAreaSqm": 708.4,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010200105020001&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11470100003271": {
+      "identity": {
+        "apartmentId": "11470100003271",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "890-13"
+      },
+      "reference": {
+        "pnu": "1147010100108900013",
+        "address": "서울특별시 양천구 신정동 890-13",
+        "parcelAreaSqm": 1369.4,
+        "zoneNames": [
+          "준주거지역(2016-10-20)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(목동오거리)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010100108900013&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11470100051351": {
+      "identity": {
+        "apartmentId": "11470100051351",
+        "province": "서울특별시",
+        "district": "양천구",
+        "legalDong": "신정동",
+        "jibun": "893-9"
+      },
+      "reference": {
+        "pnu": "1147010100108930009",
+        "address": "서울특별시 양천구 신정동 893-9",
+        "parcelAreaSqm": 1247.4,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(목동오거리)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1147010100108930009&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "11140120306255": {
+      "identity": {
+        "apartmentId": "11140120306255",
+        "province": "서울특별시",
+        "district": "중구",
+        "legalDong": "흥인동",
+        "jibun": "13-1"
+      },
+      "reference": {
+        "pnu": "1114016300100130001",
+        "address": "서울특별시 중구 흥인동 13-1",
+        "parcelAreaSqm": 11578.3,
+        "zoneNames": [
+          "일반상업지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1114016300100130001&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41610120373557": {
+      "identity": {
+        "apartmentId": "41610120373557",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "신현동",
+        "jibun": "1237"
+      },
+      "reference": {
+        "pnu": "4161011500112370000",
+        "address": "경기도 광주시 신현동 1237",
+        "parcelAreaSqm": 9829.5,
+        "zoneNames": [
+          "계획관리지역(계획관리)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(신현1 지구단위계획구역(세부내용은 도시계획과에 별도 확인 요망)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4161011500112370000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41610120135715": {
+      "identity": {
+        "apartmentId": "41610120135715",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "탄벌동",
+        "jibun": "765"
+      },
+      "reference": {
+        "pnu": "4161010500107650000",
+        "address": "경기도 광주시 탄벌동 765",
+        "parcelAreaSqm": 26704.9,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역(탄벌6_지구단위계획구역 세부내용은 도시계획과에 별도확인요(경남아)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4161010500107650000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41117100006112": {
+      "identity": {
+        "apartmentId": "41117100006112",
+        "province": "경기도",
+        "district": "수원영통구",
+        "legalDong": "영통동",
+        "jibun": "972-2"
+      },
+      "reference": {
+        "pnu": "4111710500109720002",
+        "address": "경기도 수원시 영통구 영통동 972-2",
+        "parcelAreaSqm": 51544.0,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(영통)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111710500109720002&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41117100006126": {
+      "identity": {
+        "apartmentId": "41117100006126",
+        "province": "경기도",
+        "district": "수원영통구",
+        "legalDong": "영통동",
+        "jibun": "964-5"
+      },
+      "reference": {
+        "pnu": "4111710500109640005",
+        "address": "경기도 수원시 영통구 영통동 964-5",
+        "parcelAreaSqm": 50728.6,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(영통)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4111710500109640005&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41670120414768": {
+      "identity": {
+        "apartmentId": "41670120414768",
+        "province": "경기도",
+        "district": "여주시",
+        "legalDong": "현암동",
+        "jibun": "695"
+      },
+      "reference": {
+        "pnu": "4167012200106950000",
+        "address": "경기도 여주시 현암동 695",
+        "parcelAreaSqm": 29701.5,
+        "zoneNames": [
+          "제2종일반주거지역(2020-11-20)(현암지구제2종일반주거지역)"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(현암지구)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4167012200106950000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41670100007220": {
+      "identity": {
+        "apartmentId": "41670100007220",
+        "province": "경기도",
+        "district": "여주시",
+        "legalDong": "홍문동",
+        "jibun": "303-8"
+      },
+      "reference": {
+        "pnu": "4167010200103030008",
+        "address": "경기도 여주시 홍문동 303-8",
+        "parcelAreaSqm": 2793.0,
+        "zoneNames": [
+          "제2종일반주거지역(2020-12-17)(제2종일반주거지역)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4167010200103030008&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41430120447802": {
+      "identity": {
+        "apartmentId": "41430120447802",
+        "province": "경기도",
+        "district": "의왕시",
+        "legalDong": "고천동",
+        "jibun": "522"
+      },
+      "reference": {
+        "pnu": "4143010100105220000",
+        "address": "경기도 의왕시 고천동 522",
+        "parcelAreaSqm": 38771.0,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010100105220000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41430120411886": {
+      "identity": {
+        "apartmentId": "41430120411886",
+        "province": "경기도",
+        "district": "의왕시",
+        "legalDong": "고천동",
+        "jibun": "544"
+      },
+      "reference": {
+        "pnu": "4143010100105440000",
+        "address": "경기도 의왕시 고천동 544",
+        "parcelAreaSqm": 52038.0,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010100105440000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41430120115751": {
+      "identity": {
+        "apartmentId": "41430120115751",
+        "province": "경기도",
+        "district": "의왕시",
+        "legalDong": "오전동",
+        "jibun": "887"
+      },
+      "reference": {
+        "pnu": "4143010500108870000",
+        "address": "경기도 의왕시 오전동 887",
+        "parcelAreaSqm": 17914.6,
+        "zoneNames": [
+          "준공업지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010500108870000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41430100007617": {
+      "identity": {
+        "apartmentId": "41430100007617",
+        "province": "경기도",
+        "district": "의왕시",
+        "legalDong": "왕곡동",
+        "jibun": "592"
+      },
+      "reference": {
+        "pnu": "4143010400105920000",
+        "address": "경기도 의왕시 왕곡동 592",
+        "parcelAreaSqm": 18220.2,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010400105920000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41430100007620": {
+      "identity": {
+        "apartmentId": "41430100007620",
+        "province": "경기도",
+        "district": "의왕시",
+        "legalDong": "왕곡동",
+        "jibun": "593"
+      },
+      "reference": {
+        "pnu": "4143010400105930000",
+        "address": "경기도 의왕시 왕곡동 593",
+        "parcelAreaSqm": 14928.9,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4143010400105930000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "28177100005598": {
+      "identity": {
+        "apartmentId": "28177100005598",
+        "province": "인천광역시",
+        "district": "미추홀구",
+        "legalDong": "주안동",
+        "jibun": "20-11"
+      },
+      "reference": {
+        "pnu": "2817710500100200011",
+        "address": "인천광역시 미추홀구 주안동 20-11",
+        "parcelAreaSqm": 312.0,
+        "zoneNames": [
+          "제2종일반주거지역(2024-12-23)(인천광역시제2024-407호)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2817710500100200011&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "28200120146650": {
+      "identity": {
+        "apartmentId": "28200120146650",
+        "province": "인천광역시",
+        "district": "남동구",
+        "legalDong": "구월동",
+        "jibun": "1476"
+      },
+      "reference": {
+        "pnu": "2820010100114760000",
+        "address": "인천광역시 남동구 구월동 1476",
+        "parcelAreaSqm": 7819.7,
+        "zoneNames": [
+          "제3종일반주거지역(입안중)"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역(대우재 주거환경개선사업)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2820010100114760000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    "41610120453368": {
+      "identity": {
+        "apartmentId": "41610120453368",
+        "province": "경기도",
+        "district": "광주시",
+        "legalDong": "탄벌동",
+        "jibun": "779"
+      },
+      "reference": {
+        "pnu": "4161010500107790000",
+        "address": "경기도 광주시 탄벌동 779",
+        "parcelAreaSqm": 18152.7,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "제1종지구단위계획구역(2014-12-09)(탄벌4_지구단위계획구역 세부수립내용은 도시계획과에 별도 확인요)"
+        ],
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4161010500107790000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    }
+  }
+}

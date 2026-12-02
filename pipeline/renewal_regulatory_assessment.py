@@ -19,6 +19,7 @@ import catalogue_approvals
 import remodeling_age
 import parcel_zone_boundary
 import renewal_ratio_supplement
+import remodeling_assessment
 import seoul_reconstruction_far
 import renewal_zoning_policy
 
@@ -44,6 +45,7 @@ GENERAL_RESIDENTIAL_ZONES = frozenset(
 )
 PEER_MINIMUM = 12
 PEER_YEAR_WINDOW = 5
+RECONSTRUCTION_MIN_HEADROOM = 25
 IDENTITY_KEYS = ("apartmentId", "province", "district", "legalDong", "jibun")
 BAD = {"stale", "connection_error", "identity_unverified", "invalid_source", "access_denied", "license_unverified", "loading"}
 RESOLVED = {"verified_title", "confirmed_registered_ratio", "verified_site_parcels"}
@@ -83,7 +85,9 @@ def stamp(path):
 
 
 def revision():
-    return (VERSION, stamp(Path(__file__)), stamp(DATA_PATH), stamp(NOTICES_PATH), stamp(MIXED_ZONE_NOTICES_PATH), stamp(PEERS_PATH), stamp(PARCEL_ZONING_PATH), stamp(REGISTER_PARCEL_LINKS_PATH), stamp(REMODELING_EVIDENCE_PATH),
+    from reconstruction_gap_evidence import ZONING_PATH
+
+    return (VERSION, stamp(Path(__file__)), stamp(DATA_PATH), stamp(ZONING_PATH), stamp(NOTICES_PATH), stamp(MIXED_ZONE_NOTICES_PATH), stamp(PEERS_PATH), stamp(PARCEL_ZONING_PATH), stamp(REGISTER_PARCEL_LINKS_PATH), stamp(REMODELING_EVIDENCE_PATH),
             catalogue_approvals.revision(), renewal_ratio_supplement.revision(), seoul_reconstruction_far.revision(), parcel_zone_boundary.revision())
 
 
@@ -216,6 +220,12 @@ def _reference(entity, model, data, day):
             and verified(ref)):
         return ref
 
+    from reconstruction_gap_evidence import ZONING_PATH, zoning_records
+    reviewed = zoning_records(stamp(ZONING_PATH)).get(str(entity.get("apartmentId")), {})
+    ref = reviewed.get("reference") or {}
+    if _same(reviewed.get("identity") or {}, entity) and verified(ref):
+        return ref
+
     key = renewal_ratio_supplement.identity_key(entity)
     record = _parcel_zoning(str(PARCEL_ZONING_PATH), stamp(PARCEL_ZONING_PATH)).get(key)
     if record:
@@ -266,7 +276,7 @@ def _verified_single_parcel(entity, profile, reference, day):
             or not fresh(profile.get("fetchedAt"), day) or not profile.get("registerId")):
         return False
 
-    from apartment_reconstruction import FACT_FILE, _read, _stamp, register_entry, shared_data
+    from apartment_reconstruction import FACT_FILE, _read, _stamp, register_entry, number as register_number, shared_data
     path = shared_data.cache_path(FACT_FILE)
     try:
         entry = register_entry(entity, _read(str(path), _stamp(path))["records"], day=day) or {}
@@ -286,10 +296,16 @@ def _verified_single_parcel(entity, profile, reference, day):
     pnu = "".join((str(record.get("sigunguCd") or ""), str(record.get("bjdongCd") or ""),
                    {"0": "1", "1": "2"}.get(str(record.get("platGbCd")), ""),
                    str(record.get("bun") or ""), str(record.get("ji") or "")))
-    return (bool(re.fullmatch(r"[0-9]{19}", pnu)) and pnu == reference.get("pnu")
-            and str(record.get("bylotCnt")) == "0"
-            and number(record.get("platArea")) == profile["landAreaSqm"]
-            and number(reference.get("parcelAreaSqm")) == profile["landAreaSqm"])
+    if (not re.fullmatch(r"[0-9]{19}", pnu) or pnu != reference.get("pnu")
+            or register_number(record.get("platArea")) != profile["landAreaSqm"]
+            or number(reference.get("parcelAreaSqm")) != profile["landAreaSqm"]):
+        return False
+    attached_count = record.get("bylotCnt")
+    if attached_count not in (None, ""):
+        return str(attached_count) in ("0", "0.0")
+    from reconstruction_gap_evidence import archive_confirms_single_parcel
+
+    return archive_confirms_single_parcel(pnu, profile["registerId"], profile["landAreaSqm"], day)
 
 
 def _ordinary(entity, reference, names, data, day):
@@ -312,7 +328,8 @@ def _ordinary(entity, reference, names, data, day):
                      "coverageClause": entry.get("buildingCoverageRatioClause"), "coverageText": entry.get("buildingCoverageRatioText"),
                      "reconstructionFarReference": entry.get("reconstructionFloorAreaRatio"),
                      "reconstructionRequirements": entry.get("reconstructionRequirements") or [],
-                     "scope": "zone_general_reference", "approvedCapacity": False})
+                     "scope": "zone_general_reference", "approvedCapacity": False,
+                     "sourceUrl": rule["documentUrl"], "checkedAt": rule["checkedAt"]})
     return rows, rule
 
 
@@ -1004,6 +1021,19 @@ def weighted_site_stars(weight, balance):
     return 3
 
 
+def reconstruction_headroom(current_far, target_far):
+    return round(100 * (target_far - current_far) / current_far, 8)
+
+
+def reconstruction_headroom_stars(headroom):
+    return 1 + sum(headroom >= threshold for threshold in (10, 25, 50, 100))
+
+
+def reconstruction_headroom_vote(headroom):
+    points = reconstruction_headroom_stars(headroom)
+    return 1 if points >= 4 else -1 if points <= 2 else 0
+
+
 def site_assessment(observed, profile, entity, ordinary, restricted, *, comparison, require_cap=False,
                     scoped_plan=False):
     far = observed.get("floorAreaRatio")
@@ -1020,6 +1050,7 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
     thresholds = comparison.get("thresholds", {})
     score_basis = (ordinary or {}).get("scoreBasis")
     target_far = ordinary["ordinaryFar"] if score_basis else None
+    headroom = reconstruction_headroom(far, ordinary["ordinaryFar"]) if ordinary else None
     indicators = [
         (key, label, "%", *thresholds[key], weight, False)
         for key, label, weight in DENSITY_INDICATORS if key in thresholds
@@ -1034,14 +1065,15 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
         votes.append({"key": key, "label": label, "value": round(value, 2), "unit": unit,
                       "weight": weight, "vote": band if higher_better else -band})
     if target_far:
-        headroom = round(100 * (target_far - far) / far, 8)
         votes = [row for row in votes if row["key"] != "floorAreaRatio"]
         votes.insert(0, {"key": "reconstructionHeadroom", "label": "지금보다 늘릴 여유", "unit": "%",
                          "value": round(headroom, 2), "weight": DENSITY_INDICATORS[0][2],
-                         "vote": 1 if headroom >= 20 else -1 if headroom < 10 else 0})
+                         "vote": reconstruction_headroom_vote(headroom)})
     weight_sum = sum(row["weight"] for row in votes)
     balance = sum(row["weight"] * row["vote"] for row in votes)
     stars = weighted_site_stars(weight_sum, balance) if comparable and weight_sum else None
+    if target_far:
+        stars = reconstruction_headroom_stars(headroom)
     coverage = values.get("buildingCoverageRatio")
     override = None
     cap_label = {"reconstruction_reference": "재건축 참고 기준", "approved_relief": "공식 완화 기준",
@@ -1052,6 +1084,7 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
                  "municipal_reconstruction_reference": "지역 정비사업 조례 참고 기준",
                  "municipal_plan_reference": "지역 정비기본계획 참고 기준",
                  "district_plan_reference": "지구단위계획 용적률 기준",
+                 "national_residential_maximum": "법령상 최대 용적률",
                  "mixed_ordinary_upper_reference": "이 땅에서 가장 높은 조례 일반 기준",
                  seoul_reconstruction_far.BASIS: "예상 용적률"}.get(score_basis, "일반 기준")
     if restricted:
@@ -1062,9 +1095,9 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
         limit_reason = (f"현재 용적률 {far:g}%가 예상 용적률 {target_far:g}% 이상이에요. 이 예상값으로는 넓힐 면적이 없어요."
                         if score_basis == seoul_reconstruction_far.BASIS else
                         f"현재 용적률 {far:g}%는 {cap_label} {ordinary['ordinaryFar']:g}% 이상이라 더 넓게 짓기 어려워요.")
-    elif ordinary and (headroom if target_far else round(100 * (ordinary["ordinaryFar"] - far) / far, 8)) < 10:
+    elif ordinary and headroom < RECONSTRUCTION_MIN_HEADROOM:
         stars, override = min(stars, 2) if comparable else None, "small_ordinary_margin"
-        limit_reason = f"현재 용적률은 {far:g}%, {cap_label}은 {ordinary['ordinaryFar']:g}%예요. 이 기준으로는 지금보다 10% 넓게 짓기도 어려워요."
+        limit_reason = f"현재 용적률은 {far:g}%, {cap_label}은 {ordinary['ordinaryFar']:g}%예요. 현재보다 {RECONSTRUCTION_MIN_HEADROOM}% 늘리기 어려워요."
 
     coverage_impact = ""
     coverage_row = next((row for row in votes if row["key"] == "buildingCoverageRatio"), None)
@@ -1081,20 +1114,6 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
             band = (f"보통이에요. 낮은 기준 {lower:g}%와 높은 기준 {upper:g}% 사이예요."
                     if lower != upper else f"보통이에요. 비교 기준값 {lower:g}%와 같아요.")
         coverage_impact = f"{basis_label} 건폐율 {coverage_row['value']:g}%는 {band}"
-        if target_far:
-            weight = coverage_row["weight"]
-            without = weighted_site_stars(weight_sum - weight, balance - weight * vote)
-            if override in ("ordinary_far_reached", "small_ordinary_margin"):
-                without = min(without, 2)
-            if without == stars:
-                coverage_impact += f" 건폐율을 포함해도 별점은 {stars}점이에요."
-            else:
-                reason = {
-                    1: "건물이 차지하는 땅이 비교적 적어 유리하게 반영돼",
-                    -1: "건물이 차지하는 땅이 비교적 많아 불리하게 반영돼",
-                    0: f"건폐율을 보통으로 넣으니 {'불리한' if stars > without else '유리한'} 항목의 비중이 줄어",
-                }[vote]
-                coverage_impact += f" {reason} 별점이 {without}점에서 {stars}점이 됐어요."
     indicator_votes = {row["key"]: row["vote"] for row in votes}
     far_vote = indicator_votes.get("floorAreaRatio")
     coverage_vote = indicator_votes.get("buildingCoverageRatio")
@@ -1195,22 +1214,8 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
     ]
     score_reason = ""
     if target_far and stars and not restricted:
-        if score_basis == seoul_reconstruction_far.BASIS:
-            if headroom >= 10:
-                level = "좋음" if headroom >= 20 else "보통"
-                score_reason = f"예상값까지 현재 면적의 약 {headroom:.1f}%를 더 지을 수 있다고 보면 이 항목은 {level}이에요."
-            else:
-                score_reason = "예상값으로 계산한 추가 면적이 현재 면적의 10% 미만이라 최대 2점으로 봐요."
-        elif score_basis == "commercial_zoning_reference":
-            score_reason = "용도지역의 조례 기본값과 현재 용적률의 차이를 기준으로 평가했어요."
-        elif score_basis == "mixed_ordinary_upper_reference":
-            score_reason = "이 땅의 용도지역 가운데 가장 높은 일반 기준까지 적용해도 현재 면적을 넘기 어려워 최대 2점으로 봐요."
-        elif headroom >= 10:
-            level = "좋음" if headroom >= 20 else "보통"
-            score_reason = f"현재 면적보다 약 {headroom:.1f}% 늘릴 여유가 있어 이 항목은 {level}이에요."
-        else:
-            score_reason = "현재보다 늘릴 여유가 10% 미만이라 최대 2점으로 봐요."
-        score_reason += f" 단지 조건을 함께 반영해 {stars}점이에요."
+        score_reason = (f"현재 면적 대비 연면적 증가율은 {headroom:.1f}%로, 재건축 별점은 {stars}점이에요."
+                        if headroom >= 0 else f"비교 기준이 현재 용적률보다 낮아 연면적을 더 늘릴 여력이 없어요. 재건축 별점은 {stars}점이에요.")
     elif not override and far_vote == coverage_vote == 0:
         score_reason = "용적률과 건폐율이 둘 다 보통이라 두 항목에서 점수가 오르거나 내리지 않아요."
         score_reason += (
@@ -1273,33 +1278,11 @@ def remodeling_site_assessment(observed, profile, age_met, legal_current, *, evi
                           "estimated": bool((coverage_evidence or {}).get("estimated"))}
                          if coverage and coverage <= 100 else {})
     coverage = coverage_evidence.get("value")
-    result = {"stars": None, "title": "리모델링은 증축 여건을 평가할 자료가 부족해요.",
-              "highestResidentialFloors": floor_evidence or None, "buildingCoverage": coverage_evidence or None}
-    if age_met is False:
-        return {**result, "title": "증축형 리모델링을 검토할 연한 전이에요.", "reason": "준공 연한을 채우면 증축 조건을 비교할 수 있어요."}
-    if age_met is None:
-        return {**result, "reason": "사용승인일 또는 이 지역의 증축형 리모델링 연한을 확인해야 해요."}
-    if not legal_current:
-        return {**result, "reason": "현재 적용되는 수직증축 기준을 확인해야 해요."}
-    missing = []
-    if not coverage:
-        missing.append("단지 전체 건폐율")
-    if not floor:
-        missing.append("주거동 최고 층수")
-    if missing:
-        known = f"최고 {floor:g}층은 확인했어요. " if floor else f"건폐율 {coverage:g}%는 확인했어요. " if coverage else ""
-        return {**result, "reason": known + "증축 여건을 비교하려면 " + "과 ".join(missing) + " 자료가 필요해요."}
-    floor_limit = 2 if floor < 15 else 3
-    floor_share = 100 * floor_limit / floor
-    footprint_vote = 1 if coverage <= 19 else -1 if coverage >= 49 else 0
-    height_vote = 1 if floor_share >= 20 else -1 if floor_share <= 10 else 0
-    stars = 3 + footprint_vote + height_vote
-    grade = "좋은 편이에요" if stars >= 4 else "불리한 편이에요" if stars <= 2 else "보통이에요"
-    return {**result, "stars": stars, "title": f"리모델링은 증축 여건이 {grade}.",
-            "reason": (
-                f"가장 높은 {floor:g}층 건물에 최대 {floor_limit}층을 더 올려 일반분양할 집이 늘면, "
-                "조합원 분담금이 줄어들 수 있어요."
-            )}
+    buildings = profile.get("residentialBuildingFloors") if profile.get("floorScope") == "all_residential_buildings" else None
+    return {**remodeling_assessment.potential(floor, coverage, buildings, legal_current=legal_current),
+            "ageStatus": "met" if age_met else "not_yet" if age_met is False else "unknown",
+            "highestResidentialFloors": floor_evidence or None, "buildingCoverage": coverage_evidence or None}
+
 
 def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_issue=None):
     day = day or dt.date.today()
@@ -1701,12 +1684,9 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         criteria.append(criterion("site_density", "집픽의 땅·건물 평가 기준", "model",
             "같은 시·구에서 준공연도 차이 5년 이내, 세대수 차이 50% 이내인 단지를 찾아요. "
             "12곳보다 적으면 같은 시·도 전체로 넓혀요. 비교한 단지들의 용적률과 건폐율은 각각 낮은 쪽과 높은 쪽 25%를 경계로 나눠요. "
-            "용적률 별점에는 현재 면적에서 늘릴 수 있는 비율을 써요. 20% 이상이면 좋음, 10% 이상~20% 미만이면 보통이에요. "
-            "최고 층수는 15층 이하·25층 이상으로 나눴어요. "
-            "세대당 대지는 53㎡ 이상이면 유리하고 31㎡ 이하면 불리하게 봤어요. "
-            "건폐율과 층수는 낮을수록 유리하게 봤어요. 늘릴 여유·건폐율·세대당 대지·층수의 비중은 각각 55·25·15·5예요. "
-            "유리한 쪽의 비중이 80%p 이상 앞서면 별 5개, 40%p 이상 앞서면 4개예요. 불리한 쪽이 같은 차이로 앞서면 각각 1개, 2개예요. 그 사이는 3개예요. "
-            "없는 항목은 빼고 남은 비중으로 계산해요. 단지 전체에 신축 제한이 있으면 1개예요. 현재 면적을 10% 늘리기 어려우면 최대 2개예요. 단지별 공식값이 있으면 우선 반영하고, 용도지역 상한만 확인되면 참고 점수를 매겨요.", []))
+            "적용할 용적률이 있으면 재건축 별점은 연면적 증가율로 정해요. "
+            "10% 미만은 1점, 10% 이상은 2점, 25% 이상은 3점, 50% 이상은 4점, 100% 이상은 5점이에요. "
+            "단지별 공식값이 있으면 우선 반영하고, 용도지역 상한만 확인되면 참고 점수를 매겨요.", []))
     missing.extend([
         {"code": "comparative_design", "text": "동일한 목표 면적·세대수로 만든 재건축안과 리모델링안이 필요해요."},
         {"code": "structural_safety", "text": "기존 건물의 구조 안전과 증축 설계 자료가 필요해요."},
@@ -1742,13 +1722,13 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         for url in coverage_proof.get("sourceUrls", []):
             if _source(url):
                 sources.append({"label": "리모델링 건폐율 자료", "url": url})
-    if remodel_site and remodel_site["stars"] is not None:
-        sources.append({"label": "주택법 시행령 제13조 · 수직증축 요건", "url": VERTICAL_EXTENSION_RULE_URL})
-        criteria.append(criterion("remodeling_site", "집픽의 리모델링 별점", "model",
-            "3점에서 시작해요. 건폐율 19% 이하면 1점을 더하고 49% 이상이면 1점을 빼요. "
-            "가장 높은 주거동에서 법정 상한만큼 층을 더한다고 가정해 현재 층수와 비교해요. "
-            "20% 이상이면 1점을 더하고 10% 이하면 1점을 빼요. 두 경계는 집픽의 비교 기준이에요. "
-            "동마다 구조와 층수가 달라 실제 늘어날 면적과 세대수는 별도 설계가 필요해요.", []))
+    if remodel_site:
+        if legal_current:
+            sources.append({"label": "주택법 시행령 제13조 · 수직증축 요건", "url": VERTICAL_EXTENSION_RULE_URL})
+        criteria.append(criterion("remodeling_site", "리모델링 잠재력", "model",
+            "집픽은 두 점수 중 높은 쪽을 대표 점수로 써요. 수직증축 효율이 5·10·15·20%에 이를 때마다 "
+            "1점에서 한 단계씩 올라요. 수평증축은 건폐율 15% 미만이 5점이고 15·20·25·30%에 이를 때마다 "
+            "한 단계씩 내려가요. 실제 증축 여부는 동 배치, 구조안전성과 인허가 검토가 필요해요.", []))
     methods = [{"method": "reconstruction", "label": "재건축", "summary": reconstruct_text,
                 "ageStatus": reconstruct_age, "permitStatus": "not_verified", "financialStatus": "not_assessed"},
                {"method": "remodeling", "label": "리모델링", "summary": remodel_text,

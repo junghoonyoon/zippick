@@ -24,15 +24,8 @@ FIELDS = {0: 'mgmBldrgstPk', 1: 'regstrGbCd', 3: 'regstrKindCd',
           49: 'useAprDay', 63: 'crtnDay'}
 
 
-def import_archive(path, entities, as_of):
-    shared_data.require_writer()
-    month_only = len(as_of)==7
-    day = dt.date.fromisoformat(as_of+"-01" if month_only else as_of)
-    acquired = dt.datetime.fromtimestamp(Path(path).stat().st_mtime,dt.timezone.utc).isoformat()
-    if day > dt.date.today():
-        raise ValueError('future reference date')
-    entities = [e for e in entities if e.get('apartmentId') and not e.get('aggregate')]
-    wanted = {building_register_identity.parcel_key(p) for e in entities for p in [reconstruction.register_lookup_parcel(e)] if p}
+def read_recap_archive(path, wanted):
+    """Stream the official archive and return only the requested parcel rows."""
     rows = collections.defaultdict(list)
     total = 0
     with zipfile.ZipFile(path) as archive:
@@ -51,6 +44,19 @@ def import_archive(path, entities, as_of):
         if archive.testzip() is not None:raise ValueError('corrupt archive')
     if not total:
         raise ValueError('empty recap archive')
+    return rows, total
+
+
+def import_archive(path, entities, as_of):
+    shared_data.require_writer()
+    month_only = len(as_of)==7
+    day = dt.date.fromisoformat(as_of+"-01" if month_only else as_of)
+    acquired = dt.datetime.fromtimestamp(Path(path).stat().st_mtime,dt.timezone.utc).isoformat()
+    if day > dt.date.today():
+        raise ValueError('future reference date')
+    entities = [e for e in entities if e.get('apartmentId') and not e.get('aggregate')]
+    wanted = {building_register_identity.parcel_key(p) for e in entities for p in [reconstruction.register_lookup_parcel(e)] if p}
+    rows, total = read_recap_archive(path, wanted)
     candidates, owners, outcomes = {}, collections.defaultdict(set), collections.Counter()
     for entity in entities:
         parcel = reconstruction.register_lookup_parcel(entity)
