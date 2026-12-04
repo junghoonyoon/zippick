@@ -977,7 +977,8 @@ assert.doesNotMatch(render(),/평소보다 높아요/);
 item.priceComparison.peers.pop();
 assert.equal(verdict(item).scores.price,null);
 assert.match(render(),/2.1% 비싸요.*평소보다 싼지 비싼지는 자료가 부족해/);
-assert.doesNotMatch(render(),/평소 → 지금|zpr-price-years|평소 가격 차이를 감안하면/);
+assert.match(render(),/zpr-price-years is-high is-single/);
+assert.doesNotMatch(render(),/평소 → 지금|zpr-price-years-usual|평소 가격 차이를 감안하면/);
 item.priceComparison.throughMonth='2025-11';item.priceComparison.periodMonths=24;
 assert.match(render(),/마지막 거래는 2025-11/);
 assert.match(render(),/zpr-price-peer-table/);
@@ -1084,6 +1085,14 @@ assert.doesNotMatch(v.priceTitle,/평균 거래 가격을 비교할 자료가 �
 const table=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
 for(const evidence of ['실제비교단지','12.5억','최근 2건','마지막 거래 2026-08-10','최근 12개월','비교 기간의 가격 차이']) assert.ok(table.includes(evidence),evidence);
 assert.match(table,/이 비교는 가격 별점에 넣지 않아요/);
+const chart=table.split('<table')[0];
+assert.match(chart,/role="img" aria-label="비교 단지 평균 대비 최근 12개월 · 참고 20% 쌈"/);
+assert.doesNotMatch(chart,/zpr-price-years-usual|지금/);
+item.priceComparison.differencePct=8.6;
+const higher=zippickPriceComparisonHtml(item,verdict(item).peerPriceAssessment).split('<table')[0];
+assert.match(higher,/is-high is-single/);
+assert.match(higher,/최근 12개월 · 참고 8\.6% 비쌈/);
+assert.equal(verdict(item).scores.price,null);
 item.priceComparison.throughMonth='2026-10';
 assert.match(verdict(item).priceTitle,/거래 1건으로 비교했어요/);
 assert.equal(verdict(item).scores.price,null);
@@ -1093,6 +1102,32 @@ for(const invalid of ['2027-01','2026-99','']) {
 }
 item.priceComparison.throughMonth='2026-10';item.reportPeerState='error';
 assert.equal(verdict(item).peerPriceAssessment.ready,false);
+''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier'])
+
+
+def test_past_comparison_preserves_verified_year_bars_and_all_peer_rows():
+    run(r'''
+const esc=String, candidateDisplayName=item=>item.name;
+const item=base();item.name='대상 단지';
+Object.assign(item.priceComparison,{method:'usual_gap',throughMonth:'2026-04',recentTransactionCount:0,
+  periodMonths:12,transactionCount:9,averagePriceEok:8.35,peerAveragePriceEok:7.69,
+  differencePct:8.6,currentGapPct:11.2,usualGapPct:15.2,shiftPp:-4,position:'low',
+  yearlyGaps:[{year:2023,gapPct:12.3,lowData:true},{year:2024,gapPct:15.2},{year:2025,gapPct:18}],
+  peers:[{name:'가 단지',currentRatio:108.8,usualRatio:112.3,averagePriceEok:9.2},
+    {name:'나 단지',currentRatio:136.6,usualRatio:139,averagePriceEok:6.3},
+    {name:'다 단지',currentRatio:110.5,usualRatio:104.5,averagePriceEok:7.6}]});
+const v=verdict(item);
+assert.equal(v.peerPriceAssessment.method,'usual_gap');
+assert.equal(v.peerPriceAssessment.referencePast,true);
+assert.equal(v.scores.price,null);
+assert.match(v.priceTitle,/11\.2% 비싸요/);
+const html=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
+const chart=html.split('<table')[0];
+assert.match(chart,/23년 12\.3% 비쌈, 24년 15\.2% 비쌈, 25년 18% 비쌈, 최근 12개월 · 참고 11\.2% 비쌈/);
+assert.match(chart,/zpr-price-years-usual/);
+assert.doesNotMatch(chart,/지금/);
+assert.match(html,/평소 → 비교 기간/);
+for(const name of ['가 단지','나 단지','다 단지']) assert.ok(html.includes(name),name);
 ''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier'])
 
 

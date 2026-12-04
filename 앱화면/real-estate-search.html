@@ -1481,6 +1481,7 @@
     .zpr-price-years-zero { border-top:2px solid #b0b8c1 }
     .zpr-price-years-usual { border-top:1.5px dashed #8b95a1 }
     .zpr-price-years-col { position:relative; flex:1 1 0; min-width:0 }
+    .zpr-price-years.is-single .zpr-price-years-col { flex:0 1 220px; margin:0 auto }
     .zpr-price-years-col i { position:absolute; left:18%; right:18%; border-radius:3px; background:#c5ccd4 }
     .zpr-price-years-col b { position:absolute; left:50%; z-index:2; padding:0 3px; transform:translateX(-50%); background:#fff; color:#6b7684; font-size:12.5px; font-weight:700; line-height:1.3; white-space:nowrap }
     .zpr-price-years-col > span { position:absolute; bottom:-22px; left:-4px; right:-4px; text-align:center }
@@ -18961,6 +18962,10 @@
         && peers.some(peer => zpNum(peer.averagePriceEok) > 0 && zpNum(peer.exclusiveArea) > 0 && zpNum(peer.transactionCount) > 0)
         && item?.priceIdentityVerified !== false && !["error", "pending", "loading"].includes(item?.reportPeerState);
       const historicalPeerPrice = !recentTradeMonth || periodMonths > 6 && recentCount < 2;
+      // 가격 별점에 쓸 수 없는 과거 비교라도, 확인된 연도별 자료는 차트에 보여준다.
+      const hasUsualPeerHistory = hasCurrentPeerPrice && peers.length >= 2 && comparison.method === "usual_gap"
+        && Number.isFinite(zpNum(comparison.currentGapPct)) && Number.isFinite(zpNum(comparison.usualGapPct))
+        && (comparison.yearlyGaps || []).some(entry => Number.isFinite(zpNum(entry.gapPct)));
       let peerPriceTitle = hasPeerReference
         ? comparison.referenceReason === "different_area"
           ? `같은 면적의 비교 거래가 없어 다른 크기의 참고 단지 ${peers.length}곳을 찾았어요`
@@ -18970,15 +18975,18 @@
         const peerName = peers.length === 1 ? String(peers[0]?.name || "").trim() : "";
         const currentPeerLabel = peerName ? `${peerLabel}인 ${peerName}`
           : `${peerLabel} ${peers.length}곳`;
-        const priceGap = differencePct === 0 ? `${currentPeerLabel}의 평균 거래 가격과 같아요`
-          : `${currentPeerLabel}${peers.length > 1 ? " 평균" : ""}보다 ${Math.abs(differencePct)}% ${differencePct < 0 ? "싸요" : "비싸요"}`;
+        const comparisonGap = hasUsualPeerHistory ? zpNum(comparison.currentGapPct) : differencePct;
+        const priceGap = comparisonGap === 0 ? `${currentPeerLabel}의 평균 거래 가격과 같아요`
+          : `${currentPeerLabel}${peers.length > 1 ? " 평균" : ""}보다 ${Math.abs(comparisonGap)}% ${comparisonGap < 0 ? "싸요" : "비싸요"}`;
         const adjustment = comparison.areaAdjusted ? "같은 면적으로 환산한 " : "";
         const limitation = !recentTradeMonth
           ? `이 단지의 마지막 거래는 ${month}이에요. 현재 가격 별점에는 쓰지 않고 과거 거래 비교로 보여드려요`
           : historicalPeerPrice ? "최근 6개월 거래가 적어 과거 거래까지 비교했어요"
           : count < 2 ? `이 단지의 거래 ${count}건으로 비교했어요. 평소보다 싼지 비싼지는 판단하기 어려워요`
           : "평소보다 싼지 비싼지는 자료가 부족해 판단하기 어려워요";
-        peerPriceTitle = `이 단지의 ${adjustment}최근 ${periodMonths}개월 평균 거래 가격은 ${priceGap}. ${limitation}`;
+        peerPriceTitle = hasUsualPeerHistory && comparisonGap !== 0 && peers.length > 1
+          ? `최근 ${periodMonths}개월간 비교 단지 ${peers.length}곳과의 가격 차이를 각각 계산해 평균을 내면 이 단지가 ${Math.abs(comparisonGap)}% ${comparisonGap < 0 ? "싸요" : "비싸요"}. ${limitation}`
+          : `이 단지의 ${adjustment}최근 ${periodMonths}개월 평균 거래 가격은 ${priceGap}. ${limitation}`;
       }
       const comparisonAvailable = item?.priceIdentityVerified !== false
         && !["error", "pending", "loading"].includes(item?.reportPeerState)
@@ -19036,8 +19044,8 @@
         referenceOnly:hasPeerReference,
         referencePast:Boolean(hasCurrentPeerPrice && historicalPeerPrice),
         singleTrade:referenceSingleTrade,
-        method:hasPeerReference ? "peer_reference" : !missingPrice ? "usual_gap" : hasCurrentPeerPrice ? "simple" : "",
-        position:missingPrice ? "" : price,
+        method:hasPeerReference ? "peer_reference" : !missingPrice || hasUsualPeerHistory ? "usual_gap" : hasCurrentPeerPrice ? "simple" : "",
+        position:!missingPrice ? price : hasUsualPeerHistory ? comparison.position : "",
         lowData:Boolean(!missingPrice && limitedPrice || hasCurrentPeerPrice || hasPeerReference),
         loading:priceComparisonLoading,
       };
@@ -25984,24 +25992,33 @@
       const eok = value => Number.isFinite(zpNum(value)) && zpNum(value) > 0
         ? `${(Math.round(zpNum(value) * 10) / 10).toLocaleString("ko-KR")}억` : "자료 없음";
       const isSimple = (assessment.method || comparison.method) === "simple";
+      const referencePast = assessment.referencePast;
+      const period = Number(comparison.periodMonths) || 6;
+      const preciseGap = assessment.method === "simple" || referencePast;
+      const gapLabel = value => {
+        const magnitude = preciseGap ? Number(Math.abs(value).toFixed(1)) : Math.round(Math.abs(value));
+        return Math.abs(value) < (preciseGap ? 0.05 : 1) ? "비슷" : `${magnitude}%`;
+      };
       const gapWord = value => !Number.isFinite(value) ? "자료 없음"
-        : Math.abs(value) < 1 ? "비슷" : `${Math.round(Math.abs(value))}% ${value < 0 ? "쌈" : "비쌈"}`;
+        : gapLabel(value) === "비슷" ? "비슷" : `${gapLabel(value)} ${value < 0 ? "쌈" : "비쌈"}`;
       const nowGap = zpNum(isSimple ? comparison.differencePct : comparison.currentGapPct);
-      const usualGap = zpNum(comparison.usualGapPct);
+      const usualGap = isSimple ? NaN : zpNum(comparison.usualGapPct);
       // 해마다 비교 단지보다 얼마나 싸거나 비쌌는지 보여준다. 가운데 선이 비교 단지 평균이다.
       const yearly = isSimple ? [] : (comparison.yearlyGaps || []);
       const chartColumns = [
         ...yearly.map(entry => ({ label:`${String(entry.year).slice(2)}년`, value:zpNum(entry.gapPct), thin:entry.lowData === true })),
-        { label:"지금", value:nowGap, now:true },
+        { label:referencePast ? `최근 ${period}개월 · 참고` : "지금", value:nowGap, now:true },
       ].filter(column => Number.isFinite(column.value));
       // 값이 있는 쪽만 그린다. 모두 싸면 아래쪽만, 모두 비싸면 위쪽만 차지한다.
       const chartValues = [...chartColumns.map(column => column.value), usualGap].filter(Number.isFinite);
       const chartUp = Math.max(0, ...chartValues), chartDown = Math.max(0, ...chartValues.map(value => -value));
       const scale = 96 / Math.max(15, chartUp + chartDown);
-      const chartZero = chartUp * scale + (chartUp > 0 ? 22 : 2);
+      const chartZero = chartUp * scale + (chartUp > 0 || !chartDown ? 22 : 2);
       const chartHeight = chartZero + chartDown * scale + (chartDown > 0 ? 22 : 2);
       const peers = comparison.peers || [];
-      const verdictHtml = yearly.length && chartColumns.length ? `<div class="zpr-price-years is-${assessment.position}" role="img" aria-label="${esc(`비교 단지 평균 대비 ${chartColumns.map(column => `${column.label} ${gapWord(column.value)}`).join(", ")}`)}">
+      const chartPosition = isSimple ? nowGap < 0 ? "low" : nowGap > 0 ? "high" : "similar" : assessment.position;
+      const hasChart = chartColumns.length && peers.length && (yearly.length || isSimple);
+      const verdictHtml = hasChart ? `<div class="zpr-price-years is-${chartPosition}${chartColumns.length === 1 ? " is-single" : ""}" role="img" aria-label="${esc(`비교 단지 평균 대비 ${chartColumns.map(column => `${column.label} ${gapWord(column.value)}`).join(", ")}`)}">
           ${chartUp > 0 ? '<span class="zpr-price-years-side">↑ 비교 단지보다 비쌈</span>' : ""}
           <div class="zpr-price-years-plot" style="height:${chartHeight.toFixed(1)}px">
             <i class="zpr-price-years-zero" style="top:${chartZero.toFixed(1)}px"></i>
@@ -26012,8 +26029,8 @@
               const labelTop = column.value >= 0 ? barTop - 19 : barTop + height + 2;
               return `<div class="zpr-price-years-col${column.now ? " is-now" : ""}${column.thin ? " is-thin" : ""}">
                 <i style="top:${barTop.toFixed(1)}px;height:${height.toFixed(1)}px"></i>
-                <b style="top:${labelTop.toFixed(1)}px">${Math.abs(column.value) < 1 ? "비슷" : `${Math.round(Math.abs(column.value))}%`}</b>
-                <span>${column.label}</span>
+                <b style="top:${labelTop.toFixed(1)}px">${gapLabel(column.value)}</b>
+                <span>${referencePast && column.now && chartColumns.length > 1 ? `${period}개월 참고` : column.label}</span>
               </div>`;
             }).join("")}
           </div>
@@ -26071,17 +26088,16 @@
         `${region}에서 세대수가 이 단지의 30% 이상, 준공연도 차이 15년 이내`,
         `${region}에서 세대수·준공연도 조건을 넓혀 찾은 단지`,
       ][selectionTier];
-      const period = Number(comparison.periodMonths) || 6;
       return `${verdictHtml}
         <table class="zpr-price-peer-table" aria-label="비교 단지 시세">
-          <thead><tr><th scope="col">${esc(String(comparison.areaLabel || "같은 면적").replace(/^전용\s*/u, "전용 "))} 최근 ${period}개월</th><th scope="col">시세</th><th scope="col">${isSimple ? assessment.referencePast ? "비교 기간의 가격 차이" : "이 단지가 지금" : "이 단지가 평소 → 지금"}</th></tr></thead>
+          <thead><tr><th scope="col">${esc(String(comparison.areaLabel || "같은 면적").replace(/^전용\s*/u, "전용 "))} 최근 ${period}개월</th><th scope="col">시세</th><th scope="col">${referencePast ? isSimple ? "비교 기간의 가격 차이" : "평소 → 비교 기간" : isSimple ? "이 단지가 지금" : "이 단지가 평소 → 지금"}</th></tr></thead>
           <tbody>${rows.join("")}</tbody>
         </table>
         <div class="zpr-price-selection"><strong>비교 단지는 이렇게 골랐어요</strong><p>${esc(selectionRule)}인 단지 중 최근 거래가 있는 ${peers.length}곳이에요. 가격은 보지 않았어요.</p></div>
         <details class="zpr-details zpr-price-method"><summary>계산 근거 보기</summary>
-          ${isSimple ? `<p>평소 가격 차이를 계산할 거래가 적어요. 최근 ${period}개월 거래가격의 중간값으로 ${assessment.referencePast ? "해당 기간의" : "지금"} 가격 차이를 확인했어요. 이 비교는 가격 별점에 넣지 않아요.</p>` : `<p>단지마다 '${esc(ownName)} 가격 ÷ 비교 단지 가격'을 구해요. 해마다 비율을 구해 그 중간값을 평소로 봐요. 최근 ${period}개월 비율이 평소보다 3포인트 넘게 오르면 비싸졌다고, 3포인트 넘게 내리면 싸졌다고 봐요.</p>
-          <table class="zpr-price-peer-table" aria-label="비교 단지별 평소와 지금 가격 비율">
-            <thead><tr><th scope="col">비교 단지</th><th scope="col">평소</th><th scope="col">지금</th><th scope="col">변화(포인트)</th></tr></thead>
+          ${isSimple ? `<p>평소 가격 차이를 계산할 거래가 적어요. 최근 ${period}개월 거래가격의 중간값으로 ${assessment.referencePast ? "해당 기간의" : "지금"} 가격 차이를 확인했어요. 이 비교는 가격 별점에 넣지 않아요.</p>` : `<p>단지마다 '${esc(ownName)} 가격 ÷ 비교 단지 가격'을 구해요. 해마다 비율을 구해 그 중간값을 평소로 봐요. ${referencePast ? "마지막 거래가 포함된 비교 기간의 가격 차이를 그래프로 보여드려요. 이 비교는 현재 가격 별점에 넣지 않아요." : `최근 ${period}개월 비율이 평소보다 3포인트 넘게 오르면 비싸졌다고, 3포인트 넘게 내리면 싸졌다고 봐요.`}</p>
+          <table class="zpr-price-peer-table" aria-label="비교 단지별 가격 비율">
+            <thead><tr><th scope="col">비교 단지</th><th scope="col">평소</th><th scope="col">${referencePast ? "비교 기간" : "지금"}</th><th scope="col">변화(포인트)</th></tr></thead>
             <tbody>${peers.map(peer => `<tr><th scope="row">${esc(peer.name || "")}</th><td>${ratio(peer.usualRatio)}</td><td>${ratio(peer.currentRatio)}</td><td>${shiftText(zpNum(peer.shiftPp))}</td></tr>`).join("")}
               <tr class="is-own"><th scope="row">평균</th><td>${ratio(100 + zpNum(comparison.usualGapPct))}</td><td>${ratio(100 + zpNum(comparison.currentGapPct))}</td><td>${shiftText(shift)}</td></tr></tbody>
           </table>`}
