@@ -144,7 +144,7 @@ assert.match(verdict(item).title,/비교아파트보다 25% 비싸요/);
 Object.assign(item.priceComparison,{peerAveragePriceEok:10,differencePct:0});
 assert.match(verdict(item).title,/비교아파트의 평균 거래 가격과 같아요/);
 item.priceComparison.throughMonth='2026-04';
-assert.match(verdict(item).title,/비교아파트의 평균 거래 가격과 같아요/);
+assert.match(verdict(item).title,/비교아파트의 평균 거래 가격과 같았어요/);
 assert.match(verdict(item).title,/마지막 거래는 2026-04/);
 assert.equal(verdict(item).scores.price,null);
 item.priceComparison.throughMonth='2026-10';item.priceIdentityVerified=false;
@@ -981,9 +981,9 @@ assert.match(render(),/2.1% 비싸요.*평소보다 싼지 비싼지는 자료�
 assert.match(render(),/zpr-price-years is-high is-single/);
 assert.doesNotMatch(render(),/평소 → 지금|zpr-price-years-usual|평소 가격 차이를 감안하면/);
 item.priceComparison.throughMonth='2025-11';item.priceComparison.periodMonths=24;
-assert.match(render(),/마지막 거래는 2025-11/);
+assert.match(render(),/과거 평균 거래 가격은/);
 assert.match(render(),/zpr-price-peer-table/);
-assert.match(render(),/과거 거래끼리 비교/);
+assert.match(render(),/최근 24개월 거래를 참고로 비교했어요[.] 현재 가격 별점에는 쓰지 않아요/);
 assert.match(render(),/비교 기간의 가격 차이/);
 assert.doesNotMatch(render(),/이 단지가 지금/);
 assert.equal(verdict(item).scores.price,null);
@@ -1080,8 +1080,7 @@ Object.assign(item.priceComparison,{scope:'district',region:'강남구',method:'
 const v=verdict(item);
 assert.equal(v.scores.price,null);
 assert.equal(v.peerPriceAssessment.ready,true);
-assert.match(v.priceTitle,/실제비교단지보다 20% 싸요/);
-assert.match(v.priceTitle,/마지막 거래는 2026-02/);
+assert.match(v.priceTitle,/과거 평균 거래 가격은 .*실제비교단지보다 20% 쌌어요/);
 assert.doesNotMatch(v.priceTitle,/평균 거래 가격을 비교할 자료가 부족해요/);
 const table=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
 for(const evidence of ['실제비교단지','12.5억','최근 2건','마지막 거래 2026-08-10','최근 12개월','비교 기간의 가격 차이']) assert.ok(table.includes(evidence),evidence);
@@ -1121,7 +1120,14 @@ const v=verdict(item);
 assert.equal(v.peerPriceAssessment.method,'usual_gap');
 assert.equal(v.peerPriceAssessment.referencePast,true);
 assert.equal(v.scores.price,null);
-assert.match(v.priceTitle,/11\.2% 비싸요/);
+assert.match(v.priceTitle,/과거 평균 거래 가격은 비슷한 주변 단지와 비교하면 평소보다 낮았어요/);
+assert.equal(zippickPriceGapSentence({...item.priceComparison,referencePast:true}),
+  '평소에는 비교 단지보다 15.2% 비쌌어요. 최근 12개월 거래로는 11.2% 비쌌어요. 현재 가격 별점에는 쓰지 않아요.');
+for (const [position, word] of [['similar','평소 수준이었어요'],['high','평소보다 높았어요']]) {
+  item.priceComparison.position=position;
+  assert.ok(verdict(item).peerPriceAssessment.heading.endsWith(word));
+}
+item.priceComparison.position='low';
 const html=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
 const chart=html.split('<table')[0];
 assert.match(chart,/23년 12\.3% 비쌈, 24년 15\.2% 비쌈, 25년 18% 비쌈, 최근 12개월 · 참고 11\.2% 비쌈/);
@@ -1140,7 +1146,7 @@ assert.match(onePeerHtml,/23년 12\.3% 비쌈/);
 assert.match(onePeerHtml,/12개월 · 참고 8\.8% 비쌈/);
 assert.match(onePeerHtml,/<th scope="row">가 단지/);
 assert.doesNotMatch(onePeerHtml,/<th scope="row">나 단지/);
-''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier'])
+''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier','zippickPriceGapSentence'])
 
 
 def test_six_month_boundary_and_reference_trades_do_not_change_the_score():

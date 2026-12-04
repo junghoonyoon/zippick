@@ -18976,17 +18976,25 @@
         const currentPeerLabel = peerName ? `${peerLabel}인 ${peerName}`
           : `${peerLabel} ${peers.length}곳`;
         const comparisonGap = hasUsualPeerHistory ? zpNum(comparison.currentGapPct) : differencePct;
-        const priceGap = comparisonGap === 0 ? `${currentPeerLabel}의 평균 거래 가격과 같아요`
-          : `${currentPeerLabel}${peers.length > 1 ? " 평균" : ""}보다 ${Math.abs(comparisonGap)}% ${comparisonGap < 0 ? "싸요" : "비싸요"}`;
+        const gapWord = comparisonGap < 0 ? (historicalPeerPrice ? "쌌어요" : "싸요")
+          : (historicalPeerPrice ? "비쌌어요" : "비싸요");
+        const priceGap = comparisonGap === 0 ? `${currentPeerLabel}의 평균 거래 가격과 ${historicalPeerPrice ? "같았어요" : "같아요"}`
+          : `${currentPeerLabel}${peers.length > 1 ? " 평균" : ""}보다 ${Math.abs(comparisonGap)}% ${gapWord}`;
         const adjustment = comparison.areaAdjusted ? "같은 면적으로 환산한 " : "";
-        const limitation = !recentTradeMonth
-          ? `이 단지의 마지막 거래는 ${month}이에요. 현재 가격 별점에는 쓰지 않고 과거 거래 비교로 보여드려요`
-          : historicalPeerPrice ? "최근 6개월 거래가 적어 과거 거래까지 비교했어요"
-          : count < 2 ? `이 단지의 거래 ${count}건으로 비교했어요. 평소보다 싼지 비싼지는 판단하기 어려워요`
-          : "평소보다 싼지 비싼지는 자료가 부족해 판단하기 어려워요";
-        peerPriceTitle = hasUsualPeerHistory && comparisonGap !== 0 && peers.length > 1
-          ? `최근 ${periodMonths}개월간 비교 단지 ${peers.length}곳과의 가격 차이를 각각 계산해 평균을 내면 이 단지가 ${Math.abs(comparisonGap)}% ${comparisonGap < 0 ? "싸요" : "비싸요"}. ${limitation}`
-          : `이 단지의 ${adjustment}최근 ${periodMonths}개월 평균 거래 가격은 ${priceGap}. ${limitation}`;
+        if (historicalPeerPrice && hasUsualPeerHistory) {
+          const historicalVerdict = {low:"평소보다 낮았어요", similar:"평소 수준이었어요", high:"평소보다 높았어요"};
+          const direction = historicalVerdict[comparison.position] || "평소 수준이었어요";
+          peerPriceTitle = `이 단지의 과거 평균 거래 가격은 ${peerLabel}와 비교하면 ${direction}`;
+        } else if (historicalPeerPrice) {
+          peerPriceTitle = `이 단지의 ${adjustment}과거 평균 거래 가격은 ${priceGap}`;
+        } else {
+          const limitation = count < 2
+            ? `이 단지의 거래 ${count}건으로 비교했어요. 평소보다 싼지 비싼지는 판단하기 어려워요`
+            : "평소보다 싼지 비싼지는 자료가 부족해 판단하기 어려워요";
+          peerPriceTitle = hasUsualPeerHistory && comparisonGap !== 0 && peers.length > 1
+            ? `최근 ${periodMonths}개월간 비교 단지 ${peers.length}곳과의 가격 차이를 각각 계산해 평균을 내면 이 단지가 ${Math.abs(comparisonGap)}% ${gapWord}. ${limitation}`
+            : `이 단지의 ${adjustment}최근 ${periodMonths}개월 평균 거래 가격은 ${priceGap}. ${limitation}`;
+        }
       }
       const comparisonAvailable = item?.priceIdentityVerified !== false
         && !["error", "pending", "loading"].includes(item?.reportPeerState)
@@ -19319,7 +19327,9 @@
       const ownPriceSentence = bandEvidence.ready
         ? `최근 한 건은 ${bandEvidence.historicalOnly ? "단지의 과거 거래 기준으로" : "단지 내에서"} ${{low:"저렴하게 거래됐어요", similar:"적정한 가격에 거래됐어요", high:"비싸게 거래됐어요"}[bandEvidence.position]}`
         : bandEvidence.message;
-      const priceTitle = `${referencePriceSummary || peerPriceTitle}. ${priceDisagreement ? "다만 " : ""}${ownPriceSentence}`;
+      const peerPriceHeadline = hasCurrentPeerPrice && !recentTradeMonth
+        ? `${peerPriceTitle}. 마지막 거래는 ${month}이에요` : peerPriceTitle;
+      const priceTitle = `${referencePriceSummary || peerPriceHeadline}. ${priceDisagreement ? "다만 " : ""}${ownPriceSentence}`;
       const priceComparisonBasis = priceDisagreement
         ? `평균 가격은 ${peerLabel}와의 평소 가격 차이를 기준으로 봤어요. 최근 거래는 같은 단지${bandEvidence.historicalOnly ? "의 과거" : ""} 거래 가격대와 비교했어요.` : "";
       const activeTradeCount = tone === "yes" && priorityCandidate && recent < prior ? recent : null;
@@ -25557,15 +25567,20 @@
       if (comparison.method === "peer_reference") return comparison.referenceReason === "different_area"
         ? "면적을 최대 25% 넓혀 찾은 참고 자료예요. 원래 면적과 거래 가격을 표시하며, 주변 시세 평균과 가격 별점에는 넣지 않아요."
         : "이 단지의 가격과 직접 비교하지 않고, 같은 면적대 다른 단지의 거래만 보여드려요. 가격 별점에는 넣지 않아요.";
-      if (comparison.referencePast) return "최근 거래가 뜸해 과거 거래끼리 비교했어요. 현재 가격 별점에는 쓰지 않아요.";
+      const referenceNote = "현재 가격 별점에는 쓰지 않아요.";
       if (comparison.method === "simple") {
-        return "평소 가격 차이를 계산할 거래가 적어 지금 가격만 비교했어요. 동네 차이는 감안하지 못했어요.";
+        return comparison.referencePast
+          ? `최근 ${comparison.periodMonths}개월 거래를 참고로 비교했어요. ${referenceNote}`
+          : "평소 가격 차이를 계산할 거래가 적어 지금 가격만 비교했어요. 동네 차이는 감안하지 못했어요.";
       }
       const now = zpNum(comparison.currentGapPct);
       const usual = zpNum(comparison.usualGapPct);
       const gapText = (value, past = false) => !Number.isFinite(value) ? "비교 자료가 부족해요"
-        : Math.abs(value) < 1 ? (past ? "비슷했어요" : "비교 단지와 비슷해요")
-        : `${Math.round(Math.abs(value))}% ${value < 0 ? (past ? "쌌어요" : "싸요") : (past ? "비쌌어요" : "비싸요")}`;
+        : Math.abs(value) < (comparison.referencePast ? 0.05 : 1) ? (past ? "비슷했어요" : "비교 단지와 비슷해요")
+        : `${comparison.referencePast ? Math.abs(value) : Math.round(Math.abs(value))}% ${value < 0 ? (past ? "쌌어요" : "싸요") : (past ? "비쌌어요" : "비싸요")}`;
+      if (comparison.referencePast) {
+        return `평소에는 비교 단지보다 ${gapText(usual, true)}. 최근 ${comparison.periodMonths}개월 거래로는 ${gapText(now, true)}. ${referenceNote}`;
+      }
       const nowText = gapText(now);
       if (!Number.isFinite(usual)) return `지금은 ${nowText}.`;
       const usualText = gapText(usual, true);
