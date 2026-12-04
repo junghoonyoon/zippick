@@ -61,6 +61,35 @@ def _completed_scores(payload, timeout_seconds=620):
     return payload
 
 
+def verify_reconstruction():
+    def assessment(apartment_id, name, region, dong, lot):
+        payload = _open(_query("/api/apartment-reconstruction", {
+            "apartment_id": apartment_id, "name": name, "region": region, "legal_dong": dong, "jibun": lot,
+        }))
+        result = payload.get("reconstructionConditions") or {}
+        _assert((result.get("statutoryAssessment") or {}).get("status") != "loading", "재건축 자료를 불러오는 중이에요.")
+        return result
+
+    def haan():
+        model = assessment("41210100007468", "주공4", "광명시", "하안동", "651")
+        plan = (model.get("redevelopmentPlanning") or {}).get("planning") or {}
+        _assert((plan.get("far") or {}).get("conditionalMax") == 330, "하안주공4 조건부 최대 용적률이 330%가 아니에요.")
+
+    def reference(apartment_id, name, region, dong, lot):
+        model = assessment(apartment_id, name, region, dong, lot)
+        preliminary = model.get("statutoryAssessment", {}).get("preliminaryReview") or {}
+        verdict = preliminary.get("verdict") or {}
+        _assert(verdict.get("targetFar") == 300 and verdict.get("referencePoints") == 3,
+                f"{name}의 300% 기준 참고 3점이 연결되지 않았어요.")
+        _assert(preliminary.get("affectsOverallScore") is False, f"{name}의 참고 별점이 종합점수에 반영돼요.")
+
+    _retry("하안주공4 공식 계획", haan, attempts=5)
+    _retry("래미안석관 참고 별점", lambda: reference(
+        "11290120120780", "래미안석관", "성북구", "석관동", "407"), attempts=5)
+    _retry("벽산베스트블루밍 참고 별점", lambda: reference(
+        "11530120135040", "벽산베스트블루밍", "구로구", "고척동", "342"), attempts=5)
+
+
 def verify():
     home = _retry("홈", lambda: _open("/"))
     _assert("real-estate-search" in home or "집픽" in home, "홈 HTML이 예상과 달라요.")
@@ -72,7 +101,7 @@ def verify():
         ("분석 불가 안내", "function budgetReportMessageHtml"),
         ("리모델링 단계별 점수", "const ZIPPICK_REMODELING_STAGE_RATINGS"),
         ("재건축 건축 조건", "function zippickReconstructionConclusion"),
-        ("건축정보 시각화", ".zpr-density-units"),
+        ("용적률 비교 시각화", ".zpr-far-buildings"),
     ):
         _assert(marker in home, feature + " 기능이 배포본에서 빠졌어요.")
     _assert('function candidateReadonlyScoreBadgeHtml' in home and 'function candidateReadonlyFlowScoreBadgeHtml' in home,
@@ -123,6 +152,8 @@ def verify():
     )
     candidates = _completed_scores(candidates)
     _assert(len(candidates.get("candidates") or []) > 0, "예산 후보가 비어 있어요.")
+
+    verify_reconstruction()
 
     development = _retry("최신 단지 분석", lambda: _open("/api/apartments/11350100002611/future-transformation"))
     _assert(development.get("modelVersion") == "living-area-v2-beta", "생활권 분석 모델이 달라요.")
