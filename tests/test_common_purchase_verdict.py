@@ -975,6 +975,7 @@ assert.match(render(),/평소보다 낮아요/);
 assert.match(render(),/평소 → 지금/);
 assert.doesNotMatch(render(),/평소보다 높아요/);
 item.priceComparison.peers.pop();
+item.priceComparison.method="simple";
 assert.equal(verdict(item).scores.price,null);
 assert.match(render(),/2.1% 비싸요.*평소보다 싼지 비싼지는 자료가 부족해/);
 assert.match(render(),/zpr-price-years is-high is-single/);
@@ -1128,6 +1129,17 @@ assert.match(chart,/zpr-price-years-usual/);
 assert.doesNotMatch(chart,/지금/);
 assert.match(html,/평소 → 비교 기간/);
 for(const name of ['가 단지','나 단지','다 단지']) assert.ok(html.includes(name),name);
+item.priceComparison.peers = [item.priceComparison.peers[0]];
+item.priceComparison.currentGapPct = 8.8;
+item.priceComparison.usualGapPct = 12.3;
+const singlePeer=verdict(item);
+assert.equal(singlePeer.scores.price,null);
+assert.equal(singlePeer.peerPriceAssessment.method,'usual_gap');
+const onePeerHtml=zippickPriceComparisonHtml(item,singlePeer.peerPriceAssessment);
+assert.match(onePeerHtml,/23년 12\.3% 비쌈/);
+assert.match(onePeerHtml,/12개월 · 참고 8\.8% 비쌈/);
+assert.match(onePeerHtml,/<th scope="row">가 단지/);
+assert.doesNotMatch(onePeerHtml,/<th scope="row">나 단지/);
 ''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier'])
 
 
