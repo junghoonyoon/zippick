@@ -1387,13 +1387,52 @@ delete regulatory.sourceState;
 item.buildingAge=19;
 assert.doesNotMatch(weighted().insightHeadline,/구축|재건축 여건/);
 delete item.reconstruction;
+const tradeHistory = quarterCounts => {
+  const [oldest, earlier, previous, latest] = quarterCounts;
+  const areaLabel='전용 84㎡';
+  const prior=oldest+earlier, recent=previous+latest;
+  item.signals={status:'ok',priorDealCount:prior,recentDealCount:recent,comparisonBasis:{areaLabel,recent6End:'2026-11'}};
+  item.liquidityHistory={status:'ready',areaLabel,
+    months:['202512',...Array.from({length:11},(_,i)=>String(202601+i))].map((period,i)=>({
+      period, count:i%3===2 ? quarterCounts[Math.floor(i/3)] : 0
+    }))};
+  inputs.tradeDrop=true;
+  inputs.tradeEvidence=`최근 6개월 거래가 직전 6개월 ${prior}건에서 ${recent}건으로 줄었어요.`;
+};
+const steadyDecline=/거래가 계속 줄어 나중에 집을 빨리 팔려면 신중해야 해요/;
+tradeHistory([4,5,3,1]);
+assert.match(weighted().insightHeadline,/^주변 단지와 비교한 평균 거래 가격은 평소보다 많이 비싼 편이에요[.]/);
+assert.doesNotMatch(weighted().insightHeadline,/거래가.*줄어|9건|4건/);
+inputs.price='similar'; inputs.scores.price=4.5;
+assert.doesNotMatch(weighted().insightHeadline,steadyDecline);
+tradeHistory([10,14,7,2]);
+v=weighted();
+assert.match(v.insightHeadline,steadyDecline);
+assert.doesNotMatch(v.insightHeadline,/24건|9건/);
+assert.equal(v.label,'조건부 검토');
+inputs.tradeDrop=false;
+assert.equal(weighted().label,'매수 검토');
+assert.equal(weighted().purchaseAssessment.score,v.purchaseAssessment.score);
 inputs.tradeDrop=true;
-inputs.tradeEvidence='최근 6개월 거래가 직전 6개월 12건에서 5건으로 줄었어요.';
-assert.match(weighted().insightHeadline,/^주변 단지와 비교한 평균 거래 가격은 평소보다 많이 비싼 편이에요[.] 최근 6개월 거래가 직전 6개월 12건에서 5건으로 줄었어요/);
-inputs.price='similar'; inputs.scores.price=5;
-assert.match(weighted().insightHeadline,/^최근 6개월 거래가 직전 6개월 12건에서 5건으로 줄었어요/);
+cash=5;required=5.5;
+assert.equal(weighted().label,'조건부 검토');
+assert.doesNotMatch(weighted().insightHeadline,steadyDecline);
+cash=NaN;required=NaN;
+item.own=confirmedProject;
+assert.match(weighted().insightHeadline,/^재건축 조합 설립이 승인됐어요[.]/);
+assert.match(weighted().insightHeadline,steadyDecline);
+delete item.own;
+item.liquidityHistory.areaLabel='전용 59㎡';
+assert.doesNotMatch(weighted().insightHeadline,steadyDecline);
+tradeHistory([10,14,2,7]);
+assert.doesNotMatch(weighted().insightHeadline,steadyDecline);
+tradeHistory([10,14,7,2]);
+item.liquidityHistory.months[4].period='202605';
+assert.doesNotMatch(weighted().insightHeadline,steadyDecline);
 inputs.tradeDrop=false;
 delete inputs.tradeEvidence;
+delete item.signals;
+delete item.liquidityHistory;
 inputs.scores.price=2; inputs.scores.priceReference=true;
 inputs.priceSource='single_trade'; inputs.price='high';
 inputs.referencePriceSummary='가격은 비교 단지 평균보다 25.1% 높아요. 최근 거래 1건 기준이라 참고해 주세요';
@@ -1453,5 +1492,5 @@ item.own=confirmedProject;item.reconstruction=assessed;
 v=weighted();
 assert.equal(v.purchaseAssessment.breakdown[3].stars,4.5);
 assert.equal(v.purchaseAssessment.score,baseScore+3);
-""", ['zippickWeightedPurchaseVerdict','zippickOverallRatingHtml',
+""", ['zippickWeightedPurchaseVerdict','zippickTradeDeclineContinued','zippickOverallRatingHtml',
       'zippickRenewalDirectionHeadline','zippickDevelopmentCompletedOfficialZone'])

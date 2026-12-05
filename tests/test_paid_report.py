@@ -26,7 +26,7 @@ class PaidReportTest(unittest.TestCase):
                  'candidateFlowScoreBadgeHtml', 'candidateReadonlyFlowScoreBadgeHtml',
                  'candidateLocationScoreNumber', 'candidateLocationScoreBadgeHtml', 'candidateReadonlyScoreBadgeHtml',
                  'candidateMapMarkerScoreText',
-                 'signalBadgesHtml', 'candidateZippickReportHtml', 'zippickWeightedPurchaseVerdict',
+                 'signalBadgesHtml', 'candidateZippickReportHtml', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
                  'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage',
                  'zippickLifestyleChangeRatingView', 'zippickSectionRatingData']
         functions = '\n'.join(re.search(
@@ -174,7 +174,7 @@ let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
                  'zippickDecisionHtml', 'zippickCommonDecisionHtml', 'zippickReportPeers',
                  'candidateSignalDataUnavailable', 'candidateSignalNumber',
                  'zippickPriceComparisonStars', 'zippickSectionRatingData', 'zippickSectionRatingHtml', 'zippickOverallRatingHtml',
-                 'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage', 'zippickWeightedPurchaseVerdict',
+                 'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
                  'zippickLifestyleChangeRatingView', 'zippickDecisionScoresHtml']
         functions = '\n'.join(re.search(r'    function '+name+r'\([^\n]*\) \{.*?\n    \}', html, re.S).group() for name in names)
         functions += '\n' + '\n'.join(re.findall(r'^    const ZP_LIQ_\w+ = .*?;', html, re.M))
@@ -213,6 +213,19 @@ const reasons=decision.match(/<dl class="zpr-head-reasons"[^>]*>([\s\S]*?)<\/dl>
 assert.match(reasons,/<dt>가격이 비싸요<\/dt>/);
 assert.match(reasons,/<dt>거주 여건<\/dt>/);
 const renewalSummary='재건축과 리모델링 모두 지금보다 넓게 짓기는 어려운 편이에요.';
+const falling={...item,signals:{recentDealCount:4,priorDealCount:9}};
+const fallingVerdict=evaluate(falling);
+assert.doesNotMatch(fallingVerdict.insightHeadline,/9건|4건|거래가.*줄어/);
+const fallingHtml=render(falling);
+const fallingReasons=fallingHtml.match(/<dl class="zpr-head-reasons"[^>]*>([\s\S]*?)<\/dl>/)[1];
+assert.match(fallingReasons,/<dt>최근 거래 감소<\/dt><dd>최근 6개월 거래가 직전 6개월 9건에서 4건으로 줄었어요[.]<\/dd>/);
+assert.equal((fallingHtml.match(/9건에서 4건으로/g)||[]).length,1);
+const withProject=zippickDecisionHtml(falling,{...fallingVerdict,purchaseAssessment:{
+  ...fallingVerdict.purchaseAssessment,projectReason:{label:'재건축 진행',copy:'정비구역이 지정됐어요.'}}});
+const projectReasons=withProject.match(/<dl class="zpr-head-reasons"[^>]*>([\s\S]*?)<\/dl>/)[1];
+assert.match(projectReasons,/<dt>재건축 진행<\/dt>/);
+assert.match(projectReasons,/<dt>최근 거래 감소<\/dt>/);
+assert.equal((withProject.match(/9건에서 4건으로/g)||[]).length,1);
 const withRenewal=zippickDecisionHtml(item,{...evaluate(item),propertyRenewalSummary:renewalSummary});
 assert.ok(withRenewal.match(/<dt>거주 여건<\/dt><dd>(.*?)<\/dd>/)[1].endsWith(renewalSummary));
 assert.ok(decision.indexOf('zpr-verdict-tag') < decision.indexOf('zpr-head-ratings'));

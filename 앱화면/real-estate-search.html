@@ -19408,6 +19408,31 @@
       return {...finalVerdict, insightHeadline:zippickPurchaseInsightHeadline(finalVerdict, renewalEvidence)};
     }
 
+    function zippickTradeDeclineContinued(item) {
+      const prior = candidateSignalNumber(item, "priorDealCount");
+      const recent = candidateSignalNumber(item, "recentDealCount");
+      // 직전 반기 표본이 10건 미만이면 감소는 판단 근거에서만 설명한다.
+      if (!Number.isInteger(prior) || prior < 10 || !Number.isInteger(recent)) return false;
+      const basis = item.signals?.comparisonBasis;
+      if (!basis?.areaLabel || basis.areaLabel !== item.liquidityHistory?.areaLabel) return false;
+
+      const months = zippickMonthlyDeals(item).slice(-12);
+      if (months.length !== 12 || months.at(-1).period !== basis.recent6End?.replace("-", "")) return false;
+      const quarterCounts = [0, 0, 0, 0];
+      let previousMonth;
+      for (const [index, {period, count}] of months.entries()) {
+        if (!/^\d{4}(0[1-9]|1[0-2])$/.test(period) || !Number.isInteger(count) || count < 0) return false;
+        const month = Number(period.slice(0, 4)) * 12 + Number(period.slice(4));
+        if (index && month !== previousMonth + 1) return false;
+        previousMonth = month;
+        quarterCounts[Math.floor(index / 3)] += count;
+      }
+      const [oldest, earlier, previous, latest] = quarterCounts;
+      // 월별 거래 자료와 판정에 쓰인 같은 평형의 6개월 수가 일치해야 한다.
+      return oldest + earlier === prior && previous + latest === recent
+        && earlier > previous && previous > latest;
+    }
+
     function zippickWeightedPurchaseVerdict(item, verdict) {
       const scores = verdict.scores;
       const band = verdict.bandEvidence;
@@ -19468,9 +19493,9 @@
         : points >= 60 ? 3 : points >= 45 ? 2 : 1;
       const scoreLevel = purchaseLevel(score);
       let level = scoreLevel;
-      const cap = (max, copy, headline) => {
+      const cap = (max, copy, headline, maxWithoutTradeDrop = max) => {
         level = Math.min(level, max);
-        limits.push({max, copy, headline});
+        limits.push({max, copy, headline, maxWithoutTradeDrop});
       };
       const tradeReduction = verdict.tradeEvidence || "최근 거래가 크게 줄었어요";
       if (level) {
@@ -19480,10 +19505,10 @@
           cap(3, "같은 단지 거래를 기준으로 가격을 비교했어요", "주변 단지와 비교할 거래가 부족해요");
         else if (scores.priceReference) cap(3, "가격 비교에 쓴 이 단지의 최근 거래가 1건이에요");
         else if (verdict.priceRatingCapped) cap(3, "가격 비교에 쓸 자료가 제한적이에요");
-        if (verdict.tradeDrop) cap(3, tradeReduction.replace(/[.。]+$/, ""));
+        if (verdict.tradeDrop) cap(3, tradeReduction.replace(/[.。]+$/, ""), null, scoreLevel);
         if (possible < 100)
           cap(3, `확인된 항목 ${possible}점 만점을 100점으로 환산했어요`, "확인할 수 있는 항목만으로 평가했어요");
-        if (price <= 2) cap(verdict.tradeDrop ? 2 : 3, "비교 가격이 높아요", "price");
+        if (price <= 2) cap(verdict.tradeDrop ? 2 : 3, "비교 가격이 높아요", "price", 3);
         if (cashShortfall)
           cap(3, "입력한 자기자금으로는 예상 필요 현금이 부족해요");
       }
@@ -19561,16 +19586,23 @@
           : `${property.access >= 65 ? "입지는 좋고, 건물은 " : ""}${Math.round(age)}년 된 구축 아파트예요`
         : {좋음:"거주 여건은 좋아요", 아쉬움:"거주 여건은 아쉬워요"}[breakdown[1].grade]
           || (property?.access >= 65 ? "입지는 좋아요" : "");
-      const tradeDetail = verdict.tradeDrop ? tradeReduction
-        : {좋음:"최근 거래 여건은 좋아요", 아쉬움:"최근 거래 여건은 아쉬워요"}[breakdown[2].grade];
+      const levelWithoutTradeDrop = Math.min(scoreLevel, ...limits.map(limit => limit.maxWithoutTradeDrop));
+      const tradeLoweredGrade = level < levelWithoutTradeDrop;
+      const tradeHeadline = tradeLoweredGrade && zippickTradeDeclineContinued(item)
+        ? "거래가 계속 줄어 나중에 집을 빨리 팔려면 신중해야 해요" : "";
+      const tradeDetail = !verdict.tradeDrop && breakdown[2].grade === "좋음" ? "최근 거래 여건은 좋아요" : "";
       const nearbyDetail = {좋음:"주변 생활권의 변화가 큰 편이에요", 아쉬움:"주변 생활권의 변화는 적은 편이에요"}[breakdown[3].grade];
       const driverText = [priceText, livingDetail, tradeDetail, nearbyDetail][breakdown.indexOf(driver)];
-      const limitText = appliedLimit?.headline === "price" ? priceText : appliedLimit?.headline || appliedLimit?.copy;
-      const lead = !level ? reason : limitText || (projectRaisedLevel ? renewal?.outlook : "") || driverText || priceText || reason;
-      const followUp = [priceText, verdict.tradeDrop ? tradeReduction : livingDetail, tradeDetail, nearbyDetail]
+      const headlineLimit = levelWithoutTradeDrop < scoreLevel
+        ? limits.find(limit => limit.maxWithoutTradeDrop === levelWithoutTradeDrop) : null;
+      const limitText = headlineLimit?.headline === "price" ? priceText : headlineLimit?.headline || headlineLimit?.copy;
+      const headlineReason = tradeLoweredGrade || driver === breakdown[2] ? `종합 매수 여건은 ${outcome}.` : reason;
+      const lead = !level ? reason : tradeHeadline || limitText || (projectRaisedLevel ? renewal?.outlook : "")
+        || driverText || priceText || livingDetail || headlineReason;
+      const followUp = [priceText, livingDetail, tradeDetail, nearbyDetail]
         .find(copy => copy && sentence(copy) !== sentence(lead));
       const headline = officialStage
-        ? [officialStage, priceText || "가격을 비교할 거래 자료가 부족해요"]
+        ? [officialStage, tradeHeadline || priceText || "가격을 비교할 거래 자료가 부족해요"]
         : [lead, followUp];
       const insightHeadline = headline.map(sentence).filter(Boolean).map(copy => copy + ".").join(" ");
       return {...verdict, tone, label, stars:level || null, reconstructionAdjustment:undefined,
@@ -19814,14 +19846,16 @@
           copy:assessment.priceBasis || priceCopy?.replace(/^가격은\s+/, "")
             .replace(/^이 단지의 평균 거래 가격은 (.+?와 비교하면 )/, "$1평균 거래가는 ")
             || "비교할 가격 자료가 부족해요."};
-        const secondReason = assessment.projectReason || (verdict.tradeEvidence ? {label:"최근 거래 감소", copy:verdict.tradeEvidence}
-          : {label:"거주 여건", copy:livingCopy || "거주 여건을 평가할 자료가 부족해요."});
+        const tradeReason = verdict.tradeEvidence ? {label:"최근 거래 감소", copy:verdict.tradeEvidence} : null;
+        const livingReason = !tradeReason && !assessment.projectReason
+          ? {label:"거주 여건", copy:livingCopy || "거주 여건을 평가할 자료가 부족해요."} : null;
         const renewalBonus = Number.isFinite(assessment.score) && assessment.projectPoints > 0
           ? {label:"단지 정비 가점", copy:`종합 평가에 +${assessment.projectPoints}점을 반영했어요`} : null;
-        const reasons = [priceReason, secondReason, renewalBonus].filter(Boolean).map(({label, copy}) => {
-          const body = copy.replace(/\s*최근 거래 1건 기준이라 참고해 주세요[.。]?$/, "").replace(/[.。\s]+$/, "");
-          return `<div><dt>${esc(label)}</dt><dd>${esc(body)}.</dd></div>`;
-        }).join("");
+        const reasons = [priceReason, assessment.projectReason, livingReason, tradeReason, renewalBonus]
+          .filter(Boolean).map(({label, copy}) => {
+            const body = copy.replace(/\s*최근 거래 1건 기준이라 참고해 주세요[.。]?$/, "").replace(/[.。\s]+$/, "");
+            return `<div><dt>${esc(label)}</dt><dd>${esc(body)}.</dd></div>`;
+          }).join("");
         const ratings = assessment.breakdown.map(row => {
           const ratio = Number.isFinite(row.points) ? row.points / row.max : null;
           const rating = ratio === null ? null
@@ -19841,7 +19875,7 @@
         ].join("") : `<h3 class="zpr-title">${esc(verdict.title)}</h3>`;
         summary = `<div class="zpr-head-panels">${panels}</div>`;
       }
-      const tradeCaution = !assessment || assessment.projectReason ? verdict.tradeEvidence : "";
+      const tradeCaution = !assessment ? verdict.tradeEvidence : "";
       return `<header class="zpr-head">
         ${zippickOverallRatingHtml(verdict, verdict.label)}
         ${verdict.reconstructionAdjustment ? `<p class="zpr-sub" data-zpr-reconstruction-adjustment>재건축${verdict.reconstructionAdjustment.reconstructionStars ? ` ${verdict.reconstructionAdjustment.reconstructionStars}점` : ""} 반영 후 ${verdict.stars.toFixed(1)}/5점 (+${verdict.reconstructionAdjustment.points.toFixed(1)}점)</p>` : ""}
