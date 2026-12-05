@@ -238,7 +238,7 @@ assert.equal(evaluate(item).purchaseAssessment.cashShortfall,0.18);
 assert.equal(evaluate(item).purchaseAssessment.score,evaluate({...item,policyImpact:{}}).purchaseAssessment.score);
 assert.doesNotMatch(render({...item,policyImpact:{}}),/자금 확인 필요/);
 assert.doesNotMatch(render({...item,policyImpact:{cashGapEok:-100,missingInputs:['income']}}),/자금 확인 필요/);
-assert.match(render({...item,locationScore:{}}),/평가 보류.*가격과 단지 조건을 확인할 자료가 필요해요/s);
+assert.match(render({...item,locationScore:{}}),/평가 보류.*<h3[^>]*>거주 여건을 평가할 자료가 부족해요[.].*평소보다 조금 비싼 편이에요/s);
 const candidateHeadlinePrice=()=>({priceEok:24});
 const make=(id,region,price,area=84)=>({...item,apartmentId:id,name:id,region,areaLabel:`${area}㎡`,
  latestDealDate:'2026-10-01',latestDealExclusiveArea:area,latestDealPriceEok:price});

@@ -31,6 +31,29 @@ for(const [tone,label,grade] of [['yes','매수 검토','좋음'],['yes','우선
 ''')
 
 
+
+def test_overall_stamp_splits_only_the_final_normal_grade_by_score():
+    run(['zippickOverallRatingHtml'], r'''
+const esc=String;
+for (const [grade,tone,score,displayed] of [
+ ['보통','conditional',60,'아쉬운 편'],['보통','conditional',64,'아쉬운 편'],
+ ['보통','conditional',65,'보통'],['보통','conditional',69,'보통'],
+ ['보통','conditional',70,'좋은 편'],['보통','conditional',74,'좋은 편'],
+ ['보통','conditional',78,'좋은 편'],
+ ['좋음','yes',78,'좋음'],['아쉬움','hold',62,'아쉬움'],
+ ['보통','conditional',null,'보통']
+]) {
+ const verdict={common:true,tone,insightHeadline:'거래 여건을 확인했어요.',purchaseAssessment:{score,grade}};
+ const html=zippickOverallRatingHtml(verdict);
+ assert.ok(html.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),html);
+ assert.equal(verdict.purchaseAssessment.grade,grade);
+ assert.equal(verdict.purchaseAssessment.score,score);
+ if (score===null) assert.doesNotMatch(html,/zpr-verdict-tag-score/);
+ else assert.ok(html.includes(`class="zpr-verdict-tag-score">${score}점</span>`));
+ assert.ok(html.includes('<h3 class="zpr-overall-opinion">거래 여건을 확인했어요.</h3>'));
+}
+''')
+
 def test_price_band_all_positions_and_data_limits():
     html = HTML.read_text()
     block = html[html.index('    function zippickPriceCheckBasis(item) {'):html.index('    function zippickReportFinance(item) {')]

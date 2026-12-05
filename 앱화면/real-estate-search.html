@@ -19428,35 +19428,38 @@
         return {...row, stars, grade};
       });
       const possible = breakdown.reduce((sum, row) => sum + (row.points === null ? 0 : row.max), 0);
-      const score = !Number.isFinite(price) || !Number.isFinite(living) || verdict.pending ? null
-        : Math.min(100, Math.round(100 * breakdown.reduce((sum, row) => sum + (row.points ?? 0), 0) / possible
-          + projectPoints));
+      const baseScore = !Number.isFinite(price) || !Number.isFinite(living) || verdict.pending ? null
+        : 100 * breakdown.reduce((sum, row) => sum + (row.points ?? 0), 0) / possible;
+      const score = baseScore === null ? null : Math.min(100, Math.round(baseScore + projectPoints));
       const finance = zippickReportFinance(item);
       const required = zpNum(finance.scenario?.requiredCashEok ?? finance.required);
       const cashShortfall = Number.isFinite(finance.cash) && finance.cash >= 0 && Number.isFinite(required)
         && required > 0 ? Math.round(Math.max(0, required - finance.cash) * 100) / 100 : 0;
       const limits = [];
-      const priceDisagreement = verdict.priceDisagreement && !band.historicalOnly;
-      const scoreLevel = score === null ? 0 : score >= 85 ? 5 : score >= 75 ? 4 : score >= 60 ? 3 : score >= 45 ? 2 : 1;
+      const purchaseLevel = points => points === null ? 0 : points >= 85 ? 5 : points >= 75 ? 4
+        : points >= 60 ? 3 : points >= 45 ? 2 : 1;
+      const scoreLevel = purchaseLevel(score);
       let level = scoreLevel;
-      if (level && (!Number.isFinite(peerPoints) || scores.priceReference || verdict.priceRatingCapped || priceDisagreement
-          || verdict.tradeDrop || possible < 100)) {
-        level = Math.min(level, 3);
-        if (priceDisagreement) limits.push("주변 비교와 단지 내 최신 거래의 가격 판단이 엇갈려요");
-        if (!Number.isFinite(peerPoints)) limits.push("같은 단지 거래를 기준으로 가격을 비교했어요");
-        else if (scores.priceReference) limits.push("가격 비교에 쓴 이 단지의 최근 거래가 1건이에요");
-        else if (verdict.priceRatingCapped) limits.push("가격 비교에 쓸 자료가 제한적이에요");
-        if (verdict.tradeDrop) limits.push("최근 거래가 크게 줄었어요");
-        if (possible < 100) limits.push(`확인된 항목 ${possible}점 만점을 100점으로 환산했어요`);
+      const cap = (max, copy, headline) => {
+        level = Math.min(level, max);
+        limits.push({max, copy, headline});
+      };
+      const tradeReduction = verdict.tradeEvidence || "최근 거래가 크게 줄었어요";
+      if (level) {
+        if (verdict.priceDisagreement && !band.historicalOnly)
+          cap(3, "주변 비교와 단지 내 최신 거래의 가격 판단이 엇갈려요", "price");
+        if (!Number.isFinite(peerPoints))
+          cap(3, "같은 단지 거래를 기준으로 가격을 비교했어요", "주변 단지와 비교할 거래가 부족해요");
+        else if (scores.priceReference) cap(3, "가격 비교에 쓴 이 단지의 최근 거래가 1건이에요");
+        else if (verdict.priceRatingCapped) cap(3, "가격 비교에 쓸 자료가 제한적이에요");
+        if (verdict.tradeDrop) cap(3, tradeReduction.replace(/[.。]+$/, ""));
+        if (possible < 100)
+          cap(3, `확인된 항목 ${possible}점 만점을 100점으로 환산했어요`, "확인할 수 있는 항목만으로 평가했어요");
+        if (price <= 2) cap(verdict.tradeDrop ? 2 : 3, "비교 가격이 높아요", "price");
+        if (cashShortfall)
+          cap(3, "입력한 자기자금으로는 예상 필요 현금이 부족해요");
       }
-      if (level && score !== null && price <= 2) {
-        level = Math.min(level, verdict.tradeDrop ? 2 : 3);
-        limits.push("비교 가격이 높아요");
-      }
-      if (cashShortfall && level) {
-        level = Math.min(level, 3);
-        limits.push("입력한 자기자금으로는 예상 필요 현금이 부족해요");
-      }
+      const appliedLimit = level < scoreLevel ? limits.find(limit => limit.max === level) : null;
       const label = verdict.pending ? "판단 준비 중" : ["판단 보류","다른 후보 우선","매수 보류","조건부 검토","매수 검토","우선 검토"][level];
       const tone = ["missing","risk","hold","conditional","yes","yes"][level];
       const rated = breakdown.filter(row => row.points !== null);
@@ -19469,10 +19472,11 @@
       const outcome = ["", "매우 아쉬워요", "아쉬워요", "보통이에요", "좋아요", "매우 좋아요"][level];
       let reason;
       if (!level) {
-        reason = verdict.pending ? "가격 비교 자료를 확인하고 있어요." : "가격과 단지 조건을 확인할 자료가 필요해요.";
-      } else if (level < scoreLevel) {
-        const limit = level === 2 && price <= 2 && verdict.tradeDrop ? "가격이 비싸고 최근 거래도 크게 줄었어요"
-          : limits[0];
+        reason = verdict.pending ? "가격 비교 자료를 확인하고 있어요."
+          : Number.isFinite(price) ? "거주 여건을 평가할 자료가 부족해요."
+          : "비교할 거래가 부족해 가격을 평가하기 어려워요.";
+      } else if (appliedLimit) {
+        const limit = level === 2 && verdict.tradeDrop ? "가격이 비싸고 최근 거래도 크게 줄었어요" : appliedLimit.copy;
         reason = `${limit}. 종합 등급은 ‘${grade}’까지예요.`;
       } else if (level === 3 && driver?.grade === "좋음") {
         reason = driver === breakdown[3] ? "종합 매수 여건은 보통이에요."
@@ -19484,55 +19488,65 @@
       } else {
         reason = `확인된 항목을 종합하면 매수 여건은 ${outcome}.`;
       }
-      const bandInHeadline = !Number.isFinite(peerPoints) && Number.isFinite(bandPoints);
+      const bothPrices = Number.isFinite(peerPoints) && Number.isFinite(bandPoints);
+      const priceBasis = bothPrices
+        ? `다른 단지와 비교한 ${scores.priceReference ? "최근 한 건" : "평균가"} ${peerPoints}점(${Math.round(peerShare * 100)}%)과 같은 단지에서 비교한 최근 거래 ${bandPoints}점(${Math.round((1 - peerShare) * 100)}%)을 합쳐 ${breakdown[0].stars.toFixed(1)}점이에요` : "";
+      const sentence = copy => String(copy || "").trim().split(/(?<=[.!?。])\s+/, 1)[0].replace(/[.。!?]+$/, "");
+      const usualPrice = (position, shift) => {
+        const degree = !Number.isFinite(shift) ? "" : shift > 6 ? "많이 " : "조금 ";
+        return {low:"평소보다 싼 편", similar:"평소 수준", high:`평소보다 ${degree}비싼 편`}[position];
+      };
+      const priceText = (() => {
+        if (verdict.pending) return "가격 비교 자료를 확인하고 있어요";
+        const recentPrice = {low:"저렴했어요", similar:"적정한 가격이었어요", high:"비쌌어요"}[band.position];
+        const recentTrade = recentPrice && `최근 거래는 같은 단지의 비슷한 집과 비교해 ${recentPrice}`;
+        if (!Number.isFinite(peerPoints) && Number.isFinite(bandPoints)) return recentTrade;
+        const comparison = item.priceComparison;
+        if (scores.priceReference) {
+          const shift = zpNum(comparison?.usualGapReference?.shiftPp);
+          if (comparison?.method === "simple" && zpNum(comparison.transactionCount) === 1 && Number.isFinite(shift)) {
+            const position = shift < -3 ? "low" : shift > 3 ? "high" : "similar";
+            const relativePrice = usualPrice(position, shift);
+            return position === verdict.price
+              ? `비교 단지와의 평소 가격 차이를 감안하면 이번 거래는 ${relativePrice}이에요`
+              : `이번 거래는 비교 단지 평균${{low:"보다 싸고", similar:"과 비슷하고", high:"보다 비싸고"}[verdict.price]}, 평소 가격 차이를 감안하면 ${relativePrice}이에요`;
+          }
+          return sentence(verdict.referencePriceSummary);
+        }
+        if (!Number.isFinite(peerPoints) || verdict.priceSource !== "usual_gap") return "";
+        const relativePrice = usualPrice(verdict.price, zpNum(comparison?.shiftPp));
+        if (!relativePrice) return sentence(verdict.priceSummary);
+        const peerGroup = verdict.peerPriceAssessment?.comparisonLabel || "주변 단지";
+        const averagePrice = `${peerGroup}와 비교한 평균 거래 가격은 ${relativePrice}`;
+        return bothPrices && recentTrade && verdict.price !== band.position
+          ? `${averagePrice}이고, ${recentTrade}` : `${averagePrice}이에요`;
+      })();
       const property = verdict.property;
       const age = zpNum(item.buildingAge);
       const ageScore = property?.metrics?.find(metric => metric.key === "age")?.score;
-      const olderBuilding = age >= 20 && Number.isFinite(ageScore) && ageScore < 50;
-      const propertyDetail = verdict.tradeDrop ? "최근 거래는 크게 줄었어요"
-        : olderBuilding ? `${verdict.price === "similar" && property.access >= 65 ? "입지는 좋지만 " : ""}${Math.round(age)}년 된 구축 아파트예요`
-        : breakdown[1].grade === "좋음" ? "거주 여건은 좋아요"
-        : breakdown[1].grade === "아쉬움" ? "거주 여건은 아쉬워요"
-        : property?.access >= 65 ? "입지는 좋아요"
-        : property?.building >= 65 ? "단지 규모와 연식 조건은 좋아요" : "";
-      const peerGroup = verdict.peerPriceAssessment?.comparisonLabel || "주변 단지";
-      const relativePrice = {low:"평소보다 싼 편", similar:"평소 수준", high:"평소보다 비싼 편"}[verdict.price];
-      const hasDrawback = verdict.tradeDrop || olderBuilding || breakdown[1].grade === "아쉬움";
-      const contrast = relativePrice && (verdict.price === "low" && hasDrawback || verdict.price === "high" && !hasDrawback);
-      const priceConclusion = relativePrice && (propertyDetail
-        ? `${peerGroup}와 비교해 가격은 ${relativePrice}${contrast ? "이지만" : "이고"}, ${propertyDetail}`
-        : `${peerGroup}와 비교해 가격은 ${relativePrice}이에요`);
-      const bothPrices = Number.isFinite(peerPoints) && Number.isFinite(bandPoints);
-      const mixedPrice = bothPrices && verdict.priceSource === "usual_gap" && verdict.price !== band.position;
-      const peerAverage = {low:"평소보다 낮지만", similar:"평소 수준이지만", high:"평소보다 높지만"}[verdict.price];
-      const recentPrice = {low:"가격대보다 쌌어요", similar:"가격대 안에 있어요", high:"가격대보다 비쌌어요"}[band.position];
-      const mixedSummary = mixedPrice
-        ? `${peerGroup}와 비교한 평균가는 ${peerAverage}, 최근 거래는 같은 단지 ${recentPrice}` : "";
-      const priceBasis = bothPrices
-        ? `다른 단지와 비교한 ${scores.priceReference ? "최근 한 건" : "평균가"} ${peerPoints}점(${Math.round(peerShare * 100)}%)과 같은 단지에서 비교한 최근 거래 ${bandPoints}점(${Math.round((1 - peerShare) * 100)}%)을 합쳐 ${breakdown[0].stars.toFixed(1)}점이에요` : "";
-      const priceText = mixedSummary || (bandInHeadline ? band.summary
-        : verdict.priceSource === "usual_gap" ? (officialStage
-          ? relativePrice && `${peerGroup}와 비교해 평균가는 ${relativePrice}이에요`
-          : priceConclusion) || verdict.priceSummary : verdict.referencePriceSummary || verdict.priceSummary);
-      const project = officialStage && (development?.historicalStage ? "현재 추진 상황을 확인해야 해요" : projectOutlook);
-      const strongLifestyle = level && breakdown[3].grade === "좋음";
-      const surrounding = strongLifestyle
-        ? "주변 생활권의 변화가 큰 편이에요" : "";
-      const reconstructionScenario = strongLifestyle && !officialStage
-        ? zippickReconstructionModel(item)?.statutoryAssessment?.preliminaryReview : null;
-      const scenarioVerdict = reconstructionScenario?.kind === "comparison"
-        && reconstructionScenario.target?.basis !== "zone_limits_scenario" ? reconstructionScenario.verdict : null;
-      const lowScenario = [1, 2].includes(scenarioVerdict?.referencePoints)
-        && [scenarioVerdict.currentFar, scenarioVerdict.targetFar].every(value => Number.isFinite(value) && value > 0);
-      const projectLimitation = strongLifestyle && !officialStage
-        ? renewal?.reconstructionStars <= 2 ? renewal.outlook
-          : lowScenario ? "단지 자체 재건축 잠재력은 참고 기준에서 낮아요" : ""
-        : "";
-      const insightHeadline = [officialStage, level ? priceText : null, surrounding,
-        level ? project || projectLimitation : null, reason]
-        .filter(Boolean).map(text => text.replace(/[.。\s]+$/, "")).join(". ") + ".";
+      const oldBuilding = age >= 20 && Number.isFinite(ageScore) && ageScore < 50;
+      const projectRaisedLevel = projectPoints > 0 && level > purchaseLevel(Math.round(baseScore));
+      const renewalDetail = oldBuilding && !officialStage && !projectRaisedLevel
+        ? zippickRenewalDirectionHeadline(item, "headline") : "";
+      const livingDetail = oldBuilding
+        ? renewalDetail ? `${property.access >= 65 ? "입지가 좋은 " : ""}${Math.round(age)}년 된 구축 단지이고, ${renewalDetail}`
+          : `${property.access >= 65 ? "입지는 좋고, 건물은 " : ""}${Math.round(age)}년 된 구축 아파트예요`
+        : {좋음:"거주 여건은 좋아요", 아쉬움:"거주 여건은 아쉬워요"}[breakdown[1].grade]
+          || (property?.access >= 65 ? "입지는 좋아요" : "");
+      const tradeDetail = verdict.tradeDrop ? tradeReduction
+        : {좋음:"최근 거래 여건은 좋아요", 아쉬움:"최근 거래 여건은 아쉬워요"}[breakdown[2].grade];
+      const nearbyDetail = {좋음:"주변 생활권의 변화가 큰 편이에요", 아쉬움:"주변 생활권의 변화는 적은 편이에요"}[breakdown[3].grade];
+      const driverText = [priceText, livingDetail, tradeDetail, nearbyDetail][breakdown.indexOf(driver)];
+      const limitText = appliedLimit?.headline === "price" ? priceText : appliedLimit?.headline || appliedLimit?.copy;
+      const lead = !level ? reason : limitText || (projectRaisedLevel ? renewal?.outlook : "") || driverText || priceText || reason;
+      const followUp = [priceText, verdict.tradeDrop ? tradeReduction : livingDetail, tradeDetail, nearbyDetail]
+        .find(copy => copy && sentence(copy) !== sentence(lead));
+      const headline = officialStage
+        ? [officialStage, priceText || "가격을 비교할 거래 자료가 부족해요"]
+        : [lead, followUp];
+      const insightHeadline = headline.map(sentence).filter(Boolean).map(copy => copy + ".").join(" ");
       return {...verdict, tone, label, stars:level || null, reconstructionAdjustment:undefined,
-        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits, reason, cashShortfall, projectPoints, projectReason, priceBasis}};
+        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectPoints, projectReason, priceBasis}};
     }
 
     function zippickActiveRenewalStage(development, evidence) {
@@ -21854,11 +21868,13 @@
       </div>`;
     }
 
-    function zippickRenewalDirectionHeadline(item, comparisonOnly = false) {
+    function zippickRenewalDirectionHeadline(item, mode = "detail") {
       const model = zippickReconstructionModel(item);
       const regulatory = model?.aiReview?.regulatoryComparison;
       if (!regulatory || model.status === "loading" || regulatory.sourceState
           || regulatory.status === "source_unavailable") return "";
+      if (mode === "headline" && (["stale", "connection_error", "invalid_source", "access_denied"].includes(model.status)
+          || ["completed", "cancelled"].includes(model.projectPlan?.status))) return "";
       const planning = model.redevelopmentPlanning;
       const statutory = regulatory.statutoryAssessment;
       const assessedRebuild = statutory ? (statutory.status === "ready" ? statutory.stars : null)
@@ -21873,18 +21889,29 @@
       const useEstimate = !valid(assessedRebuild) && valid(estimate?.referencePoints)
         && [estimate.currentFar, estimate.targetFar].every(value => Number.isFinite(value) && value > 0);
       const rebuild = useEstimate ? estimate.referencePoints : assessedRebuild;
+      const band = stars => stars >= 4 ? 2 : stars === 3 ? 1 : 0;
+      const endings = ["나빠요", "보통이에요", "좋아요"];
+      const rebuildBand = band(rebuild);
+      const remodelBand = band(remodel);
+      if (mode === "headline") {
+        const rebuildSubject = useEstimate ? "참고 시나리오상 재건축 여건은" : "재건축 여건은";
+        if (valid(rebuild) && (!valid(remodel) || rebuildBand === 2 && remodelBand < 2))
+          return `${rebuildSubject} ${endings[rebuildBand]}`;
+        if (valid(remodel) && (!valid(rebuild) || remodelBand === 2 && rebuildBand < 2))
+          return `리모델링 여건은 ${endings[remodelBand]}`;
+        if (valid(rebuild) && valid(remodel) && useEstimate) {
+          const firstClause = ["나쁘고", "보통이고", "좋고"][rebuildBand];
+          return `${rebuildSubject} ${firstClause} 리모델링 여건은 ${endings[remodelBand]}`;
+        }
+      }
       if (valid(rebuild) && valid(remodel)) {
-        const band = stars => stars >= 4 ? 2 : stars === 3 ? 1 : 0;
-        const endings = ["나빠요", "보통이에요", "좋아요"];
-        const rebuildBand = band(rebuild);
-        const remodelBand = band(remodel);
         if (useEstimate) return `참고 시나리오에서 재건축 여건은 ${endings[rebuildBand]}. 리모델링 여건은 ${endings[remodelBand]}.`;
         if (rebuildBand === remodelBand) return `재건축과 리모델링 여건은 둘 다 ${endings[rebuildBand]}.`;
         const firstClause = ["나쁘고", "보통이고", "좋고"][rebuildBand];
         return `재건축 여건은 ${firstClause}, 리모델링 여건은 ${endings[remodelBand]}.`;
       }
       // A single rating already has a heading in its own section.
-      if (comparisonOnly && (valid(rebuild) || valid(remodel))) return null;
+      if (mode === "comparison" && (valid(rebuild) || valid(remodel))) return null;
       const condition = stars => stars >= 4 ? "좋은 편이에요" : stars === 3 ? "보통이에요" : "불리한 편이에요";
       if (valid(rebuild)) return `${useEstimate ? "참고 시나리오에서 " : ""}재건축 건축 여건은 ${condition(rebuild)}.`;
       if (valid(remodel)) return `재건축 여건은 아직 평가하기 어렵고, 리모델링 여건은 ${condition(remodel)}.`;
@@ -21917,7 +21944,7 @@
       const conclusion = zippickReconstructionConclusion(item);
       if (!conclusion) return "";
       const hasOfficialProgress = conclusion.designationNotice?.verified === true || Boolean(conclusion.confirmed && conclusion.stage);
-      const direction = hasOfficialProgress ? "" : zippickRenewalDirectionHeadline(item, true);
+      const direction = hasOfficialProgress ? "" : zippickRenewalDirectionHeadline(item, "comparison");
       const completedStages = new Set();
       const timeline = zippickReconstructionTimelineHtml(
         zippickReconstructionProgressHtml(item, conclusion.designationNotice, completedStages),
@@ -24422,9 +24449,12 @@
         const grade = verdict.purchaseAssessment ? verdict.purchaseAssessment.grade : {yes:(verdict.label || label) === "우선 검토" ? "매우 좋음" : "좋음",
           conditional:"보통", hold:"아쉬움", risk:"매우 아쉬움"}[verdict.tone];
         const purchaseScore = verdict.purchaseAssessment?.score;
+        const stampGrade = grade === "보통" && Number.isFinite(purchaseScore)
+          ? purchaseScore >= 70 ? "좋은 편" : purchaseScore >= 65 ? "보통" : "아쉬운 편"
+          : grade;
         const stamp = grade ? `
             <span class="zpr-verdict-tag-caption">매수 여건</span>
-            <span class="zpr-verdict-tag-grade">${grade}</span>
+            <span class="zpr-verdict-tag-grade">${stampGrade}</span>
             ${Number.isFinite(purchaseScore) ? `<span class="zpr-verdict-tag-score">${esc(purchaseScore)}점</span>` : ""}`
           : verdict.pending ? "평가 준비 중" : "평가 보류";
         const headline = verdict.purchaseAssessment || verdict.reconstructionInHeadline || development?.remodelingPurchaseStage
@@ -27668,8 +27698,8 @@
         const ownDevelopmentCopy = zippickOwnDevelopmentCopy(item);
         const evidence = zippickReconstructionPurchaseEvidence(item);
         const stage = zippickActiveRenewalStage(ownDevelopmentCopy, evidence);
-        const title = stage ? zippickRenewalPurchaseHeadline({ownDevelopmentCopy, pending:collecting,
-          price:"missing", referencePriceSummary:"실거래 자료를 불러오지 못했어요"}, evidence, stage) : "";
+        const title = stage ? `${stage.replace(/[.。]+$/, "")}. ${collecting
+          ? "가격 비교 자료를 확인하고 있어요" : "실거래 자료를 불러오지 못했어요"}.` : "";
         return `<div class="zpr-report">${title ? `<h3 class="zpr-overall-opinion" role="status">${esc(title)}</h3>` : ""}
           ${stage ? zippickDevelopmentWithPlanningHtml(item) : zippickDevelopmentWithPlanningHtml(item, section)}${title ? "" : `<p class="zpr-score-note" role="status">${priceNote}</p>`}
           <button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button></div>`;
