@@ -33,6 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import apartment_leaders
 import config
+import kakao_station_distances
 import molit_transactions
 import real_estate_search
 import shared_data
@@ -1161,6 +1162,7 @@ def _absolute_leader_uncached(
         return None, None, None
 
     pairs = []
+    monthly_cache = {}
     for entity in entities:
         try:
             transactions = molit_transactions.transactions_for_apartment(
@@ -1169,6 +1171,7 @@ def _absolute_leader_uncached(
                 area_label="",
                 lookback_months=max(24, LOOKBACK_MONTHS),
                 entity=entity,
+                monthly_cache=monthly_cache,
             )
         except Exception:
             transactions = []
@@ -1179,6 +1182,7 @@ def _absolute_leader_uncached(
         pairs,
         area_bucket_value=apartment_leaders.DEFAULT_AREA_BUCKET,
         limit=1,
+        station_lookup=kakao_station_distances.cached_station_lookup(),
     )
     items = (
         ranking_payload.get("rankings", {})

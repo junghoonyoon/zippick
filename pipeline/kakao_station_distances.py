@@ -270,7 +270,10 @@ def cache_revision():
 
 
 def cached_record(entity):
-    records = _load_cache().get("records", {})
+    return _record_for_entity(entity, _load_cache().get("records", {}))
+
+
+def _record_for_entity(entity, records):
     record = records.get(entity_id(entity))
     if not isinstance(record, dict):
         legacy = records.get(_legacy_entity_id(entity))
@@ -283,7 +286,16 @@ def cached_record(entity):
 
 
 def cached_station(entity):
-    record = cached_record(entity)
+    return _station_from_record(cached_record(entity))
+
+
+def cached_station_lookup():
+    """Reuse one station-cache snapshot throughout a ranking calculation."""
+    records = _load_cache().get("records", {}).copy()
+    return lambda entity: _station_from_record(_record_for_entity(entity, records))
+
+
+def _station_from_record(record):
     if not record or record.get("status") not in {"ok", "station_not_found"}:
         return None
     lower_bound = record.get("stationDistanceLowerBound")

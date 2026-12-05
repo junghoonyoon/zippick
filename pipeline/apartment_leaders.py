@@ -575,6 +575,8 @@ def _base_metrics(
     transactions,
     reference_month,
     bucket,
+    *,
+    station_lookup=None,
 ):
     # 대장 페이지의 가격·상승률·거래량·신뢰도를 모두 선택 대표면적의
     # 실제 거래로 계산한다. 면적 환산은 하지 않는다.
@@ -646,7 +648,7 @@ def _base_metrics(
         if planned_move_in_label
         else (f"{completion_year}년 준공" if completion_year else None)
     )
-    cached_station = kakao_station_distances.cached_station(entity) or {}
+    cached_station = (station_lookup or kakao_station_distances.cached_station)(entity) or {}
     station_distance = (
         entity.get("nearestStationDistance")
         if entity.get("nearestStationDistance") is not None
@@ -1117,6 +1119,8 @@ def calculate_rankings_from_pairs(
     area_bucket_value=DEFAULT_AREA_BUCKET,
     reference_month=None,
     limit=DEFAULT_LIMIT,
+    *,
+    station_lookup=None,
 ):
     if area_bucket_value not in AREA_BUCKETS:
         raise ValueError("지원하지 않는 면적 구간입니다.")
@@ -1129,6 +1133,7 @@ def calculate_rankings_from_pairs(
             transactions,
             reference,
             area_bucket_value,
+            station_lookup=station_lookup,
         )
         for entity, transactions in entity_transactions
     ]

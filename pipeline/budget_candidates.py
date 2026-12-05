@@ -2578,7 +2578,8 @@ def _finalize_candidate_rows(
         map_entity = entity
         row["resultSchemaVersion"] = CANDIDATE_RESULT_SCHEMA_VERSION
         row.update(_candidate_identity_fields(row, entity))
-        apartment_reconstruction.attach(row, entity)
+        if not defer_report_data:
+            apartment_reconstruction.attach(row, entity)
         row["displayName"] = _candidate_display_name(row, entity)
         # 첫 화면부터 검수된 네이버 단지명·직링크를 쓴다. 이 작업은 로컬
         # 연결표만 읽으므로 외부 조회 실패가 후보 이름이나 시세 표시를 바꾸지
@@ -3273,11 +3274,20 @@ def budget_candidates(
             remaining = enrich_limit - len(preselected)
         if remaining > 0:
             preselected.extend(ranked_live[live_target:live_target + remaining])
-        # 후보 전체가 필요로 하는 (지역코드, 월)을 모아 한 번에 병렬 프리페치.
-        # 이후 개별 조회는 전부 캐시 히트가 되어 직렬 HTTP 왕복이 사라진다.
+        # 정적 가격대에는 최근 거래 날짜만 남기도 한다. 이 후보들까지 포함해
+        # 첫 개별 조회 전에 최근 월별 자료를 지역 단위로 미리 채운다.
+        missing_latest_price = [
+            row for row in rows
+            if _has_verified_price(row) and row.get("latestDealDate")
+            and not _float_value(row.get("latestDealPriceEok"))
+        ]
         recent_months = molit_transactions._deal_months()
-        prefetch_pairs = set()
-        for row in preselected:
+        districts = set()
+        checked = set()
+        for row in [*preselected, *missing_latest_price]:
+            if id(row) in checked:
+                continue
+            checked.add(id(row))
             try:
                 entity = _price_lookup_entity(row)
                 if not entity:
@@ -3286,38 +3296,25 @@ def budget_candidates(
                 for source_row in molit_transactions.source_rows_for_entity(
                     entity, row.get("region", ""),
                 ):
-                    for lawd_cd in molit_transactions.related_lawd_codes(
+                    districts.update(molit_transactions.related_lawd_codes(
                         molit_transactions._row_lawd_cd(source_row)
-                    ):
-                        for deal_ymd in recent_months:
-                            prefetch_pairs.add((lawd_cd, deal_ymd))
+                    ))
             except Exception:
                 continue
-
-        # 정적 국토부 가격대 파일은 거래 범위와 날짜만 보관하므로, 카드의
-        # 대표 가격은 반드시 같은 면적대의 가장 최근 거래 1건으로 다시 채운다.
-        # 앞선 우선순위 조회에서 밀린 단지도 범위가 대표값으로 남지 않게 한다.
-        for row in rows:
-            if (
-                not _has_verified_price(row)
-                or not row.get("latestDealDate")
-                or _float_value(row.get("latestDealPriceEok"))
-            ):
+        molit_transactions.prefetch_months(
+            (district, deal_ymd) for district in districts for deal_ymd in recent_months
+        )
+        for row in missing_latest_price:
+            if not _has_verified_price(row):
                 continue
             try:
                 _apply_live_price(row, preferred_min_area=min_area)
                 _apply_fit(row, budget_eok)
                 row["_score"] = _candidate_score(
-                    row,
-                    _price_lookup_entity(row),
-                    purpose,
-                    priority,
-                    commute,
-                    price_strategy,
+                    row, _price_lookup_entity(row), purpose, priority, commute, price_strategy,
                 )
             except Exception:
                 continue
-        molit_transactions.prefetch_months(prefetch_pairs)
         for row in preselected:
             try:
                 _apply_live_price(row, preferred_min_area=min_area)

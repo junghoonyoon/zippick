@@ -19,6 +19,28 @@ import budget_candidates  # noqa: E402
 import real_estate_search  # noqa: E402
 
 
+def test_leader_month_reuse_fetches_each_month_once_without_crossing_trade_kinds():
+    sell = molit_transactions.TRANSACTION_KIND_APARTMENT
+    presale = molit_transactions.TRANSACTION_KIND_PRESALE
+    row = {"lawdCd": "11740"}
+    month = "202610"
+    cache = {}
+    sales = [{"apartment": "실거래 단지"}]
+    rights = [{"apartment": "분양권 단지"}]
+    with mock.patch.object(molit_transactions, "_deal_months", return_value=[month]), \
+         mock.patch.object(molit_transactions, "prefetch_months"), \
+         mock.patch.object(molit_transactions, "_row_lawd_cd", return_value="11740"), \
+         mock.patch.object(molit_transactions, "fetch_month", side_effect=[sales, rights]) as fetch, \
+         mock.patch.object(molit_transactions, "_matching_transactions",
+                           side_effect=lambda rows, name, area, window, monthly: monthly[("11740", month)]):
+        for kind, expected in ((sell, sales), (sell, sales), (presale, rights), (presale, rights)):
+            actual = molit_transactions._transactions_for_apartment_kind(
+                [row], "단지", "", 1, kind, monthly_cache=cache,
+            )
+            assert actual == expected
+        assert fetch.call_count == 2
+
+
 class MolitTransactionsTest(unittest.TestCase):
     def test_cached_sale_price_search_uses_normal_recent_sales_at_both_bounds(self):
         from tempfile import TemporaryDirectory

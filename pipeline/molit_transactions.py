@@ -1701,17 +1701,20 @@ def transactions_for_apartment(
     area_label="",
     lookback_months=RECENT_LOOKBACK_MONTHS,
     entity=None,
+    *,
+    monthly_cache=None,
 ):
     rows = source_rows_for_entity(entity, region) if entity else source_rows(name, region)
     if not rows:
         return []
+    cache_options = {"monthly_cache": monthly_cache} if monthly_cache is not None else {}
     transaction_kinds = _transaction_kinds_for_apartment(name, region, entity)
     if len(transaction_kinds) > 1:
         return _dedupe_transactions([
             transaction
             for transaction_kind in transaction_kinds
             for transaction in _transactions_for_apartment_kind(
-                rows, name, area_label, lookback_months, transaction_kind,
+                rows, name, area_label, lookback_months, transaction_kind, **cache_options,
             )
         ])
     transaction_kind = transaction_kind_for_apartment(name, region)
@@ -1721,6 +1724,7 @@ def transactions_for_apartment(
         area_label,
         lookback_months,
         transaction_kind,
+        **cache_options,
     )
     if transaction_kind == TRANSACTION_KIND_PRESALE:
         completed_transactions = _transactions_for_apartment_kind(
@@ -1729,6 +1733,7 @@ def transactions_for_apartment(
             area_label,
             lookback_months,
             TRANSACTION_KIND_APARTMENT,
+            **cache_options,
         )
         if _latest_trade_date(completed_transactions) > _latest_trade_date(transactions):
             return completed_transactions
@@ -1741,6 +1746,8 @@ def _transactions_for_apartment_kind(
     area_label,
     lookback_months,
     transaction_kind,
+    *,
+    monthly_cache=None,
 ):
     lawd_cds = sorted({
         code
@@ -1748,25 +1755,30 @@ def _transactions_for_apartment_kind(
         for code in related_lawd_codes(_row_lawd_cd(row))
     })
     month_values = _deal_months(lookback_months)
-    prefetch_months(
-        ((lawd_cd, deal_ymd) for lawd_cd in lawd_cds for deal_ymd in month_values),
-        transaction_kind=transaction_kind,
-    )
+    # A leader calculation compares hundreds of complexes in the same
+    # district against one set of monthly source files.
+    source_months = monthly_cache if monthly_cache is not None else {}
     monthly = {}
+    missing = []
     for lawd_cd in lawd_cds:
         for deal_ymd in month_values:
-            try:
-                monthly[(lawd_cd, deal_ymd)] = (
-                    fetch_month(
-                        lawd_cd,
-                        deal_ymd,
-                        transaction_kind=transaction_kind,
-                    )
-                    if transaction_kind == TRANSACTION_KIND_PRESALE
-                    else fetch_month(lawd_cd, deal_ymd)
-                )
-            except Exception:
-                continue
+            key = (transaction_kind, lawd_cd, deal_ymd)
+            if key in source_months:
+                monthly[(lawd_cd, deal_ymd)] = source_months[key]
+            else:
+                missing.append((lawd_cd, deal_ymd))
+    prefetch_months(missing, transaction_kind=transaction_kind)
+    for lawd_cd, deal_ymd in missing:
+        try:
+            items = (
+                fetch_month(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
+                if transaction_kind == TRANSACTION_KIND_PRESALE
+                else fetch_month(lawd_cd, deal_ymd)
+            )
+        except Exception:
+            continue
+        monthly[(lawd_cd, deal_ymd)] = items
+        source_months[(transaction_kind, lawd_cd, deal_ymd)] = items
     return _matching_transactions(rows, name, area_label, lookback_months, monthly)
 
 

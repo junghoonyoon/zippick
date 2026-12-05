@@ -2,7 +2,7 @@
 from test_report_loading import CORE, HARNESS, run_js
 
 BUTTONS = ['budgetCandidateReportReady', 'budgetCandidateReportButtonState',
-           'candidateReportActionHtml', 'budgetReportMessageHtml']
+           'candidateReportActionHtml', 'budgetReportMessageHtml', 'candidateLoadingLinesHtml']
 QUEUE = ['budgetReportRowIsCurrent', 'prepareBudgetCandidateReports',
          'drainBudgetReportQueue', 'canOpenBudgetCandidateReport']
 
@@ -14,8 +14,11 @@ const zippickTradeAreaScope=i=>({minSqm:i.area,maxSqm:i.area,upperInclusive:true
 let currentBudgetData={candidateScoreDataReady:false,enrichmentPending:true};
 const item={name:'남서울힐스테이트',area:59,budgetReportRequired:true};
 for(const action of ['data-candidate-detail-open','data-candidate-map-detail-open']) {
- assert.match(candidateReportActionHtml(item,action),/ disabled/);
- assert.match(candidateReportActionHtml(item,action),/분석 준비 중/);
+ const html=candidateReportActionHtml(item,action);
+ assert.match(html,/ disabled hidden/);
+ assert.match(html,/candidate-loading-lines/);
+ assert.match(html,/분석 자료 준비 중/);
+ assert.doesNotMatch(html,/spinner/);
 }
 currentBudgetData.candidateScoreDataReady=true;
 assert.equal(budgetCandidateReportButtonState(item).disabled,true);
@@ -42,25 +45,36 @@ const esc=String, spinnerHtml=()=>'<i>spinner</i>', candidateIdentityKey=i=>i.na
 const zippickTradeAreaScope=i=>({minSqm:i.area,maxSqm:i.area,upperInclusive:true});
 const item={name:'강동리엔파크14단지',area:59,budgetReportRequired:true,reportPeerState:'error'};
 const currentBudgetData={candidateScoreDataReady:true};
-const buttons=Array.from({length:2},()=>({dataset:{budgetReportKey:item.name},setAttribute(k,v){this[k]=v;}}));
+const buttons=Array.from({length:2},()=>({dataset:{budgetReportKey:item.name}}));
 const messages=Array.from({length:2},()=>({dataset:{budgetReportMessage:item.name}}));
-const document={querySelectorAll:s=>s==='[data-budget-report-key]'?buttons:messages};
+const placeholders=Array.from({length:2},()=>({dataset:{budgetReportPlaceholder:item.name}}));
+const document={querySelectorAll:s=>({
+ '[data-budget-report-key]':buttons,'[data-budget-report-message]':messages,
+ '[data-budget-report-placeholder]':placeholders
+})[s]};
 refreshBudgetReportButton(item);
-for(const b of buttons){assert.equal(b.disabled,true);assert.equal(b['aria-busy'],'false');assert.equal(b.innerHTML,'분석 보기 불가');}
+for(const b of buttons){assert.equal(b.disabled,true);assert.equal(b.hidden,false);assert.equal(b.textContent,'분석 보기 불가');}
 for(const m of messages){assert.equal(m.hidden,false);assert.match(m.textContent,/나중에 다시 검색/);}
+for(const ph of placeholders) assert.equal(ph.hidden,true);
+item.reportPeerState='loading';
+refreshBudgetReportButton(item);
+for(const b of buttons) assert.equal(b.hidden,true);
+for(const ph of placeholders) assert.equal(ph.hidden,false);
 item.reportPeerState='ready';item.reportPeerResolvedKey=zippickReportAreaKey(item);
 refreshBudgetReportButton(item);
-for(const b of buttons){assert.equal(b.disabled,false);assert.equal(b.innerHTML,'집픽 분석 보기');}
+for(const b of buttons){assert.equal(b.disabled,false);assert.equal(b.hidden,false);assert.equal(b.textContent,'집픽 분석 보기');}
 for(const m of messages){assert.equal(m.hidden,true);assert.equal(m.textContent,'');}
+for(const ph of placeholders) assert.equal(ph.hidden,true);
 """)
 
 
 def test_visible_reports_are_bounded_deduplicated_and_stale_searches_do_not_update():
     run_js([*CORE, *QUEUE], HARNESS + r"""
 const budgetReportQueue=[],budgetReportQueued=new WeakSet();let budgetReportsInFlight=0;
-const pending=[],started=[],updated=[];
+const pending=[],started=[],updated=[],charted=[];
 const fetchAptReport=(name)=>{started.push(name);return new Promise(resolve=>pending.push({name,resolve}));};
 const refreshBudgetReportButton=()=>{},refreshMarketInsight=item=>updated.push(item.name);
+const enrichMarketInsights=rows=>charted.push(...rows.map(row=>row.name));
 const rows=['A','B','C','D'].map(name=>({...candidate(name,59),budgetReportRequired:true}));
 let currentBudgetData={candidateScoreDataReady:false,candidates:rows};
 (async()=>{
@@ -79,6 +93,7 @@ let currentBudgetData={candidateScoreDataReady:false,candidates:rows};
  assert.deepEqual(started,['A','B','C','새 검색'],'old queued D must be skipped');
  pending[2].resolve(response('C',59));pending[3].resolve(response('새 검색',84));await tick();
  assert.deepEqual(updated,['A','새 검색'],'old completion cannot update the current cards');
+ assert.deepEqual(charted,['A','새 검색'],'optional charts must wait for report completion');
  assert.equal(budgetReportsInFlight,0);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """)
@@ -87,7 +102,7 @@ let currentBudgetData={candidateScoreDataReady:false,candidates:rows};
 def test_failed_preparation_retries_without_opening_partial_report():
     run_js([*CORE,*QUEUE,'budgetCandidateReportButtonState'], HARNESS + r"""
 const budgetReportQueue=[],budgetReportQueued=new WeakSet();let budgetReportsInFlight=0;
-const refreshBudgetReportButton=()=>{},refreshMarketInsight=()=>{};
+const refreshBudgetReportButton=()=>{},refreshMarketInsight=()=>{},enrichMarketInsights=()=>{};
 const item={...candidate('재시도 단지',59),budgetReportRequired:true};
 let currentBudgetData={candidateScoreDataReady:true,candidates:[item]},calls=0,searches=0;
 const loadBudgetCandidates=async()=>{searches++;};

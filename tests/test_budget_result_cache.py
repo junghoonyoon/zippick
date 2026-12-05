@@ -135,11 +135,15 @@ class BudgetResultCacheTest(unittest.TestCase):
         self.assertTrue(result["candidateScoreDataReady"])
         thread.assert_not_called()
 
-    def test_staged_result_returns_fast_payload_then_completed_enrichment(self):
+    def test_staged_result_enqueues_one_real_search_and_returns_before_calculating(self):
+        started = threading.Event()
+        release = threading.Event()
+
         def calculate(**arguments):
             self.assertTrue(arguments["defer_report_data"])
-            if arguments.get("fast_mode"):
-                return {"candidates": [{"name": "1차 후보"}], "initialStage": True}
+            self.assertFalse(arguments.get("fast_mode"))
+            started.set()
+            release.wait(2)
             return {
                 "candidates": [{"name": "보강 후보", "signals": {"status": "ok", "score": 60}}],
                 "initialStage": False,
@@ -149,12 +153,17 @@ class BudgetResultCacheTest(unittest.TestCase):
              mock.patch.object(search_server, "BUDGET_CACHE_DIR", Path(directory)), \
              mock.patch.object(search_server, "BUDGET_JOBS", {}), \
              mock.patch.object(search_server.molit_transactions, "configured", return_value=True), \
-             mock.patch.object(search_server.budget_candidates, "budget_candidates", side_effect=calculate):
+             mock.patch.object(search_server.budget_candidates, "budget_candidates", side_effect=calculate) as builder:
             initial = search_server._start_staged_budget_payload("staged", {"budget": "7.9"})
             self.assertTrue(initial["enrichmentPending"])
-            self.assertEqual(initial["candidates"][0]["name"], "1차 후보")
-            self.assertTrue(initial["firstLookReady"])
+            self.assertEqual(initial["candidates"], [])
+            self.assertEqual(initial["enrichmentStage"], "candidate_filter")
             self.assertFalse(initial["verifiedResultReady"])
+            self.assertTrue(started.wait(1))
+            duplicate = search_server._start_staged_budget_payload("staged", {"budget": "7.9"})
+            self.assertEqual(duplicate["enrichmentJobId"], initial["enrichmentJobId"])
+            builder.assert_called_once()
+            release.set()
 
             deadline = time.time() + 2
             completed = None

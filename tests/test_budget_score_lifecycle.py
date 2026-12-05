@@ -87,14 +87,14 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         """)
 
     def test_terminal_score_failure_has_no_spinner(self):
-        self.run_js(["candidateScorePendingHtml", "budgetBackgroundStatusHtml"], """
+        self.run_js(["candidateScorePendingHtml", "budgetBackgroundStatusHtml", "candidateLoadingLinesHtml"], """
           const assert=require('node:assert/strict');const spinnerHtml=()=>'<i class="spinner"></i>';
           let currentBudgetData={enrichmentPending:true,candidateScoreDataReady:false};
-          assert.match(candidateScorePendingHtml(),/spinner/);
+          assert.match(candidateScorePendingHtml(),/candidate-loading-lines/);
           for(const stage of ['score_error','timeout']) {
             currentBudgetData={enrichmentPending:false,candidateScoreDataReady:false,enrichmentStage:stage};
             for(const html of [candidateScorePendingHtml(),budgetBackgroundStatusHtml(currentBudgetData)]) {
-              assert.doesNotMatch(html,/spinner|계산하고 있어요/);assert.match(html,/다시 검색/);
+              assert.doesNotMatch(html,/candidate-loading-lines|spinner|계산하고 있어요/);assert.match(html,/다시 검색/);
             }
           }
           assert.equal(budgetBackgroundStatusHtml({candidateScoreDataReady:true}),'');
@@ -140,6 +140,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         self.run_js(["restoreRefreshPageState"], """
           const assert=require('node:assert/strict');
           const refreshPageStateKey='refresh',refreshPageStateTtlMs=1800000;
+          const SHOW_FLOW_MAP_TAB=true;
           const state={savedAt:Date.now(),page:'condition-results',currentPurchasePower:{budgetEok:14},scrollY:0};
           const sessionStorage={getItem:()=>JSON.stringify(state),removeItem(){}};
           let currentPurchasePower=null,searches=0,view='';

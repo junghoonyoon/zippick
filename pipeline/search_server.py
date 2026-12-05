@@ -3059,13 +3059,15 @@ def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
             lambda payload: _update_budget_job_verified_result(job_id, payload)
         )
         payload = _load_budget_payload(cache_key, progress_arguments)
+        failed = bool(payload.get("error")) or int(payload.get("status") or 200) >= 400
         payload.update({
             "enrichmentPending": False,
-            "enrichmentStage": "complete",
-            "verifiedResultReady": True,
-            "candidateScoreDataReady": True,
+            "enrichmentStage": "error" if failed else "complete",
+            "verifiedResultReady": not failed,
+            "candidateScoreDataReady": not failed,
         })
-        _schedule_budget_optional_links(cache_key, payload)
+        if not failed:
+            _schedule_budget_optional_links(cache_key, payload)
     except Exception as exc:
         with BUDGET_JOBS_LOCK:
             verified = (BUDGET_JOBS.get(job_id) or {}).get("verifiedResult")
@@ -3160,6 +3162,7 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
     if cached:
         return cached
 
+    configured = molit_transactions.configured()
     with BUDGET_JOBS_LOCK:
         for job_id, job in BUDGET_JOBS.items():
             if job.get("cacheKey") != cache_key:
@@ -3180,12 +3183,35 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
                 "enrichmentStage": (
                     "flow_score"
                     if job.get("verifiedResult")
-                    else "live_data"
+                    else (job.get("progress") or {}).get("enrichmentStage", "candidate_filter")
                 ),
             })
             return initial
+        if configured:
+            # The browser never displays candidates until price verification finishes.
+            # Enqueue the real search once instead of calculating a hidden, duplicate list.
+            job_id = uuid.uuid4().hex[:12]
+            initial = {
+                "candidates": [],
+                "initialStage": True,
+                "verifiedResultReady": False,
+                "candidateScoreDataReady": False,
+                "enrichmentPending": True,
+                "enrichmentStage": "candidate_filter",
+                "enrichmentJobId": job_id,
+            }
+            BUDGET_JOBS[job_id] = {
+                "cacheKey": cache_key,
+                "startedAt": time.time(),
+                "done": False,
+                "initial": initial,
+                "verifiedResult": None,
+                "result": None,
+                "progress": {"enrichmentStage": "candidate_filter"},
+            }
+            _trim_budget_jobs_locked()
 
-    if not molit_transactions.configured():
+    if not configured:
         initial_arguments = {**candidate_arguments, "fast_mode": True}
         initial = budget_candidates.budget_candidates(**initial_arguments)
         if initial.get("error") or int(initial.get("status") or 200) >= 400:
@@ -3204,61 +3230,13 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
         })
         return initial
 
-    initial_arguments = {
-        **candidate_arguments,
-        "all_matches": False,
-        "fast_mode": True,
-        "limit": min(max(int(candidate_arguments.get("limit") or 6), 1), 6),
-    }
-    try:
-        initial = budget_candidates.budget_candidates(**initial_arguments)
-    except Exception:
-        initial = {
-            "candidates": [],
-            "initialStage": True,
-            "verifiedResultReady": False,
-            "candidateScoreDataReady": False,
-        }
-    if initial.get("error") or int(initial.get("status") or 200) >= 400:
-        initial = {
-            "candidates": [],
-            "initialStage": True,
-            "verifiedResultReady": False,
-            "candidateScoreDataReady": False,
-        }
-    initial = json.loads(json.dumps(initial, ensure_ascii=False))
-    initial.update({
-        "initialStage": True,
-        "verifiedResultReady": False,
-        "enrichmentPending": True,
-        "enrichmentStage": "transaction_fetch",
-        "firstLookReady": bool(_budget_payload_rows(initial)),
-    })
-    job_id = uuid.uuid4().hex[:12]
-    with BUDGET_JOBS_LOCK:
-        BUDGET_JOBS[job_id] = {
-            "cacheKey": cache_key,
-            "startedAt": time.time(),
-            "done": False,
-            "initial": initial,
-            "verifiedResult": None,
-            "result": None,
-            "progress": {"enrichmentStage": "transaction_fetch"},
-        }
-        _trim_budget_jobs_locked()
     thread = threading.Thread(
         target=_run_budget_enrichment,
         args=(job_id, cache_key, candidate_arguments),
         daemon=True,
     )
     thread.start()
-    initial = json.loads(json.dumps(initial, ensure_ascii=False))
-    initial.update({
-        "enrichmentJobId": job_id,
-        "enrichmentPending": True,
-        "enrichmentStage": "transaction_fetch",
-    })
-    return initial
+    return dict(initial)
 
 
 def _prewarm_budget_transaction_cache():

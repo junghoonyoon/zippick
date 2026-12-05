@@ -2830,7 +2830,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         focus_match = re.search(
             r"function focusBudgetCandidateResult\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
@@ -3176,7 +3176,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         match = re.search(
             r"function renderBudgetCandidates\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
@@ -3220,7 +3220,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         render_match = re.search(
             r"function renderBudgetCandidates\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
@@ -3319,9 +3319,9 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('document.body.classList.remove("candidate-map-open");', loading_body)
         self.assertIn("removeCandidateMapPortal();", loading_body)
         self.assertIn("budgetResultEl.innerHTML = budgetEnrichmentHtml(0);", loading_body)
-        self.assertIn("const totalSeconds = 10;", html)
-        self.assertIn("const stageSeconds = totalSeconds / stageCount;", html)
-        self.assertIn("Math.max(currentStage, timeStage)", html)
+        self.assertIn("const stageIndex = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);", html)
+        self.assertIn('updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);', html)
+        self.assertNotIn("Math.max(currentStage, timeStage)", html)
         self.assertIn('const restoreMapAfterSearch = candidateViewMode === "map" && candidateMapOrigin === "budget";', load_body)
         self.assertLess(
             load_body.index("const restoreMapAfterSearch"),
@@ -3421,7 +3421,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         render_match = re.search(
             r"function renderBudgetCandidates\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
@@ -3430,7 +3430,8 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         body = render_match.group("body")
         self.assertIn("mountCandidateMapPortal();", body)
         self.assertIn("syncCompareSelection();", body)
-        self.assertIn("enrichMarketInsights(rows);", body)
+        self.assertIn("enrichMarketInsights(rows.filter(item => budgetCandidateReportReady(item)", body)
+        self.assertIn("enrichMarketInsights([item]);", html)
         post_portal_sync_index = body.index("syncCompareSelection();", body.index("mountCandidateMapPortal();"))
         self.assertLess(
             body.index("mountCandidateMapPortal();"),
@@ -3438,14 +3439,14 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         self.assertLess(
             post_portal_sync_index,
-            body.index("enrichMarketInsights(rows);"),
+            body.index("enrichMarketInsights(rows.filter"),
         )
 
     def test_budget_candidate_cards_render_compare_controls(self):
         html = APP_HTML.read_text(encoding="utf-8")
         render_match = re.search(
             r"function renderBudgetCandidates\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
@@ -3645,7 +3646,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         focus_match = re.search(
             r"function focusBudgetCandidateResult\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
@@ -4288,7 +4289,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         render_match = re.search(
             r"function renderBudgetCandidates\b(?P<body>.*?)"
-            r"\n    function budgetLoadingStageIndex",
+            r"\n    function updateBudgetLoading",
             html,
             re.DOTALL,
         )
