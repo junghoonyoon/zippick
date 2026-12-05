@@ -18951,7 +18951,7 @@
             : ["pending", "loading"].includes(comparison.status) || ["pending", "loading"].includes(item?.reportPeerState)
               ? `${peerLabel}와 평균 거래 가격을 비교할 자료를 불러오고 있어요`
               : `${peerLabel}와 평균 거래 가격을 비교할 자료가 부족해요`;
-      // 현재 가격 차이는 표본이 한 곳이어도 제목에 표시할 수 있다. 평소 대비 판단과 별점은 기존 근거를 사용한다.
+      // 실제 비교가 되면 표본이 한 건이어도 가격 비교 섹션에 참고 별점을 표시한다.
       const differencePct = zpNum(comparison.differencePct);
       const hasCurrentPeerPrice = missingPrice && comparison.status === "ready"
         && ["simple", "usual_gap"].includes(comparison.method) && peers.length > 0
@@ -18962,7 +18962,7 @@
         && peers.some(peer => zpNum(peer.averagePriceEok) > 0 && zpNum(peer.exclusiveArea) > 0 && zpNum(peer.transactionCount) > 0)
         && item?.priceIdentityVerified !== false && !["error", "pending", "loading"].includes(item?.reportPeerState);
       const historicalPeerPrice = !recentTradeMonth || periodMonths > 6 && recentCount < 2;
-      // 가격 별점에 쓸 수 없는 과거 비교라도, 확인된 연도별 자료는 차트에 보여준다.
+      // 과거 거래는 확인된 연도별 차트와 해당 기간의 참고 별점에 쓴다.
       const hasUsualPeerHistory = hasCurrentPeerPrice && comparison.method === "usual_gap"
         && Number.isFinite(zpNum(comparison.currentGapPct)) && Number.isFinite(zpNum(comparison.usualGapPct))
         && (comparison.yearlyGaps || []).some(entry => Number.isFinite(zpNum(entry.gapPct)));
@@ -18986,7 +18986,8 @@
           const direction = historicalVerdict[comparison.position] || "평소 수준이었어요";
           peerPriceTitle = `이 단지의 과거 평균 거래 가격은 ${peerLabel}와 비교하면 ${direction}`;
         } else if (historicalPeerPrice) {
-          peerPriceTitle = `이 단지의 ${adjustment}과거 평균 거래 가격은 ${priceGap}`;
+          const tradeLabel = count === 1 ? (recentTradeMonth ? "거래 1건의 가격" : "과거 거래 1건의 가격") : "과거 평균 거래 가격";
+          peerPriceTitle = `이 단지의 ${adjustment}${tradeLabel}은 ${priceGap}`;
         } else {
           const limitation = count < 2
             ? `이 단지의 거래 ${count}건으로 비교했어요. 평소보다 싼지 비싼지는 판단하기 어려워요`
@@ -19337,12 +19338,21 @@
       const title = `${priceTitle}. ${synthesis.text.replace(/[.。]+$/, "")}`;
       const priceScore = referenceSingleTrade ? ({low:4, similar:3, high:2})[price]
         : missingPrice ? null : zippickPriceComparisonStars(shift);
+      // 섹션 별점은 바로 아래 차트의 기간과 비교 방식을 따른다.
+      const peerReferenceScore = hasCurrentPeerPrice
+        ? hasUsualPeerHistory
+          ? Math.max(2, Math.min(4, zippickPriceComparisonStars(Number.isFinite(shift)
+            ? shift : zpNum(comparison.currentGapPct) - zpNum(comparison.usualGapPct))))
+          : differencePct < -5 ? 4 : differencePct > 5 ? 2 : 3
+        : null;
       const propertyAverage = (property.access + property.building) / 2;
       const propertyScore = property.grade === "missing" ? null : Number((propertyAverage / 20).toFixed(1));
       const verdict = {common:true, pending, version:"common-purchase-v14", tone, label:pending ? "판단 준비 중" : labels[tone],
         stars:reconstructionAdjustment?.score ?? ({yes:priorityCandidate ? 5 : 4, conditional:3, hold:2, risk:1})[tone] ?? null,
         ...(reconstructionAdjustment ? {reconstructionAdjustment} : {}),
-        scores:{price:priceScore, property:propertyScore, ...(referenceSingleTrade ? {priceReference:true} : {})},
+        scores:{price:priceScore, property:propertyScore,
+          ...(peerReferenceScore !== null ? {peerReference:peerReferenceScore} : {}),
+          ...(referenceSingleTrade ? {priceReference:true} : {})},
         peerPriceAssessment, bandEvidence, referencePriceSummary, referenceHeadline,
         reviewHeadline, title, priceTitle, priceComparisonBasis, summary:synthesis.text, summaryFactors:synthesis.factors, reason:pending ? "가격 비교 자료를 불러오고 있어요. 자료가 준비되면 매수 판단을 보여드려요" : reason, property, price, priceSummary, priceSource, priceDisagreement, limitedPrice, priceRatingCapped, tradeDrop,
         reliableComparison, moderateEvidence, olderLargeCandidate, priorityCandidate, compoundedRisk, largePriceBurden,
@@ -24290,8 +24300,9 @@
     function zippickSectionRatingData(item, label, reportScores) {
       let title = "", points = NaN, maxPoints = NaN;
       if (label === "가격 비교") {
-        title = reportScores?.priceReference ? "가격 참고 별점 · 최근 6개월 거래 1건 기준" : "가격 비교 점수";
-        if (reportScores) points = reportScores.price;
+        title = Number.isFinite(reportScores?.peerReference) ? "가격 비교 참고 별점"
+          : reportScores?.priceReference ? "가격 참고 별점 · 최근 6개월 거래 1건 기준" : "가격 비교 점수";
+        if (reportScores) points = reportScores.peerReference ?? reportScores.price;
         else if (zippickHasPriceComparison(item) && item.priceComparison.method !== "simple")
           points = zippickPriceComparisonStars(zpNum(item.priceComparison.shiftPp));
         maxPoints = 5;
@@ -25567,11 +25578,11 @@
       if (comparison.method === "peer_reference") return comparison.referenceReason === "different_area"
         ? "면적을 최대 25% 넓혀 찾은 참고 자료예요. 원래 면적과 거래 가격을 표시하며, 주변 시세 평균과 가격 별점에는 넣지 않아요."
         : "이 단지의 가격과 직접 비교하지 않고, 같은 면적대 다른 단지의 거래만 보여드려요. 가격 별점에는 넣지 않아요.";
-      const referenceNote = "현재 가격 별점에는 쓰지 않아요.";
       if (comparison.method === "simple") {
+        const tradeCount = zpNum(comparison.transactionCount);
         return comparison.referencePast
-          ? `최근 ${comparison.periodMonths}개월 거래를 참고로 비교했어요. ${referenceNote}`
-          : "평소 가격 차이를 계산할 거래가 적어 지금 가격만 비교했어요. 동네 차이는 감안하지 못했어요.";
+          ? `최근 ${comparison.periodMonths}개월 거래${tradeCount === 1 ? " 1건으로" : "로"} 비교했어요.`
+          : "평소 가격 차이를 계산할 거래가 적어 비교 기간의 가격만 비교했어요. 동네 차이는 감안하지 못했어요.";
       }
       const now = zpNum(comparison.currentGapPct);
       const usual = zpNum(comparison.usualGapPct);
@@ -25579,7 +25590,7 @@
         : Math.abs(value) < (comparison.referencePast ? 0.05 : 1) ? (past ? "비슷했어요" : "비교 단지와 비슷해요")
         : `${comparison.referencePast ? Math.abs(value) : Math.round(Math.abs(value))}% ${value < 0 ? (past ? "쌌어요" : "싸요") : (past ? "비쌌어요" : "비싸요")}`;
       if (comparison.referencePast) {
-        return `평소에는 비교 단지보다 ${gapText(usual, true)}. 최근 ${comparison.periodMonths}개월 거래로는 ${gapText(now, true)}. ${referenceNote}`;
+        return `평소에는 비교 단지보다 ${gapText(usual, true)}. 최근 ${comparison.periodMonths}개월 거래로는 ${gapText(now, true)}.`;
       }
       const nowText = gapText(now);
       if (!Number.isFinite(usual)) return `지금은 ${nowText}.`;
@@ -26110,7 +26121,7 @@
         </table>
         <div class="zpr-price-selection"><strong>비교 단지는 이렇게 골랐어요</strong><p>${esc(selectionRule)}인 단지 중 최근 거래가 있는 ${peers.length}곳이에요. 가격은 보지 않았어요.</p></div>
         <details class="zpr-details zpr-price-method"><summary>계산 근거 보기</summary>
-          ${isSimple ? `<p>평소 가격 차이를 계산할 거래가 적어요. 최근 ${period}개월 거래가격의 중간값으로 ${assessment.referencePast ? "해당 기간의" : "지금"} 가격 차이를 확인했어요. 이 비교는 가격 별점에 넣지 않아요.</p>` : `<p>단지마다 '${esc(ownName)} 가격 ÷ 비교 단지 가격'을 구해요. 해마다 비율을 구해 그 중간값을 평소로 봐요. ${referencePast ? "마지막 거래가 포함된 비교 기간의 가격 차이를 그래프로 보여드려요. 이 비교는 현재 가격 별점에 넣지 않아요." : `최근 ${period}개월 비율이 평소보다 3포인트 넘게 오르면 비싸졌다고, 3포인트 넘게 내리면 싸졌다고 봐요.`}</p>
+          ${isSimple ? `<p>평소 가격 차이를 계산할 거래가 적어요. 최근 ${period}개월 거래가격의 중간값으로 ${assessment.referencePast ? "해당 기간의" : "지금"} 가격 차이를 확인했어요. 주변 단지 평균보다 5% 넘게 싸면 4점, ±5%면 3점, 5% 넘게 비싸면 2점이에요. 이 비교 기간의 참고 별점은 종합판정에 넣지 않아요.</p>` : `<p>단지마다 '${esc(ownName)} 가격 ÷ 비교 단지 가격'을 구해요. 해마다 비율을 구해 그 중간값을 평소로 봐요. ${referencePast ? "이 기간의 참고 별점은 평소보다 3%p 넘게 낮으면 4점, ±3%p면 3점, 3%p 넘게 높으면 2점이에요. 이 별점은 종합판정에 넣지 않아요." : `최근 ${period}개월 비율이 평소보다 3포인트 넘게 오르면 비싸졌다고, 3포인트 넘게 내리면 싸졌다고 봐요.`}</p>
           <table class="zpr-price-peer-table" aria-label="비교 단지별 가격 비율">
             <thead><tr><th scope="col">비교 단지</th><th scope="col">평소</th><th scope="col">${referencePast ? "비교 기간" : "지금"}</th><th scope="col">변화(포인트)</th></tr></thead>
             <tbody>${peers.map(peer => `<tr><th scope="row">${esc(peer.name || "")}</th><td>${ratio(peer.usualRatio)}</td><td>${ratio(peer.currentRatio)}</td><td>${shiftText(zpNum(peer.shiftPp))}</td></tr>`).join("")}
@@ -26138,8 +26149,7 @@
       return `<section class="zpr-section" aria-label="가격 비교">
         <span class="zpr-kicker" data-zpr-step="가격 비교"></span>
         <div class="zpr-price-summary">
-          ${assessment.referenceOnly ? '<p class="zpr-price-subtitle">다른 단지 실거래 · 참고 자료</p>'
-            : assessment.referencePast ? '<p class="zpr-price-subtitle">과거 거래 가격 · 참고 비교</p>' : ""}
+          ${assessment.referenceOnly ? '<p class="zpr-price-subtitle">다른 단지 실거래 · 참고 자료</p>' : ""}
           <h5>${assessment.loading ? '<span class="loading-spinner loading-spinner--small" aria-hidden="true"></span> ' : ""}${esc(assessment.heading)}${assessment.lowData ? ' <span class="zpr-data-badge">자료 적음</span>' : ""}</h5>
           ${subheading ? `<p class="zpr-price-subtitle">${esc(subheading)}</p>` : ""}
         </div>

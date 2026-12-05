@@ -983,7 +983,7 @@ assert.doesNotMatch(render(),/평소 → 지금|zpr-price-years-usual|평소 가
 item.priceComparison.throughMonth='2025-11';item.priceComparison.periodMonths=24;
 assert.match(render(),/과거 평균 거래 가격은/);
 assert.match(render(),/zpr-price-peer-table/);
-assert.match(render(),/최근 24개월 거래를 참고로 비교했어요[.] 현재 가격 별점에는 쓰지 않아요/);
+assert.match(render(),/최근 24개월 거래로 비교했어요/);
 assert.match(render(),/비교 기간의 가격 차이/);
 assert.doesNotMatch(render(),/이 단지가 지금/);
 assert.equal(verdict(item).scores.price,null);
@@ -1068,7 +1068,7 @@ const event=selector=>({target:{closest:value=>value===selector ? button : null}
        'refreshLocationScoreSheet','handleZippickReportScoreClick'])
 
 
-def test_past_or_single_trade_comparison_remains_visible_without_current_price_stars():
+def test_single_trade_comparison_shows_section_stars_without_changing_the_overall_score():
     run(r'''
 const esc=String, candidateDisplayName=item=>item.name;
 const item=base();item.name='확인대상';
@@ -1079,12 +1079,18 @@ Object.assign(item.priceComparison,{scope:'district',region:'강남구',method:'
     latestDealDate:'2026-08-10',averagePriceEok:12.5,households:500,approvalYear:2000,distanceMeters:1500}]});
 const v=verdict(item);
 assert.equal(v.scores.price,null);
+assert.equal(v.scores.peerReference,4);
 assert.equal(v.peerPriceAssessment.ready,true);
-assert.match(v.priceTitle,/과거 평균 거래 가격은 .*실제비교단지보다 20% 쌌어요/);
+assert.match(v.priceTitle,/과거 거래 1건의 가격은 .*실제비교단지보다 20% 쌌어요/);
+const section=zippickNumberSteps(zippickPriceEvidenceHtml(item,v.peerPriceAssessment),item,v.scores);
+assert.match(section,/가격 비교 참고 별점 4[.]0\/5/);
+assert.match(section,/자료 적음/);
+assert.match(section,/최근 12개월 거래 1건으로 비교했어요/);
+assert.doesNotMatch(section,/과거 거래 가격 · 참고 비교/);
 assert.doesNotMatch(v.priceTitle,/평균 거래 가격을 비교할 자료가 부족해요/);
 const table=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
 for(const evidence of ['실제비교단지','12.5억','최근 2건','마지막 거래 2026-08-10','최근 12개월','비교 기간의 가격 차이']) assert.ok(table.includes(evidence),evidence);
-assert.match(table,/이 비교는 가격 별점에 넣지 않아요/);
+assert.match(table,/참고 별점은 종합판정에 넣지 않아요/);
 const chart=table.split('<table')[0];
 assert.match(chart,/role="img" aria-label="비교 단지 평균 대비 최근 12개월 · 참고 20% 쌈"/);
 assert.doesNotMatch(chart,/zpr-price-years-usual|지금/);
@@ -1092,17 +1098,22 @@ item.priceComparison.differencePct=8.6;
 const higher=zippickPriceComparisonHtml(item,verdict(item).peerPriceAssessment).split('<table')[0];
 assert.match(higher,/is-high is-single/);
 assert.match(higher,/최근 12개월 · 참고 8\.6% 비쌈/);
+assert.equal(verdict(item).scores.peerReference,2);
 assert.equal(verdict(item).scores.price,null);
+item.priceComparison.differencePct=5;
+assert.equal(verdict(item).scores.peerReference,3);
 item.priceComparison.throughMonth='2026-10';
 assert.match(verdict(item).priceTitle,/거래 1건으로 비교했어요/);
 assert.equal(verdict(item).scores.price,null);
 for(const invalid of ['2027-01','2026-99','']) {
  item.priceComparison.throughMonth=invalid;
  assert.equal(verdict(item).peerPriceAssessment.ready,false);
+ assert.equal(verdict(item).scores.peerReference,undefined);
 }
 item.priceComparison.throughMonth='2026-10';item.reportPeerState='error';
 assert.equal(verdict(item).peerPriceAssessment.ready,false);
-''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier'])
+''', ['zippickPriceComparisonHtml','zippickPriceSelectionTier','zippickPriceEvidenceHtml','zippickPriceGapSentence',
+      'zippickNumberSteps','zippickSectionRatingData','zippickSectionRatingHtml'])
 
 
 def test_past_comparison_preserves_verified_year_bars_and_all_peer_rows():
@@ -1122,7 +1133,8 @@ assert.equal(v.peerPriceAssessment.referencePast,true);
 assert.equal(v.scores.price,null);
 assert.match(v.priceTitle,/과거 평균 거래 가격은 비슷한 주변 단지와 비교하면 평소보다 낮았어요/);
 assert.equal(zippickPriceGapSentence({...item.priceComparison,referencePast:true}),
-  '평소에는 비교 단지보다 15.2% 비쌌어요. 최근 12개월 거래로는 11.2% 비쌌어요. 현재 가격 별점에는 쓰지 않아요.');
+  '평소에는 비교 단지보다 15.2% 비쌌어요. 최근 12개월 거래로는 11.2% 비쌌어요.');
+assert.equal(v.scores.peerReference,4);
 for (const [position, word] of [['similar','평소 수준이었어요'],['high','평소보다 높았어요']]) {
   item.priceComparison.position=position;
   assert.ok(verdict(item).peerPriceAssessment.heading.endsWith(word));
@@ -1209,6 +1221,7 @@ item.priceComparison={status:'reference_only',method:'peer_reference',referenceR
  averagePriceEok:10,transactionCount:2,latestDealDate:'2026-08-11'}]};
 const result=verdict(item);
 assert.equal(result.scores.price,null);assert.equal(result.stars,null);
+assert.equal(result.scores.peerReference,undefined);
 assert.equal(result.peerPriceAssessment.ready,true);assert.equal(result.peerPriceAssessment.referenceOnly,true);
 assert.match(result.priceTitle,/최근 거래가 없어 비교 단지 1곳/);
 const html=zippickPriceEvidenceHtml(item,result.peerPriceAssessment);
