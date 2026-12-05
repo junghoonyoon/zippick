@@ -2402,10 +2402,26 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("comparisonDealPriceEok:comparisonTradePrice", body)
         self.assertIn("recentAveragePriceEok:estimateMid || canonical.recentAveragePriceEok", body)
         self.assertIn("transactionCount:estimateCount || canonical.transactionCount", body)
-        self.assertIn("policyImpact:canonical.policyImpact || data?.policyImpact || null", body)
         self.assertIn("signals:{ ...(previous.signals || {}), ...canonicalSignals }", body)
         self.assertIn("locationScore:canonical.locationScore || report?.locationScore || item?.locationScore || null", body)
         self.assertIn("displayName:canonical.displayName || item.displayName || item.name", body)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for funding profile checks")
+    def test_direct_apartment_search_uses_funding_only_for_a_complete_profile(self):
+        self.run_ui_functions(["aptMarketCandidate"], """
+          const assert = require('node:assert/strict');
+          const zippickTradeAreaScope = () => ({minSqm:59,maxSqm:60});
+          const zippickLatestTradeDetails = () => ({price:8,date:'2026-10-01',area:59.81});
+          const missingProfile = {reportProfile:{cashEok:0},requiredCashEok:8};
+          const suppliedProfile = {reportProfile:{cashEok:8},requiredCashEok:8};
+          const candidate = {policyImpact:missingProfile};
+          assert.equal(aptMarketCandidate({}, {candidate,profileComplete:false}).policyImpact,null);
+          assert.equal(aptMarketCandidate({}, {candidate}).policyImpact,null);
+          assert.equal(aptMarketCandidate({}, {candidate:{policyImpact:suppliedProfile},
+            profileComplete:true}).policyImpact,suppliedProfile);
+          assert.equal(aptMarketCandidate({}, {candidate:{},profileComplete:true,
+            policyImpact:suppliedProfile}).policyImpact,suppliedProfile);
+        """)
 
     def test_missing_trade_state_is_specific_and_keeps_naver_reference(self):
         html = APP_HTML.read_text(encoding="utf-8")

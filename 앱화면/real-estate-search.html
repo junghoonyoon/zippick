@@ -32188,7 +32188,7 @@
         displayName:canonical.displayName || item.displayName || item.name,
 	        displayRegion:canonical.displayRegion || item.address || item.region || "",
 	        households:Number(canonical.households || item.households || 0),
-	        policyImpact:canonical.policyImpact || data?.policyImpact || null,
+	        policyImpact:data?.profileComplete === true ? canonical.policyImpact || data.policyImpact || null : null,
 	        signals:{ ...(previous.signals || {}), ...canonicalSignals },
 	        locationScore:canonical.locationScore || report?.locationScore || item?.locationScore || null,
 	        marketInsightState:"ready",
