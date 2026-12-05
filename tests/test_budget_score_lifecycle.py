@@ -87,10 +87,11 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         """)
 
     def test_terminal_score_failure_has_no_spinner(self):
-        self.run_js(["candidateScorePendingHtml", "budgetBackgroundStatusHtml", "candidateLoadingLinesHtml"], """
+        self.run_js(["candidateScorePendingHtml", "budgetBackgroundStatusHtml"], """
           const assert=require('node:assert/strict');const spinnerHtml=()=>'<i class="spinner"></i>';
           let currentBudgetData={enrichmentPending:true,candidateScoreDataReady:false};
-          assert.match(candidateScorePendingHtml(),/candidate-loading-lines/);
+          assert.match(candidateScorePendingHtml(),/종합 점수를 계산하고 있어요/);
+          assert.doesNotMatch(candidateScorePendingHtml(),/candidate-loading-lines|spinner/);
           for(const stage of ['score_error','timeout']) {
             currentBudgetData={enrichmentPending:false,candidateScoreDataReady:false,enrichmentStage:stage};
             for(const html of [candidateScorePendingHtml(),budgetBackgroundStatusHtml(currentBudgetData)]) {

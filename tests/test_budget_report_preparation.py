@@ -1,8 +1,8 @@
-"""Only prepared candidate reports can open; list interactions stay available."""
+"""Candidate cards are inactive while their report is preparing."""
 from test_report_loading import CORE, HARNESS, run_js
 
 BUTTONS = ['budgetCandidateReportReady', 'budgetCandidateReportButtonState',
-           'candidateReportActionHtml', 'budgetReportMessageHtml', 'candidateLoadingLinesHtml']
+           'candidateReportActionHtml', 'budgetReportMessageHtml', 'setBudgetCandidateCardPending']
 QUEUE = ['budgetReportRowIsCurrent', 'prepareBudgetCandidateReports',
          'drainBudgetReportQueue', 'canOpenBudgetCandidateReport']
 
@@ -15,10 +15,8 @@ let currentBudgetData={candidateScoreDataReady:false,enrichmentPending:true};
 const item={name:'남서울힐스테이트',area:59,budgetReportRequired:true};
 for(const action of ['data-candidate-detail-open','data-candidate-map-detail-open']) {
  const html=candidateReportActionHtml(item,action);
- assert.match(html,/ disabled hidden/);
- assert.match(html,/candidate-loading-lines/);
- assert.match(html,/분석 자료 준비 중/);
- assert.doesNotMatch(html,/spinner/);
+ assert.match(html,/ disabled>분석 준비 중<\/button>/);
+ assert.doesNotMatch(html,/hidden|skeleton|spinner/);
 }
 currentBudgetData.candidateScoreDataReady=true;
 assert.equal(budgetCandidateReportButtonState(item).disabled,true);
@@ -45,26 +43,37 @@ const esc=String, spinnerHtml=()=>'<i>spinner</i>', candidateIdentityKey=i=>i.na
 const zippickTradeAreaScope=i=>({minSqm:i.area,maxSqm:i.area,upperInclusive:true});
 const item={name:'강동리엔파크14단지',area:59,budgetReportRequired:true,reportPeerState:'error'};
 const currentBudgetData={candidateScoreDataReady:true};
-const buttons=Array.from({length:2},()=>({dataset:{budgetReportKey:item.name}}));
+const controls=[{inert:false,paused:false},{inert:true,paused:false}];
+for(const control of controls) {
+ control.setAttribute=()=>{control.paused=true;};
+ control.removeAttribute=()=>{control.paused=false;};
+}
+const classes=new Set();
+const card={
+ classList:{toggle:(value,on)=>on?classes.add(value):classes.delete(value),contains:v=>classes.has(v)},
+ setAttribute:(key,value)=>{card[key]=value;},
+ querySelectorAll:selector=>selector==='[data-budget-card-inert]'?controls.filter(c=>c.paused):controls,
+};
+const buttons=[card,null].map(owner=>({dataset:{budgetReportKey:item.name},closest:()=>owner}));
 const messages=Array.from({length:2},()=>({dataset:{budgetReportMessage:item.name}}));
-const placeholders=Array.from({length:2},()=>({dataset:{budgetReportPlaceholder:item.name}}));
 const document={querySelectorAll:s=>({
  '[data-budget-report-key]':buttons,'[data-budget-report-message]':messages,
- '[data-budget-report-placeholder]':placeholders
 })[s]};
 refreshBudgetReportButton(item);
-for(const b of buttons){assert.equal(b.disabled,true);assert.equal(b.hidden,false);assert.equal(b.textContent,'분석 보기 불가');}
+for(const b of buttons){assert.equal(b.disabled,true);assert.equal(b.textContent,'분석 보기 불가');}
 for(const m of messages){assert.equal(m.hidden,false);assert.match(m.textContent,/나중에 다시 검색/);}
-for(const ph of placeholders) assert.equal(ph.hidden,true);
+assert.equal(classes.has("is-analysis-pending"),false);
 item.reportPeerState='loading';
 refreshBudgetReportButton(item);
-for(const b of buttons) assert.equal(b.hidden,true);
-for(const ph of placeholders) assert.equal(ph.hidden,false);
+assert.equal(card["aria-busy"],"true");
+assert.deepEqual(controls.map(c=>c.inert),[true,true]);
+assert.deepEqual(controls.map(c=>c.paused),[true,false]);
 item.reportPeerState='ready';item.reportPeerResolvedKey=zippickReportAreaKey(item);
 refreshBudgetReportButton(item);
-for(const b of buttons){assert.equal(b.disabled,false);assert.equal(b.hidden,false);assert.equal(b.textContent,'집픽 분석 보기');}
+for(const b of buttons){assert.equal(b.disabled,false);assert.equal(b.textContent,'집픽 분석 보기');}
 for(const m of messages){assert.equal(m.hidden,true);assert.equal(m.textContent,'');}
-for(const ph of placeholders) assert.equal(ph.hidden,true);
+assert.equal(card["aria-busy"],"false");
+assert.deepEqual(controls.map(c=>c.inert),[false,true]);
 """)
 
 

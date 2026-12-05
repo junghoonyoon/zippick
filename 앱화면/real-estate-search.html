@@ -891,21 +891,6 @@
       display:flex; align-items:center; gap:9px; margin-top:14px; padding-top:14px;
       border-top:1px solid #edf0f4; color:#667085; font-size:14px; font-weight:700; line-height:1.45;
     }
-    .candidate-loading-lines { display:grid; gap:6px; width:72px; flex:0 0 auto }
-    .candidate-loading-lines > i { display:block; height:7px; border-radius:4px; background:#dfe6ee }
-    .candidate-loading-lines > i:last-child { width:62% }
-    .candidate-report-placeholder {
-      display:flex; flex:1 1 auto; align-items:center; gap:10px; min-width:0; min-height:46px;
-      padding:8px 12px; box-sizing:border-box; border-radius:14px;
-      background:#f3f6fa; color:#4e5968; font-size:13px; font-weight:700; line-height:1.4;
-    }
-    .candidate-report-placeholder .candidate-loading-lines { width:30px }
-    .budget-candidate-actions [data-budget-report-key][hidden],
-    .candidate-report-placeholder[hidden] { display:none !important }
-    @media (prefers-reduced-motion:no-preference) {
-      .candidate-loading-lines { animation:candidateLoadingLines 1.4s ease-in-out infinite alternate }
-    }
-    @keyframes candidateLoadingLines { to { opacity:.5 } }
     .budget-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px }
     .budget-title { color:var(--ink); font-size:23px; font-weight:880; line-height:1.3 }
     .budget-title-row { position:relative; display:flex; align-items:center; flex-wrap:wrap; gap:7px }
@@ -4676,6 +4661,12 @@
     .condition-stage-results .budget-candidate.selected {
       margin:0; border-color:#e4e8ef; border-radius:20px; padding:24px 16px; background:#fff; box-shadow:none;
     }
+    .condition-stage-results .budget-candidate.is-analysis-pending {
+      background:#f5f7fa; border-color:#e1e6ee; cursor:default;
+    }
+    .condition-stage-results .budget-candidate.is-analysis-pending .budget-name,
+    .condition-stage-results .budget-candidate.is-analysis-pending .candidate-price-value { color:#4e5968 }
+    .budget-candidate.is-analysis-pending [data-budget-card-inert] { opacity:.55 }
     .condition-stage-results .candidate-top { gap:12px }
     .condition-stage-results .budget-name { color:#191f28; font-size:18px; font-weight:900; letter-spacing:0 }
     .condition-stage-results .budget-meta { margin-top:7px; color:#8b95a1; font-size:14px; line-height:1.5 }
@@ -12951,6 +12942,7 @@
         sparklineEl.hidden = !trendExpanded;
         if (trendExpanded) requestAnimationFrame(() => syncSparkAxisLabelSizes(sparklineEl));
       }
+      if (card?.classList?.contains("is-analysis-pending")) setBudgetCandidateCardPending(card, true);
       if (candidateViewMode === "map" && candidateIdentityKey(item) === candidateMapSelectedKey) {
         const preview = candidateMapQuery("[data-candidate-map-preview]");
         if (preview) {
@@ -13415,15 +13407,28 @@
       return { disabled:waiting, busy:waiting, label:waiting ? "분석 준비 중" : "집픽 분석 보기" };
     }
 
-    function candidateLoadingLinesHtml() {
-      return '<span class="candidate-loading-lines" aria-hidden="true"><i></i><i></i></span>';
+    function setBudgetCandidateCardPending(card, pending) {
+      if (!card || (!pending && !card.classList.contains("is-analysis-pending"))) return;
+      card.classList.toggle("is-analysis-pending", pending);
+      card.setAttribute("aria-busy", String(pending));
+      if (pending) {
+        card.querySelectorAll('button:not([data-budget-report-key]), a[href], input, select, summary, [role="button"]')
+          .forEach(control => {
+            if (control.inert) return;
+            control.inert = true;
+            control.setAttribute("data-budget-card-inert", "");
+          });
+      } else {
+        card.querySelectorAll("[data-budget-card-inert]").forEach(control => {
+          control.inert = false;
+          control.removeAttribute("data-budget-card-inert");
+        });
+      }
     }
 
     function candidateReportActionHtml(item, action) {
       const state = budgetCandidateReportButtonState(item);
-      const key = esc(candidateIdentityKey(item));
-      return `<div class="candidate-report-placeholder" data-budget-report-placeholder="${key}" role="status"${state.busy ? "" : " hidden"}>${candidateLoadingLinesHtml()}<span>분석 자료 준비 중</span></div>
-        <button class="candidate-analysis-action" type="button" ${action} data-budget-report-key="${key}" aria-expanded="false"${state.disabled ? " disabled" : ""}${state.busy ? " hidden" : ""}>${state.label}</button>`;
+      return `<button class="candidate-analysis-action" type="button" ${action} data-budget-report-key="${esc(candidateIdentityKey(item))}" aria-expanded="false"${state.disabled ? " disabled" : ""}>${state.label}</button>`;
     }
 
     function budgetReportMessageHtml(item) {
@@ -13437,11 +13442,8 @@
       document.querySelectorAll("[data-budget-report-key]").forEach(button => {
         if (button.dataset.budgetReportKey !== key) return;
         button.disabled = state.disabled;
-        button.hidden = state.busy;
         button.textContent = state.label;
-      });
-      document.querySelectorAll("[data-budget-report-placeholder]").forEach(placeholder => {
-        if (placeholder.dataset.budgetReportPlaceholder === key) placeholder.hidden = !state.busy;
+        setBudgetCandidateCardPending(button.closest(".budget-candidate"), state.busy);
       });
       document.querySelectorAll("[data-budget-report-message]").forEach(message => {
         if (message.dataset.budgetReportMessage !== key) return;
@@ -29073,7 +29075,7 @@
       if (currentBudgetData?.enrichmentPending === false) {
         return `<div class="candidate-score-pending"><span>종합 점수를 계산하지 못했어요. 다시 검색해 주세요.</span></div>`;
       }
-      return `<div class="candidate-score-pending">${candidateLoadingLinesHtml()}<span>종합 점수를 계산하고 있어요</span></div>`;
+      return '<div class="candidate-score-pending">종합 점수를 계산하고 있어요</div>';
     }
 
     function candidateRowPriceReady(row) {
@@ -29258,6 +29260,9 @@
         ${candidateLoadMoreHtml(rows.length, allSortedRows.length)}
         ${candidateMapViewHtml(rows, (includeAdditionalFundingCandidates && shortCount > 0) || viewingExcluded)}
         ${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>${viewingExcluded ? "자금 조건 통과 후보로 돌아가기" : `추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기`}</button></div>` : ""}`;
+      budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-key]").forEach((card, index) => {
+        setBudgetCandidateCardPending(card, budgetCandidateReportButtonState(rows[index]).busy);
+      });
       mountCandidateMapPortal();
       syncCompareSelection();
       // 리포트의 필수 요청이 카드 차트 보강 요청에 밀리지 않게 한다.
@@ -29404,6 +29409,7 @@
             pending.dataset.naverLandAria || "",
           );
         });
+        if (card.classList?.contains("is-analysis-pending")) setBudgetCandidateCardPending(card, true);
       });
     }
 
