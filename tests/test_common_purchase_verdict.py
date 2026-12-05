@@ -1092,16 +1092,33 @@ const table=zippickPriceComparisonHtml(item,v.peerPriceAssessment);
 for(const evidence of ['실제비교단지','12.5억','최근 2건','마지막 거래 2026-08-10','최근 12개월','비교 기간의 가격 차이']) assert.ok(table.includes(evidence),evidence);
 assert.match(table,/참고 별점은 종합판정에 넣지 않아요/);
 const chart=table.split('<table')[0];
-assert.match(chart,/role="img" aria-label="비교 단지 평균 대비 최근 12개월 · 참고 20% 쌈"/);
+assert.match(chart,/role="img" aria-label="최근 12개월 참고 이 단지의 가격 차이 실제비교단지 20% 쌈"/);
 assert.doesNotMatch(chart,/zpr-price-years-usual|지금/);
 item.priceComparison.differencePct=8.6;
 const higher=zippickPriceComparisonHtml(item,verdict(item).peerPriceAssessment).split('<table')[0];
 assert.match(higher,/is-high is-single/);
-assert.match(higher,/최근 12개월 · 참고 8\.6% 비쌈/);
+assert.match(higher,/실제비교단지 8\.6% 비쌈/);
 assert.equal(verdict(item).scores.peerReference,2);
 assert.equal(verdict(item).scores.price,null);
 item.priceComparison.differencePct=5;
 assert.equal(verdict(item).scores.peerReference,3);
+const actualPeers = item.priceComparison.peers;
+item.priceComparison.peers = [
+  {...actualPeers[0], diffPct:25},
+  {name:'둘째 단지', averagePriceEok:8, diffPct:-20},
+  {name:'셋째 단지', averagePriceEok:20, diffPct:100},
+  {name:'넷째 단지', averagePriceEok:10, diffPct:0},
+];
+item.priceComparison.differencePct=-20.8;
+const manyPeers = zippickPriceComparisonHtml(item,verdict(item).peerPriceAssessment);
+const [plot, peerTable] = manyPeers.split('<table');
+assert.equal((plot.match(/class="zpr-price-years-col/g)||[]).length,5);
+for (const datum of ['실제비교단지 20% 쌈','둘째 단지 25% 비쌈','셋째 단지 50% 쌈','넷째 단지 비슷','비교 단지 평균 20.8% 쌈'])
+  assert.ok(plot.includes(datum),datum);
+for (const datum of ['실제비교단지','둘째 단지','셋째 단지','넷째 단지','20% 쌈','25% 비쌈','50% 쌈'])
+  assert.ok(peerTable.includes(datum),datum);
+item.priceComparison.peers=actualPeers;
+item.priceComparison.differencePct=5;
 item.priceComparison.throughMonth='2026-10';
 assert.match(verdict(item).priceTitle,/거래 1건으로 비교했어요/);
 assert.equal(verdict(item).scores.price,null);

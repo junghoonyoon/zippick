@@ -301,7 +301,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (simple.heading !== '송파구 비슷한 단지 2곳보다 8% 싸요' || !simple.subheading.includes('동네 차이는 감안하지 못했어요')) process.exit(77);
           if (zippickSectionRatingData(item, '가격 비교') !== null) process.exit(78);
           const simpleHtml = zippickPriceEvidenceHtml(item);
-          if (!simpleHtml.includes('8%') || !simpleHtml.includes('zpr-price-years is-low is-single') || simpleHtml.includes('zpr-price-years-usual') || !simpleHtml.includes('이 단지가 지금') || !simpleHtml.includes('자료 적음')) process.exit(79);
+          if (!simpleHtml.includes('8%') || !simpleHtml.includes('zpr-price-years is-low is-peers') || !simpleHtml.includes('파크리오') || !simpleHtml.includes('잠실엘스') || simpleHtml.includes('zpr-price-years-usual') || !simpleHtml.includes('이 단지가 지금') || !simpleHtml.includes('자료 적음')) process.exit(79);
           if (simpleHtml.includes('송파구로 넓혔어요') || simpleHtml.includes('세대수나 연식 차이가 큰 단지도 포함했어요') || simpleHtml.includes('같은 면적 가격으로 환산했어요')) process.exit(80);
           if (simpleHtml.includes('평소 가격 차이로 감안했어요') || simpleHtml.includes('NaN')) process.exit(81);
           // 세대수·연식 조건까지 넓히면 '비슷한'이라고 하지 않고 구 이름과 단지 수를 쓴다.
