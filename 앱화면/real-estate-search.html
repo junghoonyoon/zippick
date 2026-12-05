@@ -26037,16 +26037,20 @@
       const usualGap = isSimple ? NaN : zpNum(comparison.usualGapPct);
       const peers = comparison.peers || [];
       const peerCurrentGap = peer => {
+        // 비교 단지가 한 곳이면 전체 비교값도 그 단지와의 차이다.
+        if (isSimple && peers.length === 1 && zpNum(comparison.peerAveragePriceEok) > 0
+            && Number.isFinite(nowGap) && nowGap > -100) return nowGap;
         const currentRatio = zpNum(peer.currentRatio), diffPct = zpNum(peer.diffPct);
         return Number.isFinite(currentRatio) && currentRatio > 0 ? currentRatio - 100
           : Number.isFinite(diffPct) && diffPct > -100 ? (100 / (1 + diffPct / 100)) - 100 : NaN;
       };
       const yearly = isSimple ? [] : (comparison.yearlyGaps || []);
       const comparisonPeriod = `최근 ${period}개월${referencePast ? " 참고" : ""}`;
+      const summaryGap = isSimple && peers.length === 1 ? peerCurrentGap(peers[0]) : nowGap;
       // 비교 기간의 개별 단지 차이와 평균을 함께 보여준다. 연도별 비교는 평소 차이를 표시한다.
       const chartColumns = isSimple ? [
         ...(peers.length > 1 ? peers.map(peer => ({label:peer.name || "비교 단지", value:peerCurrentGap(peer)})) : []),
-        {label:peers.length === 1 ? peers[0].name || "비교 단지" : "비교 단지 평균", value:nowGap, now:true},
+        {label:peers.length === 1 ? peers[0].name || "비교 단지" : "비교 단지 평균", value:summaryGap, now:true},
       ] : [
         ...yearly.map(entry => ({label:`${String(entry.year).slice(2)}년`, value:zpNum(entry.gapPct), thin:entry.lowData === true})),
         {label:referencePast ? `최근 ${period}개월 · 참고` : "지금", value:nowGap, now:true},
@@ -26058,7 +26062,7 @@
       const scale = 96 / Math.max(15, chartUp + chartDown);
       const chartZero = chartUp * scale + (chartUp > 0 || !chartDown ? 22 : 2);
       const chartHeight = chartZero + chartDown * scale + (chartDown > 0 ? 22 : 2);
-      const chartPosition = isSimple ? nowGap < 0 ? "low" : nowGap > 0 ? "high" : "similar" : assessment.position;
+      const chartPosition = isSimple ? summaryGap < 0 ? "low" : summaryGap > 0 ? "high" : "similar" : assessment.position;
       const hasChart = columns.length && peers.length && (yearly.length || isSimple);
       const chartDescription = isSimple ? `${comparisonPeriod} 이 단지의 가격 차이` : "비교 단지 평균 대비";
       const verdictHtml = hasChart ? `<div class="zpr-price-years is-${chartPosition}${columns.length === 1 ? " is-single" : ""}${isSimple ? " is-peers" : ""}" role="img" aria-label="${esc(`${chartDescription} ${columns.map(column => `${column.label} ${gapWord(column.value)}`).join(", ")}`)}">
@@ -26100,10 +26104,6 @@
       // 표도 판정과 같은 말을 쓴다. 이 단지가 각 비교 단지보다 평소·지금 얼마나 싼지 보여준다.
       const peerGapText = peer => {
         const now = peerCurrentGap(peer);
-        if (assessment.method === "simple" && Number.isFinite(now)) {
-          const gap = Number(now.toFixed(1));
-          return gap === 0 ? "같음" : `${Math.abs(gap)}% ${gap < 0 ? "쌈" : "비쌈"}`;
-        }
         if (isSimple) return gapWord(now);
         const usualRatio = zpNum(peer.usualRatio);
         const usual = Number.isFinite(usualRatio) && usualRatio > 0 ? usualRatio - 100 : NaN;

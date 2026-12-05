@@ -1093,6 +1093,13 @@ for(const evidence of ['실제비교단지','12.5억','최근 2건','마지막 �
 assert.match(table,/참고 별점은 종합판정에 넣지 않아요/);
 const chart=table.split('<table')[0];
 assert.match(chart,/role="img" aria-label="최근 12개월 참고 이 단지의 가격 차이 실제비교단지 20% 쌈"/);
+item.priceComparison.peers[0].diffPct=74.98;
+item.priceComparison.differencePct=-42.8;
+const singlePeerComparison=zippickPriceComparisonHtml(item,verdict(item).peerPriceAssessment);
+assert.match(singlePeerComparison,/실제비교단지 42\.8% 쌈"/);
+assert.match(singlePeerComparison,/<td>42\.8% 쌈<\/td>/);
+assert.doesNotMatch(singlePeerComparison,/42\.9%/);
+delete item.priceComparison.peers[0].diffPct;
 assert.doesNotMatch(chart,/zpr-price-years-usual|지금/);
 item.priceComparison.differencePct=8.6;
 const higher=zippickPriceComparisonHtml(item,verdict(item).peerPriceAssessment).split('<table')[0];
