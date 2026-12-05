@@ -185,10 +185,11 @@ def _yearly(priced, today, months):
     return {year: (statistics.median(prices), len(prices)) for year, prices in groups.items()}
 
 
-def _peer_gap(own, peer, today, months):
+def _peer_gap(own, peer, today, months, *, min_current_own_trades=MIN_WINDOW_TRADES):
     """이 단지 ÷ 비교 단지 가격 비율의 연도별 값과 지금 값. 거래가 부족하면 이유를 돌려준다."""
     peer_now, peer_count = _recent(peer, today, months)
-    if peer_count < MIN_WINDOW_TRADES or _recent(own, today, months)[1] < MIN_WINDOW_TRADES:
+    own_now, own_count = _recent(own, today, months)
+    if peer_count < MIN_WINDOW_TRADES or own_count < min_current_own_trades:
         return None, "recent"
     own_years, peer_years = _yearly(own, today, months), _yearly(peer, today, months)
     yearly = {
@@ -200,13 +201,30 @@ def _peer_gap(own, peer, today, months):
     if len(yearly) < MIN_USUAL_YEARS:
         return None, "history"
     usual_ratio = statistics.median(yearly.values())
-    current_ratio = _recent(own, today, months)[0] / peer_now * 100
+    current_ratio = own_now / peer_now * 100
     return {
         "usualRatio": round(usual_ratio, 1),
         "currentRatio": round(current_ratio, 1),
         "shiftPp": round(current_ratio - usual_ratio, 1),
         "yearlyRatios": {str(year): round(ratio, 1) for year, ratio in sorted(yearly.items())},
     }, ""
+
+
+def _gap_summary(own, peers, today, months):
+    own_years = _yearly(own, today, months)
+    yearly_gaps = []
+    for year in sorted({int(year) for peer in peers for year in peer["yearlyRatios"]}):
+        ratios = [peer["yearlyRatios"][str(year)] for peer in peers if str(year) in peer["yearlyRatios"]]
+        yearly_gaps.append({
+            "year": year,
+            "gapPct": round(statistics.mean(ratios) - 100, 1),
+            "peerCount": len(ratios),
+            "tradeCount": own_years[year][1],
+            "lowData": own_years[year][1] < LOW_DATA_TRADES,
+        })
+    usual_gap = round(statistics.median(entry["gapPct"] for entry in yearly_gaps), 1)
+    current_gap = round(statistics.mean(peer["currentRatio"] for peer in peers) - 100, 1)
+    return yearly_gaps, usual_gap, current_gap, round(current_gap - usual_gap, 1)
 
 
 def _matches_tier(target, entity, tier):
@@ -502,6 +520,23 @@ def compare(row, entity, peers, area_label, today=None):
     simple = bool(plain_rows) and len(gap_rows) < MIN_PEERS
     peer_rows = (sorted([*gap_rows, *plain_rows], key=lambda peer: peer["tier"]) if simple else gap_rows)[:MAX_PEERS]
     area_adjusted = any(peer.get('_areaAdjusted') for peer in peer_rows)
+    own_price, own_count = _recent(own, today, months)
+    usual_reference = None
+    if simple and own_count == 1:
+        # 한 건도 같은 단지들의 이전 가격 차이와 비교할 수 있다. 과거 각 해의
+        # 최소 거래 건수와 비교 연도 수는 일반 분석과 같은 기준을 적용한다.
+        reference_gaps = []
+        exact_area = _target_area(own_trades, area_label) if area_adjusted else None
+        for peer in peer_rows:
+            cache_area = exact_area if peer.get('_areaAdjusted') else None
+            priced = priced_cache.get((_physical_key(peer["_entity"]), cache_area), ())
+            gap, _ = _peer_gap(own, priced, today, months, min_current_own_trades=1)
+            if gap:
+                reference_gaps.append(gap)
+        if len(reference_gaps) >= min(MIN_PEERS, len(peer_rows)):
+            _, usual, current, delta = _gap_summary(own, reference_gaps, today, months)
+            usual_reference = {"usualGapPct": usual, "currentGapPct": current, "shiftPp": delta,
+                               "peerCount": len(reference_gaps)}
     own_coordinates = _resolve_report_coordinates(entity)
     for peer in peer_rows:
         peer_entity = peer.pop("_entity")
@@ -512,7 +547,6 @@ def compare(row, entity, peers, area_label, today=None):
                 peer["distanceMeters"] = round(kakao_station_distances._distance_meters(
                     *own_coordinates, *peer_coordinates))
     tier = max(peer["tier"] for peer in peer_rows)
-    own_price, own_count = _recent(own, today, months)
     peer_average = statistics.mean(peer["averagePriceEok"] for peer in peer_rows)
     difference = (own_price / peer_average - 1) * 100
     yearly_gaps = []
@@ -520,20 +554,8 @@ def compare(row, entity, peers, area_label, today=None):
         shift = usual_gap = current_gap = None
         position = "low" if difference <= -SIMPLE_THRESHOLD_PCT else "high" if difference >= SIMPLE_THRESHOLD_PCT else "similar"
     else:
-        # 해마다 비교 단지들과의 평균 차이를 구한다. 단지마다 같은 비중으로 본다.
-        own_years = _yearly(own, today, months)
-        for year in sorted({int(year) for peer in peer_rows for year in peer["yearlyRatios"]}):
-            ratios = [peer["yearlyRatios"][str(year)] for peer in peer_rows if str(year) in peer["yearlyRatios"]]
-            yearly_gaps.append({
-                "year": year,
-                "gapPct": round(statistics.mean(ratios) - 100, 1),
-                "peerCount": len(ratios),
-                "tradeCount": own_years[year][1],
-                "lowData": own_years[year][1] < LOW_DATA_TRADES,
-            })
-        usual_gap = round(statistics.median(entry["gapPct"] for entry in yearly_gaps), 1)
-        current_gap = round(statistics.mean(peer["currentRatio"] for peer in peer_rows) - 100, 1)
-        shift = round(current_gap - usual_gap, 1)
+        # 단지마다 같은 비중으로 평소와 비교 기간의 차이를 구한다.
+        yearly_gaps, usual_gap, current_gap, shift = _gap_summary(own, peer_rows, today, months)
         position = "low" if shift < -SHIFT_THRESHOLD_PP else "high" if shift > SHIFT_THRESHOLD_PP else "similar"
     scope = "nearby" if tier == 0 else "district"
     conditions_relaxed = tier >= 2
@@ -542,6 +564,7 @@ def compare(row, entity, peers, area_label, today=None):
         **current_evidence,
         "status": "ready",
         "method": "simple" if simple else "usual_gap",
+        **({"usualGapReference": usual_reference} if usual_reference else {}),
         "region": entity.get("district") or row.get("region") or "",
         "areaLabel": area_label,
         "periodMonths": months,

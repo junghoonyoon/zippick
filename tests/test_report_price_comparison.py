@@ -260,6 +260,18 @@ class ReportPriceComparisonTest(unittest.TestCase):
         self.assertEqual(result["periodMonths"], 24)
         self.assertTrue(result["lowData"])
 
+    def test_one_trade_uses_verified_history_for_reference_without_changing_peer_chart_basis(self):
+        peers = [_complex("비교1"), _complex("비교2")]
+        self.trades = {"대상": _series([18, None, None, None, 20, 20, 20, 20], counts={0: 1}),
+                       **{peer["name"]: _series([25] * 8) for peer in peers}}
+        result = self._compare(peers)
+        self.assertEqual((result["method"], result["transactionCount"]), ("simple", 1))
+        self.assertEqual(result["usualGapReference"], {
+            "usualGapPct": -20.0, "currentGapPct": -28.0, "shiftPp": -8.0, "peerCount": 2,
+        })
+        self.trades["대상"] = _series([18], counts={0: 1})
+        self.assertNotIn("usualGapReference", self._compare(peers))
+
     def test_unavailable_only_when_real_trades_are_missing(self):
         self.trades = {"대상": _series([20] * 8, counts={0: 1, 1: 0, 2: 0, 3: 0}), "비교": _series([22] * 8)}
         result = self._compare([_complex("비교")])
