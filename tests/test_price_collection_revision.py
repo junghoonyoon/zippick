@@ -1,6 +1,8 @@
 """Old in-flight calculations and other processes cannot publish stale results."""
 import json
+import threading
 from unittest import mock
+from urllib.request import urlopen
 
 import search_server
 import momentum_signals
@@ -29,6 +31,26 @@ def test_other_process_source_version_is_observed_on_next_request(monkeypatch):
     search_server._observe_source_revision()
     assert momentum_signals._DISTRICT_MOMENTUM_CACHE == {}
     assert search_server._LAST_SOURCE_REVISION == 'second'
+
+
+def test_map_config_responds_while_transaction_revision_lock_is_held(monkeypatch):
+    monkeypatch.setenv("ZIPPICK_DATA_MODE", "isolated")
+    monkeypatch.setattr(search_server.config, "KAKAO_MAP_JAVASCRIPT_KEY", "test-map-key")
+    monkeypatch.setattr(search_server.kakao_station_distances, "configured", lambda: True)
+    with search_server.SearchServer(("127.0.0.1", 0), search_server.Handler) as server:
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with search_server._SOURCE_REVISION_LOCK:
+                with urlopen(f"http://127.0.0.1:{server.server_port}/api/map-config", timeout=2) as response:
+                    assert response.status == 200
+                    assert json.load(response) == {
+                        "provider": "kakao", "configured": True,
+                        "appKey": "test-map-key", "fallbackConfigured": True,
+                    }
+        finally:
+            server.shutdown()
+            worker.join()
 
 
 def test_inflight_momentum_results_are_keyed_to_their_source_version(monkeypatch):

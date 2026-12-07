@@ -3625,9 +3625,19 @@ class Handler(BaseHTTPRequestHandler):
         self._json(payload, status)
 
     def do_GET(self):
-        _observe_source_revision()
         parsed = urlparse(self.path)
+        if parsed.path != "/api/map-config":
+            _observe_source_revision()
         if not self._apply_rate_limit(parsed):
+            return
+        if parsed.path == "/api/map-config":
+            # Map credentials do not depend on the transaction caches.
+            self._json({
+                "provider": "kakao",
+                "configured": bool(config.KAKAO_MAP_JAVASCRIPT_KEY),
+                "appKey": config.KAKAO_MAP_JAVASCRIPT_KEY,
+                "fallbackConfigured": kakao_station_distances.configured(),
+            })
             return
         params = parse_qs(parsed.query)
         report_match = re.fullmatch(r"/api/reports/([a-f0-9-]{16,64})", parsed.path)
@@ -3678,14 +3688,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(body)
-            return
-        if parsed.path == "/api/map-config":
-            self._json({
-                "provider": "kakao",
-                "configured": bool(config.KAKAO_MAP_JAVASCRIPT_KEY),
-                "appKey": config.KAKAO_MAP_JAVASCRIPT_KEY,
-                "fallbackConfigured": kakao_station_distances.configured(),
-            })
             return
         if parsed.path == "/api/market-flow":
             try:

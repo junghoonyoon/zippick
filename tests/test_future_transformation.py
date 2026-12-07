@@ -228,8 +228,9 @@ def test_pilot_facts_are_real_registry_entities_and_have_no_fake_measurements():
 @pytest.mark.skipif(not shutil.which('node'), reason='Node required')
 def test_frontend_states_links_and_no_null_coercion():
     html = (f.config.ROOT / '앱화면/real-estate-search.html').read_text()
-    names = ['zippickFutureSourceIsOfficial', 'zippickOfficialDetailUrl', 'zippickLivingProjectSourceUrl', 'zippickRailUnderReview', 'zippickLivingRailVisible', 'zippickReviewRailReferences', 'zippickFutureSourceLink', 'zippickFutureReferenceProjects', 'zippickLifestyleProjectInsight', 'zippickLivingTransportHtml', 'zippickLifestylePlanRating', 'zippickLifestyleChangeHtml', 'zippickLifestyleChangeRatingData', 'zippickReportMapHtml']
+    names = ['zippickFutureSourceIsOfficial', 'zippickOfficialDetailUrl', 'zippickLivingProjectSourceUrl', 'zippickRailUnderReview', 'zippickLivingRailVisible', 'zippickReviewRailReferences', 'zippickFutureSourceLink', 'zippickFutureReferenceProjects', 'zippickLifestyleProjectInsight', 'zippickLivingTransportHtml', 'zippickLifestylePlanRating', 'zippickLifestyleChangeHtml', 'zippickLifestyleChangeRatingData', 'zippickReportMapHtml', 'zippickReportMapLoadingHtml']
     functions = '\n'.join(re.search(r'    function '+n+r'\([^\n]*\) \{.*?\n    \}', html, re.S).group() for n in names)
+    functions += '\n' + re.search(r'    const spinnerHtml = .*?\n    \};', html, re.S).group()
     sites = re.search(r'    const ZIPPICK_REPORT_PROJECT_SITES = \{.*?\n    \};', html, re.S).group()
     script = "const assert = require('node:assert/strict'); const esc = v => String(v).replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;'); const candidateDisplayName = item => item.name || '이 단지'; const candidateMapAddress = item => item.address || '';\n" + sites + '\n' + functions
     script += '\nconst result = ' + json.dumps(f.evaluate('fixture-only', dossier(), as_of=DAY)) + ';\n'
@@ -315,9 +316,10 @@ assert.doesNotMatch(planHtml,/신축 대비 경쟁력/);
 @pytest.mark.skipif(not shutil.which('node'), reason='Node required')
 def test_redevelopment_map_preserves_project_type_and_stage_for_orange_points():
     html = (f.config.ROOT / '앱화면/real-estate-search.html').read_text()
-    names = ['zippickReportMapHtml', 'zippickLivingIsRenewalPoint']
+    names = ['zippickReportMapHtml', 'zippickReportMapLoadingHtml', 'zippickLivingIsRenewalPoint']
     functions = '\n'.join(re.search(r'    function '+name+r'\([^\n]*\) \{.*?\n    \}', html, re.S).group()
                           for name in names)
+    functions += '\n' + re.search(r'    const spinnerHtml = .*?\n    \};', html, re.S).group()
     script = "const assert = require('node:assert/strict'); const esc = v => String(v).replaceAll('&','&amp;').replaceAll('\\\"','&quot;'); const candidateDisplayName = item => item.name || '이 단지'; const candidateMapAddress = item => item.address || '';\n" + functions
     script += r'''
 const project = {id:'gg-quarter:bank-hyundai',name:'은행동현대아파트',projectType:'reconstruction',

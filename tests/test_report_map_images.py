@@ -13,6 +13,118 @@ import report_map_images
 
 class ReportMapImagesTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js required")
+    def test_map_config_timeout_ends_loading_and_allows_retry(self):
+        html = (Path(__file__).resolve().parents[1] / "앱화면/real-estate-search.html").read_text()
+        names = (
+            "validKakaoMapConfig", "resolveKakaoMapConfig", "loadKakaoMapSdkScript", "loadKakaoMapApi",
+            "loadMapApi", "waitForMapStep", "appendMapRetryButton", "zippickReportMapLoadingHtml",
+            "mountZippickReportMap",
+        )
+        helpers = [re.search(
+            rf"^    (?:async )?function {name}\([^\n]*\) \{{.*?^    \}}", html, re.M | re.S,
+        ).group() for name in names]
+        script = "\n".join(helpers) + r'''
+const assert = require('node:assert/strict');
+const timers = require('node:timers');
+const nativeAbortSignal = globalThis.AbortSignal;
+const AbortSignal = {timeout(ms) {
+  assert.equal(ms, 5000);
+  return nativeAbortSignal.timeout(10);
+}};
+const keepAlive = timers.setTimeout(() => assert.fail('map load never settled'), 1000);
+const setTimeout = (callback, ms) => timers.setTimeout(callback, Math.min(ms, 20));
+const window = {};
+const warnings = [];
+const console = {warn: (...args) => warnings.push(args)};
+let candidateMapApiPromise = null;
+const zippickReportMapInstances = new WeakMap();
+const loadLocalKakaoMapConfig = async () => null;
+const zippickReportMapItem = () => ({name: '신길센트럴자이'});
+const geocodeCandidate = async () => ({latitude: 37.5, longitude: 126.9});
+const candidateDisplayName = item => item.name;
+const mountZippickReportStationDistance = async () => null;
+const mountZippickReportSchoolDistance = async () => {};
+const mountZippickReportRedevelopmentZones = async () => {};
+const requestAnimationFrame = callback => callback();
+const spinnerHtml = () => '<span class="loading-spinner"></span>';
+let configRequests = 0;
+let sdkRequests = 0;
+let removedScripts = 0;
+const fetch = async (url, {signal}) => {
+  assert.equal(url, '/api/map-config');
+  configRequests++;
+  if (configRequests === 1) {
+    return {ok: true, json: () => new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+    })};
+  }
+  return {ok: true, json: async () => ({configured: true, appKey: 'test-key'})};
+};
+class Element extends EventTarget {
+  dataset = {};
+  attrs = {};
+  children = [];
+  isConnected = true;
+  readyButton = null;
+  constructor(tag = 'div') { super(); this.tag = tag; }
+  getClientRects() { return [1]; }
+  setAttribute(key, value) { this.attrs[key] = value; }
+  hasAttribute(key) { return key in this.attrs; }
+  remove() { if (this.tag === 'script') removedScripts++; }
+  replaceChildren() { this.children = []; }
+  appendChild(child) { this.children.push(child); }
+  set innerHTML(html) { this.html = html; this.children = [new Element()]; }
+  get firstElementChild() { return this.children[0]; }
+}
+const document = {
+  createElement: tag => new Element(tag),
+  head: {appendChild(script) {
+    sdkRequests++;
+    if (sdkRequests === 1) return;
+    window.kakao = {maps: {
+      load: callback => callback(), services: {Geocoder: class {}},
+      Map: class {}, LatLng: class {}, CustomOverlay: class {},
+    }};
+    queueMicrotask(() => script.dispatchEvent(new Event('load')));
+  }},
+};
+(async () => {
+  const top = new Element();
+  const nearby = new Element();
+  nearby.setAttribute('data-zpr-map-redevelopment', 'true');
+  await Promise.all([mountZippickReportMap(top), mountZippickReportMap(nearby)]);
+  assert.equal(configRequests, 1);
+  for (const map of [top, nearby]) {
+    assert.equal(map.dataset.zprMapState, 'error');
+    assert.equal(map.attrs['aria-busy'], 'false');
+    assert.equal(map.firstElementChild.firstElementChild.textContent, '지도 다시 불러오기');
+  }
+  assert.equal(warnings[0][1], 'MAP_CONFIG_TIMEOUT');
+  assert.equal(sdkRequests, 0);
+  await mountZippickReportMap(top);
+  assert.equal(configRequests, 1);
+  const retry = () => top.firstElementChild.firstElementChild.dispatchEvent(new Event('click'));
+  retry();
+  assert.equal(top.dataset.zprMapState, 'loading');
+  await new Promise(resolve => timers.setTimeout(resolve, 40));
+  assert.equal(top.dataset.zprMapState, 'error');
+  assert.equal(removedScripts, 1);
+  retry();
+  nearby.firstElementChild.firstElementChild.dispatchEvent(new Event('click'));
+  await new Promise(resolve => timers.setTimeout(resolve, 0));
+  assert.equal(configRequests, 3);
+  assert.equal(sdkRequests, 2);
+  for (const map of [top, nearby]) {
+    assert.equal(map.dataset.zprMapState, 'ready');
+    assert.equal(map.attrs['aria-busy'], 'false');
+  }
+  timers.clearTimeout(keepAlive);
+})().catch(error => { process.stderr.write(String(error.stack)); process.exit(1); });
+'''
+        result = subprocess.run(["node"], input=script, text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required")
     def test_pdf_preserves_available_tiles_and_continues_when_maps_are_incomplete(self):
         html = (Path(__file__).resolve().parents[1] / "앱화면/real-estate-search.html").read_text()
         helper = re.search(r"    async function preparePdfReportMaps\(root\) \{.*?\n    \}", html, re.S).group()

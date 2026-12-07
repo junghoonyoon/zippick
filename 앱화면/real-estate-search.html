@@ -1127,6 +1127,13 @@
     .candidate-map-state strong { color:#263244; font-size:18px; font-weight:900; line-height:1.4 }
     .candidate-map-state span { max-width:420px; font-size:14px; font-weight:650; line-height:1.6; word-break:keep-all }
     .candidate-map-state a { color:#1267d8; font-weight:850; text-underline-offset:3px }
+    .candidate-map-state .loading-spinner { margin:0 auto 2px }
+    .map-retry {
+      justify-self:center; min-height:44px; padding:0 14px; border:1px solid #d8e0eb; border-radius:10px;
+      background:#fff; color:#1767c5; font:inherit; font-size:14px; font-weight:750;
+      cursor:pointer; pointer-events:auto;
+    }
+    .map-retry:focus-visible { outline:3px solid #3182f6; outline-offset:2px }
     .candidate-map-loader { --spinner-size:32px; --spinner-stroke:3px; margin:0 auto 2px }
     .candidate-map-cluster {
       display:grid; gap:4px; min-width:77px; border:2px solid #7f8792; border-radius:10px; padding:8px 10px;
@@ -2039,6 +2046,7 @@
       position:absolute; inset:0; z-index:1; display:grid; place-items:center; margin:0; padding:18px;
       color:#6b7684; font-size:13px; font-weight:700; line-height:1.55; text-align:center;
     }
+    .zpr-map-state:has(.map-retry, .loading-spinner) { align-content:center; gap:10px }
     .zpr-map-pin {
       position:relative; max-width:178px; border:2px solid #fff; border-radius:9px; padding:6px 9px; background:#3182f6;
       box-shadow:0 4px 12px rgba(30,100,190,.26); color:#fff; font:inherit; font-size:12px;
@@ -8446,9 +8454,8 @@
       leaderMapPreview.innerHTML = "";
     }
 
-    function setLeaderMapState(title, copy, loading = false) {
-      leaderMapState.hidden = false;
-      leaderMapState.innerHTML = `${loading ? '<span class="loading-spinner loading-spinner--large candidate-map-loader" aria-hidden="true"></span>' : ""}<strong>${esc(title)}</strong><span>${esc(copy)}</span>`;
+    function setLeaderMapState(title, copy, loading = false, retry) {
+      setMapViewState(leaderMapState, title, copy, loading, retry);
     }
 
     function leaderMapCandidate(item) {
@@ -8570,7 +8577,8 @@
           missingKey ? "지도 사용을 위한 키가 필요해요" : "지도를 불러오지 못했어요",
           missingKey
             ? "설정.txt에 카카오지도키를 추가한 뒤 앱을 다시 실행해 주세요."
-            : "카카오 개발자 사이트의 JavaScript 키와 등록 도메인을 확인해 주세요.",
+            : "다시 눌러 지도를 불러와 주세요.",
+          false, renderLeaderMap,
         );
       }
     }
@@ -14589,14 +14597,51 @@
     async function resolveKakaoMapConfig() {
       const localConfig = await loadLocalKakaoMapConfig();
       if (validKakaoMapConfig(localConfig)) return localConfig;
+      const signal = AbortSignal.timeout(5000);
+      let mapConfig;
+      let status;
       try {
-        const response = await fetch("/api/map-config");
-        const mapConfig = await response.json();
-        if (response.ok && validKakaoMapConfig(mapConfig)) return mapConfig;
-      } catch (_) {}
+        const response = await fetch("/api/map-config", { signal });
+        status = response.status;
+        if (!response.ok) throw new Error(`HTTP ${status}`);
+        mapConfig = await response.json();
+      } catch (_) {
+        const timedOut = signal.aborted;
+        throw Object.assign(new Error(timedOut ? "지도 설정 API 응답 시간 초과" : "지도 설정 API 요청 실패"), {
+          code:timedOut ? "MAP_CONFIG_TIMEOUT" : "MAP_CONFIG_UNAVAILABLE",
+          status,
+        });
+      }
+      if (validKakaoMapConfig(mapConfig)) return mapConfig;
       const error = new Error("카카오 지도 JavaScript 키가 아직 설정되지 않았어요.");
       error.code = "MAP_KEY_MISSING";
       throw error;
+    }
+
+    function loadKakaoMapSdkScript(sdkUrl) {
+      if (window.kakao?.maps?.load) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.dataset.kakaoMapSdk = "true";
+        script.src = sdkUrl;
+        const timer = setTimeout(() => failed("카카오 지도 SDK 응답 시간 초과"), 7000);
+        function loaded() {
+          clearTimeout(timer);
+          script.removeEventListener("error", failed);
+          if (window.kakao?.maps?.load) resolve();
+          else failed();
+        }
+        function failed(error) {
+          clearTimeout(timer);
+          script.removeEventListener("load", loaded);
+          script.removeEventListener("error", failed);
+          script.remove();
+          reject(new Error(typeof error === "string" ? error : "카카오 지도 SDK를 불러오지 못했어요."));
+        }
+        script.addEventListener("load", loaded, { once:true });
+        script.addEventListener("error", failed, { once:true });
+        document.head.appendChild(script);
+      });
     }
 
     async function loadKakaoMapApi() {
@@ -14605,46 +14650,13 @@
       candidateMapApiPromise = (async () => {
         const mapConfig = await resolveKakaoMapConfig();
         const sdkUrl = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(mapConfig.appKey)}&autoload=false&libraries=services`;
-        await new Promise((resolve, reject) => {
-          const existing = document.querySelector("script[data-kakao-map-sdk]");
-          if (existing) {
-            if (window.kakao?.maps) {
-              resolve();
-              return;
-            }
-            if (existing.dataset.loaded === "true" || existing.dataset.failed === "true" || existing.src !== sdkUrl) {
-              existing.remove();
-            } else {
-              existing.addEventListener("load", resolve, { once:true });
-              existing.addEventListener("error", reject, { once:true });
-              return;
-            }
-          }
-          const script = document.createElement("script");
-          script.dataset.kakaoMapSdk = "true";
-          script.src = sdkUrl;
-          script.addEventListener("load", () => {
-            script.dataset.loaded = "true";
-            resolve();
-          }, { once:true });
-          script.addEventListener("error", () => {
-            script.dataset.failed = "true";
-            reject(new Error("카카오 지도 SDK를 불러오지 못했어요."));
-          }, { once:true });
-          document.head.appendChild(script);
-        });
-        if (!window.kakao?.maps) throw new Error("카카오 지도 SDK를 초기화하지 못했어요.");
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error("카카오 지도 SDK 초기화가 늦어지고 있어요.")), 7000);
-          window.kakao.maps.load(() => {
-            clearTimeout(timer);
-            resolve();
-          });
-        });
+        await loadKakaoMapSdkScript(sdkUrl);
+        await waitForMapStep(new Promise(resolve => window.kakao.maps.load(resolve)), "카카오 지도 SDK 초기화 시간 초과");
         if (!window.kakao?.maps?.services?.Geocoder) throw new Error("카카오 지도 주소 검색을 준비하지 못했어요.");
         return window.kakao;
       })().catch(error => {
         candidateMapApiPromise = null;
+        console.warn("[집픽 지도]", error.code || error.message, error.status ?? "");
         throw error;
       });
       return candidateMapApiPromise;
@@ -14654,6 +14666,18 @@
       // Keep the same provider across report, search and expanded maps.
       // Authentication/domain failures must not silently switch map providers.
       return loadKakaoMapApi();
+    }
+
+    async function waitForMapStep(promise, message) {
+      let timer;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), 7000); }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     function loadExternalResource(tagName, attributes, selector) {
@@ -16344,11 +16368,24 @@
       candidateMapSuppressPresentationSyncUntil = Date.now() + duration;
     }
 
-    function setCandidateMapState(title, copy, loading = false) {
-      const state = candidateMapQuery("[data-candidate-map-state]");
+    function setCandidateMapState(title, copy, loading = false, retry) {
+      setMapViewState(candidateMapQuery("[data-candidate-map-state]"), title, copy, loading, retry);
+    }
+
+    function setMapViewState(state, title, copy, loading, retry) {
       if (!state) return;
       state.hidden = false;
-      state.innerHTML = `${loading ? '<span class="loading-spinner loading-spinner--large candidate-map-loader" aria-hidden="true"></span>' : ""}<strong>${esc(title)}</strong><span>${esc(copy)}</span>`;
+      state.innerHTML = `${loading ? spinnerHtml("large") : ""}<strong>${esc(title)}</strong><span>${esc(copy)}</span>`;
+      if (retry) appendMapRetryButton(state, retry);
+    }
+
+    function appendMapRetryButton(state, retry) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "map-retry";
+      button.textContent = "지도 다시 불러오기";
+      button.addEventListener("click", retry, { once:true });
+      state.appendChild(button);
     }
 
     function budgetCandidateMapRowsForOpen() {
@@ -16501,7 +16538,8 @@
           missingKey ? "지도 사용을 위한 키가 필요해요" : "지도를 불러오지 못했어요",
           missingKey
             ? "설정.txt에 카카오지도키를 추가한 뒤 앱을 다시 실행해 주세요."
-            : "카카오 개발자 사이트의 JavaScript 키와 등록 도메인을 확인해 주세요.",
+            : "다시 눌러 지도를 불러와 주세요.",
+          false, () => renderCandidateMap(rows),
         );
       }
     }
@@ -26700,7 +26738,7 @@
       ].map(([key, value]) => `data-zpr-map-${key}="${esc(value)}"`).join(" ");
       return `<section class="zpr-map${redevelopment ? " zpr-map--redevelopment" : ""}" aria-label="${esc(name)}${redevelopment ? " 주변 사업 대표점" : ""} 지도">
         <div class="zpr-map-canvas" data-zpr-report-map ${redevelopment ? `data-zpr-map-redevelopment="true" data-zpr-map-projects="${esc(JSON.stringify(projectSites))}"` : ""} ${identity} aria-busy="true">
-          <p class="zpr-map-state" role="status">카카오맵에서 단지 위치를 불러오고 있어요.</p>
+          ${zippickReportMapLoadingHtml()}
         </div>
       </section>`;
     }
@@ -27484,16 +27522,22 @@
       await mountDongCards();
     }
 
-    async function mountZippickReportMap(mapElement) {
-      if (!mapElement || mapElement.dataset.zprMapState === "loading" || mapElement.dataset.zprMapState === "ready") return;
+    function zippickReportMapLoadingHtml() {
+      return `<p class="zpr-map-state" role="status">${spinnerHtml("large")}<span>카카오맵에서 단지 위치를 불러오고 있어요.</span></p>`;
+    }
+
+    async function mountZippickReportMap(mapElement, retry = false) {
+      if (!mapElement || (mapElement.dataset.zprMapState && !(retry && mapElement.dataset.zprMapState === "error"))) return;
       if (!mapElement.isConnected || !mapElement.getClientRects().length) return;
       mapElement.dataset.zprMapState = "loading";
-      const item = zippickReportMapItem(mapElement);
+      mapElement.setAttribute("aria-busy", "true");
+      if (retry) mapElement.innerHTML = zippickReportMapLoadingHtml();
       try {
+        const item = zippickReportMapItem(mapElement);
         const kakao = await loadMapApi();
         if (!mapElement.isConnected || !mapElement.getClientRects().length) return;
         const geocoder = new kakao.maps.services.Geocoder();
-        const located = await geocodeCandidate(geocoder, kakao, item);
+        const located = await waitForMapStep(geocodeCandidate(geocoder, kakao, item), "단지 위치 확인 시간 초과");
         if (!mapElement.isConnected || !mapElement.getClientRects().length) return;
         if (!located) {
           mapElement.dataset.zprMapState = "empty";
@@ -27582,11 +27626,10 @@
         if (!mapElement.isConnected) return;
         mapElement.dataset.zprMapState = "error";
         mapElement.setAttribute("aria-busy", "false");
-        mapElement.innerHTML = '<p class="zpr-map-state">카카오맵을 불러오지 못했어요. 등록된 서비스 주소에서 다시 열어 주세요.</p>';
-        if (mapElement.hasAttribute("data-zpr-map-redevelopment")) {
-          setZippickReportZoneState(mapElement,
-            "지도를 불러오지 못해 주변 정비구역을 확인할 수 없어요.");
-        }
+        mapElement.innerHTML = '<div class="zpr-map-state"><p role="status">카카오맵을 불러오지 못했어요.</p></div>';
+        appendMapRetryButton(mapElement.firstElementChild, () => mountZippickReportMap(mapElement, true));
+      } finally {
+        if (mapElement.dataset.zprMapState === "loading") delete mapElement.dataset.zprMapState;
       }
     }
 
