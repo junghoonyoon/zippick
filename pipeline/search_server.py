@@ -3239,6 +3239,19 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
     return dict(initial)
 
 
+def _prewarm_budget_transaction_cache_loop():
+    """서버가 켜져 있는 동안 실거래 월 캐시를 주기적으로 데운다.
+
+    최근 월 캐시 TTL(12시간)이 지나면 다음 검색자가 국토부 API 수백 건을
+    실시간으로 받느라 1~2분씩 기다려야 했다. TTL보다 짧은 주기로 미리
+    갱신해 사용자 검색이 항상 캐시 위에서 돌게 한다. 같은 파일을 덮어쓰므로
+    캐시가 늘어나지는 않는다.
+    """
+    while True:
+        _prewarm_budget_transaction_cache()
+        time.sleep(max(600.0, config.BUDGET_PREWARM_INTERVAL_SECONDS))
+
+
 def _prewarm_budget_transaction_cache():
     if not config.BUDGET_PREWARM_ENABLED or not molit_transactions.configured():
         return
@@ -4456,7 +4469,7 @@ def main():
         pass
     print(f"집픽 서버: http://{HOST}:{PORT}")
     if config.BUDGET_PREWARM_ENABLED:
-        threading.Thread(target=_prewarm_budget_transaction_cache, daemon=True).start()
+        threading.Thread(target=_prewarm_budget_transaction_cache_loop, daemon=True).start()
     # 10년 실거래 흐름은 계산량이 커서, 첫 화면 요청 전에 백그라운드에서 준비한다.
     threading.Thread(target=market_flow.prewarm_snapshot, daemon=True).start()
     SearchServer((HOST, PORT), Handler).serve_forever()

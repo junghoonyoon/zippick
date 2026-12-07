@@ -3301,8 +3301,13 @@ def budget_candidates(
                     ))
             except Exception:
                 continue
+        # 실제로 오래 걸리는 건 월별 자료 내려받기다. 진행 숫자를 여기에 연결해
+        # '0/261 확인 중'에서 멈춰 보이지 않게 한다.
         molit_transactions.prefetch_months(
-            (district, deal_ymd) for district in districts for deal_ymd in recent_months
+            ((district, deal_ymd) for district in districts for deal_ymd in recent_months),
+            progress_callback=lambda done, total: progress(
+                "transaction_fetch", processed=done, total=total,
+            ),
         )
         for row in missing_latest_price:
             if not _has_verified_price(row):

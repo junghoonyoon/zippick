@@ -196,6 +196,10 @@ BUDGET_PREWARM_ENABLED = os.environ.get("BUDGET_PREWARM_ENABLED", "1") == "1"
 BUDGET_PREWARM_DELAY_SECONDS = float(os.environ.get("BUDGET_PREWARM_DELAY_SECONDS", "30"))
 BUDGET_PREWARM_MONTHS = int(os.environ.get("BUDGET_PREWARM_MONTHS", str(MOLIT_SIGNAL_LOOKBACK_MONTHS)))
 BUDGET_PREWARM_MAX_WORKERS = int(os.environ.get("BUDGET_PREWARM_MAX_WORKERS", "4"))
+# 최근 월 캐시 TTL(12시간)보다 짧게 반복해 사용자 검색이 항상 캐시 위에서 돌게 한다.
+BUDGET_PREWARM_INTERVAL_SECONDS = float(
+    os.environ.get("BUDGET_PREWARM_INTERVAL_SECONDS", str(60 * 60 * 8))
+)
 # 서버 시작 시 미리 실거래 캐시를 데워 둘 지역. 조건 검색이 지원하는
 # 서울·경기·인천 전체를 기본으로 준비해 첫 검색도 저장 데이터만으로 계산한다.
 # 환경변수로 더 좁게 재정의할 수 있다.

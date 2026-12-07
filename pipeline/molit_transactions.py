@@ -677,6 +677,7 @@ def prefetch_months(
     pairs,
     max_workers=None,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
+    progress_callback=None,
 ):
     """(lawd_cd, deal_ymd) 쌍을 병렬로 받아 월별 캐시를 미리 채운다.
 
@@ -707,12 +708,17 @@ def prefetch_months(
             pool.submit(fetch_month, lawd_cd, deal_ymd, transaction_kind)
             for lawd_cd, deal_ymd in pending
         ]
-        for future in futures:
+        for index, future in enumerate(futures, start=1):
             try:
                 future.result()
                 done += 1
             except Exception:
-                continue
+                pass
+            if progress_callback:
+                try:
+                    progress_callback(index, len(pending))
+                except Exception:
+                    pass
     return done
 
 
