@@ -3335,7 +3335,8 @@ const inlineStage = {};
 const budgetResultEl = {querySelector: () => inlineStage, focus: () => focusCount++};
 const budgetProgressDialog = {open: true, close() { this.open = false; }};
 const budgetProgressStage = {}, budgetProgressCount = {}, budgetProgressDelay = {};
-const budgetProgressAction = {textContent: '검색 취소'};
+const budgetProgressAction = {hidden: false};
+const budgetProgressTitle = {focus: () => focusCount++};
 const renderBudgetCandidates = data => { currentBudgetData = data; };
 const waitForBudgetPoll = async () => {};
 const updateBudgetEnrichmentProgress = (stage, done, progress) => {
@@ -3353,16 +3354,17 @@ const getBudgetProgress = async () => {
   if (snapshots.length === 3) {
     assert.match(budgetProgressStage.textContent, /실거래/);
     assert.equal(budgetProgressCount.hidden, true);
-    assert.equal(budgetProgressAction.textContent, '검색 취소');
+    assert.equal(budgetProgressAction.hidden, false);
   }
   if (snapshots.length === 2) {
     assert.equal(budgetProgressDialog.open, true);
     assert.match(budgetProgressStage.textContent, /종합 점수/);
     assert.equal(budgetProgressCount.textContent, '18 / 49곳 확인');
     assert.equal(budgetProgressDelay.hidden, false);
-    assert.equal(budgetProgressAction.textContent, '목록 먼저 보기');
+    assert.equal(budgetProgressAction.hidden, true);
     dismissBudgetProgressDialog();
     assert.equal(controller.signal.aborted, false);
+    assert.equal(budgetProgressDialog.open, true);
     assert.equal(focusCount, 1);
   }
   return snapshots.shift();
@@ -3372,6 +3374,7 @@ const getBudgetProgress = async () => {
   assert.equal(completed.data.candidateScoreDataReady, true);
   assert.equal(completed.verifiedShown, true);
   assert.match(inlineStage.textContent, /순서를 정하고/);
+  closeBudgetProgressDialog();
   assert.equal(budgetProgressDialog.open, false);
   budgetProgressDialog.open = true;
   currentBudgetData = null;
