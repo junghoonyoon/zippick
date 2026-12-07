@@ -3313,6 +3313,76 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("verifiedResultReady:true", html)
         self.assertIn("candidateScoreDataReady:false", html)
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js required")
+    def test_full_screen_budget_progress_follows_the_job_after_prices_are_verified(self):
+        html = APP_HTML.read_text(encoding="utf-8")
+        names = (
+            "budgetEnrichmentStageIndex", "updateBudgetProgressDisplay", "closeBudgetProgressDialog",
+            "dismissBudgetProgressDialog", "waitForCompletedBudgetCandidates",
+        )
+        helpers = [re.search(
+            rf"^    (?:async )?function {name}\([^\n]*\) \{{.*?^    \}}", html, re.M | re.S,
+        ).group() for name in names]
+        stages = re.search(r"    const BUDGET_ENRICHMENT_STAGES = \[.*?\n    \];", html, re.S).group()
+        script = "\n".join([stages, *helpers]) + r'''
+const assert = require('node:assert/strict');
+const controller = new AbortController();
+let budgetSearchController = controller;
+let currentBudgetData = null;
+let budgetLoadingTimer = null;
+let focusCount = 0;
+const inlineStage = {};
+const budgetResultEl = {querySelector: () => inlineStage, focus: () => focusCount++};
+const budgetProgressDialog = {open: true, close() { this.open = false; }};
+const budgetProgressStage = {}, budgetProgressCount = {}, budgetProgressDelay = {};
+const budgetProgressAction = {textContent: '검색 취소'};
+const renderBudgetCandidates = data => { currentBudgetData = data; };
+const waitForBudgetPoll = async () => {};
+const updateBudgetEnrichmentProgress = (stage, done, progress) => {
+  if (!done) updateBudgetProgressDisplay(stage, progress);
+};
+const writeBudgetBrowserCache = () => {};
+const verifiedResult = {candidates: [{name: '고덕숲아이파크'}]};
+const snapshots = [
+  {enrichmentStage: 'transaction_fetch'},
+  {verifiedResult, enrichmentStage: 'location_score', processedCount: 18, totalCount: 49, slow: true},
+  {enrichmentStage: 'final_rank'},
+  {done: true, candidateScoreDataReady: true},
+];
+const getBudgetProgress = async () => {
+  if (snapshots.length === 3) {
+    assert.match(budgetProgressStage.textContent, /실거래/);
+    assert.equal(budgetProgressCount.hidden, true);
+    assert.equal(budgetProgressAction.textContent, '검색 취소');
+  }
+  if (snapshots.length === 2) {
+    assert.equal(budgetProgressDialog.open, true);
+    assert.match(budgetProgressStage.textContent, /종합 점수/);
+    assert.equal(budgetProgressCount.textContent, '18 / 49곳 확인');
+    assert.equal(budgetProgressDelay.hidden, false);
+    assert.equal(budgetProgressAction.textContent, '목록 먼저 보기');
+    dismissBudgetProgressDialog();
+    assert.equal(controller.signal.aborted, false);
+    assert.equal(focusCount, 1);
+  }
+  return snapshots.shift();
+};
+(async () => {
+  const completed = await waitForCompletedBudgetCandidates({enrichmentPending: true, enrichmentJobId: 'job'}, '/api/staged', controller);
+  assert.equal(completed.data.candidateScoreDataReady, true);
+  assert.equal(completed.verifiedShown, true);
+  assert.match(inlineStage.textContent, /순서를 정하고/);
+  assert.equal(budgetProgressDialog.open, false);
+  budgetProgressDialog.open = true;
+  currentBudgetData = null;
+  dismissBudgetProgressDialog();
+  assert.equal(controller.signal.aborted, true);
+  assert.equal(budgetProgressDialog.open, false);
+})().catch(error => { console.error(error); process.exit(1); });
+'''
+        result = subprocess.run(["node"], input=script, text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_map_condition_change_shows_loading_then_reopens_map(self):
         html = APP_HTML.read_text(encoding="utf-8")
         loading_match = re.search(
