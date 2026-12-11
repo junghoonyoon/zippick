@@ -271,7 +271,7 @@ def _price_segments(housing_policy):
     return segments
 
 
-def calculate_max_purchase_price(own_capital_eok, dsr_limit_eok, housing_policy, purchase_cost_rate=0.0):
+def calculate_max_purchase_price(own_capital_eok, dsr_limit_eok, housing_policy, purchase_cost_rate=0.0, *, tax_relief=None):
     """P + 부대비용 <= 자기자금 + min(LTV×P, DSR한도, 절대한도(P))인 가장 큰 P.
 
     절대한도가 가격 구간마다 달라서 구간별로 닫힌 식을 풀고 가장 큰 값을 고른다.
@@ -284,7 +284,18 @@ def calculate_max_purchase_price(own_capital_eok, dsr_limit_eok, housing_policy,
     cost_rate = max(0.0, float(purchase_cost_rate))
     ltv = max(0.0, float(housing_policy["ltv"]))
     best = None
+    segments = []
     for segment in _price_segments(housing_policy):
+        upper = segment["maxPriceEok"]
+        if tax_relief and cost_rate and segment["minPriceExclusiveEok"] < tax_relief[0]:
+            ceiling = tax_relief[0]
+            segments.append(({**segment, "maxPriceEok": min(upper, ceiling) if upper is not None else ceiling}, tax_relief[1]))
+            if upper is not None and upper <= ceiling:
+                continue
+            segment = {**segment, "minPriceExclusiveEok": ceiling}
+        segments.append((segment, 0.0))
+
+    for segment, relief_cap in segments:
         cap = segment["loanCapEok"]
         fixed_limit = dsr_limit if cap is None else min(dsr_limit, cap)
         if ltv <= 0:
@@ -292,6 +303,18 @@ def calculate_max_purchase_price(own_capital_eok, dsr_limit_eok, housing_policy,
         own_share = 1 + cost_rate - ltv
         price_by_ltv = cash / own_share if own_share > 0 else math.inf
         price_by_fixed = (cash + fixed_limit) / (1 + cost_rate)
+        if relief_cap:
+            # 비용 차감액은 취득세, 감면 상한, 입력한 부대비용 중 가장 작은 값이다.
+            discounted_rate = max(0.0, cost_rate - 0.01)
+            discounted_share = 1 + discounted_rate - ltv
+            price_by_ltv = min(
+                (cash + relief_cap) / own_share if own_share > 0 else math.inf,
+                cash / discounted_share if discounted_share > 0 else math.inf,
+            )
+            price_by_fixed = min(
+                (cash + relief_cap + fixed_limit) / (1 + cost_rate),
+                (cash + fixed_limit) / (1 + discounted_rate),
+            )
         price = min(price_by_ltv, price_by_fixed)
         upper = segment["maxPriceEok"]
         clipped = upper is not None and price > upper
@@ -308,11 +331,12 @@ def calculate_max_purchase_price(own_capital_eok, dsr_limit_eok, housing_policy,
                 "priceByLtvEok": price_by_ltv if math.isfinite(price_by_ltv) else None,
                 "priceByFixedLimitEok": price_by_fixed,
                 "segmentLoanCapEok": cap,
+                "firstTimeAcquisitionTaxReliefEok": floor_manwon_eok(min(price * cost_rate, price * 0.01, relief_cap)),
             }
     if best is None:
         return None
     price = best["priceEok"]
-    purchase_cost = floor_manwon_eok(price * cost_rate)
+    purchase_cost = floor_manwon_eok(price * cost_rate - best["firstTimeAcquisitionTaxReliefEok"])
     loan = floor_manwon_eok(max(0.0, price + purchase_cost - cash))
     absolute_limit = resolve_mortgage_absolute_limit(price, housing_policy)
     best.update({
@@ -484,7 +508,13 @@ def calculate_purchase_capacity(
         return result
 
     policy_max = with_repayment(calculate_max_purchase_price(own_capital_eok, dsr_limit, housing_policy, 0.0))
-    cost_adjusted = with_repayment(calculate_max_purchase_price(own_capital_eok, dsr_limit, housing_policy, cost_rate))
+    tax_relief = None
+    if first_time_buyer and home_ownership == "no_home":
+        region = policy_evaluator._region_context({"region": region_policy["label"]})
+        tax_relief = policy_evaluator.first_time_tax_limits(region, snapshot)
+    cost_adjusted = with_repayment(calculate_max_purchase_price(
+        own_capital_eok, dsr_limit, housing_policy, cost_rate, tax_relief=tax_relief,
+    ))
     constraint = calculate_constraint_reason(policy_max, housing_policy, dsr_capacity) if policy_max else None
     return {
         "policyDate": housing_policy["policyDate"],

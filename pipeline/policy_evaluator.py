@@ -353,26 +353,31 @@ def _is_population_decline_region(region, snapshot):
     return any(compact == key and count == 1 and len(key) > 2 for key, count in district_counts.items())
 
 
-def _first_time_acquisition_tax_relief(profile, price_eok, gross_cost_eok, region, snapshot):
-    """생애최초 아파트 취득세 예상 감면액을 억원 단위로 반환한다.
-
-    사용자가 입력한 부대비용 안에서만 빼서, 비용을 0%ub85c 선택한
-    경우에 혜택만 따로 더해지지 않게 한다. 실제 감면은 본인·배우자의
-    과거 보유 이력과 거주 요건을 관할 지자체에서 다시 확인해야 한다.
-    """
+def first_time_tax_limits(region, snapshot):
     rule = snapshot.get("firstTimeAcquisitionTaxRelief") or {}
-    if not profile.get("firstTimeBuyer") or price_eok <= 0 or gross_cost_eok <= 0:
-        return 0.0
-    if price_eok > _float(rule.get("maxHomePriceEok")):
-        return 0.0
     max_relief_manwon = _float(rule.get("maxReliefManwonApartment"))
     if _is_population_decline_region(region, snapshot):
         max_relief_manwon = _float(
             rule.get("populationDeclineRegionMaxReliefManwonApartment")
             or max_relief_manwon
         )
-    max_relief_eok = max_relief_manwon / 10000
-    return max(0, round(min(gross_cost_eok, max_relief_eok), 2))
+    return _float(rule.get("maxHomePriceEok")), max_relief_manwon / 10000
+
+
+def _first_time_acquisition_tax_relief(profile, price_eok, gross_cost_eok, region, snapshot):
+    """생애최초 아파트 취득세 예상 감면액을 억원 단위로 반환한다.
+
+    사용자가 입력한 부대비용 안에서만 빼서, 비용을 0%로 선택한
+    경우에 혜택만 따로 더해지지 않게 한다. 실제 감면은 본인·배우자의
+    과거 보유 이력과 거주 요건을 관할 지자체에서 다시 확인해야 한다.
+    """
+    if not profile.get("firstTimeBuyer") or price_eok <= 0 or gross_cost_eok <= 0:
+        return 0.0
+    ceiling, max_relief_eok = first_time_tax_limits(region, snapshot)
+    if price_eok > ceiling:
+        return 0.0
+    # 취득세율이 1%를 넘는 가격대에서는 이미 감면 한도에 도달한다.
+    return max(0, round(min(gross_cost_eok, price_eok * 0.01, max_relief_eok), 4))
 
 
 def _regional_financing_profile(profile, region, regulated, snapshot):
@@ -432,7 +437,7 @@ def evaluate_candidate(candidate, entity=None, profile=None):
         region,
         snapshot,
     )
-    purchase_cost = max(0, round(gross_purchase_cost - first_time_tax_relief, 2))
+    purchase_cost = max(0, round(gross_purchase_cost - first_time_tax_relief, 4))
     required_cash = max(0, round(price + purchase_cost - estimated_loan, 2))
     cash = profile["cashEok"]
     cash_gap = round(cash - required_cash, 2) if cash else None
@@ -455,7 +460,7 @@ def evaluate_candidate(candidate, entity=None, profile=None):
             region,
             snapshot,
         )
-        range_cost = max(0, round(range_gross_cost - range_tax_relief, 2))
+        range_cost = max(0, round(range_gross_cost - range_tax_relief, 4))
         return {
             "priceEok": range_price,
             "loanLimitEok": range_loan,

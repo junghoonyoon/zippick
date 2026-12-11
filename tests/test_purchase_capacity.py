@@ -160,8 +160,33 @@ class MaxPurchasePriceTest(unittest.TestCase):
         self.assertEqual(result["constraint"]["type"], "LTV")
         self.assertIn("LTV가 먼저 제한", result["constraint"]["message"])
         self.assertEqual(pc.format_korean_money(maximum["priceEok"]), "6억 6,600만원")
-        # 부대비용 4%를 넣으면 2억 ÷ 0.34 = 5.88억원.
-        self.assertEqual(result["costAdjusted"]["priceEok"], 5.88)
+        # 부대비용 4%에서 취득세 200만원을 빼면 2.02억 ÷ 0.34.
+        self.assertEqual(result["costAdjusted"]["priceEok"], 5.94)
+        self.assertEqual(result["costAdjusted"]["firstTimeAcquisitionTaxReliefEok"], 0.02)
+        self.assertEqual(maximum["firstTimeAcquisitionTaxReliefEok"], 0)
+
+    def test_default_rate_and_tax_relief(self):
+        result = capacity(annual_income_manwon=6000, mortgage_rate_percent=None)
+        self.assertEqual(result["mortgageRate"]["valuePercent"], 4.98)
+        self.assertEqual(result["costAdjusted"]["priceEok"], 4.56)
+        self.assertEqual(capacity(first_time_buyer=False)["costAdjusted"]["firstTimeAcquisitionTaxReliefEok"], 0)
+
+    def test_tax_relief_price_boundary(self):
+        inputs = dict(annual_income_manwon=30000, purchase_cost_rate=0.04)
+        eligible = capacity(own_capital_eok=6.46, **inputs)["costAdjusted"]
+        ineligible = capacity(own_capital_eok=6.50, **inputs)["costAdjusted"]
+        self.assertEqual((eligible["priceEok"], eligible["firstTimeAcquisitionTaxReliefEok"]), (12, 0.02))
+        self.assertEqual((ineligible["priceEok"], ineligible["firstTimeAcquisitionTaxReliefEok"]), (12.01, 0))
+
+    def test_tax_relief_population_decline_region_and_tax_amount(self):
+        region = dict(pc.resolve_region_policy("incheon"), label="인천광역시 강화군")
+        inputs = dict(region_policy=region, annual_income_manwon=30000)
+        district = capacity(**inputs)["costAdjusted"]
+        self.assertEqual(district["firstTimeAcquisitionTaxReliefEok"], 0.03)
+        low_price = capacity(own_capital_eok=0.3, **inputs)["costAdjusted"]
+        self.assertEqual(low_price["firstTimeAcquisitionTaxReliefEok"], 0.009)
+        no_cost = capacity(purchase_cost_rate=0, **inputs)["costAdjusted"]
+        self.assertEqual(no_cost["firstTimeAcquisitionTaxReliefEok"], 0)
 
     def test_periodic_rate_raises_dsr_limit(self):
         variable = capacity(annual_income_manwon=6000)

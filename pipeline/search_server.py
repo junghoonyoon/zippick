@@ -3958,7 +3958,7 @@ class Handler(BaseHTTPRequestHandler):
                 "priceCapEok": max_purchase["absoluteLimitEok"],
                 "purchaseCostRatePercent": review["purchaseCostRate"] * 100,
                 "readyBudgetEok": review["readyBudgetEok"],
-                "firstTimeAcquisitionTaxReliefEok": 0,
+                "firstTimeAcquisitionTaxReliefEok": (review["costAdjusted"] or {}).get("firstTimeAcquisitionTaxReliefEok", 0),
             })
             self._json({"budgetEok": ceiling, "snapshot": snapshot, "review": review})
             return
