@@ -887,27 +887,12 @@
       border-radius:10px; background:#f4f8ff; color:#315b91; font-size:14px; font-weight:700; line-height:1.5;
     }
     .budget-background-status .loading-spinner { flex:0 0 auto; margin-top:2px }
-    .budget-progress-dialog {
-      box-sizing:border-box; width:min(420px, calc(100% - 32px)); max-height:calc(100% - 32px);
-      padding:32px 24px 20px; border:1px solid #e1e8f1; border-radius:24px;
-      background:#fff; color:var(--ink); box-shadow:0 18px 64px rgba(20,39,70,.24);
-      text-align:center; overflow:auto;
-    }
-    .budget-progress-dialog::backdrop { background:rgba(28,44,68,.38); backdrop-filter:blur(2px) }
-    body:has(.budget-progress-dialog[open]) { overflow:hidden }
-    .budget-progress-dialog .loading-spinner { display:block; margin:0 auto 16px }
-    .budget-progress-dialog h2 { margin:0 0 8px; font-size:clamp(20px, 5.3vw, 24px); line-height:1.35; letter-spacing:-.025em }
-    .budget-progress-dialog h2:focus { outline:none }
-    .budget-progress-dialog p { margin:0; color:#576579; font-size:15px; line-height:1.55; word-break:keep-all }
-    .budget-progress-dialog .budget-progress-count { margin-top:7px; color:#1767c5; font-variant-numeric:tabular-nums }
-    .budget-progress-dialog .budget-progress-delay { margin-top:7px; font-size:14px }
     .budget-progress-button {
       min-height:44px; padding:0 16px; border:1px solid #cfdbeb; border-radius:10px;
       background:#fff; color:#1767c5; font:inherit; font-size:14px; font-weight:750;
       cursor:pointer;
     }
     .budget-progress-button:focus-visible { outline:3px solid #3182f6; outline-offset:2px }
-    .budget-progress-dialog .budget-progress-button { margin-top:16px }
     .budget-background-status .budget-progress-button { flex:none; margin-left:auto }
     .budget-background-status:has(.budget-progress-button) { flex-wrap:wrap; align-items:center }
     .candidate-score-pending {
@@ -6237,17 +6222,8 @@
           </div>
           <button class="power-condition-change" type="button" data-condition-summary-open="power" aria-haspopup="dialog" aria-controls="conditionSummarySheet">변경</button>
         </aside>
-        <section class="budget-result" id="budgetResult" aria-label="예산 기준 후보" tabindex="-1"></section>
+        <section class="budget-result" id="budgetResult" aria-label="예산 기준 후보"></section>
       </section>
-
-      <dialog class="budget-progress-dialog" id="budgetProgressDialog" aria-labelledby="budgetProgressTitle">
-        <span class="loading-spinner loading-spinner--large" aria-hidden="true"></span>
-        <h2 id="budgetProgressTitle" tabindex="-1">매수 후보를 분석하고 있어요</h2>
-        <p id="budgetProgressStage" role="status"></p>
-        <p class="budget-progress-count" id="budgetProgressCount" hidden></p>
-        <p class="budget-progress-delay" id="budgetProgressDelay" hidden>조금 오래 걸리고 있어요.</p>
-        <button class="budget-progress-button" id="budgetProgressAction" type="button" autofocus>검색 취소</button>
-      </dialog>
 
       <section class="condition-summary-sheet" id="conditionSummarySheet" role="dialog" aria-modal="true" aria-labelledby="conditionSummaryTitle" hidden>
         <button class="condition-summary-backdrop" type="button" data-condition-summary-close aria-label="전체 조건 닫기"></button>
@@ -6636,12 +6612,6 @@
     const conditionItemEditApply = $("conditionItemEditApply");
     const budgetSubmit = $("budgetSubmit");
     const budgetResultEl = $("budgetResult");
-    const budgetProgressDialog = $("budgetProgressDialog");
-    const budgetProgressTitle = $("budgetProgressTitle");
-    const budgetProgressStage = $("budgetProgressStage");
-    const budgetProgressCount = $("budgetProgressCount");
-    const budgetProgressDelay = $("budgetProgressDelay");
-    const budgetProgressAction = $("budgetProgressAction");
     const compareCart = $("compareCart");
     const compareCartCount = $("compareCartCount");
     const compareCartAction = $("compareCartAction");
@@ -29155,12 +29125,16 @@
     }
 
     function updateBudgetEnrichmentProgress(activeStage, completed = false, progress = {}) {
-      if (!completed) updateBudgetProgressDisplay(activeStage, progress);
       const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      if (!note) return;
       const requestedStage = completed
         ? BUDGET_ENRICHMENT_STAGES.length - 1
         : budgetEnrichmentStageIndex(activeStage);
+      if (!note) {
+        const inlineStage = budgetResultEl.querySelector("[data-budget-background-stage]");
+        const title = BUDGET_ENRICHMENT_STAGES[requestedStage].title;
+        if (!completed && inlineStage && inlineStage.textContent !== title) inlineStage.textContent = title;
+        return;
+      }
       const displayedStage = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);
       const safeStage = completed ? requestedStage : Math.max(displayedStage, requestedStage);
       const progressState = `${safeStage}:${completed}:${progress?.processedCount || ""}:${progress?.totalCount || ""}:${progress?.slow || ""}:${progress?.elapsedSeconds || ""}`;
@@ -29439,32 +29413,6 @@
       return true;
     }
 
-    function updateBudgetProgressDisplay(activeStage, progress) {
-      const stage = BUDGET_ENRICHMENT_STAGES[budgetEnrichmentStageIndex(activeStage)];
-      const inlineStage = budgetResultEl.querySelector("[data-budget-background-stage]");
-      if (inlineStage && inlineStage.textContent !== stage.title) inlineStage.textContent = stage.title;
-      if (!budgetProgressDialog.open) return;
-      if (budgetProgressStage.textContent !== stage.title) budgetProgressStage.textContent = stage.title;
-      const total = Number(progress.totalCount || 0);
-      const processed = Math.max(0, Number(progress.processedCount || 0));
-      const count = total > 0 ? `${Math.min(processed, total)} / ${total}곳 확인` : "";
-      if (budgetProgressCount.textContent !== count) budgetProgressCount.textContent = count;
-      budgetProgressCount.hidden = !count;
-      budgetProgressDelay.hidden = !progress.slow && Number(progress.elapsedSeconds || 0) < 15;
-    }
-
-    function closeBudgetProgressDialog() {
-      if (!budgetProgressDialog.open) return;
-      budgetProgressDialog.close();
-      budgetResultEl.focus({ preventScroll:true });
-    }
-
-    function dismissBudgetProgressDialog() {
-      if (currentBudgetData?.verifiedResultReady) return;
-      budgetSearchController?.abort();
-      closeBudgetProgressDialog();
-    }
-
     function updateBudgetLoading(startedAt) {
       const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
       const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
@@ -29492,11 +29440,10 @@
       document.body.classList.remove("candidate-map-open");
       removeCandidateMapPortal();
       resetCandidateMap();
-      budgetResultEl.innerHTML = budgetEnrichmentHtml(0);
+      budgetResultEl.innerHTML = `${budgetEnrichmentHtml(0)}
+        <button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>`;
       const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
       if (note) note.dataset.activeStage = "0";
-      budgetProgressAction.hidden = false;
-      if (!budgetProgressDialog.open) budgetProgressDialog.showModal();
       statusEl.classList.remove("show");
       statusEl.textContent = "";
       updateBudgetLoading(startedAt);
@@ -29640,9 +29587,6 @@
         };
         renderBudgetCandidates(payload, { preserveSelection:true });
         verifiedShown = true;
-        budgetProgressAction.hidden = true;
-        if (budgetProgressDialog.open) budgetProgressTitle.focus({ preventScroll:true });
-        updateBudgetProgressDisplay("flow_score", {});
       };
       if (data.verifiedResultReady && data.candidateScoreDataReady === false) {
         revealVerified(data);
@@ -29650,9 +29594,12 @@
 
       for (let attempt = 0; attempt < 820; attempt += 1) {
         await waitForBudgetPoll(attempt === 0 ? 250 : 750, controller.signal);
-        if (controller.signal.aborted || budgetSearchController !== controller) return null;
+        controller.signal.throwIfAborted();
+        if (budgetSearchController !== controller) return null;
         const includeVerified = verifiedShown ? "" : "&include_verified=true";
         const next = await getBudgetProgress(jobId, includeVerified, controller.signal);
+        controller.signal.throwIfAborted();
+        if (budgetSearchController !== controller) return null;
         if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult);
         if (!next.done) {
           updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);
@@ -29745,6 +29692,7 @@
           signal:AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
         const completed = await waitForCompletedBudgetCandidates(initialData, url, controller);
+        controller.signal.throwIfAborted();
         if (!completed) return;
         const data = completed.data;
         writeBudgetBrowserCache(url, data);
@@ -29784,7 +29732,6 @@
           clearInterval(budgetLoadingTimer);
           budgetSearchController = null;
           budgetSubmit.disabled = false;
-          closeBudgetProgressDialog();
         }
       }
     }
@@ -29838,11 +29785,6 @@
     }
 
     // 네이티브 말풍선 대신 인풋 아래 인라인 에러 메시지를 쓴다.
-    budgetProgressAction.addEventListener("click", dismissBudgetProgressDialog);
-    budgetProgressDialog.addEventListener("cancel", event => {
-      event.preventDefault();
-      dismissBudgetProgressDialog();
-    });
     budgetForm.setAttribute("novalidate", "");
     budgetForm.addEventListener("submit", event => {
       event.preventDefault();
