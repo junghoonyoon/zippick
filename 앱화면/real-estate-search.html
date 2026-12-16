@@ -27128,8 +27128,9 @@
         return item;
       };
       // This is a 2 km straight-line search boundary, not a walking catchment.
-      new kakao.maps.Circle({ map, center, radius:2000, strokeWeight:3, strokeColor:"#8b5cf6",
+      const searchCircle = new kakao.maps.Circle({ map, center, radius:2000, strokeWeight:3, strokeColor:"#8b5cf6",
         strokeOpacity:.9, strokeStyle:"dash", fillColor:"#c4b5fd", fillOpacity:.025, clickable:false, zIndex:1 });
+      const searchBounds = searchCircle.getBounds();
       const zonePolygons = [];
       zones.forEach(zone => {
         const polygons = zone.geometry.type === "MultiPolygon" ? zone.geometry.coordinates : [zone.geometry.coordinates];
@@ -27460,6 +27461,22 @@
           w:pinRect.width+16,h:pinRect.height+16}]
           : origin ? [{x:origin.x-70,y:origin.y-48,w:140,h:56}] : [];
         const width=mapElement.clientWidth, height=mapElement.clientHeight;
+        const southwest = projection?.containerPointFromCoords(searchBounds.getSouthWest());
+        const northeast = projection?.containerPointFromCoords(searchBounds.getNorthEast());
+        const radiusX = southwest && northeast ? (northeast.x-southwest.x)/2 : 0;
+        const radiusY = southwest && northeast ? (southwest.y-northeast.y)/2 : 0;
+        const ringInView = radiusX > 0 && radiusY > 0 && southwest.x >= 0 && northeast.x <= width
+          && northeast.y >= 0 && southwest.y <= height;
+        const clearsSearchCircle = box => {
+          if (!ringInView) return true;
+          const x = (southwest.x+northeast.x)/2;
+          const y = (southwest.y+northeast.y)/2;
+          const left = (box.x-4-x)/radiusX, right = (box.x+box.w+4-x)/radiusX;
+          const top = (box.y-4-y)/radiusY, bottom = (box.y+box.h+4-y)/radiusY;
+          const nearestX = Math.max(left, -right, 0), nearestY = Math.max(top, -bottom, 0);
+          const farthestX = Math.max(Math.abs(left), Math.abs(right)), farthestY = Math.max(Math.abs(top), Math.abs(bottom));
+          return farthestX**2+farthestY**2 < 1 || nearestX**2+nearestY**2 > 1;
+        };
         const railOverlays = overlays.filter(entry => stations.includes(entry.project));
         const placeOverlay = ({item,label,project,distanceLine,keepDistanceLine}) => {
           if (project.railReviewStatus === "reconsidering" && !reviewRailEnabled) {
@@ -27473,7 +27490,7 @@
             : {x:xy.x-100,y:xy.y-90,w:200,h:85} : null;
           const fits = candidate => candidate.x>=8 && candidate.y>=8
             && candidate.x+candidate.w<=width-8 && candidate.y+candidate.h<=height-8
-            && !occupied.some(b => candidate.x < b.x+b.w && candidate.x+candidate.w > b.x
+            && clearsSearchCircle(candidate) && !occupied.some(b => candidate.x < b.x+b.w && candidate.x+candidate.w > b.x
               && candidate.y < b.y+b.h && candidate.y+candidate.h > b.y);
           // 모든 철도 태그를 먼저 배치한다. 겹쳐도 역 이름을 작은 점으로 바꾸지 않는다.
           const stationInView = xy && xy.x>=0 && xy.x<=width && xy.y>=0 && xy.y<=height;
@@ -27488,7 +27505,8 @@
             const overlap = candidate => occupied.reduce((sum,b) => sum
               + Math.max(0,Math.min(candidate.x+w,b.x+b.w)-Math.max(candidate.x,b.x))
               * Math.max(0,Math.min(candidate.y+h,b.y+b.h)-Math.max(candidate.y,b.y)),0);
-            box=candidates.find(fits) || candidates.sort((a,b)=>overlap(a)-overlap(b))[0];
+            box=candidates.find(fits) || candidates.filter(clearsSearchCircle).sort((a,b)=>overlap(a)-overlap(b))[0]
+              || candidates.sort((a,b)=>overlap(a)-overlap(b))[0];
             label.style.transform=`translate(${box.x-base.x}px,${box.y-base.y}px)`;
           }
           const visible=isRail ? Boolean(stationInView) : !box || fits(box);
@@ -27497,17 +27515,22 @@
           if (visible && box) occupied.push(box);
         };
         railOverlays.forEach(placeOverlay);
+        const dongOffsets = [[0,0],[-55,0],[55,0],[0,-50],[0,50],[-55,-50],[55,-50],[-55,50],[55,50]];
+        if (ringInView) {
+          const offsets = [0,-24,24,-48,48,-72,72,-96,96];
+          dongOffsets.push(...offsets.flatMap(dy => offsets.map(dx => [dx,dy]))
+            .sort(([ax,ay],[bx,by]) => ax**2+ay**2-bx**2-by**2));
+        }
         dongOverlays.forEach(({item,card,positions,rowCount}) => {
           const cardHeight=35+rowCount*21;
-          const offsets=[[0,0],[-55,0],[55,0],[0,-50],[0,50],[-55,-50],[55,-50],[-55,50],[55,50]];
           let choice=null;
           if (Number(map.getLevel?.() || 99)>=4) {
             for (const position of positions) {
               const xy=projection?.containerPointFromCoords(position);
               if (!xy) continue;
-              for (const [dx,dy] of offsets) {
-                const box={x:xy.x-63+dx,y:xy.y-cardHeight-9+dy,w:126,h:cardHeight};
-                if (box.x<8 || box.y<8 || box.x+box.w>width-8 || box.y+box.h>height-8) continue;
+              for (const [dx,dy] of dongOffsets) {
+                const box={x:xy.x-63+dx,y:xy.y-cardHeight*1.1+dy,w:126,h:cardHeight};
+                if (box.x<8 || box.y<8 || box.x+box.w>width-8 || box.y+box.h>height-8 || !clearsSearchCircle(box)) continue;
                 if (occupied.some(b => box.x < b.x+b.w && box.x+box.w > b.x && box.y < b.y+b.h && box.y+box.h > b.y)) continue;
                 choice={position,box,dx,dy};
                 break;
@@ -27528,21 +27551,9 @@
       mapElement.addEventListener("zpr-map-relayout", () => requestAnimationFrame(declutter));
       const frame = () => {
         mapElement.scrollTop = 0; mapElement.scrollLeft = 0;
-        const bounds = new kakao.maps.LatLngBounds();
-        bounds.extend(center);
-        // Keep the whole 2 km search boundary in view. A nearby project must
-        // not zoom the map in so far that the actual search area disappears.
-        const latitudeRadius = 2000 / 111320;
-        const longitudeRadius = latitudeRadius / Math.cos(centerLat * Math.PI / 180);
-        bounds.extend(new kakao.maps.LatLng(centerLat + latitudeRadius, centerLon + longitudeRadius));
-        bounds.extend(new kakao.maps.LatLng(centerLat - latitudeRadius, centerLon - longitudeRadius));
-        const initialProjects = closestRailStation ? [closestRailStation] : [];
-        initialProjects.forEach(project => {
-          bounds.extend(new kakao.maps.LatLng(project.latitude,project.longitude));
-        });
         map.relayout?.();
-        if (initialProjects.length) map.setBounds(bounds, 95, 45, 80, 45);
-        else map.setCenter(center);
+        // Reserve room for the zoom controls and expand button around the 2 km ring.
+        map.setBounds(searchBounds, 62, 64, 64, 24);
         declutter();
       };
       requestAnimationFrame(frame);
