@@ -9692,6 +9692,14 @@
       pending.forEach(item => trackEvent(item.name, item.properties));
     }
 
+    function trackApartmentReportViewed(report, source) {
+      const apartmentId = String(report?.apartmentId ?? "").trim();
+      trackEvent("apartment_report_viewed", {
+        apartment_id:apartmentId || null,
+        source,
+      });
+    }
+
     function trackEvent(name, properties = {}) {
       const eventName = String(name || "").trim();
       if (!eventName) return;
@@ -27769,7 +27777,10 @@
         });
       }
       const updatedSlot = sheet.querySelector("[data-signal-report]");
-      if (updatedSlot) updatedSlot.innerHTML = candidateZippickReportHtml(item);
+      if (updatedSlot) {
+        updatedSlot.innerHTML = candidateZippickReportHtml(item);
+        if (item.reportPeerState === "ready") trackApartmentReportViewed(item, "candidate_report");
+      }
       downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready" || item.reportScope === "renewal_only"; });
       // Delegate on the sheet so a background chart refresh cannot remove retry handling.
       sheet.onclick = event => {
@@ -32992,6 +33003,7 @@
           }
         };
         rerender();
+        trackApartmentReportViewed(report, "apartment_report");
         setAptReportDownloadReady(report.reportScope !== "renewal_only");
         void refreshZippickReconstruction(report, rerender, stillSelected);
         aptReportReconstructionEvents.abort();

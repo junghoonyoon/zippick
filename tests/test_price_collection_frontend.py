@@ -174,6 +174,7 @@ const budgetCandidateReportReady=()=>false,zippickReportLoadStateHtml=()=>"loadi
 const candidateZippickReportHtml=item=>`price:${item.priceComparison.shiftPp};score:${item.locationScore.score}`;
 const ensureZippickReportPeers=async item=>{item.reportPeerState='ready';item.priceDataCollection={sourceRevision:'v1'};item.priceComparison={shiftPp:2};};
 const syncCandidateReportScores=()=>synced++;
+const trackApartmentReportViewed=()=>{};
 const refreshCollectedPriceScore=async(item,callback)=>{refreshed++;item.locationScore={score:77};callback();};
 const scheduleZippickReportMaps=()=>{},refreshZippickReconstructionSection=()=>{},refreshZippickReconstruction=async()=>{};
 """ + helper + r"""
