@@ -433,11 +433,14 @@ def _rate_limit_check(client_ip, path, now=None):
     window = config.PUBLIC_RATE_LIMIT_WINDOW_SECONDS
     bucket_key = (client_ip, kind, path)
     with RATE_LIMIT_LOCK:
-        if len(RATE_LIMIT_BUCKETS) > RATE_LIMIT_MAX_CLIENTS:
+        if len(RATE_LIMIT_BUCKETS) >= RATE_LIMIT_MAX_CLIENTS:
             cutoff = now - window
             for key, values in list(RATE_LIMIT_BUCKETS.items()):
                 if not values or values[-1] < cutoff:
                     RATE_LIMIT_BUCKETS.pop(key, None)
+        if bucket_key not in RATE_LIMIT_BUCKETS and len(RATE_LIMIT_BUCKETS) >= RATE_LIMIT_MAX_CLIENTS:
+            _record_operation("rateLimited")
+            return False, window
         values = [
             timestamp
             for timestamp in RATE_LIMIT_BUCKETS.get(bucket_key, [])
@@ -3081,7 +3084,7 @@ def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
                 "error": "후보 가격과 순서는 확인했지만 종합 점수를 끝까지 계산하지 못했어요. 잠시 후 다시 검색해 주세요.",
             })
         else:
-            print(f"[부동산 서버] 예산 후보 작업 오류: {exc!r}")
+            print(f"[부동산 서버] 예산 후보 작업 오류: {type(exc).__name__}")
             payload = {
                 "done": True,
                 "enrichmentPending": False,
@@ -3188,6 +3191,8 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
             })
             return initial
         if configured:
+            if sum(not job["done"] for job in BUDGET_JOBS.values()) >= config.BUDGET_MAX_CONCURRENT_JOBS:
+                return {"error": "검색 요청이 많아요. 잠시 후 다시 눌러 주세요.", "status": 429}
             # The browser never displays candidates until price verification finishes.
             # Enqueue the real search once instead of calculating a hidden, duplicate list.
             job_id = uuid.uuid4().hex[:12]
@@ -3442,8 +3447,23 @@ def start_search_job(query, lookback_months=None):
 
 
 class Handler(BaseHTTPRequestHandler):
+    FINANCE_POST_ROUTES = {
+        "/api/purchase-power": "_purchase_power",
+        "/api/budget-candidates": "_budget_candidates",
+    }
+
+    def log_request(self, code="-", size="-"):
+        method = self.command if self.command in {"GET", "POST", "HEAD", "OPTIONS"} else "other"
+        print(f"[부동산 서버] method={method} status={code}")
+
     def log_message(self, fmt, *args):
-        print(f"[부동산 서버] {fmt % args}")
+        # The parser can include the raw request line in its error messages.
+        pass
+
+    def end_headers(self):
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
 
     def _json(self, payload, status=200, extra_headers=None):
         if isinstance(payload, dict) and shared_data.read_only():
@@ -3500,17 +3520,37 @@ class Handler(BaseHTTPRequestHandler):
             "/api/listing-review",
             "/api/admin/apartment-leaders/recalculate",
             "/api/admin/apartment-station-distances/refresh",
-        } and not report_share_match:
+        } and parsed.path not in self.FINANCE_POST_ROUTES and not report_share_match:
             self._json({"error": "지원하지 않는 요청이에요."}, 404)
             return
         try:
-            content_length = min(int(self.headers.get("Content-Length") or 0), 65536)
+            content_length = int(self.headers.get("Content-Length") or 0)
+            if content_length > 65536:
+                self.close_connection = True
+                self._json({"error": "요청 내용이 너무 커요."}, 413)
+                return
+            if content_length <= 0:
+                raise ValueError("missing request body")
             arguments = json.loads(self.rfile.read(content_length).decode("utf-8"))
         except (TypeError, ValueError, UnicodeDecodeError):
             self._json({"error": "요청 내용을 확인해 주세요."}, 400)
             return
         if not isinstance(arguments, dict):
             self._json({"error": "요청 내용을 확인해 주세요."}, 400)
+            return
+        finance_handler = self.FINANCE_POST_ROUTES.get(parsed.path)
+        if finance_handler:
+            if parsed.query or any(
+                not isinstance(value, (str, int, float, bool)) and value is not None
+                for value in arguments.values()
+            ):
+                self._json({"error": "요청 내용을 확인해 주세요."}, 400)
+                return
+            params = {
+                key: ["" if value is None else str(value)]
+                for key, value in arguments.items()
+            }
+            getattr(self, finance_handler)(params)
             return
         if report_share_match:
             try:
@@ -3535,7 +3575,7 @@ class Handler(BaseHTTPRequestHandler):
                 or self.headers.get("Authorization", "").removeprefix("Bearer ").strip()
             )
             local_only = HOST in {"127.0.0.1", "localhost", "::1"}
-            if not _admin_token_configured() and not local_only:
+            if not _admin_token_configured() and (not local_only or os.environ.get("ZIPPICK_PUBLIC_DEPLOYMENT") == "1"):
                 self._json({"error": "운영 환경의 재계산 인증 토큰이 설정되지 않았어요."}, 503)
                 return
             if _admin_token_configured() and not _admin_token_authorized(supplied_token):
@@ -3612,9 +3652,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(payload, status)
             return
         if parsed.path == "/api/listing-review":
-            allowed, access_payload = paid_access.authorize(
-                self.headers.get("X-Report-Access-Token", ""),
-            )
+            allowed, access_payload = paid_access.authorize()
             if not allowed:
                 self._json(access_payload, 402)
                 return
@@ -3624,8 +3662,139 @@ class Handler(BaseHTTPRequestHandler):
         payload, status = _apartment_affordability(arguments)
         self._json(payload, status)
 
+    def _purchase_power(self, params):
+        raw = {key: values[0].strip() for key, values in params.items() if values}
+        errors, cleaned = purchase_capacity.validate_purchase_inputs(raw)
+        if errors:
+            self._json({"error": errors[0], "errors": errors}, 400)
+            return
+        profile = policy_evaluator.user_profile(
+            home_ownership=raw.get("home_ownership", "unknown"),
+            first_time=raw.get("first_time", ""),
+            cash_eok=raw.get("cash_eok", ""),
+            annual_income=raw.get("annual_income", ""),
+            monthly_debt_payment=raw.get("monthly_debt_payment", ""),
+            co_borrower=raw.get("co_borrower", "false"),
+            spouse_annual_income=raw.get("spouse_annual_income", ""),
+            spouse_monthly_debt_payment=raw.get("spouse_monthly_debt_payment", ""),
+            mortgage_rate=cleaned["mortgageRatePercent"] or policy_evaluator.load_policy_snapshot()["mortgageRateDefault"]["value"],
+            loan_term_years=cleaned["loanTermYears"] or 30,
+            purchase_cost_rate=raw.get("purchase_cost_rate", "") or "0",
+            mortgage_rate_type=cleaned["rateType"] or "",
+        )
+        review = policy_evaluator.purchase_power_review(
+            profile,
+            region_policy=cleaned["regionPolicy"],
+            loan_term_years=cleaned["loanTermYears"],
+            reserve_cash_eok=cleaned["reserveCashEok"],
+            rate_type=cleaned["rateType"],
+        )
+        max_purchase = review["maxPurchase"]
+        if not max_purchase:
+            self._json({"error": "입력한 조건으로 최대 구매 가능 금액을 계산하지 못했어요."}, 400)
+            return
+        ceiling = review["budgetEok"]
+        snapshot = policy_evaluator.summarize([], profile)
+        snapshot["estimatedPurchaseCeilingEok"] = ceiling
+        snapshot.update({
+            "asOf": review["policyDate"],
+            "purchaseRegion": review["region"],
+            "dsrLoanLimitEok": review["dsrLoanLimitEok"],
+            "loanTermYears": review["loanTermYears"],
+            "stressRatePercent": review["stressRatePercent"],
+            "mortgageRatePercent": review["mortgageRatePercent"],
+            "estimatedLoanLimitEok": max_purchase["loanEok"],
+            "appliedLoanEok": max_purchase["loanEok"],
+            "purchasePowerConstraint": review["constraint"]["type"],
+            "priceCapEok": max_purchase["absoluteLimitEok"],
+            "purchaseCostRatePercent": review["purchaseCostRate"] * 100,
+            "readyBudgetEok": review["readyBudgetEok"],
+            "firstTimeAcquisitionTaxReliefEok": (review["costAdjusted"] or {}).get("firstTimeAcquisitionTaxReliefEok", 0),
+        })
+        self._json({"budgetEok": ceiling, "snapshot": snapshot, "review": review})
+        return
+
+    def _budget_candidates(self, params):
+        _record_operation("budgetCandidateRequests")
+        budget = params.get("budget", [""])[0].strip()
+        region = params.get("region", [""])[0].strip()
+        purpose = params.get("purpose", [""])[0].strip()
+        priority = params.get("priority", [""])[0].strip()
+        commute = params.get("commute", [""])[0].strip()
+        move_timing = params.get("move_timing", [""])[0].strip()
+        price_strategy = params.get("price_strategy", ["stretch"])[0].strip()
+        min_area = params.get("min_area", [""])[0].strip()
+        min_households = params.get("min_households", [""])[0].strip()
+        max_building_age = params.get("max_building_age", [""])[0].strip()
+        home_ownership = params.get("home_ownership", ["unknown"])[0].strip()
+        first_time = params.get("first_time", ["false"])[0].strip()
+        cash_eok = params.get("cash_eok", [""])[0].strip()
+        annual_income = params.get("annual_income", [""])[0].strip()
+        monthly_debt_payment = params.get("monthly_debt_payment", [""])[0].strip()
+        co_borrower = params.get("co_borrower", ["false"])[0].strip()
+        spouse_annual_income = params.get("spouse_annual_income", [""])[0].strip()
+        spouse_monthly_debt_payment = params.get("spouse_monthly_debt_payment", [""])[0].strip()
+        mortgage_rate = params.get("mortgage_rate", [""])[0].strip()
+        loan_term_years = params.get("loan_term_years", ["30"])[0].strip()
+        purchase_cost_rate = params.get("purchase_cost_rate", ["0"])[0].strip()
+        mortgage_rate_type = params.get("rate_type", [""])[0].strip()
+        all_matches = params.get("all_matches", ["false"])[0].strip()
+        limit = params.get("limit", ["6"])[0].strip()
+        try:
+            limit = int(limit)
+        except ValueError:
+            limit = 3
+        candidate_arguments = {
+            "budget": budget,
+            "region": region,
+            "purpose": purpose,
+            "priority": priority,
+            "commute": commute,
+            "move_timing": move_timing,
+            "price_strategy": price_strategy,
+            "min_area": min_area,
+            "min_households": min_households,
+            "max_building_age": max_building_age,
+            "home_ownership": home_ownership,
+            "first_time": first_time,
+            "cash_eok": cash_eok,
+            "annual_income": annual_income,
+            "monthly_debt_payment": monthly_debt_payment,
+            "co_borrower": co_borrower,
+            "spouse_annual_income": spouse_annual_income,
+            "spouse_monthly_debt_payment": spouse_monthly_debt_payment,
+            "mortgage_rate": mortgage_rate,
+            "loan_term_years": loan_term_years,
+            "purchase_cost_rate": purchase_cost_rate,
+            "mortgage_rate_type": mortgage_rate_type,
+            "limit": max(1, min(limit, 12)),
+            "all_matches": all_matches.lower() in {"1", "true", "yes", "on"},
+        }
+        staged = params.get("staged", ["false"])[0].strip().lower() in {"1", "true", "yes", "on"}
+        if staged:
+            candidate_arguments["defer_report_data"] = True
+        # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
+        cache_key = _budget_cache_key(candidate_arguments)
+        payload = (
+            _start_staged_budget_payload(cache_key, candidate_arguments)
+            if staged
+            else _load_budget_payload(cache_key, candidate_arguments)
+        )
+        status = payload.pop("status", 200)
+        if status >= 400 or payload.get("error"):
+            _record_operation("budgetCandidateErrors")
+        if payload.get("enrichmentStage") == "timeout":
+            _record_operation("budgetCandidateTimeouts")
+        if payload.get("livePriceError") or payload.get("enrichmentStage") in {"live_data_slow", "timeout"}:
+            _record_operation("externalDataFallbacks")
+        self._json(payload, status)
+        return
+
     def do_GET(self):
         parsed = urlparse(self.path)
+        if parsed.path in self.FINANCE_POST_ROUTES:
+            self._json({"error": "검색하려면 페이지를 새로고침해 주세요."}, 405, {"Allow": "POST"})
+            return
         if parsed.path != "/api/map-config":
             _observe_source_revision()
         if not self._apply_rate_limit(parsed):
@@ -3647,9 +3816,8 @@ class Handler(BaseHTTPRequestHandler):
                     report_match.group(1),
                     owner_token=(
                         self.headers.get("X-Report-Owner-Token", "").strip()
-                        or params.get("owner_token", [""])[0].strip()
                     ),
-                    share_token=params.get("token", [""])[0].strip(),
+                    share_token=self.headers.get("X-Report-Share-Token", "").strip(),
                 )
             except PermissionError as exc:
                 self._json({"error": str(exc)}, 403)
@@ -3665,7 +3833,6 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/reports":
             owner_token = (
                 self.headers.get("X-Report-Owner-Token", "").strip()
-                or params.get("owner_token", [""])[0].strip()
             )
             self._json({"reports": report_store.list_owned(owner_token)})
             return
@@ -3910,57 +4077,6 @@ class Handler(BaseHTTPRequestHandler):
                 "creditScoreRateAdjustments": policy_snapshot.get("creditScoreRateAdjustments", []),
                 "regions": purchase_capacity.purchase_region_groups(policy_snapshot),
             })
-            return
-        if parsed.path == "/api/purchase-power":
-            raw = {key: values[0].strip() for key, values in params.items() if values}
-            errors, cleaned = purchase_capacity.validate_purchase_inputs(raw)
-            if errors:
-                self._json({"error": errors[0], "errors": errors}, 400)
-                return
-            profile = policy_evaluator.user_profile(
-                home_ownership=raw.get("home_ownership", "unknown"),
-                first_time=raw.get("first_time", ""),
-                cash_eok=raw.get("cash_eok", ""),
-                annual_income=raw.get("annual_income", ""),
-                monthly_debt_payment=raw.get("monthly_debt_payment", ""),
-                co_borrower=raw.get("co_borrower", "false"),
-                spouse_annual_income=raw.get("spouse_annual_income", ""),
-                spouse_monthly_debt_payment=raw.get("spouse_monthly_debt_payment", ""),
-                mortgage_rate=cleaned["mortgageRatePercent"] or policy_evaluator.load_policy_snapshot()["mortgageRateDefault"]["value"],
-                loan_term_years=cleaned["loanTermYears"] or 30,
-                purchase_cost_rate=raw.get("purchase_cost_rate", "") or "0",
-                mortgage_rate_type=cleaned["rateType"] or "",
-            )
-            review = policy_evaluator.purchase_power_review(
-                profile,
-                region_policy=cleaned["regionPolicy"],
-                loan_term_years=cleaned["loanTermYears"],
-                reserve_cash_eok=cleaned["reserveCashEok"],
-                rate_type=cleaned["rateType"],
-            )
-            max_purchase = review["maxPurchase"]
-            if not max_purchase:
-                self._json({"error": "입력한 조건으로 최대 구매 가능 금액을 계산하지 못했어요."}, 400)
-                return
-            ceiling = review["budgetEok"]
-            snapshot = policy_evaluator.summarize([], profile)
-            snapshot["estimatedPurchaseCeilingEok"] = ceiling
-            snapshot.update({
-                "asOf": review["policyDate"],
-                "purchaseRegion": review["region"],
-                "dsrLoanLimitEok": review["dsrLoanLimitEok"],
-                "loanTermYears": review["loanTermYears"],
-                "stressRatePercent": review["stressRatePercent"],
-                "mortgageRatePercent": review["mortgageRatePercent"],
-                "estimatedLoanLimitEok": max_purchase["loanEok"],
-                "appliedLoanEok": max_purchase["loanEok"],
-                "purchasePowerConstraint": review["constraint"]["type"],
-                "priceCapEok": max_purchase["absoluteLimitEok"],
-                "purchaseCostRatePercent": review["purchaseCostRate"] * 100,
-                "readyBudgetEok": review["readyBudgetEok"],
-                "firstTimeAcquisitionTaxReliefEok": (review["costAdjusted"] or {}).get("firstTimeAcquisitionTaxReliefEok", 0),
-            })
-            self._json({"budgetEok": ceiling, "snapshot": snapshot, "review": review})
             return
         if parsed.path == "/api/apartment-suggest":
             query = params.get("q", [""])[0].strip()
@@ -4289,81 +4405,6 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "선택 보강 작업을 찾지 못했어요."}, 404)
                 return
             self._json(payload)
-            return
-        if parsed.path == "/api/budget-candidates":
-            _record_operation("budgetCandidateRequests")
-            budget = params.get("budget", [""])[0].strip()
-            region = params.get("region", [""])[0].strip()
-            purpose = params.get("purpose", [""])[0].strip()
-            priority = params.get("priority", [""])[0].strip()
-            commute = params.get("commute", [""])[0].strip()
-            move_timing = params.get("move_timing", [""])[0].strip()
-            price_strategy = params.get("price_strategy", ["stretch"])[0].strip()
-            min_area = params.get("min_area", [""])[0].strip()
-            min_households = params.get("min_households", [""])[0].strip()
-            max_building_age = params.get("max_building_age", [""])[0].strip()
-            home_ownership = params.get("home_ownership", ["unknown"])[0].strip()
-            first_time = params.get("first_time", ["false"])[0].strip()
-            cash_eok = params.get("cash_eok", [""])[0].strip()
-            annual_income = params.get("annual_income", [""])[0].strip()
-            monthly_debt_payment = params.get("monthly_debt_payment", [""])[0].strip()
-            co_borrower = params.get("co_borrower", ["false"])[0].strip()
-            spouse_annual_income = params.get("spouse_annual_income", [""])[0].strip()
-            spouse_monthly_debt_payment = params.get("spouse_monthly_debt_payment", [""])[0].strip()
-            mortgage_rate = params.get("mortgage_rate", [""])[0].strip()
-            loan_term_years = params.get("loan_term_years", ["30"])[0].strip()
-            purchase_cost_rate = params.get("purchase_cost_rate", ["0"])[0].strip()
-            mortgage_rate_type = params.get("rate_type", [""])[0].strip()
-            all_matches = params.get("all_matches", ["false"])[0].strip()
-            limit = params.get("limit", ["6"])[0].strip()
-            try:
-                limit = int(limit)
-            except ValueError:
-                limit = 3
-            candidate_arguments = {
-                "budget": budget,
-                "region": region,
-                "purpose": purpose,
-                "priority": priority,
-                "commute": commute,
-                "move_timing": move_timing,
-                "price_strategy": price_strategy,
-                "min_area": min_area,
-                "min_households": min_households,
-                "max_building_age": max_building_age,
-                "home_ownership": home_ownership,
-                "first_time": first_time,
-                "cash_eok": cash_eok,
-                "annual_income": annual_income,
-                "monthly_debt_payment": monthly_debt_payment,
-                "co_borrower": co_borrower,
-                "spouse_annual_income": spouse_annual_income,
-                "spouse_monthly_debt_payment": spouse_monthly_debt_payment,
-                "mortgage_rate": mortgage_rate,
-                "loan_term_years": loan_term_years,
-                "purchase_cost_rate": purchase_cost_rate,
-                "mortgage_rate_type": mortgage_rate_type,
-                "limit": max(1, min(limit, 12)),
-                "all_matches": all_matches.lower() in {"1", "true", "yes", "on"},
-            }
-            staged = params.get("staged", ["false"])[0].strip().lower() in {"1", "true", "yes", "on"}
-            if staged:
-                candidate_arguments["defer_report_data"] = True
-            # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
-            cache_key = _budget_cache_key(candidate_arguments)
-            payload = (
-                _start_staged_budget_payload(cache_key, candidate_arguments)
-                if staged
-                else _load_budget_payload(cache_key, candidate_arguments)
-            )
-            status = payload.pop("status", 200)
-            if status >= 400 or payload.get("error"):
-                _record_operation("budgetCandidateErrors")
-            if payload.get("enrichmentStage") == "timeout":
-                _record_operation("budgetCandidateTimeouts")
-            if payload.get("livePriceError") or payload.get("enrichmentStage") in {"live_data_slow", "timeout"}:
-                _record_operation("externalDataFallbacks")
-            self._json(payload, status)
             return
         if parsed.path == "/api/search":
             query = params.get("q", [""])[0].strip()

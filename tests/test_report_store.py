@@ -107,23 +107,23 @@ class ReportStoreTest(unittest.TestCase):
 class PaidAccessTest(unittest.TestCase):
     def test_local_preview_is_allowed_by_default(self):
         with mock.patch.dict("os.environ", {}, clear=True):
-            allowed, status = paid_access.authorize("")
+            allowed, status = paid_access.authorize()
 
         self.assertTrue(allowed)
         self.assertTrue(status["localPreview"])
 
-    def test_required_access_rejects_wrong_token(self):
+    def test_required_access_stays_closed_with_legacy_payment_configuration(self):
         environment = {
             "REPORT_PAYMENT_REQUIRED": "1",
             "REPORT_ACCESS_TOKEN": "paid-token",
             "REPORT_CHECKOUT_URL": "https://example.com/checkout",
         }
         with mock.patch.dict("os.environ", environment, clear=True):
-            allowed, payload = paid_access.authorize("wrong")
+            allowed, payload = paid_access.authorize()
 
         self.assertFalse(allowed)
         self.assertEqual(payload["code"], "payment_required")
-        self.assertEqual(payload["checkoutUrl"], environment["REPORT_CHECKOUT_URL"])
+        self.assertEqual(payload["checkoutUrl"], "")
 
 
 if __name__ == "__main__":

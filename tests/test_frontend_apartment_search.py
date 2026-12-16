@@ -3206,7 +3206,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             2,
         )
         self.assertIn("policyExcludedCandidates: excludedRows", body)
-        self.assertIn("realEstateSearch.budgetCandidates.v34", html)
+        self.assertIn("realEstateSearch.budgetCandidates.v35", html)
         self.assertIn("budgetPayloadUsesCurrentLocationScoreFormula(data)", html)
 
     def test_completed_no_trade_state_is_not_rendered_as_still_checking(self):
@@ -3262,7 +3262,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertNotIn("pendingCandidatesHtml", html)
         self.assertNotIn("displayRows.map", render_body)
         self.assertIn(
-            "await waitForCompletedBudgetCandidates(initialData, url, controller)",
+            "await waitForCompletedBudgetCandidates(initialData, cacheKey, controller)",
             load_body,
         )
         self.assertIn(
@@ -3275,7 +3275,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         self.assertIn("const verifiedResultReady = data.verifiedResultReady === true", render_body)
         self.assertLess(
-            load_body.index("const completed = await waitForCompletedBudgetCandidates(initialData, url, controller)"),
+            load_body.index("const completed = await waitForCompletedBudgetCandidates(initialData, cacheKey, controller)"),
             load_body.index("const revealed = await revealBudgetCandidatesTogether("),
         )
         self.assertIn("budgetBackgroundStatusHtml(data)", render_body)
@@ -3297,7 +3297,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIsNotNone(load_match)
         load_body = load_match.group("body")
         self.assertIn(
-            "await waitForCompletedBudgetCandidates(initialData, url, controller)",
+            "await waitForCompletedBudgetCandidates(initialData, cacheKey, controller)",
             load_body,
         )
         self.assertIn(
@@ -3520,10 +3520,10 @@ const getBudgetProgress = async () => {
         completion_body = completion_match.group("body")
         self.assertIn("if (!next.done)", completion_body)
         self.assertIn("if (next.enrichmentPending) continue;", completion_body)
-        self.assertIn("writeBudgetBrowserCache(url, next)", completion_body)
+        self.assertIn("writeBudgetBrowserCache(cacheKey, next)", completion_body)
         self.assertIn("return { data:next, verifiedShown }", completion_body)
         self.assertLess(
-            completion_body.index("writeBudgetBrowserCache(url, next)"),
+            completion_body.index("writeBudgetBrowserCache(cacheKey, next)"),
             completion_body.index("return { data:next, verifiedShown }"),
         )
 

@@ -223,6 +223,8 @@ NEWS_CATALYST_SEARCH_RESULTS = max(1, min(int(os.environ.get("NEWS_CATALYST_SEAR
 NEWS_CATALYST_BATCH_LIMIT = max(1, min(int(os.environ.get("NEWS_CATALYST_BATCH_LIMIT", "12")), 24))
 NEWS_CATALYST_MAX_WORKERS = max(1, min(int(os.environ.get("NEWS_CATALYST_MAX_WORKERS", "4")), 8))
 
+BUDGET_MAX_CONCURRENT_JOBS = max(1, int(os.environ.get("BUDGET_MAX_CONCURRENT_JOBS", "4")))
+
 PUBLIC_RATE_LIMIT_WINDOW_SECONDS = max(
     10,
     int(os.environ.get("PUBLIC_RATE_LIMIT_WINDOW_SECONDS", "60")),

@@ -11,7 +11,8 @@ if [[ ! "$expected_commit" =~ ^[0-9a-f]{40}$ || "$(basename "$release_dir")" != 
 fi
 
 "$venv_dir/bin/python" -m pip --disable-pip-version-check install \
-  --requirement "$release_dir/requirements-future-transformation.txt"
+  --require-hashes --only-binary=:all: \
+  --requirement "$release_dir/requirements-exe-dev.lock"
 "$venv_dir/bin/python" -c 'import shapely, pyproj; from shapely.strtree import STRtree; print("공간 분석 패키지 확인 완료")'
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"

@@ -6543,7 +6543,7 @@
       savePurchasePowerForm();
       if (helper) helper.textContent = "다시 계산하고 있어요…";
       try {
-        const data = await getJson(`/api/purchase-power?${purchasePowerParams(lastPurchasePowerMode).toString()}`);
+        const data = await postFinanceJson("/api/purchase-power", purchasePowerParams(lastPurchasePowerMode));
         currentPurchasePower = data;
         if (hadCandidates && !purchasePowerSheetAfterConfirm) {
           purchasePowerSheetAfterConfirm = () => loadBudgetCandidates();
@@ -6690,7 +6690,7 @@
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
     const CANDIDATE_RESULT_SCHEMA_VERSION = 17;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
-    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v34.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
+    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v35.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
       Object.keys(localStorage)
@@ -9626,6 +9626,15 @@
         throw data;
       }
       return data;
+    }
+
+    function postFinanceJson(path, params, options = {}) {
+      return getJson(path, {
+        ...options,
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body:JSON.stringify(Object.fromEntries(params)),
+      });
     }
 
     const analyticsState = {
@@ -17647,7 +17656,7 @@
       try {
         applyConditionEditValues(config);
         if (config.stage === "power") {
-          const data = await getJson(`/api/purchase-power?${purchasePowerParams().toString()}`);
+          const data = await postFinanceJson("/api/purchase-power", purchasePowerParams());
           currentPurchasePower = data;
           syncPurchasePowerSummary();
         }
@@ -17826,7 +17835,7 @@
       document.body.classList.remove("purchase-power-sheet-open");
       purchasePowerResult.innerHTML = `<div class="loading">${spinnerHtml("large")}<b>구매력을 계산하고 있어요</b><span class="loading-copy">소득·부채와 현재 정책을 함께 반영합니다.</span></div>`;
       try {
-        const data = await getJson(`/api/purchase-power?${purchasePowerParams(mode).toString()}`);
+        const data = await postFinanceJson("/api/purchase-power", purchasePowerParams(mode));
         currentPurchasePower = data;
         renderPurchasePower(data, { changeContext:null });
         trackEvent("purchase_power_completed", {
@@ -29574,7 +29583,7 @@
       }
     }
 
-    async function waitForCompletedBudgetCandidates(data, url, controller) {
+    async function waitForCompletedBudgetCandidates(data, cacheKey, controller) {
       if (!data.enrichmentPending) return { data, verifiedShown:false };
       const jobId = data.enrichmentJobId;
       if (!jobId) throw { error:"후보 분석 진행 상태를 확인하지 못했어요." };
@@ -29627,7 +29636,7 @@
         }
         if (next.enrichmentPending) continue;
         updateBudgetEnrichmentProgress("final_rank", true, next);
-        writeBudgetBrowserCache(url, next);
+        if (cacheKey) writeBudgetBrowserCache(cacheKey, next);
         return { data:next, verifiedShown };
       }
       throw { error:"후보 분석이 오래 걸리고 있어요. 잠시 후 다시 검색해 주세요." };
@@ -29694,16 +29703,21 @@
           all_matches: "true",
           staged: "true",
         });
-        const url = `/api/budget-candidates?${params.toString()}`;
-        const cachedData = readBudgetBrowserCache(url);
-        const initialData = cachedData || await getJson(url, {
+        let cacheKey = "";
+        if (window.crypto?.subtle) {
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(params.toString()));
+          cacheKey = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        }
+        controller.signal.throwIfAborted();
+        const cachedData = cacheKey && readBudgetBrowserCache(cacheKey);
+        const initialData = cachedData || await postFinanceJson("/api/budget-candidates", params, {
           signal:AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
-        const completed = await waitForCompletedBudgetCandidates(initialData, url, controller);
+        const completed = await waitForCompletedBudgetCandidates(initialData, cacheKey, controller);
         controller.signal.throwIfAborted();
         if (!completed) return;
         const data = completed.data;
-        writeBudgetBrowserCache(url, data);
+        if (cacheKey) writeBudgetBrowserCache(cacheKey, data);
         if (restoreMapAfterSearch) {
           candidateMapOrigin = "budget";
           candidateViewMode = "map";
@@ -31688,7 +31702,7 @@
       url.search = "";
       url.hash = "";
       url.searchParams.set("report", currentListingReview.id);
-      url.searchParams.set("token", currentListingReviewSaved.shareToken);
+      url.hash = new URLSearchParams({ token:currentListingReviewSaved.shareToken }).toString();
       return url.toString();
     }
 
@@ -31925,19 +31939,30 @@
 
     async function openStoredListingReport(reportId, shareToken = "") {
       const ownerToken = listingReportOwnerToken();
-      const params = new URLSearchParams({ token:shareToken });
-      const payload = await getJson(`/api/reports/${encodeURIComponent(reportId)}?${params}`, {
-        headers:shareToken ? {} : { "X-Report-Owner-Token":ownerToken },
+      const payload = await getJson(`/api/reports/${encodeURIComponent(reportId)}`, {
+        headers:shareToken ? { "X-Report-Share-Token":shareToken } : { "X-Report-Owner-Token":ownerToken },
       });
       showListingReviewReport(payload.review, shareToken ? { shareToken } : null);
     }
 
-    async function restoreListingReportFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const reportId = params.get("report") || "";
-      if (!reportId) return;
+    function takeListingReportLink() {
+      const url = new URL(window.location.href);
+      const reportId = url.searchParams.get("report") || "";
+      if (!reportId) return null;
+      const token = new URLSearchParams(url.hash.slice(1)).get("token") || url.searchParams.get("token") || "";
+      if (token) {
+        url.searchParams.delete("token");
+        url.hash = "";
+        history.replaceState(history.state, "", url);
+      }
+      return { reportId, token };
+    }
+
+    async function restoreListingReportFromUrl(link) {
+      if (!link) return;
+      const { reportId, token } = link;
       try {
-        await openStoredListingReport(reportId, params.get("token") || "");
+        await openStoredListingReport(reportId, token);
       } catch (error) {
         listingReviewTitle.textContent = "저장 리포트";
         listingReviewMeta.textContent = "";
@@ -32904,7 +32929,7 @@
     async function openPurchasePowerFromAptSearch(trigger = null) {
       if (!currentPurchasePower && hasCompleteAptPurchaseProfile()) {
         try {
-          currentPurchasePower = await getJson(`/api/purchase-power?${purchasePowerParams().toString()}`);
+          currentPurchasePower = await postFinanceJson("/api/purchase-power", purchasePowerParams());
         } catch (_) {
           currentPurchasePower = null;
         }
@@ -33524,6 +33549,7 @@
     window.addEventListener("pagehide", saveRefreshPageState);
     window.addEventListener("beforeunload", saveRefreshPageState);
     window.addEventListener("pageshow", () => restoreNaverReturnState());
+    const listingReportLink = takeListingReportLink();
     void initAnalytics();
     loadStatus();
     renderFlowView();
@@ -33532,7 +33558,7 @@
     if (localReportTarget) {
       void openAptReport(localReportTarget.name, localReportTarget.region, null, localReportTarget.context);
     } else {
-      void restoreListingReportFromUrl();
+      void restoreListingReportFromUrl(listingReportLink);
     }
   </script>
 </body>
