@@ -859,6 +859,8 @@
     .budget-enrichment-count { flex:0 0 auto; color:#6b8fbe; font-size:15px; font-weight:800; font-variant-numeric:tabular-nums }
     .budget-enrichment-live { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-4px 0 4px; color:#4672a9; font-size:14px; font-weight:750; line-height:1.45 }
     .budget-enrichment-subcount { display:inline-flex; align-items:center; min-height:28px; padding:5px 10px; border-radius:999px; background:#eaf3ff; color:#1767c5; font-variant-numeric:tabular-nums }
+    .budget-enrichment-subcount[hidden],
+    .budget-enrichment-live:not(:has(> :not([hidden]))) { display:none }
     .budget-enrichment-slow { color:#6f7f91; font-weight:700 }
     .budget-enrichment-steps { display:grid; gap:0; margin:0; padding:0; list-style:none }
     .budget-enrichment-step { position:relative; display:grid; grid-template-columns:34px minmax(0,1fr); align-items:start; gap:13px; min-width:0; min-height:68px; color:#8a9ab0 }
@@ -881,7 +883,7 @@
     .budget-enrichment-step[data-state="active"] .budget-enrichment-step-detail { color:#5f7fa8 }
     .budget-enrichment-message { color:#2563a6; font-size:15px; font-weight:700; line-height:1.5 }
     .budget-enrichment-note.is-complete .budget-enrichment-title { color:#1767c5 }
-    .budget-enrichment-note.is-complete .loading-dots { display:none }
+    .budget-enrichment-note.is-complete .loading-spinner { display:none }
     .budget-background-status {
       display:flex; align-items:flex-start; gap:9px; margin:0 0 16px; padding:12px 14px;
       border-radius:10px; background:#f4f8ff; color:#315b91; font-size:14px; font-weight:700; line-height:1.5;
@@ -29109,59 +29111,69 @@
       return Math.max(0, Math.min(Number(activeStage || 0), BUDGET_ENRICHMENT_STAGES.length - 1));
     }
 
-    function budgetEnrichmentProgressHtml(activeStage = 0, completed = false, progress = {}) {
-      const safeStage = budgetEnrichmentStageIndex(activeStage);
+    function budgetEnrichmentProgressHtml(safeStage) {
       const stage = BUDGET_ENRICHMENT_STAGES[safeStage];
-      const title = completed ? "모든 분석이 완료됐어요" : stage.title;
-      const stageCount = BUDGET_ENRICHMENT_STAGES.length;
-      const count = completed ? `${stageCount}/${stageCount} 완료` : `${safeStage + 1}/${stageCount}`;
-      const processed = Number(progress?.processedCount || 0);
-      const total = Number(progress?.totalCount || 0);
-      const elapsed = Number(progress?.elapsedSeconds || 0);
-      const countLine = total > 0
-        ? `<span class="budget-enrichment-subcount">${esc(Math.min(processed, total))} / ${esc(total)}단지 확인 중</span>`
-        : "";
-      const slowLine = !completed && progress?.slow
-        ? `<span class="budget-enrichment-slow">조금 오래 걸리고 있어요. 약 ${esc(elapsed || 15)}초째 꼼꼼히 확인 중이에요.</span>`
-        : "";
-      return `<div class="budget-enrichment-head"><strong class="budget-enrichment-title" data-budget-enrichment-title>${esc(title)}${completed ? "" : spinnerHtml("small")}</strong><span class="budget-enrichment-count" data-budget-enrichment-count>${esc(count)}</span></div>
-        ${countLine || slowLine ? `<div class="budget-enrichment-live">${countLine}${slowLine}</div>` : ""}
+      return `<div class="budget-enrichment-head"><strong class="budget-enrichment-title"><span data-budget-enrichment-title>${esc(stage.title)}</span>${spinnerHtml("small")}</strong><span class="budget-enrichment-count" data-budget-enrichment-count>${safeStage + 1}/${BUDGET_ENRICHMENT_STAGES.length}</span></div>
+        <div class="budget-enrichment-live"><span class="budget-enrichment-subcount" hidden></span><span class="budget-enrichment-slow" hidden>조금 오래 걸리고 있어요. 계속 확인 중이에요.</span></div>
         <ol class="budget-enrichment-steps" aria-label="최신 데이터 반영 진행 상태">
           ${BUDGET_ENRICHMENT_STAGES.map((item, index) => {
-            const state = completed || index < safeStage ? "done" : index === safeStage ? "active" : "pending";
+            const state = index < safeStage ? "done" : index === safeStage ? "active" : "pending";
             return `<li class="budget-enrichment-step" data-budget-enrichment-step data-state="${state}"><span class="budget-enrichment-step-icon" aria-hidden="true"></span><span class="budget-enrichment-step-copy"><strong class="budget-enrichment-step-label">${esc(item.label)}</strong><span class="budget-enrichment-step-detail">${esc(item.detail)}</span></span></li>`;
           }).join("")}
         </ol>
-        <span class="budget-enrichment-message" data-budget-enrichment-message>${completed ? "모든 후보 카드가 준비됐어요." : "가격 확인이 끝나면 목록을 먼저 보여드려요."}</span>`;
+        <span class="budget-enrichment-message" data-budget-enrichment-message>가격 확인이 끝나면 목록을 먼저 보여드려요.</span>`;
     }
 
     function updateBudgetEnrichmentProgress(activeStage, completed = false, progress = {}) {
       const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      const requestedStage = completed
-        ? BUDGET_ENRICHMENT_STAGES.length - 1
-        : budgetEnrichmentStageIndex(activeStage);
+      const stageCount = BUDGET_ENRICHMENT_STAGES.length;
+      const requestedStage = completed ? stageCount - 1 : budgetEnrichmentStageIndex(activeStage);
+      const title = completed ? "모든 분석이 완료됐어요" : BUDGET_ENRICHMENT_STAGES[requestedStage].title;
       if (!note) {
         const inlineStage = budgetResultEl.querySelector("[data-budget-background-stage]");
-        const title = BUDGET_ENRICHMENT_STAGES[requestedStage].title;
-        if (!completed && inlineStage && inlineStage.textContent !== title) inlineStage.textContent = title;
+        if (!completed && inlineStage && requestedStage > Number(inlineStage.dataset.activeStage)) {
+          inlineStage.dataset.activeStage = String(requestedStage);
+          inlineStage.textContent = title;
+          if (currentBudgetData?.enrichmentPending) currentBudgetData.enrichmentStage = activeStage;
+        }
         return;
       }
-      const displayedStage = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);
-      const safeStage = completed ? requestedStage : Math.max(displayedStage, requestedStage);
-      const progressState = `${safeStage}:${completed}:${progress?.processedCount || ""}:${progress?.totalCount || ""}:${progress?.slow || ""}:${progress?.elapsedSeconds || ""}`;
-      if (note.dataset.progressState === progressState) return;
-      note.dataset.progressState = progressState;
-      note.dataset.activeStage = String(safeStage);
-      note.dataset.processedCount = String(progress?.processedCount || "");
-      note.dataset.totalCount = String(progress?.totalCount || "");
-      note.classList.toggle("is-complete", completed);
-      note.setAttribute("aria-busy", String(!completed));
-      note.innerHTML = budgetEnrichmentProgressHtml(safeStage, completed, progress);
+
+      const displayedStage = Number(note.dataset.activeStage);
+      if (requestedStage < displayedStage || note.getAttribute("aria-busy") === "false") return;
+      const stageChanged = requestedStage > displayedStage;
+      if (stageChanged || completed) {
+        note.dataset.activeStage = String(requestedStage);
+        note.querySelector("[data-budget-enrichment-title]").textContent = title;
+        note.querySelector("[data-budget-enrichment-count]").textContent = completed
+          ? `${stageCount}/${stageCount} 완료` : `${requestedStage + 1}/${stageCount}`;
+        note.querySelectorAll("[data-budget-enrichment-step]").forEach((step, index) => {
+          step.dataset.state = completed || index < requestedStage ? "done" : index === requestedStage ? "active" : "pending";
+        });
+      }
+
+      const subcount = note.querySelector(".budget-enrichment-subcount");
+      const total = Number(progress.totalCount || 0);
+      if (!completed && total > 0) {
+        const processed = Math.min(Number(progress.processedCount || 0), total);
+        const text = `${processed} / ${total} 자료 확인 중`;
+        if (subcount.textContent !== text) subcount.textContent = text;
+        if (subcount.hidden) subcount.hidden = false;
+      } else if (stageChanged || completed) {
+        subcount.hidden = true;
+      }
+
+      if (progress.slow || completed) note.querySelector(".budget-enrichment-slow").hidden = completed;
+      if (completed) {
+        note.classList.add("is-complete");
+        note.setAttribute("aria-busy", "false");
+        note.querySelector("[data-budget-enrichment-message]").textContent = "모든 후보 카드가 준비됐어요.";
+      }
     }
 
-    function budgetEnrichmentHtml(activeStage = 0, completed = false, progress = {}) {
+    function budgetEnrichmentHtml(activeStage = 0) {
       const safeStage = budgetEnrichmentStageIndex(activeStage);
-      return `<section class="budget-enrichment-note${completed ? " is-complete" : ""}" data-budget-enrichment-note data-progress-state="${safeStage}:${completed}" role="status" aria-live="polite" aria-busy="${String(!completed)}">${budgetEnrichmentProgressHtml(safeStage, completed, progress)}</section>`;
+      return `<section class="budget-enrichment-note" data-budget-enrichment-note data-active-stage="${safeStage}" role="status" aria-live="polite" aria-busy="true">${budgetEnrichmentProgressHtml(safeStage)}</section>`;
     }
 
     function budgetBackgroundStatusHtml(data) {
@@ -29170,8 +29182,9 @@
         return `<div class="budget-background-status"><span role="status">후보 가격은 확인했어요. 점수 계산을 마치지 못했어요.</span>${budgetSearchRetryHtml()}</div>`;
       }
       if (!data.enrichmentPending) return "";
-      const stage = BUDGET_ENRICHMENT_STAGES[budgetEnrichmentStageIndex(data.enrichmentStage)];
-      return `<div class="budget-background-status" role="status">${spinnerHtml("small")}<strong data-budget-background-stage>${esc(stage.title)}</strong></div>`;
+      const stageIndex = budgetEnrichmentStageIndex(data.enrichmentStage);
+      const stage = BUDGET_ENRICHMENT_STAGES[stageIndex];
+      return `<div class="budget-background-status" role="status">${spinnerHtml("small")}<strong data-budget-background-stage data-active-stage="${stageIndex}">${esc(stage.title)}</strong></div>`;
     }
 
     function budgetSearchRetryHtml() {
@@ -29424,28 +29437,13 @@
       return true;
     }
 
-    function updateBudgetLoading(startedAt) {
-      const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
-      const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      if (!note) return;
-      const stageIndex = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);
-      const processedCount = Number(note?.dataset?.processedCount || 0);
-      const totalCount = Number(note?.dataset?.totalCount || 0);
-      updateBudgetEnrichmentProgress(stageIndex, false, {
-        processedCount,
-        totalCount,
-        slow:elapsedSeconds >= 15,
-        elapsedSeconds:Math.floor(elapsedSeconds),
-      });
-      const message = budgetResultEl.querySelector("[data-budget-enrichment-message]");
-      if (message && elapsedSeconds >= 15) {
-        message.textContent = "조금 오래 걸리지만, 실거래와 흐름 점수를 끝까지 확인하고 있어요.";
-      }
+    function updateBudgetLoading() {
+      const slowMessage = budgetResultEl.querySelector("[data-budget-enrichment-note] .budget-enrichment-slow");
+      if (slowMessage?.hidden) slowMessage.hidden = false;
     }
 
     function startBudgetLoading() {
-      const startedAt = Date.now();
-      clearInterval(budgetLoadingTimer);
+      clearTimeout(budgetLoadingTimer);
       // 지도 뷰에서 재검색해도 candidateViewMode는 유지하고,
       // 로딩 화면이 스크롤 잠금에 갇히지 않도록 오버레이 클래스만 해제한다.
       document.body.classList.remove("candidate-map-open");
@@ -29453,16 +29451,13 @@
       resetCandidateMap();
       budgetResultEl.innerHTML = `${budgetEnrichmentHtml(0)}
         <button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>`;
-      const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      if (note) note.dataset.activeStage = "0";
       statusEl.classList.remove("show");
       statusEl.textContent = "";
-      updateBudgetLoading(startedAt);
-      budgetLoadingTimer = setInterval(() => updateBudgetLoading(startedAt), 1000);
+      budgetLoadingTimer = setTimeout(updateBudgetLoading, 15000);
     }
 
     async function revealBudgetCandidatesTogether(data, controller, options = {}) {
-      clearInterval(budgetLoadingTimer);
+      clearTimeout(budgetLoadingTimer);
       if (controller.signal.aborted || budgetSearchController !== controller) return false;
       renderBudgetCandidates(data, {
         preserveSelection:options.preserveSelection === true,
@@ -29585,14 +29580,14 @@
       if (!jobId) throw { error:"후보 분석 진행 상태를 확인하지 못했어요." };
       let verifiedShown = false;
 
-      const revealVerified = verified => {
+      const revealVerified = (verified, stage) => {
         if (!verified || controller.signal.aborted || budgetSearchController !== controller) return;
-        clearInterval(budgetLoadingTimer);
+        clearTimeout(budgetLoadingTimer);
         const payload = {
           ...verified,
           enrichmentJobId:jobId,
           enrichmentPending:true,
-          enrichmentStage:"flow_score",
+          enrichmentStage:stage || "flow_score",
           verifiedResultReady:true,
           candidateScoreDataReady:false,
         };
@@ -29600,7 +29595,9 @@
         verifiedShown = true;
       };
       if (data.verifiedResultReady && data.candidateScoreDataReady === false) {
-        revealVerified(data);
+        revealVerified(data, data.enrichmentStage);
+      } else {
+        updateBudgetEnrichmentProgress(data.enrichmentStage, false, data);
       }
 
       for (let attempt = 0; attempt < 820; attempt += 1) {
@@ -29611,7 +29608,7 @@
         const next = await getBudgetProgress(jobId, includeVerified, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult);
+        if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult, next.enrichmentStage);
         if (!next.done) {
           updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);
           continue;
@@ -29740,7 +29737,7 @@
         }
       } finally {
         if (budgetSearchController === controller) {
-          clearInterval(budgetLoadingTimer);
+          clearTimeout(budgetLoadingTimer);
           budgetSearchController = null;
           budgetSubmit.disabled = false;
         }

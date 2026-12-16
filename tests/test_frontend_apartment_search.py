@@ -3282,13 +3282,8 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("candidateScoreDataReady", render_body)
         self.assertIn("scoreDataReady ? candidateTopScoreBadgesHtml(item)", render_body)
         self.assertIn('const includeVerified = verifiedShown ? "" : "&include_verified=true"', html)
-        self.assertIn("if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult)", html)
+        self.assertIn("if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult, next.enrichmentStage)", html)
         self.assertIn("{ preserveSelection:completed.verifiedShown }", load_body)
-        self.assertIn("const stageCount = BUDGET_ENRICHMENT_STAGES.length", progress_body)
-        self.assertIn("`${stageCount}/${stageCount} 완료`", progress_body)
-        self.assertIn("const requestedStage = completed", html)
-        self.assertIn("Math.max(displayedStage, requestedStage)", html)
-        self.assertIn('const state = completed || index < safeStage ? "done"', progress_body)
         self.assertIn("가격 확인이 끝나면 목록을 먼저 보여드려요.", progress_body)
 
     def test_condition_change_shows_only_verified_rows_while_scores_finish(self):
@@ -3331,12 +3326,34 @@ const controller = new AbortController();
 let budgetSearchController = controller;
 let budgetLoadingTimer = null;
 let verifiedData = null;
-const note = {dataset: {}, classList: {toggle() {}}, setAttribute() {}};
-const inlineStage = {};
+let currentBudgetData = null;
+const title = {textContent: '후보 단지를 고르고 있어요'};
+const count = {textContent: '1/7'};
+const subcount = {hidden: true};
+const slow = {hidden: true};
+const footer = {};
+const steps = Array.from({length: 7}, (_, i) => ({dataset: {state: i ? 'pending' : 'active'}}));
+const children = {
+  '[data-budget-enrichment-title]': title,
+  '[data-budget-enrichment-count]': count,
+  '.budget-enrichment-subcount': subcount,
+  '.budget-enrichment-slow': slow,
+  '[data-budget-enrichment-message]': footer,
+};
+const note = {
+  dataset: {activeStage: '0'}, classList: {add() {}}, busy: 'true',
+  set innerHTML(_) { assert.fail('progress must keep the existing nodes'); },
+  getAttribute() { return this.busy; },
+  setAttribute(_, value) { this.busy = value; },
+  querySelector(selector) { return children[selector]; },
+  querySelectorAll() { return steps; },
+};
+const inlineStage = {dataset: {}};
 const budgetResultEl = {
   querySelector(selector) {
     if (selector === '[data-budget-enrichment-note]') return verifiedData ? null : note;
     if (selector === '[data-budget-background-stage]') return verifiedData ? inlineStage : null;
+    if (selector === '[data-budget-enrichment-note] .budget-enrichment-slow') return slow;
     return null;
   },
 };
@@ -3345,17 +3362,28 @@ const document = {body: {classList: {remove() {}}}};
 const removeCandidateMapPortal = () => {};
 const resetCandidateMap = () => {};
 const esc = String;
-const spinnerHtml = () => '<span class="spinner"></span>';
+const spinnerHtml = () => '<span class="loading-spinner"></span>';
 const renderBudgetCandidates = data => {
-  verifiedData = data;
+  verifiedData = currentBudgetData = data;
   budgetResultEl.innerHTML = budgetBackgroundStatusHtml(data);
+  const stage = budgetResultEl.innerHTML.match(/data-active-stage="(\d+)">([^<]+)/);
+  if (stage) {
+    inlineStage.dataset.activeStage = stage[1];
+    inlineStage.textContent = stage[2];
+  }
 };
 const waitForBudgetPoll = async () => {};
 const writeBudgetBrowserCache = () => {};
 const verifiedResult = {candidates: [{name: '고덕숲아이파크'}]};
 const snapshots = [
+  {enrichmentStage: 'transaction_fetch', processedCount: 9, totalCount: 49},
+  {enrichmentStage: 'candidate_filter'},
   {enrichmentStage: 'transaction_fetch', processedCount: 10, totalCount: 49},
-  {verifiedResult, enrichmentStage: 'location_score'},
+  {enrichmentStage: 'policy_check'},
+  {enrichmentStage: 'card_prepare'},
+  {verifiedResult, enrichmentStage: 'flow_score'},
+  {enrichmentStage: 'location_score'},
+  {enrichmentStage: 'flow_score'},
   {enrichmentStage: 'final_rank'},
   {done: true, candidateScoreDataReady: true, candidates: verifiedResult.candidates},
 ];
@@ -3365,14 +3393,26 @@ const getBudgetProgress = async () => {
     controller.abort();
     return {verifiedResult, enrichmentStage: 'location_score'};
   }
-  if (snapshots.length === 3) {
-    assert.match(note.innerHTML, /실거래/);
-    assert.match(note.innerHTML, /10 \/ 49단지 확인 중/);
+  if (snapshots.length === 9) updateBudgetLoading();
+  const expectedCounts = {9: '2/7', 8: '2/7', 7: '2/7', 6: '3/7', 5: '4/7'};
+  if (expectedCounts[snapshots.length]) {
+    assert.equal(count.textContent, expectedCounts[snapshots.length]);
+    assert.equal(steps.filter(step => step.dataset.state === 'active').length, 1);
+    assert.equal(steps.filter(step => step.dataset.state === 'done').length, Number(note.dataset.activeStage));
+    assert.equal(slow.hidden, false);
     assert.match(budgetResultEl.innerHTML, /data-budget-search-cancel/);
   }
-  if (snapshots.length === 2) {
+  if (snapshots.length >= 7 && snapshots.length <= 9) {
+    assert.match(title.textContent, /실거래/);
+    assert.equal(subcount.hidden, false);
+    assert.equal(subcount.textContent, snapshots.length === 7 ? '10 / 49 자료 확인 중' : '9 / 49 자료 확인 중');
+  }
+  if (snapshots.length === 6) assert.equal(subcount.hidden, true);
+  if (snapshots.length === 4) assert.match(inlineStage.textContent, /시장 신호/);
+  if (snapshots.length === 3 || snapshots.length === 2) {
     assert.equal(verifiedData.candidates[0].name, '고덕숲아이파크');
     assert.match(inlineStage.textContent, /종합 점수/);
+    assert.equal(currentBudgetData.enrichmentStage, 'location_score');
     assert.doesNotMatch(budgetResultEl.innerHTML, /data-budget-search-cancel/);
   }
   return snapshots.shift();
@@ -3393,7 +3433,7 @@ const getBudgetProgress = async () => {
   verifiedData = null;
   await assert.rejects(waitForCompletedBudgetCandidates(initial, '/api/staged', controller), {name: 'AbortError'});
   assert.equal(verifiedData, null);
-})().catch(error => { clearInterval(budgetLoadingTimer); console.error(error); process.exit(1); });
+})().catch(error => { clearTimeout(budgetLoadingTimer); console.error(error); process.exit(1); });
 '''
         result = subprocess.run(["node"], input=script, text=True, capture_output=True, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -3420,7 +3460,6 @@ const getBudgetProgress = async () => {
         self.assertIn('document.body.classList.remove("candidate-map-open");', loading_body)
         self.assertIn("removeCandidateMapPortal();", loading_body)
         self.assertIn("budgetResultEl.innerHTML = `${budgetEnrichmentHtml(0)}", loading_body)
-        self.assertIn("const stageIndex = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);", html)
         self.assertIn('updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);', html)
         self.assertNotIn("Math.max(currentStage, timeStage)", html)
         self.assertIn('const restoreMapAfterSearch = candidateViewMode === "map" && candidateMapOrigin === "budget";', load_body)
