@@ -289,11 +289,13 @@ const approved={...referenceItem,stageRating:{projectType:'reconstruction',point
   state:'ready',title:'단지 변화 · 추진 단계',ratio:.5,stars:'2.5'}};
 const combined=render(approved);
 assert.match(combined,/추진위원회 승인[\s\S]*2.5\/5[\s\S]*재건축 여력 참고 · 보통[\s\S]*3.0\/5/);
-assert.match(combined,/용적률 230%를 기준값 300%와 비교하면 연면적을 늘릴 여력은 보통이에요/);
+assert.match(combined,/용적률 230%를 기준값 300%와 비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요/);
 const activeRemodel={...referenceItem,stageRating:{...approved.stageRating,projectType:'remodeling',stageLabel:'조합설립인가'}};
 const remodelSummary=render(activeRemodel);
 assert.match(remodelSummary,/리모델링 · 조합설립인가[\s\S]*2.5\/5[\s\S]*리모델링 여력 참고 · 낮음[\s\S]*2.0\/5/);
-assert.doesNotMatch(zippickDevelopmentSummaryRatingHtml(activeRemodel),/재건축 여력/);
+assert.match(zippickDevelopmentSummaryRatingHtml(activeRemodel),/재건축 여력 참고/);
+assert.match(remodelSummary,/비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링 여력은 낮아요/);
+assert.match(combined,/리모델링 여력은 낮아요/);
 assert.equal(evaluate(activeRemodel).purchaseAssessment.score,evaluate(referenceItem).purchaseAssessment.score);
 const referenceRating=zippickDevelopmentSummaryRatingHtml(referenceItem);
 assert.match(referenceRating,/재건축 여력 참고 3.0\/5/);
@@ -302,8 +304,9 @@ assert.match(referenceRating,/재건축 여력 참고 · 보통<\/small>/);
 assert.match(referenceRating,/리모델링 여력 참고 · 낮음<\/small>/);
 const referenceHtml=render(referenceItem);
 assert.ok(referenceHtml.includes(referenceRating));
-assert.match(referenceHtml,/용적률 230%를 기준값 300%와 비교하면 연면적을 늘릴 여력은 보통이에요/);
+assert.match(referenceHtml,/용적률 230%를 기준값 300%와 비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요/);
 assert.doesNotMatch(referenceHtml,/확인된 정비사업 자료가 부족해요/);
+assert.match(referenceHtml,/비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링 여력은 낮아요/);
 assert.equal(evaluate(referenceItem).purchaseAssessment.score,evaluate(item).purchaseAssessment.score);
 const withRegulatory=changes=>({...referenceItem,reconstructionConditions:{...referenceItem.reconstructionConditions,
   aiReview:{regulatoryComparison:{...regulatoryComparison,...changes}}}});
@@ -311,7 +314,9 @@ for (const changes of [{sourceState:'connection_error'}, {identity:{...identity,
   {remodelingAssessment:{status:'under_age',stars:5}}, {remodelingAssessment:{stars:6}}]) {
   const html=zippickDevelopmentSummaryRatingHtml({...withRegulatory(changes),stageRating:activeRemodel.stageRating});
   assert.match(html,/조합설립인가/);
-  assert.doesNotMatch(html,/리모델링 여력 참고|재건축 여력/);
+  assert.doesNotMatch(html,/리모델링 여력 참고/);
+  if (changes.sourceState || changes.identity) assert.doesNotMatch(html,/재건축 여력/);
+  else assert.match(html,/재건축 여력 참고/);
 }
 assert.match(zippickDevelopmentSummaryRatingHtml(withRegulatory({sourceState:'connection_error'})),/자료 확인 필요/);
 assert.match(zippickDevelopmentSummaryRatingHtml(withRegulatory({identity:{...identity,jibun:'408'}})),/자료 확인 필요/);
@@ -324,8 +329,22 @@ const preliminaryOnly=withRegulatory({remodelingAssessment:null,statutoryAssessm
   status:'insufficient',preliminaryReview:{kind:'comparison',preliminary:true,target:{basis:'legal_maximum'},
     verdict:{currentFar:261.7,targetFar:250,referencePoints:1}}}});
 const preliminaryHtml=render(preliminaryOnly);
-assert.match(preliminaryHtml,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5[\s\S]*용적률 261.7%를 기준값 250%와 비교하면 연면적을 늘릴 여력은 낮아요/);
+assert.match(preliminaryHtml,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5[\s\S]*용적률 261.7%를 기준값 250%와 비교하면 재건축으로 연면적을 늘릴 여력은 낮아요/);
 assert.doesNotMatch(preliminaryHtml,/확인된 정비사업 자료가 부족해요/);
+for (const [horizontalScore,verticalScore,stars,expected] of [
+  [5,3,5,/추정 건폐율 12.34%를 기준으로 옆으로 넓히는 수평증축 여력이 매우 높아요/],
+  [2,4,4,/층수로 추정한 수직증축률 18.5%를 기준으로 층을 올리는 수직증축 여력이 높아요/],
+  [4,4,4,/추정 건폐율 12.34%와 층수로 추정한 수직증축률 18.5%를 기준으로 수평·수직 증축 여력이 모두 높아요/],
+]) {
+  const assessment={scoreVersion:'potential-v1',stars,horizontalScore,verticalScore,
+    buildingCoverage:{value:12.34,estimated:true},verticalEfficiency:18.5};
+  const dual=render(withRegulatory({statutoryAssessment:preliminaryOnly.reconstructionConditions.aiReview.regulatoryComparison.statutoryAssessment,
+    remodelingAssessment:assessment}));
+  assert.match(dual,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5/);
+  assert.match(dual,/비교하면 재건축으로 연면적을 늘릴 여력은 낮아요[.]<\/p>/);
+  assert.match(dual,expected);
+  assert.doesNotMatch(dual,/확인된 정비사업 자료가 부족해요/);
+}
 assert.doesNotMatch(zippickDevelopmentSummaryRatingHtml(withRegulatory({methods:[{method:'remodeling',ageStatus:'not_yet'}]})),/리모델링 여력/);
 assert.match(zippickDevelopmentSummaryRatingHtml(withRegulatory({statutoryAssessment:{status:'ready',stars:4}})),/재건축 여력 4.0\/5/);
 assert.doesNotMatch(decision,/매수판정 점수 기준 보기|zpr-purchase-breakdown|zpr-summary is-verdict|단지 비교 \d|최근 시장 신호/);

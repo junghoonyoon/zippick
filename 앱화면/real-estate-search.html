@@ -19995,6 +19995,10 @@
         const developmentSummary = {};
         const developmentRating = zippickDevelopmentSummaryRatingHtml(item, developmentSummary);
         const developmentPending = developmentRating.includes('role="status"');
+        const developmentComments = developmentSummary.comments?.length
+          ? developmentSummary.comments.map(comment).join("")
+          : comment(developmentSummary.comment || assessment.projectReason?.copy || verdict.propertyRenewalSummary
+              || verdict.ownDevelopmentCopy?.headline || "확인된 정비사업 자료가 부족해요");
         const singleTrade = verdict.priceSource === "single_trade" || verdict.scores?.priceReference;
         const hasPriceScore = Number.isFinite(assessment.breakdown[0]?.points);
         let priceEvidenceNote = "";
@@ -20002,7 +20006,7 @@
         else if (hasPriceScore && verdict.priceSource === "same_complex") priceEvidenceNote = "같은 단지 거래만 비교";
         else if (hasPriceScore && (verdict.limitedPrice || verdict.priceRatingCapped)) priceEvidenceNote = "가격 비교 자료 제한";
         summary = `${priceEvidenceNote ? `<p class="zpr-head-price-evidence"><span class="zpr-price-evidence-badge">${esc(priceEvidenceNote)}</span></p>` : ""}
-          <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}<li><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${developmentRating}</span></div>${jump("단지 변화")}${developmentPending ? "" : comment(developmentSummary.comment || assessment.projectReason?.copy || verdict.propertyRenewalSummary || verdict.ownDevelopmentCopy?.headline || "확인된 정비사업 자료가 부족해요")}</li></ul>`;
+          <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}<li><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${developmentRating}</span></div>${jump("단지 변화")}${developmentPending ? "" : developmentComments}</li></ul>`;
       } else {
         const panels = verdict.priceTitle ? [
           topic("가격", zippickSectionRatingHtml(item, "가격 비교", verdict.scores)
@@ -24724,7 +24728,6 @@
       if (stage || unrated) {
         const kind = {reconstruction:"재건축", remodeling:"리모델링", renewal:"정비사업"}[projectType] || "정비사업";
         progress = `<small class="zpr-head-rating-grade">${kind} · ${esc(unrated ? own.rating.sourceStage : stageRating.stageLabel || "추진 단계")}</small>${stage}`;
-        if (!["reconstruction", "remodeling"].includes(projectType)) return progress;
       }
 
       const model = zippickReconstructionModel(item);
@@ -24761,53 +24764,59 @@
           {title, points, ratio:points / 5, stars:points.toFixed(1)})}` : "";
       const rebuildRating = valid(rebuild) ? rating("재건축 여력", rebuild) : rating(scenario?.preliminary ? "재건축 여력 예비평가" : "재건축 여력 참고", reference);
       const remodelingRating = beforeRemodelingAge ? "" : rating("리모델링 여력 참고", remodeling?.stars);
+      const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
       const describeRebuild = () => {
         const assessed = valid(rebuild);
-        const basis = assessed ? statutory : scenario.verdict;
+        const basis = assessed ? statutory || far : scenario.verdict;
         const grade = assessed ? rebuild : reference;
         const level = grade >= 4 ? "높아요" : grade === 3 ? "보통이에요" : "낮아요";
         const current = basis?.currentFar;
         const target = basis?.targetFar;
-        const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
         const comparison = [current, target].every(value => Number.isFinite(value) && value > 0)
-          ? `용적률 ${format(current)}%를 기준값 ${format(target)}%와 비교하면 ` : "재건축으로 ";
-        return `${comparison}연면적을 늘릴 여력은 ${level}`;
+          ? `용적률 ${format(current)}%를 기준값 ${format(target)}%와 비교하면 ` : "";
+        return `${comparison}재건축으로 연면적을 늘릴 여력은 ${level}`;
       };
       const describeRemodeling = () => {
-        const {horizontalScore, verticalScore, stars} = remodeling;
-        const level = ["매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요"];
-        const comparable = remodeling.scoreVersion === "potential-v1" && valid(horizontalScore)
-          && valid(verticalScore) && Math.max(horizontalScore, verticalScore) === stars;
-        const subject = !comparable ? "리모델링 여력은" : horizontalScore === verticalScore
-          ? "수평·수직 증축 여력은 모두" : horizontalScore > verticalScore
-            ? "옆으로 넓히는 수평증축 여력은" : "층을 올리는 수직증축 여력은";
-        return `${subject} ${level[stars - 1]}`;
+        const {horizontalScore, verticalScore, stars, buildingCoverage, verticalEfficiency} = remodeling;
+        const level = ["매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요"][stars - 1];
+        if (remodeling.scoreVersion !== "potential-v1" || !valid(horizontalScore) || !valid(verticalScore)
+            || Math.max(horizontalScore, verticalScore) !== stars) return `리모델링 여력은 ${level}`;
+        const evidence = [];
+        const coverage = buildingCoverage?.value;
+        if (horizontalScore >= verticalScore && Number.isFinite(coverage) && coverage > 0 && coverage <= 100) {
+          const label = buildingCoverage.estimated ? "추정 건폐율" : buildingCoverage.kind === "reference" ? "건폐율 참고값" : "건폐율";
+          evidence.push(`${label} ${format(coverage)}%`);
+        }
+        if (verticalScore >= horizontalScore && Number.isFinite(verticalEfficiency) && verticalEfficiency > 0) {
+          evidence.push(`층수로 추정한 수직증축률 ${format(verticalEfficiency)}%`);
+        }
+        const subject = horizontalScore === verticalScore ? "수평·수직 증축 여력이 모두"
+          : horizontalScore > verticalScore ? "옆으로 넓히는 수평증축 여력이" : "층을 올리는 수직증축 여력이";
+        const basis = evidence.length ? `${evidence.join("와 ")}를 기준으로 ` : "";
+        return `리모델링은 ${basis}${subject} ${level}`;
       };
+      if (rebuildRating || remodelingRating) {
+        summary.comments = [rebuildRating && describeRebuild(), remodelingRating && describeRemodeling()].filter(Boolean);
+        const ratings = rebuildRating + remodelingRating;
+        return progress ? progress + `<span class="zpr-capacity-summary">${ratings}</span>` : ratings;
+      }
+      if (item?.reconstructionLoading) return progress + loading();
       if (progress) {
-        const isRemodeling = projectType === "remodeling";
-        const capacity = isRemodeling ? remodelingRating : rebuildRating;
-        if (!capacity) {
-          if (item?.reconstructionLoading) return progress + loading();
+        if (projectType === "reconstruction") {
           const missing = {
             building_source_unavailable:"건축물대장과 단지 정보가 일치하는지 확인해야 재건축 여력을 평가할 수 있어요.",
             verified_current_far_missing:"현재 용적률을 확인해야 재건축 여력을 평가할 수 있어요.",
             mixed_site_building_scope:"용도지역별로 건물이 차지하는 범위를 확인해야 재건축 여력을 평가할 수 있어요.",
             shared_site_review:"공동 대지에서 이 단지가 차지하는 범위를 확인해야 재건축 여력을 평가할 수 있어요.",
           };
-          summary.comment = isRemodeling
-            ? beforeRemodelingAge ? "리모델링 검토 연한을 확인해야 해요."
-              : remodeling?.reason || "증축 여력을 평가하려면 자료를 더 확인해야 해요."
-            : missing[statutory?.reasonCode] || "재건축 여력을 평가하려면 자료를 더 확인해야 해요.";
-          return progress;
+          summary.comment = missing[statutory?.reasonCode] || "재건축 여력을 평가하려면 자료를 더 확인해야 해요.";
+        } else if (projectType === "remodeling") {
+          summary.comment = beforeRemodelingAge ? "리모델링 검토 연한을 확인해야 해요."
+            : remodeling?.reason || "증축 여력을 평가하려면 자료를 더 확인해야 해요.";
         }
-        summary.comment = isRemodeling ? describeRemodeling() : describeRebuild();
-        return progress + `<span class="zpr-capacity-summary">${capacity}</span>`;
+        return progress;
       }
-      if (rebuildRating || remodelingRating) {
-        summary.comment = rebuildRating ? describeRebuild() : describeRemodeling();
-        return rebuildRating + remodelingRating;
-      }
-      return item?.reconstructionLoading ? loading() : status("평가 자료 부족");
+      return status("평가 자료 부족");
     }
 
     function zippickOverallRatingHtml(verdict, label) {
@@ -28085,7 +28094,10 @@
           preview.dataset.developmentPreview = "";
           placeholder.after(preview);
         }
-        preview.innerHTML = `<section class="zpr-section"><strong>단지 변화</strong> ${zippickDevelopmentSummaryRatingHtml(subject)}</section>`;
+        const summary = {};
+        const ratings = zippickDevelopmentSummaryRatingHtml(subject, summary);
+        const comments = (summary.comments || []).map(copy => `<p>${esc(copy)}.</p>`).join("");
+        preview.innerHTML = `<section class="zpr-section"><strong>단지 변화</strong> ${ratings}${comments}</section>`;
       };
       void refreshZippickReconstruction(subject, paint, previewIsCurrent);
       paint();
