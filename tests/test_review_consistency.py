@@ -97,16 +97,26 @@ def test_market_reversals_name_both_time_windows_and_missing_is_not_down():
 
 
 def test_collapsing_details_never_discards_custom_rate_term_or_type():
-    run_functions(["purchasePowerHasCustomDetails", "purchasePowerParams"], """
+    run_functions(["purchasePowerHasCustomDetails", "purchasePowerParams", "purchasePowerReserveCashEok",
+                   "purchasePowerUsableCashText", "formatEokInput"], """
       const field = value => ({value});
       const policyPurchaseRegion=field('seoul'),policyHomeOwnership=field('no_home'),policyFirstTime=field('true');
-      const policyCash=field('5'),policyReserveCash=field('0.2'),policyAnnualIncome=field('8000'),policyMonthlyDebt=field('20');
+      const policyCash=field('5'),policyAnnualIncome=field('8000'),policyMonthlyDebt=field('20');
+      let purchasePowerReserveCash=0;
       const policyCoBorrower=field('false'),policySpouseIncome=field(''),policySpouseDebt=field('');
       const policyCreditScore=field(''),policyMortgageRate=field('4.2'),policyLoanTerm=field('30'),policyRateType=field('periodic');
       const estimatedMortgageRate=()=>({rate:4.2});
       let mortgageRateManuallyEdited=false;
       assert.equal(purchasePowerParams('approximate').get('mortgage_rate'),'');
+      assert.equal(purchasePowerParams('approximate').get('reserve_cash_eok'),'0');
+      assert.equal(purchasePowerUsableCashText(),'5');
+      purchasePowerReserveCash=0.2;
       assert.equal(purchasePowerParams('approximate').get('reserve_cash_eok'),'0.2');
+      assert.equal(purchasePowerUsableCashText(),'4.8');
+      policyCash.value='0.2';
+      assert.equal(purchasePowerParams('approximate').get('reserve_cash_eok'),'0');
+      assert.equal(purchasePowerUsableCashText(),'0.2');
+      policyCash.value='5';
       policyMortgageRate.value='5.1';mortgageRateManuallyEdited=true;policyLoanTerm.value='20';
       const collapsed=purchasePowerParams('approximate');
       assert.equal(collapsed.get('mortgage_rate'),'5.1');
