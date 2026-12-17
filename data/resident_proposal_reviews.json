@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "identity": {"apartmentId":"11350100002555","province":"서울특별시","district":"노원구","legalDong":"하계동","jibun":"256-5"},
+      "date": "2026-12-13",
+      "url": "https://www.mt.co.kr/estate/2026/12/13/2026121311060993565",
+      "superseded": true
+    },
+    {
+      "identity": {"apartmentId":"11200100000244","province":"서울특별시","district":"성동구","legalDong":"금호동3가","jibun":"1331"},
+      "date": "2026-04-21",
+      "url": "https://news.tf.co.kr/read/economy/2315516.htm",
+      "targetFar": 340,
+      "targetHouseholds": 1658,
+      "station": true
+    },
+    {
+      "identity": {"apartmentId":"11350100002504","province":"서울특별시","district":"노원구","legalDong":"상계동","jibun":"647"},
+      "date": "2026-12-06",
+      "url": "https://view.asiae.co.kr/article/2026120610103631715",
+      "targetHouseholds": 2679
+    },
+    {
+      "identity": {"apartmentId":"11170100000882","province":"서울특별시","district":"용산구","legalDong":"이태원동","jibun":"728"},
+      "date": "2026-12-11",
+      "url": "https://www.arunews.com/news/articleView.html?idxno=70638",
+      "targetFar": 208.6,
+      "targetHouseholds": 241
+    },
+    {
+      "identity": {"apartmentId":"11350100002503","province":"서울특별시","district":"노원구","legalDong":"상계동","jibun":"652"},
+      "date": "2026-03-31",
+      "url": "https://www.arunews.com/news/articleView.html?idxno=61183",
+      "targetHouseholds": 3104
+    },
+    {
+      "identity": {"apartmentId":"41133100006182","province":"경기도","district":"성남중원구","legalDong":"은행동","jibun":"1932-6"},
+      "date": "2026-05-06",
+      "url": "https://www.housingherald.co.kr/news/articleView.html?idxno=61562",
+      "targetFar": 360
+    }
+  ]
+}

@@ -486,13 +486,27 @@ def for_apartment(entity, current, *, day):
 
 
 def with_planning(model, entity, *, day=None):
+    import resident_proposals
+
+    day = day or dt.date.today()
+    result = _with_official_planning(model, entity, day=day)
+    # A cached preview may have been prepared before a plan was superseded.
+    proposal = resident_proposals.for_apartment(entity, result, day)
+    if proposal or "residentProposal" in result:
+        result = dict(result)
+        result.pop("residentProposal", None)
+        if proposal:
+            result["residentProposal"] = proposal
+    return result
+
+
+def _with_official_planning(model, entity, *, day):
     import reconstruction_statutory
 
     if not enabled():
         return model if model.get("statutoryAssessment") else reconstruction_statutory.apply(model, entity, day=day)
     from renewal_regulatory_assessment import planning_zoning_evidence
 
-    day = day or dt.date.today()
     current = planning_zoning_evidence(entity, model, day)
     data = for_apartment(entity, current, day=day)
     return reconstruction_statutory.apply(apply_to_report(model, data, entity=entity), entity, day=day)

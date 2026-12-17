@@ -137,6 +137,7 @@ def _stamp(path):
 
 
 def revision(*, include_ai=True):
+    import resident_proposals
     import reconstruction_statutory
     import current_floor_area_ratio
     sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
@@ -157,6 +158,7 @@ def revision(*, include_ai=True):
                     _stamp(Path(reconstruction_statutory.__file__)), _stamp(Path(reconstruction_mixed_screening.__file__)),
                     _stamp(Path(reconstruction_screening_jev.__file__)), reconstruction_screening_jev.revision(),
                     _stamp(Path(reconstruction_gap_evidence.__file__)), _stamp(reconstruction_gap_evidence.PATH), _stamp(reconstruction_gap_evidence.CATALOGUE_PATH), _stamp(reconstruction_gap_evidence.SHARED_INPUTS_PATH)))
+    sources.append(resident_proposals.revision())
     if redevelopment_planning.enabled():
         sources.append(redevelopment_planning.revision())
     return sources + [reconstruction_ai.revision()] if include_ai else sources

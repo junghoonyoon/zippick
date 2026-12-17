@@ -37,7 +37,7 @@ FACT_FILES = (
     "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json",
     "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json",
     "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json",
-    "regional_reconstruction_plans.json", "redevelopment_planning.json",
+    "regional_reconstruction_plans.json", "redevelopment_planning.json", "resident_proposals.json",
 )
 REQUIRED_FILES = FACT_FILES[:2]
 _LOCK = threading.RLock()
@@ -162,7 +162,7 @@ def subscribe(callback):
 _MANIFEST_SCRIPT = r'''
 import json, pathlib, re, sys
 root = pathlib.Path(sys.argv[1]).resolve(strict=True)
-names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json", "regional_reconstruction_plans.json", "redevelopment_planning.json"]
+names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json", "regional_reconstruction_plans.json", "redevelopment_planning.json", "resident_proposals.json"]
 paths = [root / name for name in names]
 paths += list((root / "molit_transactions").glob("*.json"))
 files = {}
@@ -335,6 +335,8 @@ def _validate_snapshot(directory, manifest, previous=None):
     # Reuse only unchanged hard links to the last fully validated snapshot.
     # All newly copied files still need full validation before publication.
     previous_manifest = persistent_json_store.read_json_object(previous / "source-manifest.json") if previous else {}
+    if previous and (previous / "resident_proposals.json").exists() and "resident_proposals.json" not in manifest:
+        raise SharedDataError("공용 원본에서 주민 추진안 자료가 빠졌어요.")
     for name, (size, _mtime) in manifest.items():
         path = directory / name
         if path.is_symlink() or not path.is_file() or path.stat().st_size != size:
@@ -371,6 +373,15 @@ def _validate_snapshot(directory, manifest, previous=None):
                         or any(not row.get("bsns_name") or not row.get("site_code_nm") or not row.get("basic_info_seq")
                                for row in records.values())))):
                 raise SharedDataError("공용 원본의 서울 정비계획 전체 건수를 확인하지 못했어요.")
+        if name == "resident_proposals.json":
+            import resident_proposals
+            try:
+                resident_proposals.validate_snapshot(value)
+                if (not value["records"] and previous and
+                        persistent_json_store.read_json_object(previous / name).get("records")):
+                    raise SharedDataError("기존 주민 추진안 자료가 모두 빠졌어요.")
+            except (ValueError, KeyError, TypeError, AttributeError):
+                raise SharedDataError("주민 추진안 자료 형식을 확인하지 못했어요.") from None
         if name == "redevelopment_planning.json":
             from redevelopment_planning import validate_snapshot
             try:

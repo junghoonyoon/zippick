@@ -1583,6 +1583,11 @@
     .zpr-renewal-notice[open] > summary::after { transform:rotate(225deg) }
     .zpr-renewal-notice-body { display:grid; gap:16px; margin-top:16px }
     .zpr-renewal-notice-meta { margin:0; color:#6b7684; font-size:13px; line-height:1.5 }
+    .zpr-resident-proposal { background:#fff7e8; border-radius:14px; margin:12px 0; padding:14px 16px; color:#503810; line-height:1.6; word-break:keep-all; overflow-wrap:anywhere }
+    .zpr-resident-proposal strong { display:block; color:#804709; font-size:16px; text-wrap:balance }
+    .zpr-resident-proposal p { margin:4px 0; color:#4e5968; font-size:15px }
+    .zpr-resident-proposal small { display:block; color:#655a49; font-size:14px }
+    .zpr-resident-proposal a { color:#1b62bc; text-decoration:underline; text-underline-offset:3px }
     .zpr-renewal-option { display:grid; gap:8px; min-width:0 }
     [aria-label="재건축과 리모델링 적용 기준 비교"] { gap:20px }
     .zpr-renewal-card { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; min-width:0;
@@ -22195,6 +22200,31 @@
       </section>`;
     }
 
+    function zippickResidentProposalHtml(item, model) {
+      const plan = model?.residentProposal;
+      const id = plan?.identity;
+      if (!id?.apartmentId || id.apartmentId !== String(item.apartmentId || "") ||
+          id.apartmentId !== String(model.apartmentId || "") ||
+          ["province","district","legalDong","jibun"].some(k => !id[k] ||
+            [item[k], model.identity?.[k]].some(v => v && String(v) !== id[k]))) return "";
+      if (plan.status === "conflict") return '<aside class="zpr-resident-proposal"><strong>보도마다 주민 추진안의 수치가 달라요.</strong>같은 날짜에 나온 자료가 달라 목표 수치를 표시하지 않았어요.</aside>';
+      if (!["reported","stale"].includes(plan.status) || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//i.test(plan.url || "")) return "";
+      const targets = [];
+      if (Number.isFinite(plan.targetFar) && plan.targetFar > 0) targets.push(`용적률 ${plan.targetFar}%`);
+      if (Number.isInteger(plan.targetHouseholds) && plan.targetHouseholds > 0)
+        targets.push(`총&nbsp;${plan.targetHouseholds.toLocaleString("ko-KR")}세대`);
+      if (!targets.length && !plan.disclosedOnly) return "";
+      const note = plan.disclosedOnly ? "보도에서 목표 용적률과 세대수를 확인하기 어려워요."
+        : plan.station ? "역세권 혜택을 전제로 한 목표예요. 특례 적용은 확인되지 않았어요."
+        : "주민 측의 목표예요. 인가 여부는 확인되지 않았어요.";
+      return `<aside class="zpr-resident-proposal" aria-label="재건축 주민 추진안">
+        <small>주민 추진안</small>
+        <strong>${targets.length ? targets.join(" · ") : "주민 측 계획안이 보도됐어요"}</strong>
+        <p>${note}</p>
+        <small>${plan.status === "stale" ? "최신 자료를 받지 못해 이전 보도를 보여드려요. " : ""}${esc(plan.date)} · <a href="${esc(plan.url)}" target="_blank" rel="noopener noreferrer">보도 원문 ↗</a></small>
+      </aside>`;
+    }
+
     function zippickReconstructionHtml(item, {summarized = false, stageExplanation = "", renewalSummary = null, progressEvidence = ""} = {}) {
       const model = zippickReconstructionModel(item);
       if (!model) return "";
@@ -22750,9 +22780,10 @@
               ${remodelingProofHtml}
               ${remodelingPlan ? `<details class="zpr-details"><summary>리모델링 계획 자료 보기</summary>${remodelingPlan}</details>` : ""}
             </section>` : "";
+        const proposal = model.residentProposal ? zippickResidentProposalHtml(item, model) : "";
         const reconstructionCard = paired || activeProject || renewalSummary
-          ? `<div class="zpr-renewal-card" data-zpr-renewal-method="reconstruction">${reconstructionOption}${activeProject ? progressEvidence : ""}</div>`
-          : reconstructionOption;
+          ? `<div class="zpr-renewal-card" data-zpr-renewal-method="reconstruction">${reconstructionOption}${proposal}${activeProject ? progressEvidence : ""}</div>`
+          : reconstructionOption + proposal;
         const options = reconstructionCard + (paired
           ? `<div class="zpr-renewal-card" data-zpr-renewal-method="remodeling">${remodelingOption}</div>` : "");
         if (activeProject) return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-active>${options}</div>`;
@@ -23399,10 +23430,11 @@
       const plan = model.redevelopmentPlanning?.complexId === String(model.apartmentId || "")
         ? model.redevelopmentPlanning : model.statutoryAssessment ? zippickReconstructionPlanningData(model) : null;
       if (!plan) return legacy;
+      const proposal = model.residentProposal && !legacy.includes("zpr-resident-proposal") ? zippickResidentProposalHtml(item, model) : "";
       const regulatory = model.aiReview?.regulatoryComparison || {};
       const planning = zippickPlanningHtml(plan, {...regulatory,
         statutoryAssessment:regulatory.statutoryAssessment || model.statutoryAssessment}, "", zippickDevelopmentRatingView(item),
-        false, model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null);
+        false, model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null) + proposal;
       if (legacy) {
         const section = legacy.includes("data-zpr-reconstruction-section") ? legacy
           : legacy.replace(/^<section(?=\s|>)/, "<section data-zpr-reconstruction-section");

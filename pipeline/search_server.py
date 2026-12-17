@@ -33,6 +33,8 @@ import reconstruction_refresh
 import collect_reconstruction_ordinance
 import collect_reconstruction_planning
 import collect_seoul_reconstruction_plans
+import collect_resident_proposals
+import resident_proposals
 import collect_building_register
 import redevelopment_occupancy
 import budget_candidates
@@ -3933,6 +3935,7 @@ class Handler(BaseHTTPRequestHandler):
                 "stationDistanceCache": kakao_station_distances.cache_stats(),
                 "budgetPrewarm": dict(BUDGET_PREWARM_STATE),
                 "sharedData": {**shared_data.status(), "dataRevision": shared_data.data_revision()},
+                "residentProposals": resident_proposals.status(),
                 "operations": _operation_snapshot(),
             })
             return
@@ -4504,6 +4507,7 @@ def main():
     shared_data.subscribe(_shared_data_changed)
     price_data_collection.subscribe(_transaction_data_changed)
     shared_data.start()
+    collect_resident_proposals.start()
     collect_seoul_reconstruction_plans.request()
     collect_reconstruction_ordinance.request()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
