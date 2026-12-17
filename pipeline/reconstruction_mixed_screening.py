@@ -84,6 +84,14 @@ def _current(model, assessment, entity, day):
                     "label": "공동 대지 용적률 참고값", "quality": "reference", "displayOnly": True,
                     "note": reference.get("scopeNote"), "sources": []}
     fact = model.get('currentFloorAreaRatio')
+    zoning = assessment.get("zoningSource") or {}
+    if (fact or {}).get("status") != "confirmed" and zoning.get("basis") == "verified_register_parcel_link":
+        proof = zoning.get("registeredFarReference") or {}
+        if (zoning.get("scope") == "whole_site" and (value := _bounds(proof.get("value")))
+                and fresh(proof.get("asOf"), day) and official_url(proof.get("sourceUrl"))):
+            return {"low": value, "high": value, "value": value, "quality": "reference", "displayOnly": True,
+                    "label": "사용승인 후 건축물대장 용적률",
+                    "sources": [{"url": proof["sourceUrl"], "label": "건축물대장 총괄표제부"}]}
     if fact is not None:
         if fact['status'] != 'confirmed' or fact['scope'] != 'whole_registered_site':
             return _display_reference(fact, model, assessment, entity, day)
@@ -224,8 +232,10 @@ def _target(model, assessment):
 
 
 def evaluate(model, assessment, entity, day):
-    if (assessment.get("status") != "insufficient" or not entity.get("apartmentId") or entity.get("aggregate")
-            or identity(model.get("identity") or {}) != identity(entity)):
+    zoning_basis = (assessment.get("zoningSource") or {}).get("basis")
+    scoped_zoning = zoning_basis in ("verified_register_parcel_link", "reviewed_representative_parcel")
+    if (assessment.get("status") != "insufficient" or not (entity.get("apartmentId") or scoped_zoning)
+            or entity.get("aggregate") or identity(model.get("identity") or {}) != identity(entity)):
         return None
     if entity.get("sectionIdentity"):
         raw_approval = str(entity.get("approvedAt") or "")
@@ -239,7 +249,8 @@ def evaluate(model, assessment, entity, day):
                 "detail": "같은 사업의 다른 단지와 대지 범위가 달라요. 이 단지의 건축 대지와 적용 용적률을 대조해야 해요."}
     target = _target(model, assessment)
     official = assessment.get("officialReference") or {}
-    current = None if official.get("scope") == "project_only" else _current(model, assessment, entity, day)
+    use_current = official.get("scope") != "project_only" and zoning_basis != "reviewed_representative_parcel"
+    current = _current(model, assessment, entity, day) if use_current else None
     source = next(iter(official.get("sources", [])), None)
     result = {"current": current, "target": target, "affectsOverallScore": False,
               "source": {"url": source["url"], "label": source.get("noticeNumber") or source.get("title") or "공식 고시"}
@@ -258,8 +269,11 @@ def evaluate(model, assessment, entity, day):
         return review
     if current is None:
         return {**result, "outcome": "current_missing", "kind": "threshold",
-                "headline": "고시에서 용적률 기준을 확인했어요." if official else "현재 용적률이 비교 기준보다 낮아야 늘릴 여지가 생겨요.",
-                "detail": assessment["reason"] if official else
+                "headline": ("고시에서 용적률 기준을 확인했어요." if official else
+                             "대표 지번의 용도지역과 용적률 기준을 확인했어요."
+                             if zoning_basis == "reviewed_representative_parcel" else
+                             "현재 용적률이 비교 기준보다 낮아야 늘릴 여지가 생겨요."),
+                "detail": assessment["reason"] if official or zoning_basis == "reviewed_representative_parcel" else
                           "현재 용적률은 확인이 필요해요. 표시된 수치와 비교하면 건축 여력을 가늠할 수 있어요."}
     low = round(target["low"] - current["high"], 2)
     high = round(target["high"] - current["low"], 2)

@@ -144,10 +144,11 @@ def _parcel_zoning(path, token):
     try:
         with gzip.open(path, "rt", encoding="utf-8") as stream:
             rows = {}
-            for identity, pnu, names, url, date in json.load(stream):
+            for identity, pnu, names, url, date, *metadata in json.load(stream):
                 key = renewal_ratio_supplement.identity_key(identity)
                 if key:
-                    rows[key] = (identity, pnu, names, url, date) if key not in rows else None
+                    reviewed = metadata[0] if metadata and isinstance(metadata[0], dict) else {}
+                    rows[key] = (pnu, names, url, date, reviewed) if key not in rows else None
             return rows
     except (OSError, ValueError, TypeError, KeyError):
         return {}
@@ -168,28 +169,100 @@ def _register_parcel_links(token):
     return {}
 
 
+def _verified_land_use_page(ref, pnu, day):
+    url = urlsplit(ref.get("sourceUrl") or "")
+    return (re.fullmatch(r"\d{19}", pnu) and int(pnu[11:15]) and ref.get("pnu") == pnu
+            and fresh(ref.get("checkedAt"), day) and ref.get("license") == "공공누리 출처표시"
+            and url.scheme == "https" and url.hostname in ("www.eum.go.kr", "eum.go.kr")
+            and url.path == "/web/ar/lu/luLandDet.jsp" and parse_qs(url.query).get("pnu") == [pnu])
+
+
+def _registered_site_zoning(record, representative, attached, day):
+    """Keep the representative result unless the entire registered site agrees."""
+    from apartment_reconstruction import number as register_number
+
+    count = str(record.get("bylotCnt", ""))
+    if not count.isdecimal() or int(count) != len(attached):
+        return False
+    refs = [representative, *attached]
+    pnus = [ref.get("pnu", "") for ref in refs]
+    if (len(set(pnus)) != len(pnus)
+            or not all(_verified_land_use_page(ref, pnu, day) for ref, pnu in zip(refs, pnus))):
+        return False
+    zones, proposed = renewal_zoning_policy.zone_parts(representative.get("zoneNames"))
+    if proposed or len(zones) != 1 or any(
+            renewal_zoning_policy.zone_parts(ref.get("zoneNames")) != (zones, proposed) for ref in attached):
+        return False
+    areas = [number(ref.get("parcelAreaSqm")) for ref in refs]
+    land = register_number(record.get("platArea"))
+    return bool(land and all(areas) and math.isclose(sum(areas), land, rel_tol=0.001))
+
+
 def _register_parcel_link(entity, day):
+    from apartment_reconstruction import number as register_number
+
     key = renewal_ratio_supplement.identity_key(entity)
     link = _register_parcel_links(stamp(REGISTER_PARCEL_LINKS_PATH)).get(key, {})
     record, ref = link.get("register") or {}, link.get("reference") or {}
     if (not link.get("identityKey") or not record.get("mgmBldrgstPk")
             or str(entity.get("name") or "") != link.get("name")
             or (entity.get("households") or 0) != (link.get("households") or 0)
-            or not fresh(link.get("archiveAcquiredAt"), day)
-            or not fresh(ref.get("checkedAt"), day) or ref.get("license") != "공공누리 출처표시"):
+            or not fresh(link.get("archiveAcquiredAt"), day)):
         return {}
     pnu = "".join((record.get("sigunguCd", ""), record.get("bjdongCd", ""),
                    {"0": "1", "1": "2"}.get(record.get("platGbCd"), ""),
                    record.get("bun", ""), record.get("ji", "")))
-    url = urlsplit(ref.get("sourceUrl") or "")
-    if (not re.fullmatch(r"\d{19}", pnu) or not int(pnu[11:15]) or ref.get("pnu") != pnu
-            or url.scheme != "https" or url.hostname not in ("www.eum.go.kr", "eum.go.kr")
-            or url.path != "/web/ar/lu/luLandDet.jsp" or parse_qs(url.query).get("pnu") != [pnu]):
+    if not _verified_land_use_page(ref, pnu, day):
         return {}
-    return {**ref, "kind": "verified_register_parcel_link",
-            "zoneName": ", ".join(ref.get("zoneNames") or []),
-            "districtPlanName": ", ".join(ref.get("districtPlans") or []),
-            "registerSourceUrl": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do"}
+    result = {**ref, "kind": "verified_register_parcel_link",
+              "zoneName": ", ".join(ref.get("zoneNames") or []),
+              "districtPlanName": ", ".join(ref.get("districtPlans") or []),
+              "registerSourceUrl": REGISTER_ARCHIVE_URL}
+    attached = link.get("attachedParcels") or []
+    if _registered_site_zoning(record, ref, attached, day):
+        result["wholeRegisteredSite"] = True
+        result["parcelSourceUrls"] = [ref["sourceUrl"], *(row["sourceUrl"] for row in attached)]
+        far, land, floor_area = (register_number(record.get(field)) for field in ("vlRat", "platArea", "vlRatEstmTotArea"))
+        households = number(entity.get("households"))
+        approval = catalogue_approvals.lookup(entity) if not households else None
+        same_buildings = (register_number(record.get("hhldCnt")) == households if households
+                          else bool(approval and approval["approvedAt"].replace("-", "") == record.get("useAprDay")))
+        if (far and 10 <= far <= 1800 and land and floor_area and record.get("mainPurpsCdNm") == "공동주택"
+                and same_buildings and math.isclose(far, 100 * floor_area / land, abs_tol=0.02)):
+            result["registeredFarReference"] = {
+                "value": far, "asOf": link["archiveAcquiredAt"][:10], "sourceUrl": REGISTER_ARCHIVE_URL,
+            }
+    return result
+
+
+def _parcel_snapshot(entity, expected, day):
+    """An exact catalogue address can identify a parcel even before a unit ID is assigned."""
+    from apartment_identity import entity_parcel
+
+    if entity.get("aggregate") or entity.get("sectionIdentity"):
+        return {}
+    key = renewal_ratio_supplement.identity_key(entity)
+    record = _parcel_zoning(str(PARCEL_ZONING_PATH), stamp(PARCEL_ZONING_PATH)).get(key)
+    if not record:
+        return {}
+    pnu, names, url, checked, reviewed = record
+    lot = re.fullmatch(r"(산?)(\d{1,4})(?:-(\d{1,4}))?", entity_parcel(entity))
+    source = urlsplit(url or "")
+    if (not lot or not re.fullmatch(r"\d{19}", str(pnu or ""))
+            or pnu[10:] != (("2" if lot[1] else "1") + lot[2].zfill(4) + (lot[3] or "0").zfill(4))
+            or source.scheme != "https" or source.hostname not in ("eum.go.kr", "www.eum.go.kr")
+            or source.path != "/web/ar/lu/luLandDet.jsp" or parse_qs(source.query).get("pnu") != [pnu]
+            or not fresh(checked, day)):
+        return {}
+    scoped = reviewed.get("reviewedRepresentative") is True
+    if key[0] == "address" and not scoped:
+        return {}
+    if (expected and pnu not in expected) or (not expected and not scoped):
+        return {}
+    return {"kind": "reviewed_representative_parcel" if scoped else "representative_parcel_snapshot",
+            "pnu": pnu, "zoneNames": names, "zoneName": ", ".join(names), "sourceUrl": url,
+            "checkedAt": checked, "address": reviewed.get("address"), "parcelAreaSqm": reviewed.get("parcelAreaSqm"),
+            "districtPlans": reviewed.get("districtPlans"), "noticeUrl": reviewed.get("noticeUrl")}
 
 
 def _reference(entity, model, data, day):
@@ -200,8 +273,15 @@ def _reference(entity, model, data, day):
     registered = _register_parcel_link(entity, day)
     if registered:
         return registered
+    snapshot = _parcel_snapshot(entity, expected, day)
     if not expected:
-        return {}
+        return snapshot
+
+    def with_reviewed_scope(ref):
+        if (snapshot.get("kind") == "reviewed_representative_parcel"
+                and snapshot["pnu"] == ref.get("pnu")):
+            return {**ref, "kind": snapshot["kind"], "noticeUrl": snapshot.get("noticeUrl")}
+        return ref
 
     def verified(ref):
         return (ref.get("pnu") in expected and fresh(ref.get("checkedAt"), day)
@@ -212,29 +292,21 @@ def _reference(entity, model, data, day):
     found = research.get("reference") or {}
     if (_same(research.get("identity") or {}, entity) and found.get("status") == "verified"
             and verified(found)):
-        return {**found, "zoneName": ", ".join(found.get("zoneNames") or []),
-                "districtPlanName": ", ".join(found.get("districtPlans") or [])}
+        return with_reviewed_scope({**found, "zoneName": ", ".join(found.get("zoneNames") or []),
+                                    "districtPlanName": ", ".join(found.get("districtPlans") or [])})
 
     ref = model.get("planningReference") or {}
     if (model.get("planningReferenceStatus") != "stale" and model.get("planningSourceStatus") not in BAD
             and verified(ref)):
-        return ref
+        return with_reviewed_scope(ref)
 
     from reconstruction_gap_evidence import ZONING_PATH, zoning_records
     reviewed = zoning_records(stamp(ZONING_PATH)).get(str(entity.get("apartmentId")), {})
     ref = reviewed.get("reference") or {}
     if _same(reviewed.get("identity") or {}, entity) and verified(ref):
-        return ref
+        return with_reviewed_scope(ref)
 
-    key = renewal_ratio_supplement.identity_key(entity)
-    record = _parcel_zoning(str(PARCEL_ZONING_PATH), stamp(PARCEL_ZONING_PATH)).get(key)
-    if record:
-        identity, pnu, names, url, date = record
-        ref = {"kind": "representative_parcel_snapshot", "pnu": pnu, "zoneNames": names,
-               "zoneName": ", ".join(names), "sourceUrl": url, "checkedAt": date}
-        if renewal_ratio_supplement.identity_key(identity) == key and verified(ref):
-            return ref
-    return {}
+    return snapshot
 
 
 def planning_zoning_evidence(entity, model, day):
@@ -243,13 +315,44 @@ def planning_zoning_evidence(entity, model, day):
 
     comparison = (model.get("aiReview") or {}).get("regulatoryComparison") or {}
     parcel = comparison.get("parcel") or {}
-    if comparison.get("sourceState") or not parcel.get("zones") or not _same(model.get("identity") or {}, entity):
+    if comparison.get("sourceState") or not parcel.get("zones"):
         return None
-    reference = _reference(entity, model, dataset(), day)
+    model_identity = model.get("identity") or {}
+    if _same(model_identity, entity):
+        reference = _reference(entity, model, dataset(), day)
+    else:
+        # Supply catalogues keep their original address and may not have a complex ID.
+        subject = comparison.get("catalogueSubject") or {}
+        key = renewal_ratio_supplement.identity_key(entity)
+        if (not key or key[0] != "address" or model.get("apartmentId") or entity.get("aggregate")
+                or entity.get("sectionIdentity") or model.get("status") != "identity_unverified"
+                or renewal_ratio_supplement.identity_key(subject) != key
+                or any(str(model_identity.get(k) or "") != str(entity.get(k) or "") for k in IDENTITY_KEYS)):
+            return None
+        reference = _reference(entity, {}, {}, day)
     if not reference or reference.get("pnu") != parcel.get("pnu"):
         return None
-    return current_zoning({**reference, "zones": parcel["zones"]},
-                          whole_site=parcel.get("wholeSiteZoningVerified") is True)
+    registered_link = reference.get("kind") == "verified_register_parcel_link"
+    reviewed_parcel = reference.get("kind") == "reviewed_representative_parcel"
+    if (registered_link or reviewed_parcel) and renewal_zoning_policy.zone_parts(reference.get("zoneNames"))[0] != parcel["zones"]:
+        return None
+    current = current_zoning({**reference, "zones": parcel["zones"]},
+                             whole_site=parcel.get("wholeSiteZoningVerified") is True
+                             or reference.get("wholeRegisteredSite") is True)
+    if current and registered_link:
+        current.update(pnu=reference["pnu"], basis=reference["kind"],
+                       registeredAddress=reference.get("address"))
+        if reference.get("wholeRegisteredSite"):
+            current["parcelSourceUrls"] = reference["parcelSourceUrls"]
+            if far := reference.get("registeredFarReference"):
+                current["registeredFarReference"] = far
+    if current and reviewed_parcel:
+        current["pnu"] = reference["pnu"]
+        if current["scope"] == "representative_parcel":
+            current["basis"] = reference["kind"]
+        if _source(reference.get("noticeUrl")):
+            current["confirmationUrl"] = reference["noticeUrl"]
+    return current
 
 
 def _whole_site(entity, profile, reference, data, day):

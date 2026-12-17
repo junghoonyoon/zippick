@@ -40,7 +40,8 @@
         "atchBldCnt": "20",
         "atchBldArea": "275072.2558",
         "useAprDay": "20230228",
-        "crtnDay": "20250428"
+        "crtnDay": "20250428",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -97,7 +98,8 @@
         "atchBldCnt": "35",
         "atchBldArea": "283075.1689",
         "useAprDay": "20250627",
-        "crtnDay": "20260807"
+        "crtnDay": "20260807",
+        "bylotCnt": "1"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -116,7 +118,26 @@
         "license": "공공누리 출처표시",
         "scope": "representative_parcel",
         "zoneCoverageVerified": false
-      }
+      },
+      "attachedParcels": [
+        {
+          "pnu": "1165010600101680000",
+          "address": "서울특별시 서초구 잠원동 168",
+          "parcelAreaSqm": 62704.6,
+          "zoneNames": [
+            "제3종일반주거지역"
+          ],
+          "districtPlans": [
+            "지구단위계획구역(반포아파트)"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1165010600101680000&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
     },
     {
       "identityKey": [
@@ -154,7 +175,8 @@
         "atchBldCnt": "20",
         "atchBldArea": "62292.5658",
         "useAprDay": "20240829",
-        "crtnDay": "20260724"
+        "crtnDay": "20260724",
+        "bylotCnt": "3"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1286,7 +1308,8 @@
         "atchBldCnt": "2",
         "atchBldArea": "4153.55",
         "useAprDay": "20250728",
-        "crtnDay": "20250812"
+        "crtnDay": "20250812",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1341,7 +1364,8 @@
         "atchBldCnt": "12",
         "atchBldArea": "35227.12",
         "useAprDay": "20260403",
-        "crtnDay": "20260430"
+        "crtnDay": "20260430",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1400,7 +1424,8 @@
         "atchBldCnt": "3",
         "atchBldArea": "11263.1578",
         "useAprDay": "20260527",
-        "crtnDay": "20260529"
+        "crtnDay": "20260529",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1457,7 +1482,8 @@
         "atchBldCnt": "10",
         "atchBldArea": "26708.84",
         "useAprDay": "",
-        "crtnDay": "20250806"
+        "crtnDay": "20250806",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1514,7 +1540,8 @@
         "atchBldCnt": "1",
         "atchBldArea": "887.8994",
         "useAprDay": "20251028",
-        "crtnDay": "20251111"
+        "crtnDay": "20251111",
+        "bylotCnt": "2"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1571,7 +1598,8 @@
         "atchBldCnt": "14",
         "atchBldArea": "34772.1889",
         "useAprDay": "20090925",
-        "crtnDay": "20220909"
+        "crtnDay": "20220909",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1631,7 +1659,8 @@
         "atchBldCnt": "0",
         "atchBldArea": "0",
         "useAprDay": "20250925",
-        "crtnDay": "20250929"
+        "crtnDay": "20250929",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1687,7 +1716,8 @@
         "atchBldCnt": "8",
         "atchBldArea": "8875.5422",
         "useAprDay": "20241108",
-        "crtnDay": "20250515"
+        "crtnDay": "20250515",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1744,7 +1774,8 @@
         "atchBldCnt": "7",
         "atchBldArea": "18271.9397",
         "useAprDay": "20240725",
-        "crtnDay": "20240726"
+        "crtnDay": "20240726",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1803,7 +1834,8 @@
         "atchBldCnt": "7",
         "atchBldArea": "41722.3804",
         "useAprDay": "20241220",
-        "crtnDay": "20241224"
+        "crtnDay": "20241224",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1861,7 +1893,8 @@
         "atchBldCnt": "16",
         "atchBldArea": "54786.559",
         "useAprDay": "20241128",
-        "crtnDay": "20241202"
+        "crtnDay": "20241202",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1919,7 +1952,8 @@
         "atchBldCnt": "17",
         "atchBldArea": "71951.521",
         "useAprDay": "",
-        "crtnDay": "20250203"
+        "crtnDay": "20250203",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -1976,7 +2010,8 @@
         "atchBldCnt": "16",
         "atchBldArea": "69683.005",
         "useAprDay": "20241129",
-        "crtnDay": "20241202"
+        "crtnDay": "20241202",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2034,7 +2069,8 @@
         "atchBldCnt": "2",
         "atchBldArea": "20867.0145",
         "useAprDay": "20250331",
-        "crtnDay": "20250604"
+        "crtnDay": "20250604",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2091,7 +2127,8 @@
         "atchBldCnt": "2",
         "atchBldArea": "29545.7952",
         "useAprDay": "20250331",
-        "crtnDay": "20250604"
+        "crtnDay": "20250604",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2148,7 +2185,8 @@
         "atchBldCnt": "2",
         "atchBldArea": "24183.5701",
         "useAprDay": "20250331",
-        "crtnDay": "20250407"
+        "crtnDay": "20250407",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2205,7 +2243,8 @@
         "atchBldCnt": "9",
         "atchBldArea": "57209.4006",
         "useAprDay": "20250411",
-        "crtnDay": "20250416"
+        "crtnDay": "20250416",
+        "bylotCnt": "33"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2262,7 +2301,8 @@
         "atchBldCnt": "6",
         "atchBldArea": "39595.7873",
         "useAprDay": "20260731",
-        "crtnDay": "20260803"
+        "crtnDay": "20260803",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2320,7 +2360,8 @@
         "atchBldCnt": "27",
         "atchBldArea": "62978.1875",
         "useAprDay": "20260316",
-        "crtnDay": "20260319"
+        "crtnDay": "20260319",
+        "bylotCnt": "0"
       },
       "archiveAcquiredAt": "2026-11-21T11:32:33.421200+00:00",
       "reference": {
@@ -2336,6 +2377,1071 @@
         ],
         "checkedAt": "2026-11-21",
         "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4148011300122620000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "28260120446533",
+        "인천광역시",
+        "서구",
+        "가정동",
+        "가-"
+      ],
+      "name": "루원 린스트라우스 더 린시티",
+      "households": 1412,
+      "register": {
+        "mgmBldrgstPk": "1000000000000001944782",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "인천광역시 서해구 가정동 710번지",
+        "newPlatPlc": "인천광역시 서해구 서곶로 45 (가정동)",
+        "bldNm": "루원 린스트라우스 더 린시티",
+        "sigunguCd": "28275",
+        "bjdongCd": "10600",
+        "platGbCd": "0",
+        "bun": "0710",
+        "ji": "0000",
+        "platArea": "43831",
+        "archArea": "14333.2916",
+        "bcRat": "32.7",
+        "totArea": "288380.7106",
+        "vlRatEstmTotArea": "192345.7111",
+        "vlRat": "438.83",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1412",
+        "mainBldCnt": "7",
+        "atchBldCnt": "12",
+        "atchBldArea": "74603.7023",
+        "useAprDay": "20230616",
+        "crtnDay": "20230619",
+        "bylotCnt": "1"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "2827510600107100000",
+        "address": "인천광역시 서해구 가정동 710",
+        "parcelAreaSqm": 43542.9,
+        "zoneNames": [
+          "일반상업지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107100000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      },
+      "attachedParcels": [
+        {
+          "pnu": "2827510600107100001",
+          "address": "인천광역시 서해구 가정동 710-1",
+          "parcelAreaSqm": 250.9,
+          "zoneNames": [
+            "일반상업지역"
+          ],
+          "districtPlans": [
+            "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107100001&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
+    },
+    {
+      "identityKey": [
+        "id",
+        "28260120431756",
+        "인천광역시",
+        "서구",
+        "가정동",
+        "가-"
+      ],
+      "name": "루원시티 SK Leaders' VIEW",
+      "households": 2378,
+      "register": {
+        "mgmBldrgstPk": "10611100407225",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "인천광역시 서해구 가정동 700번지",
+        "newPlatPlc": "인천광역시 서해구 가정로 437 (가정동)",
+        "bldNm": "루원시티 SK Leaders' VIEW",
+        "sigunguCd": "28275",
+        "bjdongCd": "10600",
+        "platGbCd": "0",
+        "bun": "0700",
+        "ji": "0000",
+        "platArea": "70422",
+        "archArea": "21001.4116",
+        "bcRat": "29.82",
+        "totArea": "466221.1759",
+        "vlRatEstmTotArea": "309600.7475",
+        "vlRat": "439.64",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "2378",
+        "mainBldCnt": "20",
+        "atchBldCnt": "46",
+        "atchBldArea": "151627.5021",
+        "useAprDay": "20220112",
+        "crtnDay": "20220625",
+        "bylotCnt": "2"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "2827510600107000000",
+        "address": "인천광역시 서해구 가정동 700",
+        "parcelAreaSqm": 35202.7,
+        "zoneNames": [
+          "일반상업지역(일반상업지역[문의:시도시개발계획과(032-440-4512),구미래기획단(032-560-5903)])"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107000000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      },
+      "attachedParcels": [
+        {
+          "pnu": "2827510600107000001",
+          "address": "인천광역시 서해구 가정동 700-1",
+          "parcelAreaSqm": 34978.6,
+          "zoneNames": [
+            "일반상업지역(일반상업지역[문의:시도시개발계획과(032-440-4512),구미래기획단(032-560-5903)])"
+          ],
+          "districtPlans": [
+            "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107000001&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        },
+        {
+          "pnu": "2827510600107000002",
+          "address": "인천광역시 서해구 가정동 700-2",
+          "parcelAreaSqm": 175.5,
+          "zoneNames": [
+            "일반상업지역(일반상업지역[문의:시도시개발계획과(032-440-4512),구미래기획단(032-560-5903)])"
+          ],
+          "districtPlans": [
+            "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107000002&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
+    },
+    {
+      "identityKey": [
+        "id",
+        "28260120444196",
+        "인천광역시",
+        "서구",
+        "가정동",
+        "가-"
+      ],
+      "name": "루원시티 대성베르힐 더 센트로",
+      "households": 1059,
+      "register": {
+        "mgmBldrgstPk": "1000000000000001686370",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "인천광역시 서해구 가정동 708번지",
+        "newPlatPlc": "인천광역시 서해구 서곶로 50 (가정동)",
+        "bldNm": "루원시티 대성베르힐 더 센트로",
+        "sigunguCd": "28275",
+        "bjdongCd": "10600",
+        "platGbCd": "0",
+        "bun": "0708",
+        "ji": "0000",
+        "platArea": "31383.1",
+        "archArea": "10529.6888",
+        "bcRat": "33.5736",
+        "totArea": "199598.9159",
+        "vlRatEstmTotArea": "137992.595",
+        "vlRat": "439.9853",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1059",
+        "mainBldCnt": "15",
+        "atchBldCnt": "37",
+        "atchBldArea": "61474.347",
+        "useAprDay": "20230427",
+        "crtnDay": "20260617",
+        "bylotCnt": "1"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "2827510600107080000",
+        "address": "인천광역시 서해구 가정동 708",
+        "parcelAreaSqm": 31263.7,
+        "zoneNames": [
+          "일반상업지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107080000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      },
+      "attachedParcels": [
+        {
+          "pnu": "2827510600107080001",
+          "address": "인천광역시 서해구 가정동 708-1",
+          "parcelAreaSqm": 119.4,
+          "zoneNames": [
+            "일반상업지역"
+          ],
+          "districtPlans": [
+            "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107080001&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
+    },
+    {
+      "identityKey": [
+        "id",
+        "28260120449760",
+        "인천광역시",
+        "서구",
+        "가정동",
+        "가-"
+      ],
+      "name": "가정2지구3단지",
+      "households": 246,
+      "register": {
+        "mgmBldrgstPk": "1000000000000002970126",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "인천광역시 서해구 가정동 658번지",
+        "newPlatPlc": "인천광역시 서해구 행복1로 30 (가정동)",
+        "bldNm": "가정2지구3단지",
+        "sigunguCd": "28275",
+        "bjdongCd": "10600",
+        "platGbCd": "0",
+        "bun": "0658",
+        "ji": "0000",
+        "platArea": "6500",
+        "archArea": "1283.38",
+        "bcRat": "19.74",
+        "totArea": "16385.82",
+        "vlRatEstmTotArea": "11623.32",
+        "vlRat": "178.82",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "246",
+        "mainBldCnt": "3",
+        "atchBldCnt": "6",
+        "atchBldArea": "5162.05",
+        "useAprDay": "20231228",
+        "crtnDay": "20240216",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "2827510600106580000",
+        "address": "인천광역시 서해구 가정동 658",
+        "parcelAreaSqm": 6502.7,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600106580000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "28260120442370",
+        "인천광역시",
+        "서구",
+        "가정동",
+        "가-"
+      ],
+      "name": "루원시티 2차 SK Leaders` VIEW",
+      "households": 1789,
+      "register": {
+        "mgmBldrgstPk": "1000000000000001203191",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "인천광역시 서해구 가정동 709번지",
+        "newPlatPlc": "인천광역시 서해구 봉오대로 270 (가정동)",
+        "bldNm": "루원시티 2차 SK Leaders` VIEW",
+        "sigunguCd": "28275",
+        "bjdongCd": "10600",
+        "platGbCd": "0",
+        "bun": "0709",
+        "ji": "0000",
+        "platArea": "52663.36",
+        "archArea": "13862.1618",
+        "bcRat": "26.32",
+        "totArea": "359211.9491",
+        "vlRatEstmTotArea": "229396.8287",
+        "vlRat": "435.59",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1789",
+        "mainBldCnt": "14",
+        "atchBldCnt": "49",
+        "atchBldArea": "121496.6434",
+        "useAprDay": "20230126",
+        "crtnDay": "20230127",
+        "bylotCnt": "1"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "2827510600107090000",
+        "address": "인천광역시 서해구 가정동 709",
+        "parcelAreaSqm": 29705.3,
+        "zoneNames": [
+          "일반상업지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107090000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      },
+      "attachedParcels": [
+        {
+          "pnu": "2827510600107090001",
+          "address": "인천광역시 서해구 가정동 709-1",
+          "parcelAreaSqm": 22916.7,
+          "zoneNames": [
+            "일반상업지역"
+          ],
+          "districtPlans": [
+            "지구단위계획구역(확정측량에 따른 사업단계 면적변경(1단계: 340,593.2㎡, 2단계: 565,755.8㎡)획지별 확정측량 면적 반영)"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2827510600107090001&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
+    },
+    {
+      "identityKey": [
+        "id",
+        "28260120453486",
+        "인천광역시",
+        "서구",
+        "불로동",
+        "가-"
+      ],
+      "name": "신검단중앙역 풍경채 어바니티",
+      "households": 1425,
+      "register": {
+        "mgmBldrgstPk": "1000000000000004751425",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "인천광역시 검단구 불로동 1005-4번지",
+        "newPlatPlc": "인천광역시 검단구 금정로 12 (불로동)",
+        "bldNm": "신검단중앙역 풍경채 어바니티",
+        "sigunguCd": "28290",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "1005",
+        "ji": "0004",
+        "platArea": "86478.6",
+        "archArea": "10882.5903",
+        "bcRat": "12.58",
+        "totArea": "254020.3586",
+        "vlRatEstmTotArea": "170077.3244",
+        "vlRat": "196.66",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "1425",
+        "mainBldCnt": "16",
+        "atchBldCnt": "9",
+        "atchBldArea": "82042.8331",
+        "useAprDay": "20241128",
+        "crtnDay": "20260630",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "2829011000110050004",
+        "address": "인천광역시 검단구 불로동 1005-4",
+        "parcelAreaSqm": 86478.6,
+        "zoneNames": [
+          "자연녹지지역",
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(인천검단지구 택지개발사업)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=2829011000110050004&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "서울대벤처타운역 푸르지오",
+        "서울특별시",
+        "관악구",
+        "신림동",
+        "316-62"
+      ],
+      "name": "서울대벤처타운역 푸르지오",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007407195",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 관악구 신림동 1748번지",
+        "newPlatPlc": "서울특별시 관악구 약수암길 1-8 (신림동)",
+        "bldNm": "서울대벤처타운역 푸르지오",
+        "sigunguCd": "11620",
+        "bjdongCd": "10200",
+        "platGbCd": "0",
+        "bun": "1748",
+        "ji": "0000",
+        "platArea": "22463.6",
+        "archArea": "5419.5937",
+        "bcRat": "24.13",
+        "totArea": "79434.3686",
+        "vlRatEstmTotArea": "52563.2402",
+        "vlRat": "233.99",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "571",
+        "mainBldCnt": "9",
+        "atchBldCnt": "12",
+        "atchBldArea": "24185.6892",
+        "useAprDay": "20250430",
+        "crtnDay": "20260604",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "1162010200117480000",
+        "address": "서울특별시 관악구 신림동 1748",
+        "parcelAreaSqm": 22463.6,
+        "zoneNames": [
+          "제2종일반주거지역(7층이하)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1162010200117480000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "힐스테이트청량리메트로블",
+        "서울특별시",
+        "동대문구",
+        "용두동",
+        "26-14"
+      ],
+      "name": "힐스테이트청량리메트로블",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000006438076",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 동대문구 용두동 799번지",
+        "newPlatPlc": "서울특별시 동대문구 고산자로 420 (용두동)",
+        "bldNm": "힐스테이트 청량리 메트로블",
+        "sigunguCd": "11230",
+        "bjdongCd": "10200",
+        "platGbCd": "0",
+        "bun": "0799",
+        "ji": "0000",
+        "platArea": "3045.9",
+        "archArea": "1519.498",
+        "bcRat": "49.89",
+        "totArea": "40786.9285",
+        "vlRatEstmTotArea": "27316.6932",
+        "vlRat": "896.83",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "288",
+        "mainBldCnt": "3",
+        "atchBldCnt": "8",
+        "atchBldArea": "13654.0703",
+        "useAprDay": "20250729",
+        "crtnDay": "20250905",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "1123010200107990000",
+        "address": "서울특별시 동대문구 용두동 799",
+        "parcelAreaSqm": 3045.9,
+        "zoneNames": [
+          "일반상업지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123010200107990000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "래미안 라그란데",
+        "서울특별시",
+        "동대문구",
+        "이문동",
+        "257-42"
+      ],
+      "name": "래미안 라그란데",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007880729",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 동대문구 이문동 432번지",
+        "newPlatPlc": "서울특별시 동대문구 이문로35길 12 (이문동)",
+        "bldNm": "래미안 라그란데",
+        "sigunguCd": "11230",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0432",
+        "ji": "0000",
+        "platArea": "116011.1",
+        "archArea": "26707.01",
+        "bcRat": "23.02",
+        "totArea": "472465.1",
+        "vlRatEstmTotArea": "284057.12",
+        "vlRat": "244.85",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "3069",
+        "mainBldCnt": "32",
+        "atchBldCnt": "20",
+        "atchBldArea": "128275.12",
+        "useAprDay": "20250103",
+        "crtnDay": "20261028",
+        "bylotCnt": "1"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "1123011000104320000",
+        "address": "서울특별시 동대문구 이문동 432",
+        "parcelAreaSqm": 79315.1,
+        "zoneNames": [
+          "제2종일반주거지역(2014-08-21)",
+          "제2종일반주거지역(2014-08-21)(7층이하)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123011000104320000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      },
+      "attachedParcels": [
+        {
+          "pnu": "1123011000104330000",
+          "address": "서울특별시 동대문구 이문동 433",
+          "parcelAreaSqm": 36696.0,
+          "zoneNames": [
+            "제2종일반주거지역(2014-08-21)",
+            "제2종일반주거지역(7층이하)"
+          ],
+          "districtPlans": [],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1123011000104330000&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
+    },
+    {
+      "identityKey": [
+        "address",
+        "길음역롯데캐슬트윈골드",
+        "서울특별시",
+        "성북구",
+        "길음동",
+        "542-1"
+      ],
+      "name": "길음역롯데캐슬트윈골드",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007578912",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 성북구 길음동 1290번지",
+        "newPlatPlc": "서울특별시 성북구 길음로 11 (길음동)",
+        "bldNm": "길음역롯데캐슬트윈골드아파트",
+        "sigunguCd": "11290",
+        "bjdongCd": "13400",
+        "platGbCd": "0",
+        "bun": "1290",
+        "ji": "0000",
+        "platArea": "10273.4",
+        "archArea": "5435.5",
+        "bcRat": "52.91",
+        "totArea": "77173.54",
+        "vlRatEstmTotArea": "41241.25",
+        "vlRat": "401.44",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "395",
+        "mainBldCnt": "3",
+        "atchBldCnt": "1",
+        "atchBldArea": "20416.16",
+        "useAprDay": "20240429",
+        "crtnDay": "20260724",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "1129013400112900000",
+        "address": "서울특별시 성북구 길음동 1290",
+        "parcelAreaSqm": 10273.4,
+        "zoneNames": [
+          "제3종일반주거지역",
+          "준주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1129013400112900000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "역곡역 아테움 스위첸",
+        "경기도",
+        "부천소사구",
+        "괴안동",
+        "91-1"
+      ],
+      "name": "역곡역 아테움 스위첸",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007636945",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 부천시 소사구 괴안동 272번지",
+        "newPlatPlc": "경기도 부천시 소사구 안곡로 55 (괴안동)",
+        "bldNm": "역곡역 아테움 스위첸",
+        "sigunguCd": "41194",
+        "bjdongCd": "10400",
+        "platGbCd": "0",
+        "bun": "0272",
+        "ji": "0000",
+        "platArea": "6166",
+        "archArea": "1376.9498",
+        "bcRat": "22.33",
+        "totArea": "24123.6497",
+        "vlRatEstmTotArea": "15382.8346",
+        "vlRat": "249.48",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "189",
+        "mainBldCnt": "3",
+        "atchBldCnt": "10",
+        "atchBldArea": "8645.5987",
+        "useAprDay": "20260106",
+        "crtnDay": "20260809",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "4119410400102720000",
+        "address": "경기도 부천시 소사구 괴안동 272",
+        "parcelAreaSqm": 6166.0,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4119410400102720000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "힐스테이트 소사역",
+        "경기도",
+        "부천소사구",
+        "소사본동",
+        "65-2"
+      ],
+      "name": "힐스테이트 소사역",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000005864124",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 부천시 소사구 소사본동 429번지",
+        "newPlatPlc": "경기도 부천시 소사구 경인옛로 37 (소사본동)",
+        "bldNm": "힐스테이트 소사역",
+        "sigunguCd": "41194",
+        "bjdongCd": "10100",
+        "platGbCd": "0",
+        "bun": "0429",
+        "ji": "0000",
+        "platArea": "14195.7",
+        "archArea": "7092.4714",
+        "bcRat": "49.96",
+        "totArea": "151579.6552",
+        "vlRatEstmTotArea": "84955.7513",
+        "vlRat": "598.46",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "629",
+        "mainBldCnt": "8",
+        "atchBldCnt": "24",
+        "atchBldArea": "59763.3415",
+        "useAprDay": "20250627",
+        "crtnDay": "20260615",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "4119410100104290000",
+        "address": "경기도 부천시 소사구 소사본동 429",
+        "parcelAreaSqm": 14195.7,
+        "zoneNames": [
+          "제3종일반주거지역",
+          "준주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(소사역세권 지구단위계획구역)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4119410100104290000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "address",
+        "평촌 트리지아",
+        "경기도",
+        "안양동안구",
+        "호계동",
+        "929"
+      ],
+      "name": "평촌 트리지아",
+      "households": 0,
+      "register": {
+        "mgmBldrgstPk": "1000000000000007346641",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 안양시 동안구 호계동 1338번지",
+        "newPlatPlc": "경기도 안양시 동안구 귀인로98번길 12 (호계동)",
+        "bldNm": "평촌 트리지아",
+        "sigunguCd": "41173",
+        "bjdongCd": "10400",
+        "platGbCd": "0",
+        "bun": "1338",
+        "ji": "0000",
+        "platArea": "84662.9",
+        "archArea": "16637.42",
+        "bcRat": "19.65",
+        "totArea": "384004.74",
+        "vlRatEstmTotArea": "227811.55",
+        "vlRat": "269.08",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "2417",
+        "mainBldCnt": "25",
+        "atchBldCnt": "28",
+        "atchBldArea": "155670.31",
+        "useAprDay": "20240819",
+        "crtnDay": "20260512",
+        "bylotCnt": "2"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "4117310400113380000",
+        "address": "경기도 안양시 동안구 호계동 1338",
+        "parcelAreaSqm": 32131.0,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4117310400113380000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      },
+      "attachedParcels": [
+        {
+          "pnu": "4117310400113390000",
+          "address": "경기도 안양시 동안구 호계동 1339",
+          "parcelAreaSqm": 23922.8,
+          "zoneNames": [
+            "제3종일반주거지역"
+          ],
+          "districtPlans": [
+            "지구단위계획구역"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4117310400113390000&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        },
+        {
+          "pnu": "4117310400113440000",
+          "address": "경기도 안양시 동안구 호계동 1344",
+          "parcelAreaSqm": 28609.1,
+          "zoneNames": [
+            "제3종일반주거지역"
+          ],
+          "districtPlans": [
+            "지구단위계획구역"
+          ],
+          "checkedAt": "2026-12-17",
+          "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4117310400113440000&scale=&selGbn=umd",
+          "source": "국토교통부 토지이음 토지이용계획",
+          "license": "공공누리 출처표시",
+          "scope": "representative_parcel",
+          "zoneCoverageVerified": false
+        }
+      ]
+    },
+    {
+      "identityKey": [
+        "id",
+        "11500100001967",
+        "서울특별시",
+        "강서구",
+        "방화동",
+        "868"
+      ],
+      "name": "마곡 신안네트빌아파트1단지",
+      "households": 228,
+      "register": {
+        "mgmBldrgstPk": "10171835",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강서구 방화동 868번지",
+        "newPlatPlc": "서울특별시 강서구 양천로14길 37 (방화동)",
+        "bldNm": "마곡 신안네트빌아파트 1단지",
+        "sigunguCd": "11500",
+        "bjdongCd": "10900",
+        "platGbCd": "0",
+        "bun": "0868",
+        "ji": "0000",
+        "platArea": "9006.9",
+        "archArea": "2270.9947",
+        "bcRat": "25.21",
+        "totArea": "34698.2939",
+        "vlRatEstmTotArea": "25199.1846",
+        "vlRat": "279.77",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "228",
+        "mainBldCnt": "8",
+        "atchBldCnt": "4",
+        "atchBldArea": "9651.7053",
+        "useAprDay": "20020913",
+        "crtnDay": "20220813",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "1150010900108680000",
+        "address": "서울특별시 강서구 방화동 868",
+        "parcelAreaSqm": 9006.9,
+        "zoneNames": [
+          "제2종일반주거지역(7층이하)"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1150010900108680000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "11500100050594",
+        "서울특별시",
+        "강서구",
+        "방화동",
+        "873"
+      ],
+      "name": "마곡우림1차아파트",
+      "households": 79,
+      "register": {
+        "mgmBldrgstPk": "10171277",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "서울특별시 강서구 방화동 873번지",
+        "newPlatPlc": "서울특별시 강서구 양천로24길 34 (방화동)",
+        "bldNm": "마곡우림1차아파트",
+        "sigunguCd": "11500",
+        "bjdongCd": "10900",
+        "platGbCd": "0",
+        "bun": "0873",
+        "ji": "0000",
+        "platArea": "2689",
+        "archArea": "639.618",
+        "bcRat": "23.79",
+        "totArea": "9903.921",
+        "vlRatEstmTotArea": "7932.613",
+        "vlRat": "295",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "79",
+        "mainBldCnt": "2",
+        "atchBldCnt": "1",
+        "atchBldArea": "1971.308",
+        "useAprDay": "20030721",
+        "crtnDay": "20220813",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "1150010900108730000",
+        "address": "서울특별시 강서구 방화동 873",
+        "parcelAreaSqm": 2689.0,
+        "zoneNames": [
+          "제3종일반주거지역"
+        ],
+        "districtPlans": [],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=1150010900108730000&scale=&selGbn=umd",
+        "source": "국토교통부 토지이음 토지이용계획",
+        "license": "공공누리 출처표시",
+        "scope": "representative_parcel",
+        "zoneCoverageVerified": false
+      }
+    },
+    {
+      "identityKey": [
+        "id",
+        "41610120359167",
+        "경기도",
+        "광주시",
+        "태전동",
+        "702"
+      ],
+      "name": "힐스테이트태전 한아람마을",
+      "households": 556,
+      "register": {
+        "mgmBldrgstPk": "11251100315682",
+        "regstrGbCd": "2",
+        "regstrKindCd": "1",
+        "newOldRegstrGbCd": "1",
+        "platPlc": "경기도 광주시 태전동 702번지",
+        "newPlatPlc": "",
+        "bldNm": "힐스테이트태전 한아람마을",
+        "sigunguCd": "41610",
+        "bjdongCd": "11000",
+        "platGbCd": "0",
+        "bun": "0702",
+        "ji": "0000",
+        "platArea": "27311.6",
+        "archArea": "4395.35",
+        "bcRat": "16.09",
+        "totArea": "81688.3356",
+        "vlRatEstmTotArea": "54948.6732",
+        "vlRat": "201.19",
+        "mainPurpsCdNm": "공동주택",
+        "hhldCnt": "556",
+        "mainBldCnt": "9",
+        "atchBldCnt": "6",
+        "atchBldArea": "27052.5766",
+        "useAprDay": "20171030",
+        "crtnDay": "20220909",
+        "bylotCnt": "0"
+      },
+      "archiveAcquiredAt": "2026-12-16T12:35:57.649608+00:00",
+      "reference": {
+        "pnu": "4161011000107020000",
+        "address": "경기도 광주시 태전동 702",
+        "parcelAreaSqm": 27311.6,
+        "zoneNames": [
+          "제2종일반주거지역"
+        ],
+        "districtPlans": [
+          "지구단위계획구역(태전6지구)"
+        ],
+        "checkedAt": "2026-12-17",
+        "sourceUrl": "https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?chk=0&isNoScr=script&mode=search&pnu=4161011000107020000&scale=&selGbn=umd",
         "source": "국토교통부 토지이음 토지이용계획",
         "license": "공공누리 출처표시",
         "scope": "representative_parcel",

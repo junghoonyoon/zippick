@@ -329,6 +329,7 @@ def evaluate(model, entity, *, day=None):
             "aggregate_identity": "재건축 건축 여건은 개별 단지로 확인할 수 있어요.",
             "statute_review_expired": "최신 법령 기준을 다시 확인해야 해요.",
             "verified_zoning_missing": "이 단지에 적용되는 용도지역을 확인해야 해요.",
+            "representative_zoning_only": "대표 지번의 용도지역을 확인했어요.",
             "building_source_unavailable": "단지와 건축물대장의 범위를 맞춰야 해요.",
             "verified_current_far_missing": "단지 전체의 현재 용적률을 확인해야 해요.",
             "current_far_scope_differs": "현재 용적률이 어느 건물까지 포함하는지 확인해야 해요.",
@@ -372,6 +373,8 @@ def evaluate(model, entity, *, day=None):
         return _mixed_site_assessment(result, model, entity, current, regulatory, zones, proposed, day)
     target = NATIONAL_RANGES[zones[0]][1]
     result.update(zone=zones[0], targetFar=target)
+    if current.get("basis") == "reviewed_representative_parcel":
+        return missing("representative_zoning_only", "단지 전체의 대지 범위를 확인하면 재건축 여력을 비교할 수 있어요.")
     observed = regulatory.get("observed") or {}
     evidence = regulatory.get("ratioEvidence") or {}
     profile = model.get("profile") or {}
