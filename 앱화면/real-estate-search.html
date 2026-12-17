@@ -21972,6 +21972,17 @@
         const source = model.currentFloorAreaRatio.sourceLabel;
         return `${current.label}은 ${current.text}예요${source ? ` (${source})` : ""}`;
       }
+      const data = model?.redevelopmentPlanning;
+      const planning = data?.planning;
+      const approved = planning?.far?.approved;
+      const evidence = planning?.farEvidence?.approved;
+      if (data?.complexId === String(item?.apartmentId || "") && planning?.dataStatus === "ready"
+          && planning.status !== "conflict" && !planning.conflicts?.length
+          && Number.isFinite(approved) && approved > 0 && evidence?.sources?.some(source =>
+            source.verified === true && zippickFutureSourceIsOfficial(source.url))) {
+        const label = evidence.scope === "project_only" ? "사업시행 인가" : "사업 확정";
+        return `${label} 용적률은 ${approved.toLocaleString("ko-KR", {maximumFractionDigits:2})}%예요`;
+      }
       return current.text === "확인 중" ? "용적률을 확인하고 있어요" : current.text;
     }
 

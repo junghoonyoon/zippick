@@ -154,7 +154,7 @@ item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentI
  redevelopmentPlanning:{complexId:item.apartmentId,planning:plan}};
 assert.equal(verdict(item).floorAreaRatioText,'사업시행 인가 용적률은 322.6%예요');
 plan.dataStatus='stale';
-assert.equal(verdict(item).floorAreaRatioText,'용적률은 확인되지 않았어요');
+assert.equal(verdict(item).floorAreaRatioText,'용적률 확인 안 됨');
 """)
 
 
