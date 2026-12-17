@@ -9,7 +9,7 @@ import pytest
 
 HTML = Path(os.environ.get('REPORT_HTML', str(Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html')))
 pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='Node required')
-CORE = ['reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
+CORE = ['trackApartmentReportViewed', 'reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
         'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'zippickReconstructionModel', 'ensureZippickReportPeers']
 
 
@@ -24,7 +24,9 @@ def run_js(names, script):
 
 HARNESS = r'''
 const esc=String, spinnerHtml=()=>'<span>loading</span>';
-const trackDailyActiveUser=()=>{},trackEvent=()=>{},syncCandidateDetailScrollLock=()=>{};
+const reportViews=[];
+const trackDailyActiveUser=()=>{},syncCandidateDetailScrollLock=()=>{};
+const trackEvent=(name, props)=>{if(name==='apartment_report_viewed') reportViews.push(props);};
 const candidateDetailTitleHtml=(item,name)=>name, candidateBuildingAgeMeta=()=>'';
 const scheduleZippickReportMaps=()=>{}, refreshAptSearchTrendCandidate=()=>{};
 const syncCandidateReportScores=()=>{}, refreshLocationScoreSheet=()=>{}, refreshCollectedPriceScore=async()=>{};
@@ -64,10 +66,12 @@ const fetchAptReport=()=>new Promise(resolve=>finish=resolve);
  assert(!paints.some(html=>html.includes('FINAL:')),'provisional price verdict was shown');
  assert.equal(downloadReady,false);
  assert.equal(currentAptReportItem,null);
+ assert.deepEqual(reportViews,[]);
  finish(response(name,area)); await opening;
  assert.equal(aptReportContent.innerHTML,`<div data-signal-report>FINAL:${name}:${area}:8.4</div>`);
  assert.equal(downloadReady,true);
  assert.equal(paints.filter(html=>html.includes('FINAL:')).length,1);
+ assert.deepEqual(reportViews,[{apartment_id:name,source:'apartment_report'}]);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 ''')
 
@@ -215,8 +219,10 @@ const fetchAptReport=()=>new Promise(resolve=>finish=resolve);
  const opening=loadCandidateReportSheet(sheet,item);
  assert(!slot.innerHTML.includes('FINAL:'));
  assert.equal(button.disabled,true);
+ assert.deepEqual(reportViews,[]);
  finish(response('단지',59));await opening;
  assert.equal(slot.innerHTML,'FINAL:단지:59:8.4');
+ assert.deepEqual(reportViews,[{apartment_id:'단지',source:'candidate_report'}]);
  assert.equal(button.disabled,false);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 ''')

@@ -31,7 +31,7 @@ class PolicyEvaluatorTest(unittest.TestCase):
         self.assertEqual(policy_evaluator.POLICY["purchaseCostRate"], 0.04)
         # 작업지침서 예시: 서울·생애최초·자기자금 2억·연소득 1억·금리 4.48%.
         self.assertEqual(review["budgetEok"], 6.66)
-        self.assertEqual(review["readyBudgetEok"], 5.88)
+        self.assertEqual(review["readyBudgetEok"], 5.94)
         self.assertEqual(review["constraint"]["type"], "LTV")
         self.assertEqual(review["ltvRate"], 0.7)
         self.assertEqual(review["appliedRatePercent"], 7.48)
@@ -315,6 +315,10 @@ class PolicyEvaluatorTest(unittest.TestCase):
             profile=profile,
         )
 
+        small = policy_evaluator.evaluate_candidate(
+            {"region": "서울시", "midPriceEok": 0.9}, profile=profile,
+        )
+        self.assertEqual(small["firstTimeAcquisitionTaxReliefEok"], 0.009)
         self.assertEqual(eligible["grossPurchaseCostEok"], 0.3)
         self.assertEqual(eligible["firstTimeAcquisitionTaxReliefEok"], 0.02)
         self.assertEqual(eligible["purchaseCostEok"], 0.28)

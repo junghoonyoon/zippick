@@ -237,10 +237,10 @@
       "url": "https://www.fsc.go.kr/no010101/78134"
     },
     {
-      "id": "bok-lending-rate-202608",
+      "id": "bok-lending-rate-202610",
       "agency": "한국은행",
-      "title": "2026년 8월중 금융기관 가중평균금리",
-      "publishedAt": "2026-09-30",
+      "title": "2026년 10월 금융기관 가중평균금리",
+      "publishedAt": "2026-11-25",
       "url": "https://www.bok.or.kr/portal/bbs/B0000501/list.do?menuNo=201264"
     },
     {
@@ -266,11 +266,11 @@
   "conditionalDisposalMonths": 6,
   "purchaseCostRate": 0.04,
   "mortgageRateDefault": {
-    "value": 4.66,
-    "asOf": "2026-08",
+    "value": 4.98,
+    "asOf": "2026-10",
     "source": "한국은행 금융기관 가중평균금리(신규취급액 기준, 예금은행 주택담보대출)",
     "sourceUrl": "https://www.bok.or.kr/portal/bbs/B0000501/list.do?menuNo=201264",
-    "publishedAt": "2026-09-30",
+    "publishedAt": "2026-11-25",
     "description": "정책값이 아닌 시장 금리예요. 매달 한국은행 발표를 보고 갱신해요."
   },
   "policyMeta": {
@@ -418,7 +418,7 @@
     {
       "minScore": 900,
       "adjustmentPercent": -0.76,
-      "note": "시중은행 최우대 금리 약 3.8~4.0% (사용자 제공 예시, 공식 통계 아님). 평균 4.66% 기준 약 3.90%"
+      "note": "시중은행 최우대 금리 약 3.8~4.0% (사용자 제공 예시, 공식 통계 아님). 평균 4.98% 기준 약 4.22%"
     },
     {
       "minScore": 850,
