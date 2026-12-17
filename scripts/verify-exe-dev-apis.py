@@ -75,19 +75,20 @@ def verify_reconstruction():
         plan = (model.get("redevelopmentPlanning") or {}).get("planning") or {}
         _assert((plan.get("far") or {}).get("conditionalMax") == 330, "하안주공4 조건부 최대 용적률이 330%가 아니에요.")
 
-    def reference(apartment_id, name, region, dong, lot):
+    def reference(apartment_id, name, region, dong, lot, expected_far):
         model = assessment(apartment_id, name, region, dong, lot)
         preliminary = model.get("statutoryAssessment", {}).get("preliminaryReview") or {}
         verdict = preliminary.get("verdict") or {}
-        _assert(verdict.get("targetFar") == 300 and verdict.get("referencePoints") == 3,
-                f"{name}의 300% 기준 참고 3점이 연결되지 않았어요.")
+        _assert(verdict.get("targetFar") == expected_far and verdict.get("referencePoints") == 3,
+                f"{name}의 {expected_far:g}% 기준 참고 3점이 연결되지 않았어요.")
         _assert(preliminary.get("affectsOverallScore") is False, f"{name}의 참고 별점이 종합점수에 반영돼요.")
 
     _retry("하안주공4 공식 계획", haan, attempts=5)
+    # 석관동 407번지는 용도지역별 필지 면적을 반영한 상한을 사용한다.
     _retry("래미안석관 참고 별점", lambda: reference(
-        "11290120120780", "래미안석관", "성북구", "석관동", "407"), attempts=5)
+        "11290120120780", "래미안석관", "성북구", "석관동", "407", 298.61), attempts=5)
     _retry("벽산베스트블루밍 참고 별점", lambda: reference(
-        "11530120135040", "벽산베스트블루밍", "구로구", "고척동", "342"), attempts=5)
+        "11530120135040", "벽산베스트블루밍", "구로구", "고척동", "342", 300), attempts=5)
 
 
 def verify():
