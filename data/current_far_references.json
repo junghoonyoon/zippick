@@ -1,0 +1,464 @@
+{
+  "11230100000159": {
+    "name": "전농우성",
+    "identity": {
+      "apartmentId": "11230100000159",
+      "province": "서울특별시",
+      "district": "동대문구",
+      "legalDong": "전농동",
+      "jibun": "6"
+    },
+    "households": 1234,
+    "value": 228,
+    "sourceUrl": "https://kbland.kr/se/c/1216",
+    "asOf": "2026-12-16"
+  },
+  "41117100006112": {
+    "name": "벽적골주공휴먼시아8단지",
+    "identity": {
+      "apartmentId": "41117100006112",
+      "province": "경기도",
+      "district": "수원영통구",
+      "legalDong": "영통동",
+      "jibun": "972-2"
+    },
+    "households": 1548,
+    "value": 196,
+    "sourceUrl": "https://kbland.kr/se/c/3713",
+    "asOf": "2026-12-16"
+  },
+  "41117120390525": {
+    "name": "광교중흥S클래스",
+    "identity": {
+      "apartmentId": "41117120390525",
+      "province": "경기도",
+      "district": "수원영통구",
+      "legalDong": "원천동",
+      "jibun": "589"
+    },
+    "households": 2231,
+    "value": 399,
+    "sourceUrl": "https://kbland.kr/se/c/31538",
+    "asOf": "2026-12-16"
+  },
+  "11740100001538": {
+    "name": "삼익그린2차",
+    "identity": {
+      "apartmentId": "11740100001538",
+      "province": "서울특별시",
+      "district": "강동구",
+      "legalDong": "명일동",
+      "jibun": "15"
+    },
+    "households": 2400,
+    "value": 171,
+    "sourceUrl": "https://kbland.kr/se/c/346",
+    "asOf": "2026-12-16"
+  },
+  "11350100050287": {
+    "name": "보람아파트1단지",
+    "identity": {
+      "apartmentId": "11350100050287",
+      "province": "서울특별시",
+      "district": "노원구",
+      "legalDong": "상계동",
+      "jibun": "639"
+    },
+    "households": 3315,
+    "value": 197,
+    "sourceUrl": "https://kbland.kr/se/c/963",
+    "asOf": "2026-12-16"
+  },
+  "11320100050298": {
+    "name": "창동주공3단지(해등마을)",
+    "identity": {
+      "apartmentId": "11320100050298",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "legalDong": "창동",
+      "jibun": "347"
+    },
+    "households": 2856,
+    "value": 175,
+    "sourceUrl": "https://kbland.kr/se/c/1182",
+    "asOf": "2026-12-16"
+  },
+  "11710100002287": {
+    "name": "올림픽훼밀리타운",
+    "identity": {
+      "apartmentId": "11710100002287",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "문정동",
+      "jibun": "150"
+    },
+    "households": 4494,
+    "value": 194,
+    "sourceUrl": "https://kbland.kr/se/c/1985",
+    "asOf": "2026-12-16"
+  },
+  "11470100003178": {
+    "name": "목동신시가지아파트7단지",
+    "identity": {
+      "apartmentId": "11470100003178",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "목동",
+      "jibun": "925"
+    },
+    "households": 2550,
+    "value": 125,
+    "sourceUrl": "https://kbland.kr/se/c/338097",
+    "asOf": "2026-12-16"
+  },
+  "11470100003278": {
+    "name": "목동신시가지아파트13단지",
+    "identity": {
+      "apartmentId": "11470100003278",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "신정동",
+      "jibun": "327"
+    },
+    "households": 2280,
+    "value": 159,
+    "sourceUrl": "https://kbland.kr/se/c/2073",
+    "asOf": "2026-12-16"
+  },
+  "41410100007596": {
+    "name": "주공2단지",
+    "identity": {
+      "apartmentId": "41410100007596",
+      "province": "경기도",
+      "district": "군포시",
+      "legalDong": "금정동",
+      "jibun": "872"
+    },
+    "households": 2489,
+    "value": 228,
+    "sourceUrl": "https://kbland.kr/se/c/303499",
+    "asOf": "2026-12-16"
+  },
+  "41135100006298": {
+    "name": "한양아파트",
+    "identity": {
+      "apartmentId": "41135100006298",
+      "province": "경기도",
+      "district": "성남분당구",
+      "legalDong": "서현동",
+      "jibun": "91"
+    },
+    "households": 2419,
+    "value": 201,
+    "sourceUrl": "https://kbland.kr/se/c/4601",
+    "asOf": "2026-12-16"
+  },
+  "41271100008821": {
+    "name": "한양아파트",
+    "identity": {
+      "apartmentId": "41271100008821",
+      "province": "경기도",
+      "district": "안산상록구",
+      "legalDong": "본오동",
+      "jibun": "880"
+    },
+    "households": 2222,
+    "value": 195,
+    "sourceUrl": "https://kbland.kr/se/c/36637",
+    "asOf": "2026-12-16"
+  },
+  "41550100255159": {
+    "name": "주은청설",
+    "identity": {
+      "apartmentId": "41550100255159",
+      "province": "경기도",
+      "district": "안성시",
+      "legalDong": "진사리",
+      "jibun": "진사리 36-1"
+    },
+    "households": 2295,
+    "value": 252,
+    "sourceUrl": "https://kbland.kr/se/c/5154",
+    "asOf": "2026-12-16"
+  },
+  "28237100005702": {
+    "name": "현대1차",
+    "identity": {
+      "apartmentId": "28237100005702",
+      "province": "인천광역시",
+      "district": "부평구",
+      "legalDong": "산곡동",
+      "jibun": "307"
+    },
+    "households": 2204,
+    "value": 182,
+    "sourceUrl": "https://kbland.kr/se/c/7387",
+    "asOf": "2026-12-16"
+  },
+  "11500100001889": {
+    "name": "강변",
+    "identity": {
+      "apartmentId": "11500100001889",
+      "province": "서울특별시",
+      "district": "강서구",
+      "legalDong": "가양동",
+      "jibun": "1475"
+    },
+    "households": 1556,
+    "value": 212,
+    "sourceUrl": "https://kbland.kr/se/c/521",
+    "asOf": "2026-12-16"
+  },
+  "11350100002482": {
+    "name": "벽산",
+    "identity": {
+      "apartmentId": "11350100002482",
+      "province": "서울특별시",
+      "district": "노원구",
+      "legalDong": "상계동",
+      "jibun": "173-1"
+    },
+    "households": 1590,
+    "value": 274,
+    "sourceUrl": "https://kbland.kr/se/c/962",
+    "asOf": "2026-12-16"
+  },
+  "11350100002503": {
+    "name": "상계주공11단지아파트",
+    "identity": {
+      "apartmentId": "11350100002503",
+      "province": "서울특별시",
+      "district": "노원구",
+      "legalDong": "상계동",
+      "jibun": "652"
+    },
+    "households": 1944,
+    "value": 173,
+    "sourceUrl": "https://kbland.kr/se/c/989",
+    "asOf": "2026-12-16"
+  },
+  "11350100002510": {
+    "name": "상계주공4(고층)",
+    "identity": {
+      "apartmentId": "11350100002510",
+      "province": "서울특별시",
+      "district": "노원구",
+      "legalDong": "상계동",
+      "jibun": "749-5"
+    },
+    "households": 2136,
+    "value": 197,
+    "sourceUrl": "https://kbland.kr/se/c/964",
+    "asOf": "2026-12-16"
+  },
+  "11350100002621": {
+    "name": "월계2단지주공(아)",
+    "identity": {
+      "apartmentId": "11350100002621",
+      "province": "서울특별시",
+      "district": "노원구",
+      "legalDong": "월계동",
+      "jibun": "556"
+    },
+    "households": 2002,
+    "value": 227,
+    "sourceUrl": "https://kbland.kr/se/c/961",
+    "asOf": "2026-12-16"
+  },
+  "11320100000430": {
+    "name": "쌍용",
+    "identity": {
+      "apartmentId": "11320100000430",
+      "province": "서울특별시",
+      "district": "도봉구",
+      "legalDong": "창동",
+      "jibun": "807"
+    },
+    "households": 1352,
+    "value": 292,
+    "sourceUrl": "https://kbland.kr/se/c/1183",
+    "asOf": "2026-12-16"
+  },
+  "11710100002369": {
+    "name": "장미1",
+    "identity": {
+      "apartmentId": "11710100002369",
+      "province": "서울특별시",
+      "district": "송파구",
+      "legalDong": "신천동",
+      "jibun": "7"
+    },
+    "households": 2100,
+    "value": 184,
+    "sourceUrl": "https://kbland.kr/se/c/2005",
+    "asOf": "2026-12-16"
+  },
+  "11470100003176": {
+    "name": "목동신시가지아파트5단지",
+    "identity": {
+      "apartmentId": "11470100003176",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "목동",
+      "jibun": "912"
+    },
+    "households": 1848,
+    "value": 116,
+    "sourceUrl": "https://kbland.kr/se/c/2017",
+    "asOf": "2026-12-16"
+  },
+  "11470100003177": {
+    "name": "목동신시가지아파트6단지",
+    "identity": {
+      "apartmentId": "11470100003177",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "목동",
+      "jibun": "911"
+    },
+    "households": 1362,
+    "value": 139,
+    "sourceUrl": "https://kbland.kr/se/c/2018",
+    "asOf": "2026-12-16"
+  },
+  "11470100003276": {
+    "name": "목동신시가지아파트11단지",
+    "identity": {
+      "apartmentId": "11470100003276",
+      "province": "서울특별시",
+      "district": "양천구",
+      "legalDong": "신정동",
+      "jibun": "325"
+    },
+    "households": 1595,
+    "value": 120,
+    "sourceUrl": "https://kbland.kr/se/c/36311",
+    "asOf": "2026-12-16"
+  },
+  "11380100000585": {
+    "name": "미성아파트",
+    "identity": {
+      "apartmentId": "11380100000585",
+      "province": "서울특별시",
+      "district": "은평구",
+      "legalDong": "불광동",
+      "jibun": "248"
+    },
+    "households": 1340,
+    "value": 227,
+    "sourceUrl": "https://kbland.kr/se/c/2402",
+    "asOf": "2026-12-16"
+  },
+  "41210120396531": {
+    "name": "유-플래닛태영데시앙",
+    "identity": {
+      "apartmentId": "41210120396531",
+      "province": "경기도",
+      "district": "광명시",
+      "legalDong": "일직동",
+      "jibun": "512"
+    },
+    "households": 1500,
+    "value": 482,
+    "sourceUrl": "https://kbland.kr/se/c/33081",
+    "asOf": "2026-12-16"
+  },
+  "41271100008843": {
+    "name": "선경",
+    "identity": {
+      "apartmentId": "41271100008843",
+      "province": "경기도",
+      "district": "안산상록구",
+      "legalDong": "성포동",
+      "jibun": "592"
+    },
+    "households": 1768,
+    "value": 217,
+    "sourceUrl": "https://kbland.kr/se/c/3947",
+    "asOf": "2026-12-16"
+  },
+  "41271100008845": {
+    "name": "예술인",
+    "identity": {
+      "apartmentId": "41271100008845",
+      "province": "경기도",
+      "district": "안산상록구",
+      "legalDong": "성포동",
+      "jibun": "583"
+    },
+    "households": 1485,
+    "value": 216,
+    "sourceUrl": "https://kbland.kr/se/c/3948",
+    "asOf": "2026-12-16"
+  },
+  "41480100007723": {
+    "name": "그린시티동문(218-0)",
+    "identity": {
+      "apartmentId": "41480100007723",
+      "province": "경기도",
+      "district": "파주시",
+      "legalDong": "대원리",
+      "jibun": "대원리 218"
+    },
+    "households": 1759,
+    "value": 217,
+    "sourceUrl": "https://kbland.kr/se/c/4535",
+    "asOf": "2026-12-16"
+  },
+  "41450100009418": {
+    "name": "꿈동산신안",
+    "identity": {
+      "apartmentId": "41450100009418",
+      "province": "경기도",
+      "district": "하남시",
+      "legalDong": "창우동",
+      "jibun": "521"
+    },
+    "households": 1704,
+    "value": 214,
+    "sourceUrl": "https://kbland.kr/se/c/4580",
+    "asOf": "2026-12-16"
+  },
+  "28237100005800": {
+    "name": "대림1차",
+    "identity": {
+      "apartmentId": "28237100005800",
+      "province": "인천광역시",
+      "district": "부평구",
+      "legalDong": "부평동",
+      "jibun": "64-20"
+    },
+    "households": 1470,
+    "value": 226,
+    "sourceUrl": "https://kbland.kr/se/c/7334",
+    "asOf": "2026-12-16"
+  },
+  "28237100005802": {
+    "name": "동아(2차)",
+    "identity": {
+      "apartmentId": "28237100005802",
+      "province": "인천광역시",
+      "district": "부평구",
+      "legalDong": "부평동",
+      "jibun": "70-123"
+    },
+    "households": 2128,
+    "value": 242,
+    "sourceUrl": "https://kbland.kr/se/c/7335",
+    "asOf": "2026-12-16"
+  },
+  "28237100005654": {
+    "name": "동암신동아",
+    "identity": {
+      "apartmentId": "28237100005654",
+      "province": "인천광역시",
+      "district": "부평구",
+      "legalDong": "십정동",
+      "jibun": "607"
+    },
+    "households": 1690,
+    "value": 316,
+    "sourceUrl": "https://kbland.kr/se/c/7489",
+    "asOf": "2026-12-16"
+  }
+}

@@ -14,6 +14,7 @@ import requests
 import apartment_reconstruction as r
 import reconstruction_ai as ai
 import reconstruction_refresh as refresh
+import reconstruction_statutory as statutory
 import typesafe_jev as jev
 from test_reconstruction_report import HARNESS, NAMES
 from test_report_loading import run_js
@@ -89,7 +90,7 @@ def test_haengdang_rules_keep_physical_capacity_and_scores_distinct(monkeypatch)
     assert review['status']=='ready' and review['method']=='common_rules'
     assert metrics['differencePp'] is None and metrics['current']==294.6 and metrics['target']==300
     assert metrics['siteScopeVerified'] is False
-    assert review['regulatoryComparison']['capacityReview']['differencePp'] == 5.4
+    assert review['regulatoryComparison']['capacityReview']['differencePp'] is None
     assert metrics['beforePublicHousingAndContribution'] is True
     assert after['feasibility']==before['feasibility'] and 'rating' not in after['feasibility']
     assert review['approvalProbability'] is None and review['affectsScore'] is False
@@ -103,7 +104,8 @@ def test_scope_identity_and_source_changes_invalidate_but_flat_size_does_not(mon
     key = after['aiReview']['fingerprint']
     for size in ('59','84','59'):
         entity={**FIXTURE['entity'],'areaLabel':size}
-        assert ai.review(entity,after,day=DAY) == after['aiReview']
+        reviewed = {**after, 'aiReview': ai.review(entity, after, day=DAY)}
+        assert statutory.apply(reviewed, entity, day=DAY)['aiReview'] == after['aiReview']
     for field in ('apartmentId','district','legalDong','jibun'):
         review=ai.review({**FIXTURE['entity'],field:'other'},after,day=DAY)
         assert review['fingerprint'] != key
@@ -256,7 +258,8 @@ def test_http_and_common_attachment_share_ai_judgment_for_59_84_59(monkeypatch):
                     'region':'서울특별시 성동구','legal_dong':entity['legalDong'],'jibun':entity['jibun'],'area_label':size}
             with urlopen(f'http://127.0.0.1:{server.server_address[1]}/api/apartment-reconstruction?'+urlencode(params),timeout=5) as stream:
                 actual=json.load(stream)['reconstructionConditions']
-            common = json.loads(json.dumps(ai.review(entity, expected)))
+            reviewed = {**expected, 'aiReview': ai.review(entity, expected)}
+            common = json.loads(json.dumps(statutory.apply(reviewed, entity)['aiReview']))
             assert actual['aiReview'] == common
             assert actual['feasibility']==expected['feasibility']
     finally:
@@ -267,28 +270,28 @@ def test_real_report_renders_common_rules_without_ai_or_approval_percentage(monk
     _,m,_,_=evaluate(monkeypatch)
     script=HARNESS+'item.apartmentId="11200100000232";item.jibun="346";item.legalDong="행당동";item.reconstructionConditions='+json.dumps(m,ensure_ascii=False)+r''';
 const html=zippickReconstructionHtml(item);
-assert.match(html,/두 방식의 별점|가능성 검토의 공통 기준|5.4%p/);
+assert.match(html,/data-renewal-regulatory="renewal-regulatory-v1"/);
+assert.doesNotMatch(html,/5\.4%p/);
 assert.doesNotMatch(html,/AI 잠정|AI가|두 방식의 AI 별점|승인 확률 [0-9]/);
 '''
-    run_js(NAMES,script)
+    run_js([*NAMES, "zippickCurrentFarDisplay", "zippickReconstructionSourceIsOfficial",
+            "zippickPlanningHtml", "zippickReconstructionPlanningData", "zippickFarHeadroomCard", "zippickFarBuildings"], script)
 
 
 
-def test_legacy_ai_timeout_keeps_building_facts_and_offers_current_source_refresh():
+def test_legacy_ai_pending_does_not_keep_verified_building_facts_loading():
     run_js(NAMES,HARNESS+r'''
-const normalSetTimeout=global.setTimeout;
-global.setTimeout=(fn,ms)=>normalSetTimeout(fn,ms===1500?0:ms);
-const getJson=async()=>({reconstructionConditions:model({aiReview:{version:'reconstruction-ai-v2',status:'pending',
-rows:[{scheme:'reconstruction_300',status:'pending',label:'일반 재건축 300% 완화'}]}})});
+let calls=0;
+const getJson=async()=>{calls++;return {reconstructionConditions:model({aiReview:{version:'reconstruction-ai-v2',status:'pending',
+rows:[{scheme:'reconstruction_300',status:'pending',label:'일반 재건축 300% 완화'}]}})};};
 (async()=>{
 await refreshZippickReconstruction(item);
 assert.equal(item.reconstructionConditions.status,'basis_missing');
 assert.equal(item.reconstructionConditions.profile.floorAreaRatio,160);
-assert.equal(item.reconstructionConditions.aiReview.rows[0].status,'error');
+assert.equal(calls,1);
 assert.doesNotMatch(zippickReconstructionHtml(item),/role="status"/);
 const html=zippickReconstructionHtml(item);
-assert.match(html,/data-reconstruction-retry/);
-assert.match(html,/이전 가능성 평가는 사용하지 않아요/);
+assert.doesNotMatch(html,/AI 판단|승인 확률|자료 확인 중/);
 assert.match(html,/160%/);
 assert.doesNotMatch(html,/AI 판단 다시 불러오기/);
 })().catch(e=>{console.error(e);process.exitCode=1;});

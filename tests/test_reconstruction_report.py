@@ -4,7 +4,7 @@ import json
 from test_report_loading import run_js
 from test_report_renewal_titles import renewal_run
 
-NAMES = ["zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionHtml", "zippickRenewalChoiceHeading", "zippickRenewalRatingHtml", "refreshZippickReconstruction"]
+NAMES = ["zippickCurrentFarDisplay", "zippickReconstructionSourceIsOfficial", "zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionHtml", "zippickRenewalChoiceHeading", "zippickRenewalRatingHtml", "refreshZippickReconstruction"]
 HARNESS = """
 const esc=value=>String(value).replaceAll('<','&lt;'), spinnerHtml=()=>'<span>loading</span>';
 const item={apartmentId:'complex-3',name:'예시3단지',legalDong:'월계동',jibun:'320-11',areaLabel:'59'};
@@ -171,7 +171,7 @@ let calls=0;const getJson=async()=>{calls++;return {reconstructionConditions:mod
 (async()=>{
  let paints=0;
  for(const area of ['59','84','59']) {item.areaLabel=area;await refreshZippickReconstruction(item,()=>paints++);}
- assert.equal(calls,3);assert.equal(paints,1);
+ assert.equal(calls,3);assert.equal(paints,6);
  assert.equal(rows[1].reconstructionConditions.profile.floorAreaRatio,160);
  assert.equal(rows[2].reconstructionConditions,undefined);
  assert.equal(item.areaLabel,'59');
@@ -189,8 +189,8 @@ let calls=0;const getJson=async()=>({reconstructionConditions:++calls===1
  zoneName:'제3종일반주거지역',floorAreaRatio:250,buildingCoverageRatio:50,sourceUrl:'https://www.eum.go.kr/'}})});
 (async()=>{
  let updates=[];await refreshZippickReconstruction(item,()=>updates.push(zippickReconstructionHtml(item)));
- assert.equal(calls,2);assert.match(updates[0],/불러오고 있어요/);
- assert.doesNotMatch(updates[0],/data-reconstruction-retry/);
+ assert.equal(calls,2);assert.match(updates[1],/불러오고 있어요/);
+ assert.doesNotMatch(updates[1],/data-reconstruction-retry/);
  assert.equal(item.reconstructionConditions.status,'reference_partial');
  assert.match(updates.at(-1),/250%/);assert.doesNotMatch(updates.at(-1),/role="status"/);
 })().catch(e=>{console.error(e);process.exitCode=1;});

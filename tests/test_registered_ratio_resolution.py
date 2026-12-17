@@ -146,7 +146,8 @@ def test_collector_preserves_normal_municipal_record_and_stops_auth_errors(tmp_p
 
 
 def test_collector_reuses_recent_matching_source_without_any_provider_call(tmp_path,monkeypatch):
-    c=BY_ID['11170120286127'];path=tmp_path/'cross.json'
+    c=copy.deepcopy(BY_ID['11170120286127']);path=tmp_path/'cross.json'
+    c['crosscheck']['municipalRecap']['fetchedAt'] = dt.date.today().isoformat()
     path.write_text(json.dumps({'records':{c['entity']['apartmentId']:c['crosscheck']}}))
     monkeypatch.setattr(collector.shared_data,'require_writer',lambda:None)
     monkeypatch.setattr(r,'_conditions',lambda e:{'profile':c['profile']})

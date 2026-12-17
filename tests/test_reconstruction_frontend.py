@@ -15,7 +15,7 @@ def run_js(names, script):
 import json
 
 
-NAMES = ["zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickRemodelingAssessmentHtml", "zippickReconstructionHtml", "refreshZippickReconstruction"]
+NAMES = ["zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickCurrentFarDisplay", "zippickReconstructionSourceIsOfficial", "zippickRenewalChoiceHeading", "zippickRenewalRatingHtml", "zippickReconstructionHtml", "refreshZippickReconstruction"]
 HARNESS = """
 const esc=value=>String(value).replaceAll('<','&lt;'), spinnerHtml=()=>'<span>loading</span>';
 const item={apartmentId:'complex-3',name:'예시3단지',legalDong:'월계동',jibun:'320-11',areaLabel:'59'};
@@ -101,7 +101,7 @@ let calls=0;const getJson=async()=>{calls++;return {reconstructionConditions:mod
 (async()=>{
  let paints=0;
  for(const area of ['59','84','59']) {item.areaLabel=area;await refreshZippickReconstruction(item,()=>paints++);}
- assert.equal(calls,3);assert.equal(paints,1);
+ assert.equal(calls,3);assert.equal(paints,6);
  assert.equal(rows[1].reconstructionConditions.profile.floorAreaRatio,160);
  assert.equal(rows[2].reconstructionConditions,undefined);
  assert.equal(item.areaLabel,'59');
@@ -119,8 +119,8 @@ let calls=0;const getJson=async()=>({reconstructionConditions:++calls===1
  zoneName:'제3종일반주거지역',floorAreaRatio:250,buildingCoverageRatio:50,sourceUrl:'https://www.eum.go.kr/'}})});
 (async()=>{
  let updates=[];await refreshZippickReconstruction(item,()=>updates.push(zippickReconstructionHtml(item)));
- assert.equal(calls,2);assert.match(updates[0],/불러오고 있어요/);
- assert.doesNotMatch(updates[0],/data-reconstruction-retry/);
+ assert.equal(calls,2);assert.match(updates[1],/불러오고 있어요/);
+ assert.doesNotMatch(updates[1],/data-reconstruction-retry/);
  assert.equal(item.reconstructionConditions.status,'reference_partial');
  assert.match(updates.at(-1),/250%/);assert.doesNotMatch(updates.at(-1),/role="status"/);
 })().catch(e=>{console.error(e);process.exitCode=1;});
@@ -182,8 +182,8 @@ const before=JSON.stringify(item);
 const html=zippickReconstructionHtml(item,{summarized:true});
 assert.match(html,/2\.54배/);assert.doesNotMatch(html,/--zpr-far-fill:/);
 assert.match(html,/25\.8㎡/);
-assert.match(html,/이 단지에 적용할 용적률 한도를 확인하지 못해/);
-assert.match(html,/지하층 등을 뺀/);assert.match(html,/남은 땅이 모두 녹지/);
+assert.match(zippickReconstructionHtml(item), /이 단지에 적용할 용적률 한도를 확인하지 못해/);
+assert.match(html,/지하층 등을 뺀/);assert.match(html,/모두 녹지나 더 지을 수 있는 땅은 아니에요/);
 let pos=-1;
 for(const value of ['253.69%','25.76%','299세대','11,112㎡','제3종일반주거지역','지구단위계획구역']){
  const next=html.indexOf(value);assert.ok(next>pos,value);pos=next;
@@ -200,17 +200,76 @@ for(const value of [null,undefined,0,-1,'NaN','Infinity']){
 
 def test_remodeling_rating_displays_even_when_reconstruction_register_is_unverified():
     run_js(NAMES, HARNESS + """
-item.reconstructionConditions=model({status:'identity_unverified',profile:{},remodelingAssessment:{
- version:'remodeling-site-v1',status:'rated',stars:3,title:'리모델링은 증축 여건이 보통이에요.',
+const assessment = {version:'remodeling-site-v1',status:'rated',stars:3,title:'리모델링은 증축 여건이 보통이에요.',
  reason:'가장 높은 주거동은 14층이에요.',highestResidentialFloors:{value:14},
- buildingCoverage:{value:22.63,estimated:true,method:'GIS 건물 도형으로 계산'}
-}});
+ buildingCoverage:{value:22.63,estimated:true,method:'GIS 건물 도형으로 계산'}};
+item.reconstructionConditions=model({status:'identity_unverified',profile:{},remodelingAssessment:assessment,
+ aiReview:{regulatoryComparison:{version:'renewal-regulatory-v1',
+  identity:{legalDong:item.legalDong,jibun:item.jibun},headline:'재건축 판단 보류',
+  remodelingAssessment:assessment}}});
 let html=zippickReconstructionHtml(item);
-assert.match(html,/★★★☆☆.*3\\/5/);
-assert.match(html,/주거동 최고 14층/);
-assert.match(html,/22.63% \\(추정\\)/);
-item.reconstructionConditions.remodelingAssessment.status='missing';
-assert.doesNotMatch(zippickReconstructionHtml(item),/★★★☆☆/);
+assert.match(html,/리모델링 잠재력 별점 5점 만점에 3점/);
+assert.match(html,/주거동 최고 층수[^]*14층/);
+assert.match(html,/22.63%[^]*GIS 건물 도형으로 계산 · 추정/);
+delete assessment.stars;
+assert.doesNotMatch(zippickReconstructionHtml(item),/리모델링 잠재력 별점/);
 item.reconstructionConditions.apartmentId='other';
 assert.equal(zippickReconstructionHtml(item),'');
+""")
+
+def test_summary_shows_a_spinner_during_the_first_request_and_clears_it_on_error():
+    run_js(["zippickDevelopmentSummaryRatingHtml"], """
+const esc = String;
+const zippickSectionRatingData = () => null;
+const zippickSectionRatingHtml = () => '';
+const zippickReconstructionModel = item => item.model;
+const zippickOwnDevelopmentModel = () => null;
+const spinnerHtml = () => '<span class="loading-spinner"></span>';
+let html = zippickDevelopmentSummaryRatingHtml({reconstructionLoading:true});
+assert.match(html, /role="status".*loading-spinner.*자료 확인 중/);
+html = zippickDevelopmentSummaryRatingHtml({model:{status:'loading'}});
+assert.match(html, /role="status".*loading-spinner/);
+html = zippickDevelopmentSummaryRatingHtml({model:{status:'connection_error'}});
+assert.match(html, /자료 확인 필요/);
+assert.doesNotMatch(html, /loading-spinner/);
+""")
+
+def test_preview_loading_keeps_other_areas_ready_and_rechecks_corrected_address():
+    run_js(["refreshZippickReconstruction", "startZippickDevelopmentPreview"], """
+const subject = {apartmentId:"a", name:"단지", region:"동대문구", legalDong:"전농동", jibun:"6"};
+const ready = {apartmentId:"a", identity:{jibun:"6"}, status:"partial"};
+const otherArea = {...subject, reconstructionConditions:ready};
+const candidateRowsForLookup = () => [otherArea];
+const zippickReconstructionModel = item => {
+  const model = item.reconstructionConditions;
+  return model?.apartmentId === item.apartmentId && model.identity.jibun === item.jibun ? model : null;
+};
+const zippickDevelopmentSummaryRatingHtml = () => '';
+const requests = [];
+const getJson = url => new Promise(resolve => requests.push({url, resolve}));
+const realSetTimeout = setTimeout;
+global.setTimeout = (fn, ms) => realSetTimeout(fn, ms === 1500 ? 0 : ms);
+const tick = () => new Promise(resolve => realSetTimeout(resolve, 20));
+let preview;
+const placeholder = {after(node){preview = node;}};
+const container = {contains:() => true, querySelector:sel => sel.startsWith(".apt") ? placeholder : preview};
+const document = {createElement:() => ({dataset:{}})};
+(async () => {
+  const handoff = startZippickDevelopmentPreview(subject, container, () => true);
+  requests[0].resolve({reconstructionConditions:{...ready, status:"loading"}});
+  await tick();
+  assert.equal(otherArea.reconstructionConditions, ready);
+  assert.equal(requests.length, 2);
+  const corrected = {...subject, jibun:"6-1"};
+  handoff(corrected, () => {});
+  assert.equal(requests.length, 3);
+  assert.match(requests[2].url, /jibun=6-1/);
+  requests[1].resolve({reconstructionConditions:ready});
+  requests[2].resolve({reconstructionConditions:{...ready, identity:{jibun:"6-1"}}});
+  await tick();
+  assert.equal(corrected.reconstructionConditions.identity.jibun, "6-1");
+  assert.equal(otherArea.reconstructionConditions, ready);
+  assert.equal(corrected.reconstructionLoading, undefined);
+  assert.equal(requests.length, 3);
+})().catch(error => { console.error(error); process.exitCode = 1; });
 """)

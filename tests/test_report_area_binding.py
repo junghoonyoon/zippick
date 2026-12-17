@@ -14,7 +14,7 @@ import price_valuation
 
 HTML = Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html'
 CORE = ['zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-        'zippickBuyBandTradeMatchesArea', 'zippickValuationMatchesTrade', 'zippickReportAreaKey']
+        'zippickBuyBandTradeMatchesArea', 'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel']
 
 
 def run_js(script, extra=()):

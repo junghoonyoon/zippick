@@ -45,5 +45,97 @@
       "checkedAt": "2026-11-30",
       "sourceUrl": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A10027817"
     }
+  },
+  "sharedCoverage": {
+    "1144010900105150001": {
+      "registerName": "상록",
+      "households": 678,
+      "value": 17,
+      "sourceUrls": [
+        "https://kbland.kr/se/c/1370",
+        "https://aptchu.com/apt/11440-33"
+      ],
+      "checkedAt": "2026-12-17"
+    },
+    "1171011100100890000": {
+      "registerName": "",
+      "households": 5540,
+      "value": 12,
+      "sourceUrls": [
+        "https://hogangnono.com/apt/21J8e/0",
+        "https://kbland.kr/se/c/1940",
+        "https://aptgin.com/home/popup/pp_danji/apt/am8557em0"
+      ],
+      "checkedAt": "2026-12-17",
+      "currentFar": 137
+    },
+    "2823710300101240023": {
+      "registerName": "산곡동한화",
+      "households": 2024,
+      "value": 21,
+      "sourceUrls": [
+        "https://aptgin.com/home/popup/pp_danji/apt/am3987em0"
+      ],
+      "checkedAt": "2026-12-17"
+    },
+    "2824510600102130002": {
+      "registerName": "초정마을두산쌍용",
+      "households": 798,
+      "value": 18,
+      "sourceUrls": [
+        "https://kbland.kr/c/36375"
+      ],
+      "checkedAt": "2026-12-17"
+    },
+    "4111313700112670000": {
+      "registerName": "벽산한성",
+      "households": 562,
+      "value": 23,
+      "sourceUrls": [
+        "https://kbland.kr/se/c/36447"
+      ],
+      "checkedAt": "2026-12-17"
+    },
+    "4113511400102220000": {
+      "registerName": "무지개마을건영삼성",
+      "households": 498,
+      "value": 13,
+      "sourceUrls": [
+        "https://kbland.kr/se/c/4655"
+      ],
+      "checkedAt": "2026-12-17"
+    },
+    "1135010200105560000": {
+      "registerName": "월계12단지주공",
+      "households": 4300,
+      "landAreaSqm": 102425,
+      "buildingFootprintSqm": 17084.88,
+      "parcelCount": 2,
+      "sourceUrls": [
+        "https://heyzip.kr/building/1135010200105560000",
+        "https://heyzip.kr/building/1135010200106000000"
+      ],
+      "checkedAt": "2026-12-17"
+    },
+    "1135010400102840000": {
+      "registerName": "한신아파트청구",
+      "households": 1860,
+      "value": 15,
+      "sourceUrls": [
+        "https://hogangnono.com/apt/xp1c/0",
+        "https://hogangnono.com/apt/gCyeb/0"
+      ],
+      "checkedAt": "2026-12-17",
+      "currentFar": 214
+    },
+    "4131010400108090002": {
+      "registerName": "구리우성한양",
+      "households": 682,
+      "value": 16,
+      "sourceUrls": [
+        "https://hogangnono.com/apt/5U1c0/0"
+      ],
+      "checkedAt": "2026-12-17"
+    }
   }
 }

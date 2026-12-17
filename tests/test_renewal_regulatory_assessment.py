@@ -1,7 +1,6 @@
 """Verified rules may guide investigation; they cannot create a permit or profit."""
 import copy
 import datetime as dt
-import gzip
 import json
 from pathlib import Path
 
@@ -224,20 +223,27 @@ def test_peer_search_broadens_only_within_province_and_keeps_age_and_size(monkey
 
 
 @pytest.fixture
-def case():
+def case(monkeypatch):
+    # Scenarios below explicitly change zoning. Keep the parcel map from overriding these inputs.
+    monkeypatch.setattr(subject.parcel_zone_boundary, 'compare', lambda *_: {'status': 'boundary_missing'})
     data = copy.deepcopy(subject.dataset())
-    with gzip.open(ROOT / 'outputs/renewal-evidence-repair/census.jsonl.gz', 'rt') as stream:
-        for line in stream:
-            row = json.loads(line)
-            entity, model = row['entity'], row['model']
-            proof = data['siteProofs'].get(str(entity['apartmentId']))
-            if proof and model['profile'].get('floorAreaRatio') and entity.get('province') == '서울특별시':
-                entity['approvedAt'] = '1990-01-01'
-                model['profile'].update(floorAreaRatio=250, buildingCoverageRatio=22)
-                model['planningReference'].update(zoneName='제3종일반주거지역', zoneNames=['제3종일반주거지역'], districtPlanName='', districtPlans=[])
-                proof['zoneNames'] = ['제3종일반주거지역']
-                return entity, model, data
-    pytest.fail('Missing complete-site fixture')
+    # Pin the same complete-site proof on every machine, including a clean checkout.
+    proof = data['siteProofs']['11680100001446']
+    # Isolate ordinary-rule tests from live site-specific forecasts and supplements.
+    proof['identity']['apartmentId'] = 'fixture-complete-site'
+    data['siteProofs'] = {'fixture-complete-site': proof}
+    entity = dict(proof['identity'], name='검증 단지', households=16, approvedAt='1990-01-01',
+                  cortarNo=proof['pnu'][:10])
+    model = dict(apartmentId=entity['apartmentId'], identity=proof['identity'].copy(), status='basis_missing',
+                 profile=dict(scope='whole_registered_site', status='ready', households=16,
+                              registerId=proof['registerId'], landAreaSqm=proof['landAreaSqm'],
+                              fetchedAt=proof['registerFetchedAt'], sourceUrl=proof['registerSourceUrl'],
+                              floorAreaRatio=250, buildingCoverageRatio=22),
+                 planningReference=dict(pnu=proof['pnu'], parcelAreaSqm=proof['landAreaSqm'],
+                                        sourceUrl=proof['parcelSourceUrl'], checkedAt=proof['parcelCheckedAt'],
+                                        zoneName='제3종일반주거지역', zoneNames=['제3종일반주거지역'],
+                                        districtPlanName='', districtPlans=[]))
+    return entity, model, data
 
 
 def assess(case, **kwargs):
@@ -419,7 +425,8 @@ def test_site_grade_uses_verified_physical_inputs(case, monkeypatch, far, covera
 
 def test_scope_and_missing_data_do_not_create_grade(case):
     entity, model, _ = case
-    model['planningReference'].update(zoneName='제2종일반주거지역, 제3종일반주거지역')
+    model['planningReference'].update(zoneName='제2종일반주거지역, 제3종일반주거지역',
+                                      zoneNames=['제2종일반주거지역', '제3종일반주거지역'])
     model['profile'].update(floorAreaRatio=130, buildingCoverageRatio=None, householdScopeDiffers=True,
                             floorScope='partial', fieldIssues=[])
     physical = assess(case)['siteAssessment']

@@ -1323,6 +1323,13 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
         observed = {}
     reference = _reference(entity, model if valid_identity else {}, data, day) if not source_failed else {}
     recovered = recover_missing_ratios(entity, model, reference, day) if not source_failed else {}
+    current_far_fact = model.get('currentFloorAreaRatio')
+    if current_far_fact is not None:
+        recovered.pop('floorAreaRatio', None)
+        observed.pop('floorAreaRatio', None)
+        if current_far_fact['status'] == 'confirmed' and current_far_fact['scope'] == 'whole_registered_site' and not source_failed:
+            observed['floorAreaRatio'] = current_far_fact['value']
+            sources.append({'label': current_far_fact['sourceLabel'], 'url': current_far_fact['sourceUrl']})
     for field, proof in recovered.items():
         if not observed.get(field):
             observed[field] = proof["value"]
@@ -1598,7 +1605,7 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
     }
     if not source_failed:
         for field, evidence in renewal_ratio_supplement.for_entity(entity).items():
-            if not fresh(evidence.get("checkedAt"), day):
+            if (field == 'floorAreaRatio' and current_far_fact is not None) or not fresh(evidence.get("checkedAt"), day):
                 continue
             previous = ratio_evidence.get(field)
             if not scoring_observed.get(field) or previous and previous["estimated"] and not evidence["estimated"]:
@@ -1710,9 +1717,23 @@ def evaluate(entity, model, legacy=None, *, day=None, data=None, global_source_i
                 reasons.append({"label": "대표 필지", "text": "이 지번의 용도지역은 " + ", ".join(names) + "이에요. 단지 전체에 적용되는지는 별도 확인이 필요해요."})
         elif scope == "housing_supply_record":
             reasons.append({"label": "분양 자료", "text": "목록에 등록된 상태는 " + str(entity["status"]) + "예요. 입주 예정일과 실제 사용승인일은 다를 수 있어요."})
+    # Only the supplemental remodeling scenario may use a matched private ratio.
+    remodel_observed = scoring_observed
+    remodel_coverage = ratio_evidence.get("buildingCoverageRatio") or {}
+    fact = model.get("currentFloorAreaRatio") or {}
+    if not source_failed and fact.get("scope") != "shared_registered_site":
+        from private_ratio_reference import reference as private_reference, corroborated, reviewed_hogang
+        matched = private_reference(entity, model, day, "coverage", fact)
+        if (matched and matched["kind"] == "reference" and matched["sourceLabel"] == "호갱노노"
+                and matched.get("scope") != "shared_member"
+                and (corroborated(matched, entity) or reviewed_hogang(matched, entity) or
+                     (fact.get("reason") not in ("register_conflict", "official_sources_disagree")
+                      and (not scoring_observed.get("buildingCoverageRatio") or remodel_coverage.get("estimated"))))):
+            remodel_observed = dict(scoring_observed, buildingCoverageRatio=matched["value"])
+            remodel_coverage = dict(matched, method="단지 참고값")
     remodel_site = None if source_failed else remodeling_site_assessment(
-        scoring_observed, profile, age_met, legal_current, evidence=remodeling_evidence,
-        coverage_evidence=ratio_evidence.get("buildingCoverageRatio"))
+        remodel_observed, profile, age_met, legal_current, evidence=remodeling_evidence,
+        coverage_evidence=remodel_coverage)
     if remodel_site:
         floor_proof = remodel_site["highestResidentialFloors"] or {}
         floor_url = floor_proof.get("sourceUrl")

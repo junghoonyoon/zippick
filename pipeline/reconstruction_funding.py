@@ -204,6 +204,9 @@ def estimate(model, entity, price=None):
     result.update(currentFar=current_far, targetFar=target_far,
                   buildingCoverage=number(observed.get("buildingCoverageRatio")),
                   reportedCurrentFar=current_far, reportedTargetFar=target_far)
+    official_far = model.get('currentFloorAreaRatio')
+    if official_far is not None and (official_far.get('scope') != 'whole_registered_site' or not current_far):
+        return {**result, 'reason': '단지 전체의 현재 용적률이 확인되지 않아 면적과 분양 수입을 계산하지 않았어요.'}
     catalogue = regulatory.get("catalogueSubject")
     valid_catalogue = catalogue and all(catalogue.get(key) == str(entity.get(key) or "")
                                         for key in ("name", "province", "district", "legalDong", "jibun"))
@@ -257,7 +260,7 @@ def estimate(model, entity, price=None):
         peers = _peer_scenario(entity, model.get("profile") or {})
         if peers:
             result["peers"] = peers
-            if not current_far:
+            if not current_far and official_far is None:
                 current_far = peers["currentFar"]
                 estimates.append("currentFar")
             if not target_far:

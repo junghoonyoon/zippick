@@ -137,5 +137,5 @@ def corrected_entity(entity):
         normalize=lambda value:re.sub(r'[^0-9A-Za-z가-힣]','',str(value or '')).removesuffix('아파트')
         source_names={normalize(row.get(k)) for k in ('단지명_공시가격','단지명_건축물대장','단지명_도로명주소')}-{''}
         if not source_names.intersection(normalize(v) for v in [entity.get('name'),*(entity.get('aliases') or [])]):return entity
-        return {**entity,**{k:correction[k] for k in ('jibun','cortarNo','address')},'identityCorrection':{'sourceUrl':correction['sourceUrl'],'sourceDate':correction['sourceDate'],'previousJibun':expected['jibun']}}
+        return {**entity,**{k:correction[k] for k in ('jibun','cortarNo','address')},'identityCorrection':{'sourceUrl':correction['sourceUrl'],'sourceDate':correction['sourceDate'],'previousJibun':expected['jibun'],'roadAddress':row.get('도로명주소') or ''}}
     except (OSError,ValueError,KeyError,TypeError):return entity

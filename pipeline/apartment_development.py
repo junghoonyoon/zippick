@@ -204,7 +204,8 @@ def policy():
 
 def revision():
     import regional_reconstruction_plans
-    paths = [PATH, STAGE_UPDATES, NOTICES_PATH, RECONSTRUCTION_HISTORY_PATH, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
+    import reconstruction_advisory
+    paths = [reconstruction_advisory.PATH, PATH, STAGE_UPDATES, NOTICES_PATH, RECONSTRUCTION_HISTORY_PATH, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
              config.ROOT/'data/redevelopment_zones.geojson', config.ROOT/'data/map_zone_stage_codes.json',
              config.ROOT/'data/redevelopment_occupancy_overrides.json',
              config.ROOT/'data/living_area_apartment_points.json']
@@ -283,7 +284,7 @@ def _index(revisions):
         for value in json.loads(metro.CENTER_PATH.read_text()).values():
             if value.get('identity', {}).get('apartmentId') and value.get('point'):
                 cached[value['identity']['apartmentId']] = value
-    return {'rows':rows, 'byAddress':by_address, 'byDistrict':by_district, 'codes':codes,
+    return {'seoulAdvisory':True, 'rows':rows, 'byAddress':by_address, 'byDistrict':by_district, 'codes':codes,
             'boundaries':boundaries, 'shapes':shapes, 'tree':tree, 'forward':forward,
             'points':points, 'pointCheckedAt':source.get('checkedAt'), 'cached':cached}
 
@@ -461,6 +462,10 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
         matches.append({**row, 'matchMethod':row['siteIdentityProof']['method'] if site_match else 'official_inventory_city_name_households_year' if inventory_match else 'exact_district_dong_parcel_and_name' if name_match and address_match
                         else 'joint_name_and_containing_boundary', 'matchedSubjectApartmentId':apartment_id})
     matches += matched_boundaries
+    if not matches and not result["unresolvedProjects"] and data.get('seoulAdvisory'):
+        from reconstruction_advisory import stage_record
+        if advisory := stage_record(entity, day):
+            matches.append(advisory)
     if not matches:
         result['status'] = 'unresolved' if result['unresolvedProjects'] else 'not_found'
         if age is None:

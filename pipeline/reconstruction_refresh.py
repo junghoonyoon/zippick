@@ -129,15 +129,7 @@ def _connection_failure(exc, stage):
 
 
 def _same_facts(local, remote):
-    # Filesystem stamps differ between primary and replica. Public judgments
-    # and every underlying fact must match before skipping another sync.
-    return ({k: v for k, v in local.items() if k not in ("sourceRevision", "sourceVerification", "aiReview")}
-            == {k: v for k, v in remote.items() if k not in ("sourceRevision", "sourceVerification", "aiReview")})
-
-
-def _sync_signature(model):
-    return json.dumps({k:v for k,v in model.items() if k not in
-                       ('sourceRevision','sourceVerification','aiReview')},sort_keys=True)
+    return reconstruction.source_signature(local) == reconstruction.source_signature(remote)
 
 
 def _sync_revision():
@@ -171,12 +163,12 @@ def _refresh_sources(entity):
         # A full source publication can exceed a browser request's time limit.
         # Share one background sync across reports; polling must stay responsive.
         key=tuple(str(entity.get(k) or '') for k in ('apartmentId','province','district','legalDong','jibun'))
-        signature=_sync_signature(remote)
+        signature=reconstruction.source_signature(remote)
         with _SYNC_LOCK:
             proof=_SYNC_VALIDATIONS.get(key)
             if (proof and proof['expires']>time.monotonic() and proof['signature']==signature
                     and shared_data.status().get('status')=='ready'
-                    and proof['localSignature']==_sync_signature(local)):
+                    and proof['localSignature']==reconstruction.source_signature(local)):
                 # The shared files were already verified after this reply. A
                 # different calculation version is not a new source download.
                 # Always return the newly analyzed current source. Collection
@@ -195,7 +187,7 @@ def _refresh_sources(entity):
                 validated_revision=_sync_revision()
                 for pending_key,(pending_signature,pending_entity) in _SYNC_WAITING.items():
                     _SYNC_VALIDATIONS[pending_key]={'signature':pending_signature,'revision':validated_revision,
-                                                  'localSignature':_sync_signature(reconstruction.analyze(pending_entity)),
+                                                  'localSignature':reconstruction.source_signature(reconstruction.analyze(pending_entity)),
                                                   'expires':time.monotonic()+shared_data.REFRESH_SECONDS}
                 _SYNC_WAITING.clear()
                 # The verified shared files are authoritative. Local and
@@ -224,6 +216,24 @@ def _refresh_sources(entity):
                       summary="", grade="unknown", reason=reason, sourceConnection=connection)
         result["feasibility"] = reconstruction.feasibility(result)
         return result
+
+
+def ready_snapshot(entity):
+    """Reuse a rated local snapshot while the shared replica is current."""
+    if not shared_data.read_only() or shared_data.status().get("status") != "ready":
+        return None
+    result = reconstruction.analyze(entity)
+    comparison = (result.get("aiReview") or {}).get("regulatoryComparison") or {}
+    plan = result.get("projectPlan") or {}
+    if (result.get("status") not in {"ready", "reference", "reference_partial", "partial", "basis_missing"}
+            or comparison.get("sourceState") or comparison.get("status") == "source_unavailable"
+            or plan.get("status") not in {"ready", "not_found", "completed", "cancelled"}):
+        return None
+    assessments = [result.get("statutoryAssessment"), comparison.get("siteAssessment"),
+                   comparison.get("remodelingAssessment")]
+    if not any(type((a or {}).get("stars")) is int and 1 <= a["stars"] <= 5 for a in assessments):
+        return None
+    return result
 
 
 def refresh(entity):

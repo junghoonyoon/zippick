@@ -2,32 +2,33 @@
 from test_report_loading import CORE, HARNESS, run_js
 
 BUTTONS = ['budgetCandidateReportReady', 'budgetCandidateReportButtonState',
-           'candidateReportActionHtml', 'budgetReportMessageHtml', 'setBudgetCandidateCardPending']
+           'budgetReportButtonContentHtml', 'candidateReportActionHtml',
+           'budgetReportMessageHtml', 'setBudgetCandidateCardPending']
 QUEUE = ['budgetReportRowIsCurrent', 'prepareBudgetCandidateReports',
          'drainBudgetReportQueue', 'canOpenBudgetCandidateReport']
 
 
 def test_candidate_buttons_wait_for_final_scores_and_the_selected_area_report():
     run_js([*BUTTONS, 'zippickReportAreaKey'], r"""
-const esc=String,spinnerHtml=()=>'<i>spinner</i>',candidateIdentityKey=i=>i.name;
+const esc=String,spinnerHtml=size=>`<i>${size} spinner</i>`,candidateIdentityKey=i=>i.name;
 const zippickTradeAreaScope=i=>({minSqm:i.area,maxSqm:i.area,upperInclusive:true});
 let currentBudgetData={candidateScoreDataReady:false,enrichmentPending:true};
 const item={name:'남서울힐스테이트',area:59,budgetReportRequired:true};
 for(const action of ['data-candidate-detail-open','data-candidate-map-detail-open']) {
  const html=candidateReportActionHtml(item,action);
- assert.match(html,/ disabled>분석 준비 중<\/button>/);
- assert.doesNotMatch(html,/hidden|skeleton|spinner/);
+ assert.match(html,/aria-busy="true" disabled><i>small spinner<\/i>분석 준비 중<\/button>/);
 }
 currentBudgetData.candidateScoreDataReady=true;
 assert.equal(budgetCandidateReportButtonState(item).disabled,true);
 item.reportPeerState='ready';item.reportPeerResolvedKey=zippickReportAreaKey(item);
 assert.equal(budgetCandidateReportButtonState(item).disabled,false);
 assert.equal(budgetCandidateReportButtonState(item).label,'집픽 분석 보기');
+assert.match(candidateReportActionHtml(item,'data-candidate-detail-open'),/aria-busy="false">집픽 분석 보기<\/button>/);
 item.area=84;
 assert.equal(budgetCandidateReportButtonState(item).disabled,true);
 item.reportPeerState='error';
 assert.deepEqual(budgetCandidateReportButtonState(item),{disabled:true,busy:false,label:'분석 보기 불가',message:'분석 자료를 불러오지 못했어요. 나중에 다시 검색해 주세요.'});
-assert.match(candidateReportActionHtml(item,'data-candidate-detail-open'),/ disabled/);
+assert.match(candidateReportActionHtml(item,'data-candidate-detail-open'),/aria-busy="false" disabled>분석 보기 불가<\/button>/);
 assert.match(budgetReportMessageHtml(item),/분석 자료를 불러오지 못했어요/);
 currentBudgetData={candidateScoreDataReady:false,enrichmentPending:false};
 assert.equal(budgetCandidateReportButtonState(item).busy,false);
@@ -54,23 +55,36 @@ const card={
  setAttribute:(key,value)=>{card[key]=value;},
  querySelectorAll:selector=>selector==='[data-budget-card-inert]'?controls.filter(c=>c.paused):controls,
 };
-const buttons=[card,null].map(owner=>({dataset:{budgetReportKey:item.name},closest:()=>owner}));
+const buttons=[card,null].map(owner=>({
+ dataset:{budgetReportKey:item.name},closest:()=>owner,
+ setAttribute(key,value){this[key]=value;},
+}));
 const messages=Array.from({length:2},()=>({dataset:{budgetReportMessage:item.name}}));
 const document={querySelectorAll:s=>({
  '[data-budget-report-key]':buttons,'[data-budget-report-message]':messages,
 })[s]};
 refreshBudgetReportButton(item);
-for(const b of buttons){assert.equal(b.disabled,true);assert.equal(b.textContent,'분석 보기 불가');}
+for(const b of buttons){
+ assert.equal(b.disabled,true);assert.equal(b['aria-busy'],'false');
+ assert.equal(b.innerHTML,'분석 보기 불가');
+}
 for(const m of messages){assert.equal(m.hidden,false);assert.match(m.textContent,/나중에 다시 검색/);}
 assert.equal(classes.has("is-analysis-pending"),false);
 item.reportPeerState='loading';
 refreshBudgetReportButton(item);
+for(const b of buttons){
+ assert.equal(b.disabled,true);assert.equal(b['aria-busy'],'true');
+ assert.equal(b.innerHTML,'<i>spinner</i>분석 준비 중');
+}
 assert.equal(card["aria-busy"],"true");
 assert.deepEqual(controls.map(c=>c.inert),[true,true]);
 assert.deepEqual(controls.map(c=>c.paused),[true,false]);
 item.reportPeerState='ready';item.reportPeerResolvedKey=zippickReportAreaKey(item);
 refreshBudgetReportButton(item);
-for(const b of buttons){assert.equal(b.disabled,false);assert.equal(b.textContent,'집픽 분석 보기');}
+for(const b of buttons){
+ assert.equal(b.disabled,false);assert.equal(b['aria-busy'],'false');
+ assert.equal(b.innerHTML,'집픽 분석 보기');
+}
 for(const m of messages){assert.equal(m.hidden,true);assert.equal(m.textContent,'');}
 assert.equal(card["aria-busy"],"false");
 assert.deepEqual(controls.map(c=>c.inert),[false,true]);

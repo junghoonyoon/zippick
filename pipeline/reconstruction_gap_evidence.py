@@ -282,6 +282,59 @@ def _verified_zoning_record(records, pnu, day):
     return None
 
 
+def _reviewed_shared_row(shared, day):
+    row = _read(stamp(PATH)).get("sharedCoverage", {}).get(shared["pnu"]) or {}
+    if (fresh(row.get("checkedAt"), day)
+            and row.get("registerName") == _register_name(shared.get("name"))
+            and row.get("households") == shared["households"]
+            and shared.get("memberCount", 0) > 1):
+        return row
+    return {}
+
+
+def reviewed_shared_far(shared, day):
+    from private_ratio_reference import provider
+
+    row = _reviewed_shared_row(shared, day)
+    value = number(row.get("currentFar"))
+    urls = row.get("sourceUrls") or []
+    if value and 10 <= value <= 1800 and urls and provider(urls[0]) == "호갱노노":
+        return {"value": value, "kind": "reference", "scope": "shared_land", "affectsScore": False,
+                "asOf": row["checkedAt"], "sourceLabel": "호갱노노", "sourceUrl": urls[0],
+                "sourceUrls": urls, "scopeNote": "공동 대지 전체의 기존 용적률 참고값이에요."}
+    return None
+
+
+def reviewed_shared_coverage(shared, day):
+    from private_ratio_reference import provider
+
+    row = _reviewed_shared_row(shared, day)
+    if not row:
+        return None
+    urls = row.get("sourceUrls") or []
+    value = number(row.get("value"))
+    method = "공동 대지 전체 건폐율 참고값"
+    if value is None:
+        # The reviewed parcel list includes every attached lot, including lots without homes.
+        land = number(row.get("landAreaSqm"))
+        footprint = number(shared.get("buildingFootprintSqm"))
+        if (not land or not footprint or row.get("buildingFootprintSqm") != footprint
+                or shared.get("parcelCount") != row.get("parcelCount")
+                or len(urls) != row["parcelCount"]
+                or not all(re.fullmatch(r"https://heyzip[.]kr/building/[0-9]{19}", url) for url in urls)
+                or f'https://heyzip.kr/building/{shared["pnu"]}' not in urls):
+            return None
+        value = round(100 * footprint / land, 2)
+        method = "공동 건축면적 ÷ 대표·부속 토지 면적 합계"
+        urls = [shared["sourceUrl"], *urls]
+    elif not any(provider(url) for url in urls):
+        return None
+    if 0 < value <= 100:
+        return {"value": value, "kind": "reference", "estimated": False,
+                "method": method, "sourceUrls": urls}
+    return None
+
+
 def shared_register_site(entity, model, pnu, day):
     """Connect a whole-site register to catalogue parts without splitting its land."""
     import apartment_reconstruction as registers
@@ -378,15 +431,32 @@ def shared_register_site(entity, model, pnu, day):
         for member_pnu in pnus:
             if ref := _verified_zoning_record(parcel_zoning, member_pnu, day):
                 zones_by_parcel.append(ref)
-    return {
+    result = {
         "name": management.get("name") if verified_management else str(row.get("bldNm") or "").strip(),
         "pnu": pnu, "memberCount": len(members),
         "households": management["households"] if verified_management else households,
         "registeredHouseholds": registered, "landAreaSqm": land, "floorAreaForRatioSqm": floor,
         "currentFar": far, "buildingCoverage": coverage,
+        "buildingFootprintSqm": footprint if not land and not coverage else None,
         "singleParcel": single_parcel,
         "sourceUrl": snapshot["sourceUrl"], "checkedAt": snapshot["fetchedAt"][:10],
         "parcelCount": 1 if single_parcel else parcel_count or 0, "verifiedParcels": zones_by_parcel, "parcelSourceUrl": ARCHIVE_SOURCE,
         "sources": [{"label": "공동주택 단지 기본정보", "url": CATALOGUE_SOURCE}]
         + ([{"label": "공동주택 관리단지 정보", "url": management["sourceUrl"]}] if verified_management else []),
     }
+    # A mis-scaled land field can be recovered only when the official parcel area,
+    # register footprint and published register ratio independently reconcile.
+    if not coverage and single_parcel and zones_by_parcel and footprint:
+        official_area = zones_by_parcel[0]["area"]
+        recorded_ratio = registers.number(row.get("bcRat"))
+        computed = 100 * footprint / official_area
+        if recorded_ratio and 0 < computed <= 100 and abs(recorded_ratio - computed) <= .1:
+            result["buildingCoverage"] = round(computed, 2)
+            result["coverageEvidence"] = {
+                "value": result["buildingCoverage"], "estimated": False,
+                "method": "공동 건축물대장 건축면적 ÷ 토지이음 필지면적",
+                "sourceUrls": [snapshot["sourceUrl"], zones_by_parcel[0]["sourceUrl"]],
+            }
+    if not result["buildingCoverage"] and (reference := reviewed_shared_coverage(result, day)):
+        result.update(buildingCoverage=reference["value"], coverageEvidence=reference)
+    return result

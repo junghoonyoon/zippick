@@ -193,7 +193,7 @@ def shared_station_center(identity, day):
     from living_area import distance
     if not all(identity.get(k) for k in ('apartmentId', 'province', 'district', 'legalDong', 'jibun', 'name')):
         return None
-    if not re.fullmatch(r'(?:' + re.escape(identity['legalDong']) + r'\s+)?\d+(?:-\d+)?', str(identity['jibun'])):
+    if not re.fullmatch(r'(?:' + re.escape(identity['legalDong']) + r'\s+)?(?:산\s*)?\d+(?:-\d+)?', str(identity['jibun'])):
         return None
     record = stations.cached_record(identity) or {}
     checked = sources.date(str(record.get('fetchedAt') or '')[:10])
@@ -227,6 +227,27 @@ def center_for(identity,day):
     bound['jibun']=str(bound['jibun'])
     reviewed=audited_center(bound,day)
     if reviewed:return reviewed
+    # Older audits used the search catalogue's dedupe-key hash. Reuse only
+    # the exact reviewed parcel for the same name-derived catalogue key.
+    key = identity.get('dedupeKey')
+    from real_estate_search import compact
+    if key and key == '|'.join(compact(identity.get(k) or '') for k in ('name', 'province', 'district', 'legalDong')):
+        import kakao_station_distances as stations
+        previous = stations._legacy_entity_id(identity)
+        if previous != bound['apartmentId']:
+            reviewed = audited_center({**bound, 'apartmentId': previous}, day)
+            if reviewed:return reviewed
+        # A catalogue rename may also change the old hash. Use reviewed
+        # address points only, never import another apartment's project data.
+        matches = {}
+        for name in identity.get('aliases') or ():
+            alias = '|'.join(compact(v) for v in (name, identity['province'], identity['district'], identity['legalDong']))
+            if alias == key:continue
+            alias_id = stations._legacy_entity_id({'dedupeKey':alias})
+            point = audited_center({**bound, 'apartmentId':alias_id}, day)
+            if point:
+                matches[point['latitude'],point['longitude']] = point
+        if len(matches) == 1:return next(iter(matches.values()))
     shared = shared_station_center(identity, day)
     if shared:return shared
     # Replica must never silently collect a different location from production.

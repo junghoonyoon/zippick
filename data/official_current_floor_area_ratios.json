@@ -1,0 +1,17 @@
+{
+  "11350100002592": {
+    "identity": {
+      "apartmentId": "11350100002592",
+      "province": "서울특별시",
+      "district": "노원구",
+      "legalDong": "중계동",
+      "jibun": "502-1"
+    },
+    "value": 191,
+    "asOf": "2026-08-25",
+    "sourceUrl": "https://www.seoul.go.kr/news/news_report.do?nttNo=464600&srchCtgry=465",
+    "sourceLabel": "서울시 재건축 현장 자문 자료",
+    "scope": "official_project_area",
+    "scopeNote": "서울시가 발표한 재건축 검토 대상 구역의 기존 용적률이에요."
+  }
+}

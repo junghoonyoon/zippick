@@ -532,3 +532,42 @@ def test_crossing_review_calls_jev_once_and_publishes_only_a_supported_reference
     unresolved = jev_review.apply(different)
     assert unresolved["verdict"]["jevStatus"] == "uncertain"
     assert unresolved["verdict"]["method"] == "lowest_growth"
+
+
+def test_shared_site_calculates_coverage_from_verified_single_parcel(monkeypatch):
+    zone = "제3종일반주거지역"
+    shared = {"name": "공동 단지", "pnu": "fixture", "currentFar": None,
+              "buildingCoverage": None, "buildingFootprintSqm": 11514.91,
+              "landAreaSqm": None, "floorAreaForRatioSqm": 156458.92,
+              "sourceUrl": REGISTER_URL, "singleParcel": True, "verifiedParcels": [], "sources": []}
+    monkeypatch.setattr(parcel_zone_boundary, "compare", lambda *_: {
+        "status": "matched_single", "parcelAreaSqm": 67510.18, "zoneAreasSqm": {zone: 67510.18},
+    })
+    assessment = statutory._shared_assessment(
+        {"basis": "national_residential_maximum"}, dict(shared), [zone], False, DAY)
+    assert assessment["sharedSite"]["buildingCoverage"] == 17.06
+    assert assessment["currentFar"] == 231.76
+    assert assessment["stars"] == 3
+
+    monkeypatch.setattr(parcel_zone_boundary, "compare", lambda *_: {"status": "source_difference"})
+    assessment = statutory._shared_assessment({}, dict(shared), [zone], False, DAY)
+    assert assessment["sharedSite"]["buildingCoverage"] is None
+
+
+def test_whole_shared_site_references_do_not_apply_to_a_member_or_wrong_parcel():
+    day = dt.date(2026, 12, 17)
+    site = {"pnu": "1171011100100890000", "name": "", "households": 5540, "memberCount": 3}
+    assert evidence.reviewed_shared_coverage(site, day)["value"] == 12
+    far = evidence.reviewed_shared_far(site, day)
+    assert far["value"] == 137 and far["affectsScore"] is False
+    assert evidence.reviewed_shared_far({**site, "memberCount": 1}, day) is None
+    assert evidence.reviewed_shared_far({**site, "households": 1848}, day) is None
+    assert evidence.reviewed_shared_coverage({**site, "households": 1848}, day) is None
+    assert evidence.reviewed_shared_coverage({**site, "pnu": "1171011100100900000"}, day) is None
+    assert evidence.reviewed_shared_coverage(site, day + dt.timedelta(days=181)) is None
+
+    joint = {"pnu": "1135010200105560000", "name": "월계1,2단지주공아파트",
+             "households": 4300, "memberCount": 2, "parcelCount": 2,
+             "sourceUrl": REGISTER_URL, "buildingFootprintSqm": 17084.88}
+    assert evidence.reviewed_shared_coverage(joint, day)["value"] == 16.68
+    assert evidence.reviewed_shared_coverage({**joint, "parcelCount": 1}, day) is None

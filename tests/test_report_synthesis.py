@@ -2,8 +2,10 @@
 from test_common_purchase_verdict import run
 
 
-def test_recorded_title_ratio_is_labeled_as_unverified_without_changing_ratings():
+def test_recorded_title_ratio_is_unconfirmed_without_changing_ratings():
     run("""
+const zippickOwnDevelopmentModel=()=>null, zippickDevelopmentPolicyKind=()=>null,
+ zippickReconstructionConclusion=()=>null, zippickRenewalDirectionHeadline=()=>null;
 const item=base();item.apartmentId='taejin';item.legalDong='염창동';item.jibun='263';
 const before=verdict(item);
 const reference={status:'recorded_only',value:271.21,scope:'all_residential_building_titles',siteScopeVerified:false,affectsScore:false};
@@ -11,43 +13,46 @@ item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentI
  identity:{legalDong:'염창동',jibun:'263'},
  profile:{status:'partial',scope:'whole_registered_site',floorAreaRatio:null,floorAreaRatioReference:reference}};
 const after=verdict(item);
-assert.equal(after.floorAreaRatioText,'동별 대장 기재 용적률은 271.21%예요 (단지 전체 미확인)');
+assert.equal(after.floorAreaRatioText,'용적률 확인 안 됨');
 assert.deepEqual(after.scores,before.scores);assert.equal(after.stars,before.stars);
 for(const patch of [{value:null},{value:0},{scope:'single_building'},{status:'stale'},{affectsScore:true},{siteScopeVerified:true}]) {
  item.reconstructionConditions.profile.floorAreaRatioReference={...reference,...patch};
- assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+ assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
 }
 item.reconstructionConditions.profile.floorAreaRatioReference=reference;
 item.reconstructionConditions.status='stale';
-assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
 item.reconstructionConditions.status='partial';item.reconstructionConditions.apartmentId='another';
-assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
 """, ['zippickReconstructionModel','zippickReconstructionVerdictCopy','zippickReconstructionFeasibility'])
 
 
 def test_report_floor_area_ratio_requires_matching_whole_site_facts():
     run("""
+const zippickOwnDevelopmentModel=()=>null, zippickDevelopmentPolicyKind=()=>null,
+ zippickReconstructionConclusion=()=>null, zippickRenewalDirectionHeadline=()=>null;
 const item=base();item.apartmentId='a';item.legalDong='무악동';item.jibun='82';
 const before=verdict(item);
 item.reconstructionConditions={version:'reconstruction-conditions-v1',apartmentId:'a',status:'basis_missing',
  identity:{legalDong:'무악동',jibun:'82'},
- profile:{status:'ready',scope:'whole_registered_site',floorAreaRatio:218.7}};
+ profile:{status:'ready',scope:'whole_registered_site',floorAreaRatio:218.7},
+ currentFloorAreaRatio:{status:'confirmed',value:218.7,scope:'whole_registered_site'}};
 const v=verdict(item);
-assert.equal(v.floorAreaRatioText,'용적률은 218.7%예요');
+assert.equal(v.floorAreaRatioText,'현재 용적률은 218.7%예요');
 assert.deepEqual(v.scores,before.scores);assert.equal(v.stars,before.stars);
 for(const value of [null,'',0,-1,'invalid']) {
- item.reconstructionConditions.profile.floorAreaRatio=value;
- assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+ item.reconstructionConditions.currentFloorAreaRatio.value=value;
+ assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
 }
-item.reconstructionConditions.profile.floorAreaRatio=218.7;
+item.reconstructionConditions.currentFloorAreaRatio.value=218.7;
 item.reconstructionConditions.apartmentId='b';
-assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
 item.reconstructionConditions.apartmentId='a';
-item.reconstructionConditions.profile.scope='single_building';
-assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
-item.reconstructionConditions.profile.scope='whole_registered_site';
+item.reconstructionConditions.currentFloorAreaRatio={status:'unconfirmed',reason:'identity_unverified'};
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
+item.reconstructionConditions.currentFloorAreaRatio={status:'unconfirmed',reason:'stale'};
 item.reconstructionConditions.status='stale';
-assert.equal(zippickReportFloorAreaRatioText(item),'용적률은 확인되지 않았어요');
+assert.equal(zippickReportFloorAreaRatioText(item),'용적률 확인 안 됨');
 """, ['zippickReconstructionModel','zippickReconstructionVerdictCopy','zippickReconstructionFeasibility'])
 
 
@@ -93,6 +98,8 @@ for(const status of ['error','unavailable','pending']) {
 
 def test_development_requires_matching_identity_official_evidence_and_known_stage():
     run("""
+const zippickOwnDevelopmentModel=()=>null, zippickDevelopmentPolicyKind=()=>null,
+ zippickReconstructionConclusion=()=>null, zippickRenewalDirectionHeadline=()=>null;
 const item=base();item.apartmentId='a';delete item.signals;
 for(const metric of item.locationScore.parts[0].details.slice(0,2)) metric.score=70;
 const project={stage:'construction',contributionScore:2,sourceUrl:'https://www.molit.go.kr/news?id=1'};

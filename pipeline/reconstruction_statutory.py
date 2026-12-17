@@ -52,6 +52,9 @@ def _verified_current_far(model, regulatory, day):
     from redevelopment_planning import official_url
     from renewal_regulatory_assessment import fresh
 
+    fact = model.get('currentFloorAreaRatio')
+    if fact is not None and (fact['status'] != 'confirmed' or fact['scope'] != 'whole_registered_site'):
+        return None
     profile = model.get("profile") or {}
     if (regulatory.get("sourceState") or profile.get("scope") != "whole_registered_site"
             or profile.get("status") not in ("ready", "partial") or profile.get("householdScopeDiffers")
@@ -242,6 +245,16 @@ def _shared_assessment(result, shared, zones, proposed, day):
         elif shared["landAreaSqm"] and not math.isclose(shared["landAreaSqm"], area, rel_tol=0.01):
             reason = "건축물대장과 지적도의 대지면적이 달라 같은 범위인지 확인해야 해요."
         else:
+            footprint = shared.get("buildingFootprintSqm")
+            if not shared.get("buildingCoverage") and not shared["landAreaSqm"] and positive(footprint):
+                coverage = 100 * footprint / area
+                if 0 < coverage <= 100:
+                    shared["buildingCoverage"] = round(coverage, 2)
+                    shared["coverageEvidence"] = {
+                        "value": shared["buildingCoverage"], "estimated": False,
+                        "method": "공동 건축물대장 건축면적 ÷ 연속지적도 대지면적",
+                        "sourceUrls": [shared["sourceUrl"], CADASTRE_SOURCE],
+                    }
             if not far and not shared["landAreaSqm"] and shared["floorAreaForRatioSqm"]:
                 candidate = 100 * shared["floorAreaForRatioSqm"] / area
                 if positive(candidate) and candidate <= 1800:
@@ -272,6 +285,10 @@ def _shared_assessment(result, shared, zones, proposed, day):
         result.update(targetFar=target, areaWeighted=weighted)
     if far is None or target is None:
         if far is None:
+            from reconstruction_gap_evidence import reviewed_shared_far
+
+            if far_reference := reviewed_shared_far(shared, day):
+                shared["farReference"] = far_reference
             headline = f"{site_label}의 현재 용적률을 확인해야 해요."
         elif len((result.get("referenceScenario") or {}).get("zoneAreasSqm", {})) > 1:
             headline = f"{site_label}에 서로 다른 용도지역이 적용돼요."
@@ -367,7 +384,7 @@ def evaluate(model, entity, *, day=None):
                 result["referenceScenario"] = scenario
         return missing("building_source_unavailable", profile.get("reason") or "현재 건축 자료의 연결 상태를 확인해야 해요.")
     if not positive(far) or evidence.get("floorAreaRatio", {}).get("estimated"):
-        derived = scoped_register_far(profile, day)
+        derived = None if model.get('currentFloorAreaRatio') is not None else scoped_register_far(profile, day)
         if derived:
             far = derived["value"]
             result["currentFarSource"] = derived
@@ -407,6 +424,10 @@ def evaluate(model, entity, *, day=None):
 def apply(model, entity, *, day=None):
     """Keep plan/stage evidence intact and publish the same comparison everywhere."""
     assessment = evaluate(model, entity, day=day)
+    if model.get('currentFloorAreaRatio') is not None and assessment.get('referenceScenario') and not assessment.get('sharedSite'):
+        scenario = assessment['referenceScenario']
+        assessment['referenceScenario'] = {key: scenario[key] for key in ('zoneLimits', 'proposed', 'scope', 'pnu',
+            'affectsOverallScore', 'boundaryStatus', 'zoneAreasSqm', 'parcelAreaSqm', 'zoneSharesPercent') if key in scenario}
     if (assessment["basis"] not in PLAN_LABELS and assessment["status"] != "loading"
             and (official := _applicable_official_plan(model, entity))):
         scope = official["scope"]
@@ -425,10 +446,44 @@ def apply(model, entity, *, day=None):
 
         if preliminary := screening(model, assessment, entity, day or dt.date.today()):
             assessment["preliminaryReview"] = preliminary
+    from reconstruction_advisory import supply
+    if growth := supply(model, entity, day or dt.date.today()):
+        assessment["supplyScenario"] = growth
     result = {**model, "statutoryAssessment": assessment}
+    if (fact := model.get('currentFloorAreaRatio')) is not None:
+        from current_floor_area_ratio import with_scoped_evidence
+
+        result['currentFloorAreaRatio'] = with_scoped_evidence(fact, assessment)
     review = dict(model.get("aiReview") or {})
     regulatory = dict(review.get("regulatoryComparison") or {})
     regulatory["statutoryAssessment"] = assessment
+    regulatory.pop("coverageReference", None)
+    observed = (regulatory.get("observed") or {}).get("buildingCoverageRatio")
+    coverage = (regulatory.get("ratioEvidence") or {}).get("buildingCoverageRatio") or {}
+    shared = assessment.get("sharedSite") or {}
+    remodel = regulatory.get("remodelingAssessment") or {}
+    from private_ratio_reference import reference, corroborated, reviewed_hogang
+
+    extra = reference(entity, model, day or dt.date.today(), "coverage", result.get("currentFloorAreaRatio") or {})
+    shared_coverage = shared.get("coverageEvidence")
+    if shared and not shared.get("buildingCoverage") and extra and extra.get("scope") == "shared_member":
+        if extra.get("sharedPnu") == shared.get("pnu") and reviewed_hogang(extra, entity):
+            regulatory["coverageReference"] = extra
+            shared_coverage = dict(extra, method="해당 단지 참고값")
+    if (shared_coverage and remodel.get("scoreVersion") == "potential-v1"
+            and not regulatory.get("sourceState")):
+        from remodeling_assessment import potential
+
+        floor = (remodel.get("highestResidentialFloors") or {}).get("value")
+        buildings = remodel.get("buildingEvaluations") or []
+        regulatory["remodelingAssessment"] = {**remodel,
+            **potential(floor, shared_coverage["value"], buildings, legal_current=remodel.get("maxAddedFloors") is not None),
+            "buildingCoverage": shared_coverage,
+        }
+    if (not shared and extra and extra.get("scope") != "shared_member"
+            and (not observed or coverage.get("estimated") or corroborated(extra, entity)
+                 or reviewed_hogang(extra, entity))):
+        regulatory["coverageReference"] = extra
     if assessment["status"] == "ready" and assessment["basis"] in PLAN_LABELS:
         result["heading"] = assessment["headline"]
         regulatory.update(siteAssessment={**assessment, "title": assessment["headline"]}, headline=assessment["headline"])

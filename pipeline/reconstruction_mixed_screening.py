@@ -10,12 +10,86 @@ def _bounds(value):
     return value if number(value) and value <= 1800 else None
 
 
+def _display_reference(fact, model, assessment, entity, day):
+    """Use a separately labelled scenario. Never promote a display value to an official fact."""
+    from private_ratio_reference import provider, corroborated, reference
+
+    e = fact.get("displayEvidence") or {}
+    scope = e.get("scope")
+    plan = (model.get("redevelopmentPlanning") or {}).get("planning") or {}
+    reason = assessment.get("reasonCode")
+    if (fact.get("status") != "unconfirmed" or e.get("kind") not in ("estimated", "reference")
+            or e.get("affectsScore") is not False or not fresh(e.get("asOf"), day)
+            or model.get("status") not in ("ready", "partial", "no_records", "reference_partial", "identity_unverified")
+            or model.get("planningReferenceStatus") == "stale"
+            or not all(identity(entity).values()) or not entity.get("name")
+            or reason not in ("verified_current_far_missing", "building_source_unavailable",
+                              "mixed_site_building_scope", "mixed_current_far_unverified", "mixed_zone_limits_separate")
+            or plan and (plan.get("dataStatus") != "ready" or plan.get("status") == "conflict" or plan.get("conflicts"))
+            or (fact.get("reason") in ("register_conflict", "official_sources_disagree")
+                and not (corroborated(e, entity) and e == reference(entity, model, day, "far", fact)))
+            or scope not in (None, "registered_site", "registered_building", "permit")
+            or scope == "registered_building" and not e.get("registerId")
+            or assessment.get("sharedSite") or not assessment.get("zones")):
+        return None
+    url = e.get("sourceUrl")
+    label = e.get("sourceLabel")
+    value = _bounds(e.get("value"))
+    private = label == provider(url) and e["kind"] == "reference"
+    if not label or not (private or official_url(url)) or not value or value < 10:
+        return None
+    if "landAreaSqm" in e or "numeratorAreaSqm" in e:
+        land, area = number(e.get("landAreaSqm")), number(e.get("numeratorAreaSqm"))
+        if not land or not area or not math.isclose(value, 100 * area / land, abs_tol=.01):
+            return None
+    kind = "추정" if e["kind"] == "estimated" else "참고"
+    return {"low": value, "high": value, "value": value, "quality": e["kind"], "displayOnly": True,
+            "label": "현재 용적률 " + kind + "값", "note": e.get("scopeNote"),
+            "sources": [{"url": url, "label": label}]}
+
+
+def _parcel_average(assessment, scenario, areas, limits):
+    # This is a capacity scenario for the measured parcel, never a legal site determination.
+    area = number(scenario.get("parcelAreaSqm"))
+    recorded = number((assessment.get("zoningSource") or {}).get("parcelAreaSqm"))
+    if (assessment.get("scope") != "representative_parcel" or scenario.get("proposed")
+            or assessment.get("reasonCode") != "mixed_site_building_scope"
+            or scenario.get("boundaryStatus") != "matched_mixed" or not area
+            or areas.keys() != limits.keys() or len(areas) < 2
+            or not all(number(size) and zone in NATIONAL_RANGES and NATIONAL_RANGES[zone][1] == limits[zone]
+                       for zone, size in areas.items())
+            or not math.isclose(sum(areas.values()), area, rel_tol=.001)
+            or recorded and not math.isclose(recorded, area, rel_tol=.01)):
+        return None
+    avg = round(sum(size * limits[z] for z, size in areas.items()) / sum(areas.values()), 2)
+    return {"low": avg, "high": avg, "basis": "parcel_area_weighted", "label": "대표 필지 면적 가중 참고치",
+            "zoneAreasSqm": areas, "zoneLimits": limits,
+            "note": "대표 필지에서 " + ", ".join(f"{z} {size:,.2f}㎡ × {limits[z]:g}%" for z, size in areas.items())
+            + "를 합산한 뒤 면적 합계로 나눴어요. 단지 전체의 허용 용적률은 따로 확인해야 해요."}
+
+
+
 def _current(model, assessment, entity, day):
     if value := _bounds(assessment.get("currentFar")):
         source = assessment.get("currentFarSource") or {}
         url = source.get("sourceUrl")
         return {"low": value, "high": value, "value": value, "label": "현재 용적률", "quality": "confirmed",
                 "sources": [{"url": url, "label": source.get("sourceLabel") or "건축물대장"}] if official_url(url) else []}
+    shared = assessment.get("sharedSite") or {}
+    reference = shared.get("farReference") or {}
+    if positive_far := _bounds(reference.get("value")):
+        if (assessment.get("scope") == "shared_registered_site" and _bounds(assessment.get("targetFar"))
+                and reference.get("kind") == "reference" and reference.get("affectsScore") is False):
+            return {"low": positive_far, "high": positive_far, "value": positive_far,
+                    "label": "공동 대지 용적률 참고값", "quality": "reference", "displayOnly": True,
+                    "note": reference.get("scopeNote"), "sources": []}
+    fact = model.get('currentFloorAreaRatio')
+    if fact is not None:
+        if fact['status'] != 'confirmed' or fact['scope'] != 'whole_registered_site':
+            return _display_reference(fact, model, assessment, entity, day)
+        value = fact['value']
+        return {'low': value, 'high': value, 'value': value, 'quality': 'confirmed',
+                'label': '현재 용적률', 'sources': [{'url': fact['sourceUrl'], 'label': fact['sourceLabel']}]}
     if not entity.get("apartmentId"):
         return None
     profile = model.get("profile") or {}
@@ -125,6 +199,8 @@ def _target(model, assessment):
                     "high": round((accumulated + remaining * high) / land, 2),
                     "label": "용도지역별 상한 합산 참고 범위", "basis": "unmatched_area_scenario",
                     "note": f"면적 차이 {remaining:,.2f}㎡에 가장 낮은 기준과 가장 높은 기준을 각각 적용해 봤어요."}
+    if weighted := _parcel_average(assessment, scenario, areas, limits):
+        return weighted
     zone = assessment.get("dominantZone")
     share = assessment.get("dominantZoneSharePercent")
     if (scenario.get("boundaryStatus") == "matched_mixed" and not scenario.get("proposed")
@@ -211,6 +287,11 @@ def evaluate(model, assessment, entity, day):
             "verdict": {"grade": grade, "referencePoints": points, "method": "lowest_growth" if crosses_grades else "same_grade",
                         "currentFar": current["high"], "targetFar": target["low"],
                         "growthPercent": {"low": low_growth, "high": high_growth}}}
+    if current.get("displayOnly") or target["basis"] == "parcel_area_weighted":
+        review.update(preliminary=True, financialStatus="not_assessed",
+                      headline=f"예비평가에서 연면적 증가 여력은 {wording}.")
+        if any(not z.endswith("주거지역") for z in assessment.get("zones", [])):
+            review["useRestriction"] = "건물 전체의 상한이에요. 아파트에 허용되는 규모는 조례와 정비계획에 따라 달라져요."
     if crosses_grades:
         from reconstruction_screening_jev import apply
 

@@ -345,3 +345,25 @@ def test_different_primary_facts_still_require_verified_snapshot_sync(store, mon
     assert result['sourceConnection']['code'] == 'ssh_timeout'
     assert result['profile']['floorAreaRatio'] == 160
     assert 'sourceVerification' not in result
+
+def test_ready_snapshot_only_reuses_current_rated_source(store, monkeypatch):
+    monkeypatch.setenv("ZIPPICK_DATA_MODE", "replica")
+    state = {"status": "ready"}
+    monkeypatch.setattr(shared_data, "status", lambda: state)
+    comparison = {"status": "needs_comparative_design", "remodelingAssessment": {"stars": 4}}
+    model = {"status": "partial", "projectPlan": {"status": "not_found"},
+             "aiReview": {"regulatoryComparison": comparison}}
+    monkeypatch.setattr(reconstruction, "analyze", Mock(return_value=model))
+    assert refresh.ready_snapshot(ENTITY) is model
+
+    comparison["sourceState"] = "loading"
+    assert refresh.ready_snapshot(ENTITY) is None
+    del comparison["sourceState"]
+    model["projectPlan"]["status"] = "not_collected"
+    assert refresh.ready_snapshot(ENTITY) is None
+    model["projectPlan"]["status"] = "not_found"
+    comparison["remodelingAssessment"] = {}
+    assert refresh.ready_snapshot(ENTITY) is None
+    comparison["remodelingAssessment"]["stars"] = 4
+    state["status"] = "stale"
+    assert refresh.ready_snapshot(ENTITY) is None

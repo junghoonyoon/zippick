@@ -74,17 +74,38 @@ def _shared_road_address(identity, day=None):
     return _road_address(record.get('matchedAddress'))
 
 
+def _official_lot(row):
+    # Rows are already grouped by official district and legal dong. Accept
+    # only complete parcel addresses, including the numbered administrative dong.
+    dong = re.escape(str(row.get('emd_addr') or ''))
+    if dong.endswith('동'):
+        dong = dong[:-1] + r'(?:제?\d+)?동'
+    district = re.escape(str(row.get('sgg_addr') or ''))
+    addr = str(row.get('daddr') or '').strip()
+    match = re.fullmatch(r'(?:(?:(?:서울특별시|서울시|서울)\s+)?(?:' + district
+                         + r'\s+)?' + dong + r'\s+)?(산?\d+(?:-\d+)?)(?:\s*번지)?', addr)
+    return match.group(1) if match else None
+
+
 def exact_binding(target, rows_by_area, *, day=None):
+    if target.get('province') and target['province'] != '서울특별시':
+        return None
     district = target.get('district', target.get('region'))
     dong, lot = target.get('legalDong'), str(target.get('jibun') or '').strip()
     name = re.sub(r'\s+', '', str(target.get('name') or '')).removesuffix('아파트')
     road = _shared_road_address(target, day)
+    if target.get('identityCorrection') and not road:
+        from apartment_identity import corrected_entity
+        reviewed = corrected_entity({k:v for k,v in target.items() if k != 'identityCorrection'})
+        correction = reviewed.get('identityCorrection') or {}
+        if correction.get('roadAddress') and recent(correction.get('sourceDate'), day or dt.date.today()):
+            road = _road_address(' '.join((target['province'], district, correction['roadAddress'])))
     households = target.get('households')
     matches = []
     for row in rows_by_area.get((district, dong), ()):
         code_match = target.get('kaptCode') and row['apt_cd'] == target['kaptCode']
         name_match = re.sub(r'\s+', '', str(row.get('apt_nm') or '')).removesuffix('아파트') == name
-        lot_match = (bool(re.fullmatch(r'\d+(?:-\d+)?', lot)) and row.get('daddr') == lot
+        lot_match = (bool(re.fullmatch(r'산?\d+(?:-\d+)?', lot)) and _official_lot(row) == lot
                      and (not isinstance(households, int) or isinstance(households, bool)
                           or households <= 0 or row.get('tnohsh') == households))
         road_match = (road and road == _road_address(row.get('apt_rdn_addr'))

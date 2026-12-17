@@ -66,7 +66,7 @@ for (const [price,meaning] of [[7,'저렴한 편이에요'],[8,'적정해요'],[
  for (const referenceOnly of [true,false]) for (const floor of ['matched','insufficient']) {
   const item={...base,latestDealPriceEok:price,valuation:{...base.valuation,referenceOnly,floorComparison:{status:floor}}};
   const before=JSON.stringify(item), rendered=zippickBuyBandHtml(item,{});
-  const headline=price>10 ? `${price}억으로 이 단지의 최근 시세보다 ${meaning}` : price<8 ? `최근 거래 ${price}억은 이 단지에서 ${meaning}` : `최근 거래 ${price}억은 같은 단지의 비슷한 집 거래와 비교하면 적정한 가격에 거래됐어요`;
+  const headline=price>10 ? `${price}억으로 이 단지의 최근 시세보다 ${meaning}` : price<8 ? `최근 거래 ${price}억은 이 단지에서 ${meaning}` : `최근 거래 ${price}억은 단지 내 같은 평형 실거래가와 비교해 적정한 수준이에요`;
   assert.ok(rendered.includes(headline));
   assert.doesNotMatch(rendered,/<h4>[^<]*(가격대 안|범위 안)/);
   assert.equal(JSON.stringify(item),before);
@@ -74,8 +74,8 @@ for (const [price,meaning] of [[7,'저렴한 편이에요'],[8,'적정해요'],[
 }
 const historical={...base,latestDealPriceEok:9,valuation:{...base.valuation,referenceOnly:true,dataQuality:{sampleCount:3,periodMonths:24,periodWidened:true}}};
 assert.match(zippickBuyBandHtml(historical,{}),/과거 거래 기준으로 적정해요.*현재 시세는 판단하기 어려워요/);
-assert.match(zippickBuyBandHtml({...base,latestDealPriceEok:9},{peakGuard:{atPeak:true}}),/적정한 가격에 거래됐어요.*다만.*2년/);
-assert.doesNotMatch(zippickBuyBandHtml({...base,latestDealPriceEok:9,latestDealExclusiveArea:84},{}),/<h4>[^<]*(저렴한 편이에요|적정한 가격에 거래됐어요|비싸게 거래됐어요)/);
+assert.match(zippickBuyBandHtml({...base,latestDealPriceEok:9},{peakGuard:{atPeak:true}}),/같은 평형 실거래가와 비교해 적정한 수준이에요.*다만.*2년/);
+assert.doesNotMatch(zippickBuyBandHtml({...base,latestDealPriceEok:9,latestDealExclusiveArea:84},{}),/<h4>[^<]*(저렴한 편이에요|적정한 수준이에요|비싸게 거래됐어요)/);
 ''',block)
 
 

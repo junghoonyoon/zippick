@@ -859,6 +859,8 @@
     .budget-enrichment-count { flex:0 0 auto; color:#6b8fbe; font-size:15px; font-weight:800; font-variant-numeric:tabular-nums }
     .budget-enrichment-live { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-4px 0 4px; color:#4672a9; font-size:14px; font-weight:750; line-height:1.45 }
     .budget-enrichment-subcount { display:inline-flex; align-items:center; min-height:28px; padding:5px 10px; border-radius:999px; background:#eaf3ff; color:#1767c5; font-variant-numeric:tabular-nums }
+    .budget-enrichment-subcount[hidden],
+    .budget-enrichment-live:not(:has(> :not([hidden]))) { display:none }
     .budget-enrichment-slow { color:#6f7f91; font-weight:700 }
     .budget-enrichment-steps { display:grid; gap:0; margin:0; padding:0; list-style:none }
     .budget-enrichment-step { position:relative; display:grid; grid-template-columns:34px minmax(0,1fr); align-items:start; gap:13px; min-width:0; min-height:68px; color:#8a9ab0 }
@@ -881,7 +883,7 @@
     .budget-enrichment-step[data-state="active"] .budget-enrichment-step-detail { color:#5f7fa8 }
     .budget-enrichment-message { color:#2563a6; font-size:15px; font-weight:700; line-height:1.5 }
     .budget-enrichment-note.is-complete .budget-enrichment-title { color:#1767c5 }
-    .budget-enrichment-note.is-complete .loading-dots { display:none }
+    .budget-enrichment-note.is-complete .loading-spinner { display:none }
     .budget-background-status {
       display:flex; align-items:flex-start; gap:9px; margin:0 0 16px; padding:12px 14px;
       border-radius:10px; background:#f4f8ff; color:#315b91; font-size:14px; font-weight:700; line-height:1.5;
@@ -1694,7 +1696,7 @@
     .zpr-planning-insight { display:grid; gap:8px }
     .zpr-planning-insight > h5 { margin:0; line-height:1.45 }
     .zpr-planning-insight > p { margin:0; max-width:66ch; color:#4e5968; font-size:15px; line-height:1.75; word-break:keep-all }
-    .zpr-planning > .zpr-rebuild-summary { margin-block:8px }
+    .zpr-planning > .zpr-capacity-summary { margin-block:8px }
     .zpr-planning-far-badge { justify-self:start; max-width:100%; padding:3px 9px; border-radius:999px;
       background:#eef4ff; color:#245898; font-size:13px; font-weight:700; line-height:1.5 }
     .zpr-planning .zpr-capacity-rows > div { margin-bottom:8px }
@@ -1916,6 +1918,7 @@
       min-width:0; margin:0; font-size:clamp(23px, 3vw, 28px); font-weight:750;
       line-height:1.5; letter-spacing:-.25px; overflow-wrap:anywhere; text-wrap:pretty;
     }
+    .zpr-head > .zpr-overall-verdict.is-common > .zpr-overall-opinion { font-size:22px }
     .zpr-overall-detail { display:block; margin-top:8px; color:#6b7684; font-size:14px; font-weight:450; letter-spacing:0; line-height:1.6 }
     .zpr-verdict-tag {
       --zpr-stamp-ink:#80530e;
@@ -1932,6 +1935,7 @@
       border-radius:2px; opacity:.4; pointer-events:none;
     }
     .zpr-verdict-tag.is-yes { --zpr-stamp-ink:#1c644b; --zpr-stamp-paper:#f3faf6 }
+    .zpr-verdict-tag.is-good-leaning { --zpr-stamp-ink:#246347; --zpr-stamp-paper:#eaf6ee }
     .zpr-verdict-tag.is-hold,
     .zpr-verdict-tag.is-risk { --zpr-stamp-ink:#a32b30; --zpr-stamp-paper:#fff7f7 }
     .zpr-verdict-tag.is-missing { --zpr-stamp-ink:#526071; --zpr-stamp-paper:#f6f8fa }
@@ -1965,7 +1969,7 @@
     .zpr-head-panels > .zpr-title:not(.zpr-head-panel) { grid-column:1 / -1; margin-top:0 }
     .zpr-head-panel .zpr-head-topic { margin:0 }
     .zpr-head-inline { min-width:0; color:#596574; font-size:14px; line-height:1.6; word-break:keep-all }
-    .zpr-head-single-trade { margin:10px 0 0; font-size:14px; line-height:1.6 }
+    .zpr-head-price-evidence { margin:10px 0 0; font-size:14px; line-height:1.6 }
     .zpr-head-reasons {
       display:grid; gap:8px; width:100%; min-width:0; margin:14px 0 0;
     }
@@ -1975,33 +1979,55 @@
       display:inline; margin:0; color:#4e5968; word-break:keep-all; overflow-wrap:anywhere;
     }
     .zpr-head-ratings {
-      display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px 20px;
+      display:grid; grid-template-columns:minmax(0, 1fr); gap:0;
       width:100%; margin:26px 0 0; padding:0;
       list-style:none; break-inside:avoid;
     }
-    .zpr-head-ratings > li { display:grid; gap:5px; align-content:start; justify-items:start; min-width:0 }
-    .zpr-head-ratings strong { color:#333d4b; font-size:14px; font-weight:700; line-height:1.45 }
-    .zpr-head-rating-grade { color:#5f6b7a; font-weight:600 }
-    .zpr-head-ratings .zpr-section-rating {
-      max-width:100%; flex-wrap:wrap; column-gap:6px; row-gap:2px;
-      font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap;
+    .zpr-head-ratings > li {
+      display:grid; gap:5px; min-width:0; padding:16px 0; border-top:1px solid #e5e9ef;
     }
-    .zpr-head-ratings .zpr-section-stars { font-size:17px; letter-spacing:.5px }
-    .zpr-head:has(> .zpr-head-ratings) > .zpr-buy-band {
-      margin-top:48px; padding-top:38px; border-top:1px solid #dce2ea;
+    .zpr-head-ratings > li { grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:center }
+    .zpr-head-ratings .zpr-rating-comment { grid-column:1 / -1 }
+    .zpr-detail-jump {
+      grid-column:2; grid-row:1; padding:9px 0 9px 6px; margin:-7px 0;
+      background:none; border:0; color:#1764cb; font:inherit; font-size:13px; font-weight:600;
+      cursor:pointer; white-space:nowrap; line-height:1.5;
     }
+    .zpr-detail-jump::after { content:"›"; margin-left:5px; font-size:16px }
+    .zpr-detail-jump:hover { text-decoration:underline }
+    .zpr-detail-jump:focus-visible { outline:2px solid #1764cb; outline-offset:2px }
+    .pdf-export-root .zpr-detail-jump { display:none }
+    @media print { .zpr-detail-jump { display:none } }
+    .zpr-rating-heading, .zpr-rating-meta {
+      display:flex; align-items:center; flex-wrap:wrap; column-gap:8px; row-gap:4px; min-width:0;
+    }
+    .zpr-capacity-summary { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 8px }
+    .zpr-rating-heading > span:first-child {
+      color:#202b38; font-size:14px; font-weight:700; line-height:1.45; word-break:keep-all;
+    }
+    .zpr-head-rating-grade {
+      color:#566474; font-size:13px; font-weight:550; line-height:1.45; word-break:keep-all;
+    }
+    .zpr-head-ratings .zpr-rating-comment {
+      margin:0; color:#374453; font-size:16px; font-weight:500;
+      line-height:1.6; word-break:keep-all; overflow-wrap:anywhere;
+    }
+    .zpr-head-ratings .zpr-section-rating { gap:6px; color:#566474; font-size:13px; font-weight:400; font-variant-numeric:tabular-nums }
+    .zpr-head-ratings .zpr-section-rating.is-missing, .zpr-head-ratings .zpr-section-rating.is-error { font-size:13px; font-weight:600 }
+    .zpr-head-ratings .zpr-section-rating.is-missing { color:#566474 }
+    .zpr-head-ratings .zpr-section-rating.is-error { color:#9a6700 }
+    .zpr-head-ratings .zpr-section-stars { font-size:18px; font-weight:750; letter-spacing:0 }
+    .zpr-price-detail-comparisons { display:grid; grid-template-columns:minmax(0,1fr); gap:24px }
+    .zpr-price-detail-comparisons > * + * { padding-top:24px; border-top:1px solid #e5e8eb }
+    .zpr-price-detail-subtitle { color:#1954a6; font-size:14px; font-weight:750 }
     @media (max-width:640px) {
       .zpr-head-panels { grid-template-columns:minmax(0, 1fr); row-gap:16px; margin-top:20px }
-      .zpr-head:has(> .zpr-head-ratings) > .zpr-buy-band { margin-top:36px; padding-top:32px }
-      .zpr-head-ratings { grid-template-columns:repeat(2, minmax(0, 1fr)); row-gap:16px; margin-top:22px }
+      .zpr-head-ratings { margin-top:22px }
+      .zpr-head-ratings > li { padding:14px 0 }
+      .zpr-rating-heading, .zpr-rating-meta { column-gap:6px }
       .zpr-head-ratings .zpr-section-stars { font-size:16px }
     }
-    @media (max-width:360px) {
-      .zpr-head-ratings { column-gap:8px }
-      .zpr-head-ratings .zpr-section-rating { gap:3px; font-size:13px }
-      .zpr-head-ratings .zpr-section-stars { letter-spacing:0 }
-    }
-    .zpr-single-trade-note { padding:2px 6px; border-radius:5px; background:#fff0c2; color:#805100; font-size:inherit; font-weight:700; box-decoration-break:clone; -webkit-box-decoration-break:clone }
+    .zpr-single-trade-note, .zpr-price-evidence-badge { padding:2px 6px; border-radius:5px; background:#fff0c2; color:#805100; font-size:inherit; font-weight:700; box-decoration-break:clone; -webkit-box-decoration-break:clone }
     .zpr-head-topic { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; margin-bottom:12px; color:#333d4b; font-size:15px; font-weight:650; line-height:1.5; letter-spacing:0 }
     .zpr-head-topic > strong { font-weight:700 }
     .zpr-head-topic .zpr-section-rating { gap:5px; font-weight:650; align-items:baseline }
@@ -2029,10 +2055,10 @@
     .zpr-head .zpr-summary.is-verdict small { color:#6b7684; font-size:13px }
     .zpr-head .zpr-buy-band { gap:12px; margin-top:32px }
     /* 밴드 판정 문장은 가격 비교 섹션 제목(.zpr-section h5)과 같은 크기로 맞춘다. */
-    .zpr-head .zpr-buy-band h4 { font-size:20px; font-weight:850; letter-spacing:-.5px; line-height:1.42 }
-    .zpr-head .zpr-buy-band-quality { padding:0; background:none; color:#6b7684; font-size:12px; font-weight:700 }
-    .zpr-head .zpr-buy-band-conclusion { border-left-color:#d1d6db; color:#333d4b; font-size:14px; font-weight:700 }
-    .zpr-head .zpr-buy-band .zpr-buy-band-meta { font-size:12px }
+    .zpr-price-detail .zpr-buy-band h4, .zpr-head .zpr-buy-band h4 { font-size:20px; font-weight:850; letter-spacing:-.5px; line-height:1.42 }
+    .zpr-price-detail .zpr-buy-band-quality, .zpr-head .zpr-buy-band-quality { padding:0; background:none; color:#6b7684; font-size:12px; font-weight:700 }
+    .zpr-price-detail .zpr-buy-band-conclusion, .zpr-head .zpr-buy-band-conclusion { border-left-color:#d1d6db; color:#333d4b; font-size:14px; font-weight:700 }
+    .zpr-price-detail .zpr-buy-band .zpr-buy-band-meta, .zpr-head .zpr-buy-band .zpr-buy-band-meta { font-size:12px }
     /* 리포트 첫 화면에서 단지 위치를 바로 가늠할 수 있게 넣는 작은 지도다.
        본문보다 커 보이지 않도록 높이를 제한하되, 지도 이동과 확대·축소는 그대로 둔다. */
     .zpr-map { width:100%; margin:0 }
@@ -2859,6 +2885,19 @@
       height:auto; max-height:none;
     }
     .candidate-detail-sheet-heading { min-width:0 }
+    .candidate-detail-panel .candidate-detail-sheet-meta,
+    .candidate-detail-panel .apt-report-meta { font-weight:500; overflow-wrap:anywhere }
+    .candidate-detail-panel .result-info-sheet-head {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 12px;
+    }
+    .candidate-detail-panel :is(.candidate-detail-sheet-heading,.apt-report-heading) { display:contents }
+    .candidate-detail-panel .apt-report-head-actions { grid-area:1 / 2 }
+    .candidate-detail-panel :is(.candidate-detail-sheet-meta,.apt-report-meta) { grid-column:1 / -1 }
+    .report-density span { display:inline-block; white-space:nowrap }
+    @media (max-width:600px) {
+      .report-density { display:block; margin-top:3px }
+    }
+    @media (min-width:601px) { .report-density::before { content:" · " } }
     .candidate-detail-sheet .result-info-sheet-title,
     .apt-report-sheet .result-info-sheet-title { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
     .candidate-detail-sheet .result-info-sheet-title { font-size:18px; font-weight:850; line-height:1.3 }
@@ -4678,7 +4717,7 @@
       margin:0; border-color:#e4e8ef; border-radius:20px; padding:24px 16px; background:#fff; box-shadow:none;
     }
     .condition-stage-results .budget-candidate.is-analysis-pending {
-      background:#f5f7fa; border-color:#e1e6ee; cursor:default;
+      background:#f5f7fa; border-color:#b7d5ff; cursor:default;
     }
     .condition-stage-results .budget-candidate.is-analysis-pending .budget-name,
     .condition-stage-results .budget-candidate.is-analysis-pending .candidate-price-value { color:#4e5968 }
@@ -4796,11 +4835,14 @@
     .condition-stage-results .budget-candidate-actions .candidate-analysis-action:hover { background:#1b64da }
     .budget-candidate-actions .candidate-analysis-action:disabled,
     .budget-candidate-actions .candidate-analysis-action:disabled:hover {
-      background:#e5e8eb !important; color:#6b7684 !important; cursor:wait;
+      background:#e5e8eb !important; color:#6b7684 !important; cursor:not-allowed;
     }
-    .candidate-analysis-action .loading-spinner { margin-right:8px; vertical-align:middle }
+    .budget-candidate-actions .candidate-analysis-action:disabled[aria-busy="true"],
+    .budget-candidate-actions .candidate-analysis-action:disabled[aria-busy="true"]:hover {
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      background:#e8f3ff !important; color:#1957a6 !important; cursor:wait;
+    }
     .budget-report-message { margin:8px 0 0; color:#6b7684; font-size:13px; line-height:1.5 }
-    .budget-candidate-actions .candidate-analysis-action:disabled[aria-busy="false"] { cursor:not-allowed }
     .condition-stage-results .budget-candidate-actions .compare-toggle {
       flex:0 0 auto; width:auto; min-height:46px !important; border:0 !important; border-radius:12px !important;
       padding:0 12px !important; background:#f2f4f6 !important; color:#4e5968 !important;
@@ -6541,7 +6583,7 @@
       savePurchasePowerForm();
       if (helper) helper.textContent = "다시 계산하고 있어요…";
       try {
-        const data = await getJson(`/api/purchase-power?${purchasePowerParams(lastPurchasePowerMode).toString()}`);
+        const data = await postFinanceJson("/api/purchase-power", purchasePowerParams(lastPurchasePowerMode));
         currentPurchasePower = data;
         if (hadCandidates && !purchasePowerSheetAfterConfirm) {
           purchasePowerSheetAfterConfirm = () => loadBudgetCandidates();
@@ -6688,14 +6730,14 @@
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
     const CANDIDATE_RESULT_SCHEMA_VERSION = 17;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
-    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v34.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
+    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v35.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
       Object.keys(localStorage)
         .filter(key => key.startsWith("realEstateSearch.budgetCandidates.") && !key.startsWith(budgetBrowserCachePrefix))
         .forEach(key => localStorage.removeItem(key));
     } catch (_) {}
-    const naverReturnStateKey = "realEstateSearch.naverReturn.v2";
+    const naverReturnStateKey = "realEstateSearch.naverReturn.v3";
     const naverReturnBackupKey = "realEstateSearch.naverReturn.backup.v2";
     const naverReturnHistoryStateKey = "realEstateSearchNaverReturnV2";
     const naverReturnStateTtlMs = 30 * 60 * 1000;
@@ -6908,6 +6950,10 @@
         ".candidate-detail-sheet:not([hidden]), .apt-report-sheet:not([hidden]), .listing-review-sheet:not([hidden]), .location-score-sheet:not([hidden])",
       );
       document.body.classList.toggle("candidate-detail-sheet-open", Boolean(openSheet));
+    }
+    function replaceBudgetResultHtml(html) {
+      budgetResultEl.innerHTML = html;
+      syncCandidateDetailScrollLock();
     }
     function setCandidateDetailOpen(sheet, open) {
       if (!sheet) return;
@@ -9624,6 +9670,15 @@
         throw data;
       }
       return data;
+    }
+
+    function postFinanceJson(path, params, options = {}) {
+      return getJson(path, {
+        ...options,
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body:JSON.stringify(Object.fromEntries(params)),
+      });
     }
 
     const analyticsState = {
@@ -12945,6 +13000,7 @@
       const signalReportEl = card?.querySelector("[data-signal-report]");
       if (signalReportEl && !signalReportEl.closest("[hidden]")) {
         signalReportEl.innerHTML = candidateZippickReportHtml(item);
+        syncReportDensity(signalReportEl.closest(".candidate-detail-panel"), item);
         scheduleZippickReportMaps(signalReportEl);
       }
       const priceSummaryEl = card?.querySelector("[data-price-summary]");
@@ -13442,9 +13498,13 @@
       }
     }
 
+    function budgetReportButtonContentHtml(state) {
+      return `${state.busy ? spinnerHtml("small") : ""}${esc(state.label)}`;
+    }
+
     function candidateReportActionHtml(item, action) {
       const state = budgetCandidateReportButtonState(item);
-      return `<button class="candidate-analysis-action" type="button" ${action} data-budget-report-key="${esc(candidateIdentityKey(item))}" aria-expanded="false"${state.disabled ? " disabled" : ""}>${state.label}</button>`;
+      return `<button class="candidate-analysis-action" type="button" ${action} data-budget-report-key="${esc(candidateIdentityKey(item))}" aria-expanded="false" aria-busy="${state.busy}"${state.disabled ? " disabled" : ""}>${budgetReportButtonContentHtml(state)}</button>`;
     }
 
     function budgetReportMessageHtml(item) {
@@ -13458,7 +13518,8 @@
       document.querySelectorAll("[data-budget-report-key]").forEach(button => {
         if (button.dataset.budgetReportKey !== key) return;
         button.disabled = state.disabled;
-        button.textContent = state.label;
+        button.setAttribute("aria-busy", String(state.busy));
+        button.innerHTML = budgetReportButtonContentHtml(state);
         setBudgetCandidateCardPending(button.closest(".budget-candidate"), state.busy);
       });
       document.querySelectorAll("[data-budget-report-message]").forEach(message => {
@@ -13591,6 +13652,33 @@
       event.preventDefault();
       window.open(link.href, "_blank", "noopener,noreferrer");
       return true;
+    }
+
+    function reportDensityHtml(item) {
+      const model = zippickReconstructionModel(item);
+      if (!model || model.status === "loading") return "";
+      const far = zippickCurrentFarDisplay(model);
+      const reg = model.aiReview?.regulatoryComparison || {};
+      const shared = model.statutoryAssessment?.sharedSite;
+      const ref = shared && reg.coverageReference?.scope !== "shared_member" ? null : reg.coverageReference;
+      const coverage = shared ? shared.buildingCoverage ?? ref?.value : ref?.value ?? reg.observed?.buildingCoverageRatio;
+      const tag = shared?.buildingCoverage ? "공동 대지 " : ref?.scope === "shared_member" ? "해당 단지 "
+        : ref?.kind === "planned" ? "계획 " : ref ? "참고 " : reg.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정 " : "";
+      const coverageQualifier = shared?.coverageEvidence?.kind === "reference" || ref?.scope === "shared_member" ? " (참고)" : "";
+      const parts = [];
+      if (far.value || far.summary) {
+        const label = far.label === "현재 용적률" ? "용적률" : far.label;
+        parts.push(label + " " + far.text.replace(" · 계획값", "").replace(" · 참고값", " (참고)").replace(" · 추정값", ""));
+      } else parts.push("용적률 미확인");
+      parts.push(Number.isFinite(coverage) && coverage > 0 && coverage <= 100
+        ? tag + "건폐율 " + coverage.toLocaleString("ko-KR", {maximumFractionDigits:2}) + "%" + coverageQualifier
+        : "건폐율 미확인");
+      return `<span class="report-density">${parts.map(part => `<span>${esc(part)}</span>`).join(" · ")}</span>`;
+    }
+
+    function syncReportDensity(sheet, item) {
+      const meta = sheet?.querySelector(".candidate-detail-sheet-meta");
+      if (meta) meta.innerHTML = candidateListMetaHtml(item) + reportDensityHtml(item);
     }
 
     function candidateListMetaHtml(item) {
@@ -15690,7 +15778,7 @@
           <div class="result-info-sheet-head">
             <div class="candidate-detail-sheet-heading">
               <h4 class="result-info-sheet-title" id="candidateMapDetailTitle">${candidateDetailTitleHtml(item)}</h4>
-              <p class="candidate-detail-sheet-meta">${candidateListMetaHtml(item)}</p>
+              <p class="candidate-detail-sheet-meta">${candidateListMetaHtml(item)}${reportDensityHtml(item)}</p>
             </div>
             <div class="apt-report-head-actions">
               <button class="apt-report-download" type="button" data-candidate-detail-download${item.reportPeerState === "loading" || item.reportPeerState === "error" ? " disabled" : ""}>PDF 다운로드</button>
@@ -17637,7 +17725,7 @@
       try {
         applyConditionEditValues(config);
         if (config.stage === "power") {
-          const data = await getJson(`/api/purchase-power?${purchasePowerParams().toString()}`);
+          const data = await postFinanceJson("/api/purchase-power", purchasePowerParams());
           currentPurchasePower = data;
           syncPurchasePowerSummary();
         }
@@ -17816,7 +17904,7 @@
       document.body.classList.remove("purchase-power-sheet-open");
       purchasePowerResult.innerHTML = `<div class="loading">${spinnerHtml("large")}<b>구매력을 계산하고 있어요</b><span class="loading-copy">소득·부채와 현재 정책을 함께 반영합니다.</span></div>`;
       try {
-        const data = await getJson(`/api/purchase-power?${purchasePowerParams(mode).toString()}`);
+        const data = await postFinanceJson("/api/purchase-power", purchasePowerParams(mode));
         currentPurchasePower = data;
         renderPurchasePower(data, { changeContext:null });
         trackEvent("purchase_power_completed", {
@@ -19548,9 +19636,10 @@
         if (verdict.priceDisagreement && !band.historicalOnly)
           cap(3, "주변 비교와 단지 내 최신 거래의 가격 판단이 엇갈려요", "price");
         if (!Number.isFinite(peerPoints))
-          cap(3, "같은 단지 거래를 기준으로 가격을 비교했어요", "주변 단지와 비교할 거래가 부족해요");
-        else if (scores.priceReference) cap(3, "가격 비교에 쓴 이 단지의 최근 거래가 1건이에요");
-        else if (verdict.priceRatingCapped) cap(3, "가격 비교에 쓸 자료가 제한적이에요");
+          cap(3, "같은 단지 거래를 기준으로 가격을 비교했어요", false);
+        // 비교 자료의 한계는 등급과 참고 표시에 반영하고, 제목은 평가 내용을 먼저 보여준다.
+        else if (scores.priceReference) cap(3, "가격 비교에 쓴 이 단지의 최근 거래가 1건이에요", false);
+        else if (verdict.priceRatingCapped) cap(3, "가격 비교에 쓸 자료가 제한적이에요", false);
         if (verdict.tradeDrop) cap(3, tradeReduction.replace(/[.。]+$/, ""), null, scoreLevel);
         if (possible < 100)
           cap(3, `확인된 항목 ${possible}점 만점을 100점으로 환산했어요`, "확인할 수 있는 항목만으로 평가했어요");
@@ -19641,8 +19730,10 @@
       const driverText = [priceText, livingDetail, tradeDetail, nearbyDetail][breakdown.indexOf(driver)];
       const headlineLimit = levelWithoutTradeDrop < scoreLevel
         ? limits.find(limit => limit.maxWithoutTradeDrop === levelWithoutTradeDrop) : null;
-      const limitText = headlineLimit?.headline === "price" ? priceText : headlineLimit?.headline || headlineLimit?.copy;
-      const headlineReason = tradeLoweredGrade || driver === breakdown[2] ? `종합 매수 여건은 ${outcome}.` : reason;
+      const limitText = headlineLimit?.headline === false ? ""
+        : headlineLimit?.headline === "price" ? priceText : headlineLimit?.headline || headlineLimit?.copy;
+      const headlineReason = appliedLimit?.headline === false || tradeLoweredGrade || driver === breakdown[2]
+        ? `종합 매수 여건은 ${outcome}.` : reason;
       const lead = !level ? reason : tradeHeadline || limitText || (projectRaisedLevel ? renewal?.outlook : "")
         || driverText || priceText || livingDetail || headlineReason;
       const followUp = [priceText, livingDetail, tradeDetail, nearbyDetail]
@@ -19652,7 +19743,7 @@
         : [lead, followUp];
       const insightHeadline = headline.map(sentence).filter(Boolean).map(copy => copy + ".").join(" ");
       return {...verdict, tone, label, stars:level || null, reconstructionAdjustment:undefined,
-        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectPoints, projectReason, priceBasis}};
+        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectPoints, projectReason, priceBasis, priceText, market, liquidity}};
     }
 
     function zippickActiveRenewalStage(development, evidence) {
@@ -19847,9 +19938,7 @@
     }
 
     function zippickDecisionScoresHtml(item, verdict) {
-      const corridorSource = zippickHasVerifiedMixedCorridor(item)
-        ? '<a class="zpr-sub-src" href="https://kbland.kr/se/c/454" target="_blank" rel="noopener noreferrer">현관 구조 출처: KB부동산 단지정보 ↗</a>' : "";
-      if (verdict.purchaseAssessment) return corridorSource;
+      if (verdict.purchaseAssessment) return "";
       const locationMeaning = zippickLocationHeading(item, verdict);
       const locationEvidence = zippickLocationEvidenceText(item, verdict) || "종합 점수의 세부 근거가 부족해요.";
       const signalMeaning = zippickSignalHeading(item, verdict);
@@ -19858,8 +19947,7 @@
       return `<div class="zpr-summary is-verdict">
           <div><div class="zpr-summary-score">${locationBadge}</div><strong>${esc(locationMeaning)}</strong><small>${esc(locationEvidence)}</small></div>
           <div><div class="zpr-summary-score">${flowBadge}</div><strong>${esc(signalMeaning)}</strong><small>${esc(zippickMarketEvidenceText(item))}</small></div>
-        </div>
-        ${corridorSource}`;
+        </div>`;
     }
 
     function zippickCommonDecisionHtml(item, verdict) {
@@ -19887,32 +19975,47 @@
         .filter(Boolean).map(text => text.replace(/[.。\s]+$/, "")).join(". ");
       let summary;
       if (assessment) {
-        const highPrice = verdict.price === "high" && Number.isFinite(assessment.breakdown[0].points);
-        const priceReason = {label:highPrice && !assessment.priceBasis ? "가격이 비싸요" : "가격 비교",
-          copy:assessment.priceBasis || priceCopy?.replace(/^가격은\s+/, "")
-            .replace(/^이 단지의 평균 거래 가격은 (.+?와 비교하면 )/, "$1평균 거래가는 ")
-            || "비교할 가격 자료가 부족해요."};
-        const tradeReason = verdict.tradeEvidence ? {label:"최근 거래 감소", copy:verdict.tradeEvidence} : null;
-        const livingReason = !tradeReason && !assessment.projectReason
-          ? {label:"거주 여건", copy:livingCopy || "거주 여건을 평가할 자료가 부족해요."} : null;
-        const renewalBonus = Number.isFinite(assessment.score) && assessment.projectPoints > 0
-          ? {label:"단지 정비 가점", copy:`종합 평가에 +${assessment.projectPoints}점을 반영했어요`} : null;
-        const reasons = [priceReason, assessment.projectReason, livingReason, tradeReason, renewalBonus]
-          .filter(Boolean).map(({label, copy}) => {
-            const body = copy.replace(/\s*최근 거래 1건 기준이라 참고해 주세요[.。]?$/, "").replace(/[.。\s]+$/, "");
-            return `<div><dt>${esc(label)}</dt><dd>${esc(body)}.</dd></div>`;
-          }).join("");
+        const firstSentence = copy => String(copy || "").trim().split(/(?<=[.!?。])\s+/, 1)[0].replace(/[.。]+$/, "");
+        const comment = copy => `<p class="zpr-rating-comment">${esc(firstSentence(copy))}.</p>`;
+        const tradeParts = [];
+        if (Number.isFinite(assessment.market)) tradeParts.push("최근 시장 흐름은 " + (assessment.market >= 4 ? "좋은 편" : assessment.market >= 3 ? "보통" : "약한 편"));
+        if (Number.isFinite(assessment.liquidity)) tradeParts.push("하락기 거래 여건은 " + (assessment.liquidity >= 4 ? "좋은 편" : assessment.liquidity >= 3 ? "보통" : "약한 편"));
+        const lifestyle = zippickLifestyleChangeRatingView(item);
+        const comments = {
+          "가격":assessment.priceText || priceCopy || "가격을 비교할 거래 자료가 부족해요",
+          "거주 여건":currentProperty || "거주 여건을 판단할 자료가 부족해요",
+          "거래 여건":verdict.tradeEvidence || (tradeParts.length ? tradeParts.join("이고, ") + "이에요" : "거래 여건을 판단할 자료가 부족해요"),
+          "주변 생활권 변화":lifestyle.state === "scored"
+            ? `주거·교통 계획에 따른 생활권 변화는 ${lifestyle.points >= 4 ? "큰 편이에요" : lifestyle.points >= 3 ? "보통 수준이에요" : "작은 편이에요"}`
+              : item?.futureTransformation?.status === "pending" ? "주거·교통 계획을 확인하고 있어요"
+            : lifestyle.state === "error" ? "생활권 변화 자료를 불러오지 못했어요"
+            : lifestyle.state === "partial" ? "일부 항목만 확인돼 전체 변화를 판단하기 어려워요"
+            : lifestyle.scoreText === "최신 자료 확인 필요" ? "최근 계획이 반영됐는지 확인이 필요해요"
+            : item?.futureTransformation?.planRating?.missingReasons?.transport
+              || item?.futureTransformation?.planRating?.missingReasons?.housing || "주거·교통 계획을 판단할 자료가 부족해요",
+        };
+        const jump = label => `<button type="button" class="zpr-detail-jump" data-zpr-jump="${esc(label)}" aria-label="${esc(label)} 자세히 보기">자세히 보기</button>`;
         const ratings = assessment.breakdown.map(row => {
+          const label = ({"가격":"가격 매력도", "거주 여건":"실거주 여건"})[row.label] || row.label;
           const ratio = Number.isFinite(row.points) ? row.points / row.max : null;
-          const rating = ratio === null ? null
-            : {title:`${row.label} 별점`, ratio, stars:row.stars.toFixed(1)};
+          const rating = ratio === null
+            ? row.label === "주변 생활권 변화" ? zippickSectionRatingData(item, "생활권 변화", verdict.scores) : null
+            : {title:`${label} 별점`, ratio, stars:row.stars.toFixed(1)};
           const grade = row.grade;
-          return `<li><strong>${esc(row.label)}${grade ? ` <span class="zpr-head-rating-grade">· ${grade}</span>` : ""}</strong>${zippickSectionRatingHtml(item, row.label, verdict.scores, rating) || missingRating}</li>`;
+          const score = zippickSectionRatingHtml(item, row.label, verdict.scores, rating) || missingRating;
+          return `<li><div class="zpr-rating-heading"><span>${esc(label)}</span><span class="zpr-rating-meta">${score}${grade ? `<span class="zpr-head-rating-grade">${grade}</span>` : ""}</span></div>${jump(label)}${comment(comments[row.label])}</li>`;
         }).join("");
-        const singleTrade = verdict.priceSource === "single_trade" && !verdict.insightHeadline?.includes("최근 거래 1건 기준");
-        summary = `${singleTrade ? '<p class="zpr-head-single-trade"><strong class="zpr-single-trade-note">최근 거래 1건 기준</strong></p>' : ""}
-          <dl class="zpr-head-reasons" aria-label="매수판정 근거">${reasons}</dl>
-          <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}</ul>`;
+        const developmentSummary = {};
+        const developmentRating = zippickDevelopmentSummaryRatingHtml(item, developmentSummary);
+        const developmentPending = developmentRating.includes('role="status"');
+        const singleTrade = verdict.priceSource === "single_trade" || verdict.scores?.priceReference;
+        const hasPriceScore = Number.isFinite(assessment.breakdown[0]?.points);
+        let priceEvidenceNote = "";
+        if (singleTrade) priceEvidenceNote = "최근 거래 1건 기준";
+        else if (hasPriceScore && verdict.priceSource === "same_complex") priceEvidenceNote = "같은 단지 거래만 비교";
+        else if (hasPriceScore && (verdict.limitedPrice || verdict.priceRatingCapped)) priceEvidenceNote = "가격 비교 자료 제한";
+        summary = `${priceEvidenceNote ? `<p class="zpr-head-price-evidence"><span class="zpr-price-evidence-badge">${esc(priceEvidenceNote)}</span></p>` : ""}
+          <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}<li><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${developmentRating}</span></div>${jump("단지 변화")}${developmentPending ? "" : comment(developmentSummary.comment || assessment.projectReason?.copy || verdict.propertyRenewalSummary || verdict.ownDevelopmentCopy?.headline || "확인된 정비사업 자료가 부족해요")}</li></ul>`;
       } else {
         const panels = verdict.priceTitle ? [
           topic("가격", zippickSectionRatingHtml(item, "가격 비교", verdict.scores)
@@ -19928,7 +20031,6 @@
         ${summary}
         ${tradeCaution ? `<p class="zpr-sub zpr-review-caution"><b class="zpr-overall-caution">주의</b> ${esc(tradeCaution)}</p>` : ""}
         ${zippickDecisionScoresHtml(item, verdict)}
-        ${zippickBuyBandHtml(item, verdict)}
       </header>`;
     }
 
@@ -21807,46 +21909,62 @@
       return model.feasibility;
     }
 
+    function zippickCurrentFarDisplay(model) {
+      const fact = model?.currentFloorAreaRatio;
+      const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
+      if (fact?.status === "confirmed" && Number.isFinite(fact.value) && fact.value > 0) {
+        const label = ({official_project_area:"재건축 검토 구역의 기존 용적률",
+          shared_registered_site:"공동 대지 용적률"})[fact.scope] || "현재 용적률";
+        const source = zippickReconstructionSourceIsOfficial(fact.sourceUrl, true)
+          ? ` <small><a href="${esc(fact.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(fact.sourceLabel)} ↗</a>${fact.asOf ? ` · ${esc(fact.asOf)} 기준` : ""}</small>` : "";
+        return {label, value:fact.value, text:`${format(fact.value)}%`, source,
+          note:fact.scopeNote || fact.sourceLabel};
+      }
+      const evidence = fact?.displayEvidence;
+      if (fact?.status === "unconfirmed" && evidence?.affectsScore === false
+          && ["reference","estimated","planned"].includes(evidence.kind)
+          && !["loading","stale","connection_error","invalid_source","access_denied"].includes(model.status)
+          && Number.isFinite(evidence.value) && evidence.value >= 10 && evidence.value <= 1800) {
+        const valid = url => zippickReconstructionSourceIsOfficial(url, true)
+          || ["https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+              "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23"].includes(url)
+          || /^https:\/\/(?:(?:www\.)?kbland\.kr\/(?:se\/)?c\/\d+|hogangnono\.com\/apt\/[A-Za-z0-9]+(?:\/0)?|(?:(?:docs|m)\.)?aptgin\.com\/home\/popup\/pp_danji\/apt\/[A-Za-z0-9]+)\/?$/.test(url);
+        if (valid(evidence.sourceUrl)) {
+          const approximate = evidence.kind === "estimated";
+          const planned = evidence.kind === "planned";
+          const label = planned ? "계획 용적률" : ({
+            different_households:"대장 용적률", registered_building:"건물 용적률",
+            shared_land:"공동 대지 용적률", permit:"사용승인 당시 용적률",
+            independent_areas:"면적 기준 용적률"
+          })[evidence.scope] || "용적률";
+          const text = (approximate ? "약 " : "") + format(evidence.value) + "%";
+          const tag = planned ? "계획값" : approximate ? "추정값" : "참고값";
+          if (["호갱노노", "KB부동산", "부동산지인"].includes(evidence.sourceLabel)) {
+            return {label, text:text + " · " + tag, source:"", note:evidence.scopeNote,
+              summary:label + " " + text + " (" + tag + ")"};
+          }
+          const urls = Array.isArray(evidence.sourceUrls) ? evidence.sourceUrls : [evidence.sourceUrl];
+          const links = urls.filter(valid).map((url, index) =>
+            '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
+            esc(index ? "근거 " + (index + 1) : evidence.sourceLabel) + ' ↗</a>').join(" · ");
+          const source = " <small>" + links + " · " + esc(evidence.asOf) + " 기준</small>";
+          return {label, text:text + " · " + tag, source, note:evidence.scopeNote,
+            summary:label + " " + text + " (" + evidence.sourceLabel + " " + tag + ")"};
+        }
+      }
+      const pending = model?.status === "loading" || fact?.status === "loading";
+      return {label:"현재 용적률", text:pending ? "확인 중" : "용적률 확인 안 됨", source:"", note:""};
+    }
+
     function zippickReportFloorAreaRatioText(item) {
-      const model = item?.reconstructionConditions ? zippickReconstructionModel(item) : null;
-      const data = model?.redevelopmentPlanning;
-      const planning = data?.planning;
-      const approved = planning?.far?.approved;
-      const evidence = planning?.farEvidence?.approved;
-      if (data?.complexId === String(item?.apartmentId || "") && planning?.dataStatus === "ready"
-          && planning.status !== "conflict" && !planning.conflicts?.length
-          && Number.isFinite(approved) && approved > 0 && evidence?.sources?.some(source =>
-            source.verified === true && zippickFutureSourceIsOfficial(source.url))) {
-        const label = evidence.scope === "project_only" ? "사업시행 인가" : "사업 확정";
-        return `${label} 용적률은 ${approved.toLocaleString("ko-KR", {maximumFractionDigits:2})}%예요`;
+      const model = zippickReconstructionModel(item);
+      const current = zippickCurrentFarDisplay(model);
+      if (current.summary) return current.summary;
+      if (current.value) {
+        const source = model.currentFloorAreaRatio.sourceLabel;
+        return `${current.label}은 ${current.text}예요${source ? ` (${source})` : ""}`;
       }
-      const shared = model?.statutoryAssessment?.sharedSite && model.statutoryAssessment;
-      if (Number.isFinite(shared?.currentFar) && shared.currentFar > 0 &&
-          !["stale", "connection_error", "invalid_source", "access_denied"].includes(model.status)) {
-        return `공동 대지 용적률은 ${shared.currentFar.toLocaleString("ko-KR", {maximumFractionDigits:2})}%예요`;
-      }
-      const facts = model?.profile;
-      const value = zpNum(facts?.floorAreaRatio);
-      const verified = facts?.scope === "whole_registered_site" && ["ready", "partial"].includes(facts.status)
-        && !["stale", "connection_error", "identity_unverified", "invalid_source", "access_denied"].includes(model.status);
-      if (verified && Number.isFinite(value) && value > 0) {
-        return `용적률은 ${value.toLocaleString("ko-KR", {maximumFractionDigits:2})}%예요`;
-      }
-      const reference = facts?.floorAreaRatioReference;
-      const recorded = zpNum(reference?.value);
-      if (verified && reference?.status === "recorded_only"
-          && reference.scope === "all_residential_building_titles"
-          && reference.siteScopeVerified === false && reference.affectsScore === false
-          && Number.isFinite(recorded) && recorded > 0) {
-        return `동별 대장 기재 용적률은 ${recorded.toLocaleString("ko-KR", {maximumFractionDigits:2})}%예요 (단지 전체 미확인)`;
-      }
-      const screening = model?.statutoryAssessment?.preliminaryReview?.current;
-      if (Number.isFinite(screening?.low) && Number.isFinite(screening.high)) {
-        const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
-        const amount = screening.low === screening.high ? format(screening.low) : `${format(screening.low)}~${format(screening.high)}`;
-        return `현재 용적률은 ${amount}%예요${screening.quality === "confirmed" ? "" : " (참고)"}`;
-      }
-      return model?.status === "loading" ? "용적률을 확인하고 있어요" : "용적률은 확인되지 않았어요";
+      return current.text === "확인 중" ? "용적률을 확인하고 있어요" : current.text;
     }
 
     function zippickReconstructionConclusion(item) {
@@ -22080,6 +22198,7 @@
       if (!model) return "";
       const own = zippickOwnDevelopmentModel(item);
       const supply = model.reconstructionSupply;
+      const officialCurrentFar = model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null;
       const projectMetric = (label, value, note = "") => `<tr><th scope="row">${label}</th><td><strong>${value}</strong>${note}</td></tr>`;
       const reconstructionSupplyHtml = (compact = false) => {
         if (!Number.isInteger(supply?.plannedHouseholds) || supply.plannedHouseholds <= 0) return "";
@@ -22161,12 +22280,22 @@
         const numberText = value => Number.isFinite(value) && value > 0 ? Number(value).toLocaleString("ko-KR", {maximumFractionDigits:2}) : null;
         const connectionPending = model.status === "loading" || regulatory.sourceState === "loading";
         const connectionFailed = !connectionPending && regulatory.status === "source_unavailable";
-        const current = regulatory.observed || {};
+        const densityRef = regulatory.coverageReference?.kind === "reference" ? regulatory.coverageReference : null;
+        const sharedCoverage = model.statutoryAssessment?.sharedSite?.buildingCoverage;
+        const current = {...regulatory.observed};
+        if (Number.isFinite(sharedCoverage)) current.buildingCoverageRatio = sharedCoverage;
+        else if (densityRef) current.buildingCoverageRatio = densityRef.value;
         const densityMetrics = [["floorAreaRatio", "현재 용적률"], ["buildingCoverageRatio", "건폐율"]]
-          .filter(([field]) => numberText(current[field]));
+          .filter(([field]) => field === "floorAreaRatio" && officialCurrentFar || numberText(current[field]));
         const densitySummary = densityMetrics
           .map(([field, label]) => {
+            if (field === "floorAreaRatio" && officialCurrentFar) {
+              return `<div><dt>${officialCurrentFar.label}</dt><dd><strong>${officialCurrentFar.text}</strong>${officialCurrentFar.source}</dd></div>`;
+            }
             const value = numberText(current[field]);
+            if (Number.isFinite(sharedCoverage) && field === "buildingCoverageRatio")
+              return `<div><dt>공동 대지 건폐율</dt><dd><strong>${esc(value)}%</strong>${model.statutoryAssessment.sharedSite.coverageEvidence?.kind === "reference" ? " <small>참고값</small>" : ""}</dd></div>`;
+            if (densityRef && field === "buildingCoverageRatio") return `<div><dt>${densityRef.scope === "shared_member" ? "해당 단지 건폐율" : "건폐율"}</dt><dd><strong>${esc(value)}%</strong> <small>참고값</small></dd></div>`;
             return `<div><dt>${label}</dt><dd><strong>${esc(value)}%</strong>${ratioEvidence[field]?.estimated ? " <small>추정</small>" : ""}</dd></div>`;
           }).join("");
         const densitySummaryHtml = densitySummary ? `<dl class="zpr-density-summary">${densitySummary}</dl>` : "";
@@ -22243,7 +22372,8 @@
             projectMetric("수직증축 검토 한도", Number.isInteger(maxAddedFloors)
               ? `최대 ${maxAddedFloors}층` : "적용 한도 확인 전", Number.isInteger(maxAddedFloors) ? labelNote("법령 기준") : ""),
             projectMetric("현재 건폐율", numberText(coverageProof?.value) ? `${numberText(coverageProof.value)}%` : "건축물대장 수치 확인 전", coverageNote),
-            ...(includeCurrentFar ? [projectMetric("현재 용적률", numberText(current.floorAreaRatio)
+            ...(includeCurrentFar ? [officialCurrentFar ? projectMetric(officialCurrentFar.label, officialCurrentFar.text, officialCurrentFar.source)
+              : projectMetric("현재 용적률", numberText(current.floorAreaRatio)
               ? `${numberText(current.floorAreaRatio)}%` : "건축물대장 수치 확인 전", ratioEvidence.floorAreaRatio?.estimated ? labelNote("추정") : "")] : []),
             ...(homes ? [projectMetric("세대수 계획", homes, labelNote(planNote))] : []),
             ...(Number.isInteger(sales) ? [projectMetric("일반분양", `${sales.toLocaleString("ko-KR")}세대`,
@@ -22327,7 +22457,7 @@
         const horizontalScore = potential?.horizontalScore;
         const horizontalConclusion = horizontalScore <= 2 ? "높아 옆으로 넓힐 여건이 좋지 않아요"
           : horizontalScore >= 4 ? "낮아 옆으로 넓힐 여건이 좋아요" : "로, 옆으로 넓힐 여건은 보통이에요";
-        const coverageLabel = coverageProof?.estimated ? "건폐율 추정치가" : "건폐율이";
+        const coverageLabel = coverageProof?.kind === "reference" ? "건폐율 참고값이" : coverageProof?.estimated ? "건폐율 추정치가" : "건폐율이";
         const horizontalDescription = coverage && Number.isInteger(horizontalScore)
           ? `${coverageLabel} ${coverage}%${horizontalScore === 3 ? "" : "로 "}${horizontalConclusion}.`
           : coverage ? `현재 ${coverageProof.estimated ? "건폐율 추정치는" : "건폐율은"} ${coverage}%예요.`
@@ -22424,7 +22554,9 @@
         const ratioBasis = rated && site.targetFar ? site.scoreBasis : renewalCapacity?.basisKind;
         const referenceFar = fundingMatches && funding.targetFar || (rated && site.targetFar ? site.targetFar : renewalCapacity?.targetFar);
         const referenceRatio = numberText(referenceFar);
-        const currentFar = fundingMatches ? funding.currentFar : current.floorAreaRatio;
+        const currentFar = officialCurrentFar
+          ? (model.currentFloorAreaRatio.scope === "whole_registered_site" ? officialCurrentFar.value : null)
+          : fundingMatches ? funding.currentFar : current.floorAreaRatio;
         const currentCoverage = fundingMatches && funding.buildingCoverage !== undefined ? funding.buildingCoverage : current.buildingCoverageRatio;
         const referenceLabel = {
           seoul_far_estimate: "예상 용적률",
@@ -22459,7 +22591,9 @@
           ? projectMetric(label, `${esc(numberText(value))}%`, estimates.has(estimatedKey)
               ? " <small>비슷한 단지로 추정</small>" : ratioEvidence[field]?.estimated ? " <small>추정</small>" : "")
           : missingMetric(label);
-        const currentMetrics = densityMetric("현재 용적률", currentFar, "floorAreaRatio", "currentFar") + gapMetric + areaGrowthMetric
+        const currentMetric = officialCurrentFar ? projectMetric(officialCurrentFar.label, officialCurrentFar.text, officialCurrentFar.source)
+          : densityMetric("현재 용적률", currentFar, "floorAreaRatio", "currentFar");
+        const currentMetrics = currentMetric + gapMetric + areaGrowthMetric
           + densityMetric("건폐율", currentCoverage, "buildingCoverageRatio", "buildingCoverage");
         const fundingNumber = value => value.toLocaleString("ko-KR", {maximumFractionDigits:1});
         const reliefAllocation = fundingMatches && funding.reliefAllocation;
@@ -22593,7 +22727,7 @@
           ? ratingHtml("재건축", funding, paired ? "" : funding.referenceRating ? "일반분양 여력 · 참고" : "일반분양 여력", "일반분양 여력")
           : rated ? ratingHtml("재건축", site, paired ? "" : activeProject ? "건축 여력" : "재건축 건축 여력") : "";
         const reconstructionOption = model.redevelopmentPlanning?.complexId === String(model.apartmentId || "") || model.statutoryAssessment
-          ? zippickPlanningHtml(zippickReconstructionPlanningData(model), regulatory, reconstructionSupply, renewalSummary, paired)
+          ? zippickPlanningHtml(zippickReconstructionPlanningData(model), regulatory, reconstructionSupply, renewalSummary, paired, officialCurrentFar)
           : `<section class="zpr-renewal-option" aria-label="재건축 평가"${fundingHeadline ? " data-reconstruction-funding-rated" : ""}>
             ${paired ? zippickRenewalChoiceHeading("재건축", legacyRating)
               : legacyRating || `<span class="zpr-section-rating">${activeProject ? "건축 여력" : "재건축 건축 여력"}</span>`}
@@ -22622,7 +22756,7 @@
         if (activeProject) return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-active>${options}</div>`;
         const comparisonHtml = `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" aria-label="재건축과 리모델링 적용 기준 비교">
           ${options}
-          ${connectionPending ? '<p role="status" class="zpr-score-note">건축물대장과 필지 자료를 운영 원본과 대조하고 있어요.</p>' : ""}
+          ${connectionPending ? `<p role="status" class="zpr-score-note">${spinnerHtml("small")} 건축물대장과 필지 자료를 운영 원본과 대조하고 있어요.</p>` : ""}
           ${referencePeersHtml}
           <details class="zpr-evidence-details"><summary>${model.statutoryAssessment ? "단지 건축 자료 보기" : "건축 여력 근거 보기"}</summary>
             ${detailsHtml}
@@ -22651,7 +22785,9 @@
       const assessment = zippickReconstructionFeasibility(item);
       const isRemodeling = own?.status === "confirmed" && own.rating?.projectType === "remodeling";
       const assessed = ["assessed", "conditional"].includes(assessment?.status);
-      const facts = model.profile || {};
+      const facts = officialCurrentFar ? {...model.profile,
+        floorAreaRatio:model.currentFloorAreaRatio.scope === "whole_registered_site" ? officialCurrentFar.value : null,
+        floorAreaRatioReference:null} : model.profile || {};
       const numeric = value => Number.isFinite(Number(value)) && Number(value) > 0;
       const percent = value => numeric(value) ? `${Number(value).toLocaleString("ko-KR", {maximumFractionDigits:2})}%` : "자료 없음";
       const basis = model.basis;
@@ -22738,7 +22874,8 @@
       const evidenceRows = [];
       const addRow = (label, value, meaning) => evidenceRows.push(`<tr><th scope="row">${label}</th><td>${value}</td><td>${meaning}</td></tr>`);
       const factPercent = field => unresolvedField(field) ? "수치 충돌 · 평가 제외" : percent(facts[field]);
-      if (facts.scope) addRow("현재 용적률", factPercent("floorAreaRatio"), facts.fieldSources?.floorAreaRatio?.kind === "registered_attribute_confirmation" ? "국토부·지자체 대장의 기재값 일치 · 면적 검증과 구분" : "현재 건축 밀도");
+      if (officialCurrentFar) addRow(officialCurrentFar.label, officialCurrentFar.text + officialCurrentFar.source, esc(officialCurrentFar.note));
+      else if (facts.scope) addRow("현재 용적률", factPercent("floorAreaRatio"), facts.fieldSources?.floorAreaRatio?.kind === "registered_attribute_confirmation" ? "국토부·지자체 대장의 기재값 일치 · 면적 검증과 구분" : "현재 건축 밀도");
       const farReference = facts.floorAreaRatioReference;
       if (!numeric(facts.floorAreaRatio) && farReference?.status === "recorded_only"
           && farReference.scope === "all_residential_building_titles"
@@ -22888,7 +23025,7 @@
           </tbody></table></details></div></div>`;
     }
 
-    function zippickPlanningHtml(data, regulatory = {}, supplyHtml = "", renewalSummary = null, paired = false) {
+    function zippickPlanningHtml(data, regulatory = {}, supplyHtml = "", renewalSummary = null, paired = false, officialCurrentFar = null) {
       if (!data?.planning) return "";
       const {planning} = data;
       const current = data.current?.zoning ? data.current : regulatory.statutoryAssessment?.zoningSource;
@@ -22949,7 +23086,7 @@
       const observed = regulatory.observed || {};
       const statutory = regulatory.statutoryAssessment;
       const screening = statutory?.preliminaryReview;
-      const screeningLabel = screening?.kind === "verified_facts" ? "확인된 여건"
+      const screeningLabel = screening?.preliminary ? "재건축 예비평가" : screening?.kind === "verified_facts" ? "확인된 여건"
         : screening?.kind === "threshold" ? "비교 기준" : "참고 시나리오";
       const reference = statutory?.basis === "national_residential_maximum" ? statutory : planning.zoningReferenceAssessment;
       const ordinance = planning.zoningReferenceAssessment?.ordinance || reference?.ordinance;
@@ -23083,13 +23220,28 @@
             : assessment ? "재건축 사업성을 보려면 현재 용적률을 확인해야 해요"
             : awaitingPlan ? "계획 기준 검토 필요"
             : hasPlanEvidence ? statusLabels[planning.status] || statusLabels.unknown : "재건축 사업성 검토 필요");
+      const candidate = regulatory.coverageReference;
+      const coverageUrl = url => /^https:\/\/(?:(?:www\.)?kbland\.kr\/(?:se\/)?c\/\d+|hogangnono\.com\/apt\/[A-Za-z0-9]+(?:\/0)?|(?:(?:docs|m)\.)?aptgin\.com\/home\/popup\/pp_danji\/apt\/[A-Za-z0-9]+)\/?$/.test(url) || zippickReconstructionSourceIsOfficial(url, true);
+      const coverageRef = (!reference?.sharedSite || candidate?.scope === "shared_member") && candidate?.affectsScore === false
+        && ["planned","reference"].includes(candidate.kind) && coverageUrl(candidate.sourceUrl)
+        && Number.isFinite(candidate.value) && candidate.value > 0 && candidate.value <= 100 ? candidate : null;
+      const coverageLinks = coverageRef?.kind === "planned" ? (coverageRef.sourceUrls || [coverageRef.sourceUrl]).filter(coverageUrl)
+        .map((url,i) => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">'
+          + esc(i ? "근거 " + (i+1) : coverageRef.sourceLabel) + ' ↗</a>').join(" · ") : "";
       const densityRows = [["floorAreaRatio", "현재 용적률"], ["buildingCoverageRatio", "건폐율"]]
-        .map(([field, label]) => field === "floorAreaRatio" && assessment?.currentFarSource
+        .map(([field, label]) => field === "floorAreaRatio" && officialCurrentFar
+          ? row(officialCurrentFar.label, officialCurrentFar.text + officialCurrentFar.source, officialCurrentFar.note)
+          : field === "floorAreaRatio" && assessment?.currentFarSource
           ? row(projectComparison ? "기존 용적률" : label, `${format(currentFar)}%`,
             assessment.currentFarSource.sourceLabel || "건축물대장의 대지·연면적으로 계산")
+          : field === "buildingCoverageRatio" && coverageRef
+          ? row(coverageRef.kind === "planned" ? "계획 건폐율"
+            : coverageRef.scope === "shared_member" ? "해당 단지 건폐율 · 참고값" : "건폐율 · 참고값",
+            format(coverageRef.value) + "%" + (coverageLinks ? " <small>" + coverageLinks + " · " + esc(coverageRef.asOf) + " 기준</small>" : ""), coverageRef.scopeNote)
           : reference?.sharedSite
             ? field === "buildingCoverageRatio" && Number.isFinite(reference.sharedSite.buildingCoverage)
-              ? row(label, `${format(reference.sharedSite.buildingCoverage)}%`, "공동 대지 건축물대장")
+              ? row("공동 대지 건폐율", `${format(reference.sharedSite.buildingCoverage)}%`,
+                reference.sharedSite.coverageEvidence?.method || "공동 대지 건축물대장")
               : row(label, "공동 대지 대장 수치 확인 전")
             : Number.isFinite(observed[field]) && observed[field] > 0
           ? row(label, `${format(observed[field])}%`, regulatory.ratioEvidence?.[field]?.estimated ? "추정" : "")
@@ -23098,17 +23250,28 @@
       const chartCurrent = rated ? currentFar : screeningVerdict?.currentFar;
       const chartTarget = rated ? targetFar : screeningVerdict?.targetFar;
       const chartPoints = rated ? stars : screeningVerdict?.referencePoints;
-      const basis = rated ? ({conditionalMax:"조건부 기준",
+      const basis = screening?.preliminary ? "예비평가" : rated ? ({conditionalMax:"조건부 기준",
         national_residential_maximum:"법령상 최대 기준", upper:"공식 상한 기준"}[assessment?.basis] || "") : "";
+      const supplyScenario = statutory?.supplyScenario;
+      const growthKnown = Number.isFinite(supplyScenario?.growthPercent) && Number.isInteger(supplyScenario?.addedHouseholds);
+      const supplyPreview = supplyScenario && (growthKnown || supplyScenario.basis === "seoul_inventory")
+        ? `<div class="zpr-far-foot" data-zpr-supply-scenario>
+          <p><strong>${growthKnown ? `${format(supplyScenario.existingHouseholds)}세대 → ${format(supplyScenario.plannedHouseholds)}세대
+            (${signedPercent(supplyScenario.growthPercent)})` : `사업 구역 전체 계획 ${format(supplyScenario.plannedHouseholds)}세대`}</strong></p>
+          <small>${supplyScenario.basis === "seoul_inventory" ? `${link(supplyScenario.sourceUrl,"서울시 신속통합기획")} · ${esc(supplyScenario.stage)} · ${esc(supplyScenario.asOf)} 기준` : "정비구역 지정 당시 계획"}
+          <br>${growthKnown ? "세대수 변화는 계획안 기준이에요. 일반분양 물량과 분담금은 따로 확인해야 해요." : "단지와 사업 구역의 범위가 달라질 수 있어 증가율은 계산하지 않았어요."}</small>
+        </div>` : "";
       const referenceScenario = !rated && screening?.kind === "comparison" && !mixedRange;
       const headroom = rated || referenceScenario ? zippickFarHeadroomCard({
         current:chartCurrent, target:chartTarget,
         currentLabel:rated ? comparisonBase : screening.current.label,
         targetLabel:rated ? comparisonLabel : screening.target.label,
-        coverage:reference?.sharedSite ? reference.sharedSite.buildingCoverage : observed.buildingCoverageRatio,
-        coverageNote:reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
+        coverage:coverageRef?.kind === "reference" ? coverageRef.value : reference?.sharedSite ? reference.sharedSite.buildingCoverage : observed.buildingCoverageRatio,
+        coverageNote:coverageRef?.scope === "shared_member" ? "해당 단지 참고값" : coverageRef?.kind === "reference" ? "참고값" : reference?.sharedSite?.coverageEvidence?.kind === "reference" ? "공동 대지 참고값" : reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
+      const scenarioNotes = (screening?.preliminary
+        ? `<p class="zpr-score-note" data-zpr-preliminary>연면적 증가 여력 예비평가예요. ${esc(screening.useRestriction || "실제 허용 규모와 사업 수익성은 확정되지 않았어요.")}</p>` : "") + supplyPreview;
       const rating = headroom ? {metric:"용적률 여력", points:chartPoints, basis} : null;
       if (combined && !paired && rating) renewalSummary.rating = rating;
       const insight = `
@@ -23171,7 +23334,7 @@
           ${scoreReviewReason && scoreReviewReason !== screeningDetail && scoreReviewReason !== screening.target?.note
             ? `<p>${esc(scoreReviewReason)}</p>` : ""}
           ${!headroom ? "<p>실제 건축 규모와 비용은 정비계획과 설계에 따라 달라져요.</p>" : ""}
-          <p>${[screening.source, ...(screening.current?.sources || [])].filter(Boolean)
+          <p>${[screening.source, ...(screening.current?.sources || [])].filter(source => source && !["호갱노노","KB부동산","부동산지인"].includes(source.label))
             .map(source => link(source.url, source.label)).join(" · ")}</p>
         </details>` : ""}
         ${reference?.useRestriction ? `<p class="zpr-score-note">${esc(reference.useRestriction)}</p>` : ""}
@@ -23222,8 +23385,9 @@
           <header><h5>${esc(renewalSummary.text.replace(/[.。]+$/, "") + ".")}</h5></header>
           ${renewalSummary.timeline}
           ${headroom || '<p class="zpr-score-note">용적률 여력 · 자료 확인 필요</p>'}
+          ${scenarioNotes}
           <details class="zpr-details"><summary>용적률 근거 보기</summary>${details}</details>
-        </article>` : headroom + details}
+        </article>` : headroom + scenarioNotes + details}
       </section>`;
     }
 
@@ -23235,7 +23399,8 @@
       if (!plan) return legacy;
       const regulatory = model.aiReview?.regulatoryComparison || {};
       const planning = zippickPlanningHtml(plan, {...regulatory,
-        statutoryAssessment:regulatory.statutoryAssessment || model.statutoryAssessment}, "", zippickDevelopmentRatingView(item));
+        statutoryAssessment:regulatory.statutoryAssessment || model.statutoryAssessment}, "", zippickDevelopmentRatingView(item),
+        false, model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null);
       if (legacy) {
         const section = legacy.includes("data-zpr-reconstruction-section") ? legacy
           : legacy.replace(/^<section(?=\s|>)/, "<section data-zpr-reconstruction-section");
@@ -23637,7 +23802,9 @@
         title:analysis?.status === "stale" || plan?.status === "stale"
           ? "생활권 변화 · 최신 자료 확인 필요" : "생활권 변화 · 평가 자료 부족",
         scoreText:analysis?.status === "stale" || plan?.status === "stale"
-          ? "최신 자료 확인 필요" : "평가 자료 부족",
+          ? "최신 자료 확인 필요" : plan?.transportCoverage?.status === "location_unresolved"
+            ? "단지 위치 확인 필요" : plan?.transportCoverage?.status === "catalogue_unavailable"
+            ? "지역 계획 자료 확인 필요" : "평가 자료 부족",
         state:"missing",
       };
     }
@@ -24545,6 +24712,101 @@
       </span>`;
     }
 
+    function zippickDevelopmentSummaryRatingHtml(item, summary = {}) {
+      const stageRating = zippickSectionRatingData(item, "단지 변화");
+      const stage = zippickSectionRatingHtml(item, "단지 변화", null, stageRating);
+      const own = zippickOwnDevelopmentModel(item);
+      const unrated = !stage && own?.status === "confirmed" && own.rating?.state === "missing"
+        && own.rating.version === "own-development-stage-v3" && own.rating.sourceStage
+        && !own.rating.code && ["reconstruction", "remodeling"].includes(own.rating.projectType)
+        && own.projects?.some(project => project.stageLabel === own.rating.sourceStage)
+        && zippickDevelopmentPolicyKind(own.projects) === own.rating.projectType;
+      const projectType = unrated ? own.rating.projectType : stageRating?.projectType;
+      let progress = "";
+      if (stage || unrated) {
+        const kind = {reconstruction:"재건축", remodeling:"리모델링", renewal:"정비사업"}[projectType] || "정비사업";
+        progress = `<small class="zpr-head-rating-grade">${kind} · ${esc(unrated ? own.rating.sourceStage : stageRating.stageLabel || "추진 단계")}</small>${stage}`;
+        if (!["reconstruction", "remodeling"].includes(projectType)) return progress;
+      }
+
+      const model = zippickReconstructionModel(item);
+      const regulatory = model?.aiReview?.regulatoryComparison;
+      const status = text => `<span class="zpr-section-rating is-missing">${text}</span>`;
+      const loading = () => `<span class="zpr-section-rating is-missing" role="status">${spinnerHtml("small")} 자료 확인 중</span>`;
+      if (model?.status === "loading" || regulatory?.sourceState === "loading") return progress + loading();
+      if (["completed", "cancelled"].includes(model?.projectPlan?.status)
+          || own?.status === "completed_or_cancelled") return status("사업 종료");
+      const sameSite = regulatory?.version === "renewal-regulatory-v1"
+        && ["apartmentId", "province", "district", "legalDong", "jibun"]
+          .every(key => String(regulatory.identity?.[key] || "") === String(model.identity?.[key] || ""));
+      if (!sameSite || regulatory.sourceState || regulatory.status === "source_unavailable"
+          || ["stale", "connection_error", "invalid_source", "access_denied", "license_unverified"].includes(model.status)) {
+        return item?.reconstructionLoading ? progress + loading() : progress || status(model ? "자료 확인 필요" : "평가 자료 부족");
+      }
+      const statutory = regulatory?.statutoryAssessment || model?.statutoryAssessment;
+      const planning = model?.redevelopmentPlanning;
+      const far = planning && planning.complexId === String(model.apartmentId || "")
+        ? planning.planning?.farAssessment || planning.planning?.zoningReferenceAssessment : null;
+      const valid = points => Number.isInteger(points) && points >= 1 && points <= 5;
+      const site = regulatory.siteAssessment;
+      const sitePoints = site?.title && regulatory.headline?.startsWith(site.title) ? site.stars : null;
+      const rebuild = statutory ? (statutory.status === "ready" ? statutory.stars : null) : far?.stars ?? sitePoints;
+      const scenario = statutory?.preliminaryReview;
+      const reference = scenario?.kind === "comparison" && scenario.target?.basis !== "zone_limits_scenario"
+        && [scenario.verdict?.currentFar, scenario.verdict?.targetFar].every(value => Number.isFinite(value) && value > 0)
+        ? scenario.verdict.referencePoints : null;
+      const remodeling = regulatory?.remodelingAssessment;
+      const beforeRemodelingAge = remodeling?.status === "under_age" || model?.aiReview?.remodelingAge?.ageConditionMet === false
+        || regulatory?.methods?.some(row => row.method === "remodeling" && row.ageStatus === "not_yet");
+      const rating = (title, points) => valid(points)
+        ? `<small class="zpr-head-rating-grade">${title} · ${points >= 4 ? "높음" : points === 3 ? "보통" : "낮음"}</small>${zippickSectionRatingHtml(item, "단지 변화", null,
+          {title, points, ratio:points / 5, stars:points.toFixed(1)})}` : "";
+      const rebuildRating = valid(rebuild) ? rating("재건축 여력", rebuild) : rating(scenario?.preliminary ? "재건축 여력 예비평가" : "재건축 여력 참고", reference);
+      const remodelingRating = beforeRemodelingAge ? "" : rating("리모델링 여력 참고", remodeling?.stars);
+      if (progress) {
+        const isRemodeling = projectType === "remodeling";
+        const capacity = isRemodeling ? remodelingRating : rebuildRating;
+        if (!capacity) {
+          if (item?.reconstructionLoading) return progress + loading();
+          const missing = {
+            building_source_unavailable:"건축물대장과 단지 정보가 일치하는지 확인해야 재건축 여력을 평가할 수 있어요.",
+            verified_current_far_missing:"현재 용적률을 확인해야 재건축 여력을 평가할 수 있어요.",
+            mixed_site_building_scope:"용도지역별로 건물이 차지하는 범위를 확인해야 재건축 여력을 평가할 수 있어요.",
+            shared_site_review:"공동 대지에서 이 단지가 차지하는 범위를 확인해야 재건축 여력을 평가할 수 있어요.",
+          };
+          summary.comment = isRemodeling
+            ? beforeRemodelingAge ? "리모델링 검토 연한을 확인해야 해요."
+              : remodeling?.reason || "증축 여력을 평가하려면 자료를 더 확인해야 해요."
+            : missing[statutory?.reasonCode] || "재건축 여력을 평가하려면 자료를 더 확인해야 해요.";
+          return progress;
+        }
+        const combined = progress + `<span class="zpr-capacity-summary">${capacity}</span>`;
+        if (isRemodeling) {
+          const {horizontalScore, verticalScore, stars} = remodeling;
+          const level = ["매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요"];
+          const comparable = remodeling.scoreVersion === "potential-v1" && valid(horizontalScore)
+            && valid(verticalScore) && Math.max(horizontalScore, verticalScore) === stars;
+          const subject = !comparable ? "리모델링 여력은" : horizontalScore === verticalScore
+            ? "수평·수직 증축 여력은 모두" : horizontalScore > verticalScore
+              ? "옆으로 넓히는 수평증축 여력은" : "층을 올리는 수직증축 여력은";
+          summary.comment = `${subject} ${level[stars - 1]}.`;
+          return combined;
+        }
+        const assessed = valid(rebuild);
+        const basis = assessed ? statutory : scenario.verdict;
+        const grade = (assessed ? rebuild : reference);
+        const level = grade >= 4 ? "높아요" : grade === 3 ? "보통이에요" : "낮아요";
+        const current = basis?.currentFar;
+        const target = basis?.targetFar;
+        const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
+        const comparison = [current, target].every(value => Number.isFinite(value) && value > 0)
+          ? `용적률 ${format(current)}%를 기준값 ${format(target)}%와 비교하면 ` : "";
+        summary.comment = `${comparison}연면적을 늘릴 여력은 ${level}`;
+        return combined;
+      }
+      return rebuildRating + remodelingRating || (item?.reconstructionLoading ? loading() : status("평가 자료 부족"));
+    }
+
     function zippickOverallRatingHtml(verdict, label) {
       if (verdict?.common) {
         const sentences = String(verdict.insightHeadline || verdict.reviewHeadline || "").split(/(?<=\.)\s+/);
@@ -24569,7 +24831,7 @@
           || verdict.reconstructionAdjustment && verdict.priceDisagreement ? esc(text.join(" "))
           : `${esc(headlineText)}${detailText ? ` <span class="zpr-overall-detail">${esc(detailText)}</span>` : ""}`;
         return `<div class="zpr-overall-verdict is-common">
-          <span class="zpr-verdict-tag is-${esc(verdict.tone || "missing")}${grade ? " is-graded" : ""}">${stamp}</span>
+          <span class="zpr-verdict-tag is-${esc(verdict.tone || "missing")}${grade ? " is-graded" : ""}${stampGrade === "좋은 편" ? " is-good-leaning" : ""}">${stamp}</span>
           <h3 class="zpr-overall-opinion">${headline.replace("최근 거래 1건 기준이라 참고해 주세요", '<strong class="zpr-single-trade-note">최근 거래 1건 기준이라 참고해 주세요</strong>')}</h3>
         </div>`;
       }
@@ -24583,6 +24845,18 @@
         ${caution ? `<span class="zpr-overall-caution">${esc(caution)}</span>` : ""}
       </div>`;
     }
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-zpr-jump]");
+      if (!button) return;
+      const report = button.closest(".zippick-report");
+      const target = Array.from(report.querySelectorAll("[data-zpr-target]"))
+        .find(section => section.dataset.zprTarget === button.dataset.zprJump);
+      if (!target) return;
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+    });
 
     function zippickNumberSteps(html, item, reportScores) {
       let step = 0;
@@ -25994,7 +26268,7 @@
         : latestTier === 0 ? "싸게 거래된 이유가 있는지 층·향·집 상태를 확인하세요."
         : latestTier === 1 ? peakText
           ? `요즘 시세대로 사도 ${peakText.buying} 사는 거예요. 다음 거래를 지켜보세요.`
-          : "같은 층과 상태의 다른 거래도 확인하면 더 안전해요."
+          : ""
         : latestTier === 2 ? "같은 층·향·상태라면 비싼 편이에요. 차이가 없다면 협상하세요."
         : hiddenReason || "비슷한 면적의 최근 실거래 위치를 확인할 수 없어요.";
       const chartLabel = `${floorLimited ? "여러 층 거래 기준 참고 가격대. " : ""}${cells.map(([label, range]) => `${label} ${range}`).join(", ")}.${showLatest ? ` 최근 실거래 ${transactionMoney(latestPrice)}.` : ""}`;
@@ -26006,10 +26280,10 @@
           </div>
           ${priorPins ? `<div class="zpr-buy-band-prior-rail" role="group" aria-label="${esc(prior.label)}" style="--zpr-prior-lanes:${lanes.length}">${priorPins}</div>` : ""}
         </div>
-        <div class="zpr-buy-band-conclusion" role="status">${floorLimited ? "여러 층 거래 기준이에요. " : ""}${esc(conclusion)}</div>`;
+        ${conclusion ? `<div class="zpr-buy-band-conclusion" role="status">${floorLimited ? "여러 층 거래 기준이에요. " : ""}${esc(conclusion)}</div>` : ""}`;
     }
 
-    function zippickBuyBandHtml(item, verdict) {
+    function zippickBuyBandHtml(item, verdict, headingHtml = "") {
       const basis = zippickPriceCheckBasis(item);
       const valuation = item?.valuation || {};
       const latestTrade = zippickLatestTradeDetails(item);
@@ -26021,7 +26295,7 @@
         latestTrade.floor ? `${latestTrade.floor}층` : ""].filter(Boolean).join(" · ");
       const latestDetail = `${Number.isFinite(latestPrice) && latestPrice > 0 ? esc(transactionMoney(latestPrice)) : "가격 확인 중"} · ${esc(latestMeta || "거래 날짜·면적 확인 중")}`;
       const bandEvidence = verdict?.bandEvidence;
-      const bandHeading = '<span class="zpr-kicker" data-zpr-step="같은 단지 실거래 비교"></span>';
+      const bandHeading = headingHtml || '<span class="zpr-kicker" data-zpr-step="같은 단지 실거래 비교"></span>';
       const reconnecting = bandEvidence ? bandEvidence.loading
         : valuation.status === "loading" || valuation.status === "ready" && !zippickValuationMatchesTrade(item);
       const absentTrade = item?.latestTradeStatus === "no_selected_area_trade";
@@ -26032,7 +26306,6 @@
         <p>${esc(reconnecting ? "선택한 평형의 최근 거래와 비교 가격대를 다시 연결하고 있어요." : absentTrade ? absentReason : valuation.reason || "비슷한 조건의 거래가 부족해 가격을 판단하기 어려워요.")}</p>
         <p>가격 자료가 부족해도 단지 조건과 거래 흐름은 아래에서 따로 볼 수 있어요.</p>
         <p class="zpr-buy-band-meta">가장 최근 실거래 · ${latestDetail}</p>
-        ${zippickBandTradeHistoryHtml(item)}
       </div>`;
       const showLatest = Number.isFinite(latestPrice) && latestPrice > 0
         && zippickBuyBandTradeMatchesArea(item);
@@ -26056,10 +26329,14 @@
         ? `직전 거래는 ${transactionMoney(prior.previousTrade.originalPriceEok)}이었어요. 이번에는 `
         : "";
       const historicalMeaning = ["저렴해요", "적정해요", "비싸요"][latestTier];
+      const comparisonScope = valuation.areaScope || zippickTradeAreaScope(item);
+      const usesAreaRange = comparisonScope && (comparisonScope.maxSqm - comparisonScope.minSqm > 2
+        || /\d\s*[~〜–-]\s*\d/.test(comparisonScope.label || ""));
+      const comparisonTradeCopy = usesAreaRange ? "선택한 면적 범위의 실거래가" : "같은 평형 실거래가";
       const headline = latestTier < 0 ? "최근 거래 가격은 판단할 수 없어요. 선택한 면적의 거래를 확인하지 못했어요"
         : historicalOnly ? `최근 실거래 ${price}은 과거 거래 기준으로 ${historicalMeaning}. 현재 시세는 판단하기 어려워요`
         : latestTier === 2 ? `${previousTradeIntro}${price}으로 이 단지의 최근 시세보다 비싸게 거래됐어요`
-        : `최근 거래 ${price}은 ${latestTier === 0 ? "이 단지에서 저렴한 편이에요" : "같은 단지의 비슷한 집 거래와 비교하면 적정한 가격에 거래됐어요"}${peakText ? `. 다만 ${peakText.caution}` : ""}`;
+        : `최근 거래 ${price}은 ${latestTier === 0 ? "이 단지에서 저렴한 편이에요" : `단지 내 ${comparisonTradeCopy}와 비교해 적정한 수준이에요`}${peakText ? `. 다만 ${peakText.caution}` : ""}`;
       const sampleCount = [valuation?.dataQuality?.sampleCount, basis.count].map(zpNum)
         .find(count => Number.isInteger(count) && count > 0);
       const comparisonCount = sampleCount
@@ -26091,7 +26368,6 @@
         ${indexHtml}
         <div class="zpr-buy-band-result">${zippickBuyBandResultHtml(basis.low, basis.high, latestPrice, showLatest, peak, latestTrade.date, latestTrade.floor, valuation.floorComparison || {status:"unknown"}, hiddenReason, referenceOnly, historicalOnly, prior)}</div>
         ${trendChartHtml ? `<section class="zpr-buy-band-flow budget-sparkline" data-sparkline aria-label="최근 2년 가격 흐름"><strong class="zpr-buy-band-flow-title">최근 2년 가격 흐름</strong>${trendChartHtml}</section>` : ""}
-        ${zippickBandTradeHistoryHtml(item)}
         ${showLatest ? "" : `<p class="zpr-buy-band-limit">${esc(hiddenReason)}</p>`}
       </div>`;
     }
@@ -26133,7 +26409,6 @@
           <div><div class="zpr-summary-score">${locationBadge}</div><strong>${esc(locationMeaning)}</strong><small>${esc(locationEvidence || `단지·입지 ${Number.isFinite(location) ? `${Math.round(location)}점` : "점수 없음"}. 세부 근거 자료가 더 필요해요.`)}</small></div>
           <div><div class="zpr-summary-score">${flowBadge}</div><strong>${esc(signalMeaning)}</strong><small>${esc(zippickMarketEvidenceText(item))}</small></div>
         </div>
-        ${zippickHasVerifiedMixedCorridor(item) ? '<a class="zpr-sub-src" href="https://kbland.kr/se/c/454" target="_blank" rel="noopener noreferrer">현관 구조 출처: KB부동산 단지정보 ↗</a>' : ""}
         ${zippickBuyBandHtml(item, verdict)}
       </header>`;
     }
@@ -26308,23 +26583,14 @@
         </details>`;
     }
 
-    function zippickBandTradeHistoryHtml(item) {
-      const transactions = (item.roneEstimate?.adjustedTransactions || []).slice()
-        .filter(row => zpNum(row.originalPriceEok) > 0 && row.dealDate)
-        .sort((a, b) => String(b.dealDate).localeCompare(String(a.dealDate))).slice(0, 8);
-      return `<details class="zpr-details"><summary>${esc(candidateDisplayName(item) || "이 단지")} 실거래 보기</summary>
-          ${transactions.length ? zippickReportTable(["계약일", "전용면적", "층", "신고 가격"], transactions.map(row => [esc(row.dealDate), esc(row.exclusiveArea ? `${row.exclusiveArea}㎡` : "미확인"), esc(row.floor === undefined || row.floor === null || row.floor === "" ? "미확인" : `${row.floor}층`), esc(transactionMoney(row.originalPriceEok))])) : "<p>개별 거래 자료가 아직 없어요.</p>"}
-          <p>최근 계약한 거래 최대 8건이에요. 출처: 국토교통부 실거래 자료.</p>
-        </details>`;
-    }
-
-    function zippickPriceEvidenceHtml(item, reportAssessment = null) {
+    function zippickPriceEvidenceHtml(item, reportAssessment = null, headingHtml = "") {
       const assessment = reportAssessment || zippickPriceAssessment(item);
       const subheading = reportAssessment?.ready
         ? zippickPriceGapSentence({...item.priceComparison, method:assessment.method, referencePast:assessment.referencePast})
         : assessment.subheading;
-      return `<section class="zpr-section" aria-label="가격 비교">
-        <span class="zpr-kicker" data-zpr-step="가격 비교"></span>
+      const heading = headingHtml || '<span class="zpr-kicker" data-zpr-step="가격 비교"></span>';
+      return `<section class="zpr-section" aria-label="주변 단지와 가격 비교">
+        ${heading}
         <div class="zpr-price-summary">
           ${assessment.referenceOnly ? '<p class="zpr-price-subtitle">다른 단지 실거래 · 참고 자료</p>' : ""}
           <h5>${assessment.loading ? '<span class="loading-spinner loading-spinner--small" aria-hidden="true"></span> ' : ""}${esc(assessment.heading)}${assessment.lowData ? ' <span class="zpr-data-badge">자료 적음</span>' : ""}</h5>
@@ -26336,6 +26602,28 @@
           <ul>${assessment.singleTrade.peers.map(peer => `<li>${esc(peer.name)} · 거래 ${esc(peer.transactionCount)}건 · 중간값 ${esc(peer.averagePriceEok)}억 원</li>`).join("")}</ul>
         </details>` : ""}
         ${zippickPriceComparisonHtml(item, assessment)}
+      </section>`;
+    }
+
+    function zippickPriceDetailHtml(item, verdict) {
+      const subheading = (title, ratingLabel) => `<div class="zpr-section-top">
+        <span class="zpr-price-detail-subtitle">${title}</span>
+        ${zippickSectionRatingHtml(item, ratingLabel, verdict.scores)}
+      </div>`;
+      const comparison = verdict.peerPriceAssessment;
+      const peerComparison = zippickPriceEvidenceHtml(item, comparison,
+        subheading("주변 단지와 가격 비교", "가격 비교"));
+      const ownComparison = zippickBuyBandHtml(item, verdict,
+        subheading("같은 단지의 최근 거래", "같은 단지 실거래 비교"));
+      const hasPeerComparison = comparison.singleTrade || (comparison.ready && !comparison.referenceOnly);
+      const hasLatestTrade = item.latestTradeStatus !== "no_selected_area_trade"
+        && zippickLatestTradeDetails(item).price > 0 && zippickBuyBandTradeMatchesArea(item);
+      const ownFirst = verdict.priceSource === "same_complex" || (!hasPeerComparison && hasLatestTrade);
+      return `<section class="zpr-section zpr-price-detail" aria-label="가격 매력도 상세">
+        <span class="zpr-kicker" data-zpr-step="가격 매력도 상세" data-zpr-heading-ready>가격 매력도 상세</span>
+        <div class="zpr-price-detail-comparisons">
+          ${ownFirst ? ownComparison + peerComparison : peerComparison + ownComparison}
+        </div>
       </section>`;
     }
 
@@ -26491,8 +26779,9 @@
           item.reportAreaOptions = report.reportAreaOptions || [];
           if (report.priceDataCollection) item.priceDataCollection = report.priceDataCollection;
           item.reportScope = report.reportScope;
-          if (report.reportScope === "renewal_only" && zippickReconstructionModel({...item, reconstructionConditions:report.reconstructionConditions})) {
+          if (zippickReconstructionModel({...item, reconstructionConditions:report.reconstructionConditions})) {
             item.reconstructionConditions = report.reconstructionConditions;
+            if (report.reconstructionFunding) item.reconstructionFunding = report.reconstructionFunding;
           }
           const identityFields = ["apartmentId", "kaptCode", "complexNo", "legalDong", "jibun"];
           const identityConflict = identityFields.some(key => item[key] && report[key] && String(item[key]) !== String(report[key]));
@@ -26544,7 +26833,7 @@
       const conditions = item.reconstructionConditions;
       const regulatory = conditions?.aiReview?.regulatoryComparison;
       if (!force && item.priceDataCollection?.sourceStatus === "ready" && regulatory
-          && !regulatory.sourceState && (item.reconstructionFunding?.status === "estimated"
+          && !["loading", "connection_error", "stale"].includes(conditions.status) && !regulatory.sourceState && (item.reconstructionFunding?.status === "estimated"
             || conditions.redevelopmentPlanning?.planning?.project && item.reconstructionFunding?.status === "needsReview")) return;
       const identity = String(item.apartmentId || "");
       const subjectKey = () => JSON.stringify([item.name, item.province, item.district, item.region, item.legalDong, item.jibun, item.address]);
@@ -26552,19 +26841,25 @@
       if (!identity && (!(item.district || item.region) || !item.name || zippickReconstructionModel(item))) return;
       const request = (item.reconstructionRequest || 0) + 1;
       item.reconstructionRequest = request;
-      const current = () => isCurrent() && item.reconstructionRequest === request && (identity ? String(item.apartmentId) === identity : !item.apartmentId && subjectKey() === catalogueKey);
+      const current = () => isCurrent() && item.reconstructionRequest === request
+        && String(item.apartmentId || "") === identity && subjectKey() === catalogueKey;
       const params = new URLSearchParams({apartment_id:identity, name:item.name || "", region:item.region || [item.province, item.district].filter(Boolean).join(" "),
         legal_dong:item.legalDong || "", jibun:item.jibun || ""});
-      const publish = (model, fundingChanged = false) => {
+      if (!force) params.set("prefer_snapshot", "1");
+      const publish = (model, {repaint = false, share = false} = {}) => {
         const changed = JSON.stringify(item.reconstructionConditions) !== JSON.stringify(model);
         item.reconstructionConditions = model;
-        for (const row of candidateRowsForLookup()) {
-          if (zippickReconstructionModel({...row, reconstructionConditions:model})) row.reconstructionConditions = model;
+        if (share) {
+          for (const row of candidateRowsForLookup()) {
+            if (zippickReconstructionModel({...row, reconstructionConditions:model})) row.reconstructionConditions = model;
+          }
         }
-        if (changed || fundingChanged) onUpdate();
+        if (changed || repaint) onUpdate();
       };
+      item.reconstructionLoading = true;
+      onUpdate();
       try {
-        for (let attempt = 0; attempt < 30; attempt++) {
+        for (let attempt = 0; attempt < 30 && current(); attempt++) {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 10000);
           let payload;
@@ -26573,44 +26868,51 @@
           if (!current()) return;
           const model = payload?.reconstructionConditions;
           if (!zippickReconstructionModel({...item, reconstructionConditions:model})) throw new Error("identity mismatch");
+          // Keep an existing verified result visible while additional facts arrive.
+          const previous = zippickReconstructionModel(item);
+          const source = previous?.aiReview?.regulatoryComparison;
+          const loading = model.status === "loading" || model.aiReview?.regulatoryComparison?.sourceState === "loading";
+          if (loading && source && !source.sourceState && source.status !== "source_unavailable"
+              && !["loading", "stale", "connection_error"].includes(previous.status)) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            continue;
+          }
           // 건축물대장 수치는 평형에 관계없이 같은 단지의 모든 카드가 공유한다.
           const funding = payload?.reconstructionFunding;
           const previousFunding = item.reconstructionFunding;
           if (model.redevelopmentPlanning) {
             item.reconstructionFunding = funding || null;
-          } else if (funding?.method === "reconstruction-sale-coverage-v1" && model.status !== "loading"
+          } else if (funding?.method === "reconstruction-sale-coverage-v1" && !loading
               && (previousFunding?.status !== "estimated" || previousFunding.referenceRating
                 || previousFunding.reportedCurrentFar !== funding.reportedCurrentFar
                 || previousFunding.reportedTargetFar !== funding.reportedTargetFar)) {
             item.reconstructionFunding = funding;
           }
-          publish(model, previousFunding !== item.reconstructionFunding);
-          if (model.status !== "loading") return;
+          if (!loading) delete item.reconstructionLoading;
+          const sourceUnavailable = model.aiReview?.regulatoryComparison?.status === "source_unavailable"
+            || ["stale", "connection_error"].includes(model.status);
+          publish(model, {repaint:!loading || previousFunding !== item.reconstructionFunding,
+            share:!loading && !sourceUnavailable});
+          if (!loading) return;
           await new Promise(resolve => setTimeout(resolve, 1500));
-        }
-        const last = item.reconstructionConditions;
-        if (last?.status !== "loading" && last?.aiReview?.status === "pending") {
-          publish({...last, aiReview:{...last.aiReview, status:"ready",
-            headline:"AI 판단을 아직 마치지 못했어요",
-            comparison:last.aiReview.comparison?.status === "pending" ? {...last.aiReview.comparison,status:"error",
-              headline:"AI 비교 의견을 아직 마치지 못했어요",reason:"아래 다시 불러오기 버튼으로 재시도할 수 있어요."} : last.aiReview.comparison,
-            rating:last.aiReview.rating?.status === "pending" ? {...last.aiReview.rating,status:"error",state:"missing",points:null,scoreText:"AI 별점 시간 초과"} : last.aiReview.rating,
-            rows:(last.aiReview.rows || []).map(row => row.status === "pending" ? {...row,status:"error",
-              headline:"AI 판단 시간이 길어졌어요",reason:"아래 다시 불러오기 버튼으로 재시도할 수 있어요."} : row)}});
-          return;
         }
         throw new Error("collection timeout");
       } catch (_) {
         if (!current() || !identity) return;
         const old = item.reconstructionConditions || {};
         const review = old.statutoryAssessment;
-        if (review?.status === "ready" || review?.preliminaryReview) return;
+        if (old.status !== "loading" && (review?.status === "ready" || review?.preliminaryReview)) return;
         publish({...old, version:"reconstruction-conditions-v1", apartmentId:identity,
           aiReview:null,
           identity:{legalDong:item.legalDong || "", jibun:item.jibun || ""}, status:old.profile?.scope ? "stale" : "connection_error",
           heading:"최신 건축 자료를 확인하지 못했어요", summary:"", grade:"unknown",
           reason:"공식 건축 자료를 불러오는 데 시간이 걸리거나 연결이 끊겼어요. 아래 버튼으로 다시 불러올 수 있어요.",
           limitation:"마지막 정상 자료가 있으면 유지해요."});
+      } finally {
+        if (item.reconstructionRequest === request && item.reconstructionLoading) {
+          delete item.reconstructionLoading;
+          if (current()) onUpdate();
+        }
       }
     }
 
@@ -27109,8 +27411,9 @@
         return item;
       };
       // This is a 2 km straight-line search boundary, not a walking catchment.
-      new kakao.maps.Circle({ map, center, radius:2000, strokeWeight:3, strokeColor:"#8b5cf6",
+      const searchCircle = new kakao.maps.Circle({ map, center, radius:2000, strokeWeight:3, strokeColor:"#8b5cf6",
         strokeOpacity:.9, strokeStyle:"dash", fillColor:"#c4b5fd", fillOpacity:.025, clickable:false, zIndex:1 });
+      const searchBounds = searchCircle.getBounds();
       const zonePolygons = [];
       zones.forEach(zone => {
         const polygons = zone.geometry.type === "MultiPolygon" ? zone.geometry.coordinates : [zone.geometry.coordinates];
@@ -27441,6 +27744,22 @@
           w:pinRect.width+16,h:pinRect.height+16}]
           : origin ? [{x:origin.x-70,y:origin.y-48,w:140,h:56}] : [];
         const width=mapElement.clientWidth, height=mapElement.clientHeight;
+        const southwest = projection?.containerPointFromCoords(searchBounds.getSouthWest());
+        const northeast = projection?.containerPointFromCoords(searchBounds.getNorthEast());
+        const radiusX = southwest && northeast ? (northeast.x-southwest.x)/2 : 0;
+        const radiusY = southwest && northeast ? (southwest.y-northeast.y)/2 : 0;
+        const ringInView = radiusX > 0 && radiusY > 0 && southwest.x >= 0 && northeast.x <= width
+          && northeast.y >= 0 && southwest.y <= height;
+        const clearsSearchCircle = box => {
+          if (!ringInView) return true;
+          const x = (southwest.x+northeast.x)/2;
+          const y = (southwest.y+northeast.y)/2;
+          const left = (box.x-4-x)/radiusX, right = (box.x+box.w+4-x)/radiusX;
+          const top = (box.y-4-y)/radiusY, bottom = (box.y+box.h+4-y)/radiusY;
+          const nearestX = Math.max(left, -right, 0), nearestY = Math.max(top, -bottom, 0);
+          const farthestX = Math.max(Math.abs(left), Math.abs(right)), farthestY = Math.max(Math.abs(top), Math.abs(bottom));
+          return farthestX**2+farthestY**2 < 1 || nearestX**2+nearestY**2 > 1;
+        };
         const railOverlays = overlays.filter(entry => stations.includes(entry.project));
         const placeOverlay = ({item,label,project,distanceLine,keepDistanceLine}) => {
           if (project.railReviewStatus === "reconsidering" && !reviewRailEnabled) {
@@ -27454,7 +27773,7 @@
             : {x:xy.x-100,y:xy.y-90,w:200,h:85} : null;
           const fits = candidate => candidate.x>=8 && candidate.y>=8
             && candidate.x+candidate.w<=width-8 && candidate.y+candidate.h<=height-8
-            && !occupied.some(b => candidate.x < b.x+b.w && candidate.x+candidate.w > b.x
+            && clearsSearchCircle(candidate) && !occupied.some(b => candidate.x < b.x+b.w && candidate.x+candidate.w > b.x
               && candidate.y < b.y+b.h && candidate.y+candidate.h > b.y);
           // 모든 철도 태그를 먼저 배치한다. 겹쳐도 역 이름을 작은 점으로 바꾸지 않는다.
           const stationInView = xy && xy.x>=0 && xy.x<=width && xy.y>=0 && xy.y<=height;
@@ -27469,7 +27788,8 @@
             const overlap = candidate => occupied.reduce((sum,b) => sum
               + Math.max(0,Math.min(candidate.x+w,b.x+b.w)-Math.max(candidate.x,b.x))
               * Math.max(0,Math.min(candidate.y+h,b.y+b.h)-Math.max(candidate.y,b.y)),0);
-            box=candidates.find(fits) || candidates.sort((a,b)=>overlap(a)-overlap(b))[0];
+            box=candidates.find(fits) || candidates.filter(clearsSearchCircle).sort((a,b)=>overlap(a)-overlap(b))[0]
+              || candidates.sort((a,b)=>overlap(a)-overlap(b))[0];
             label.style.transform=`translate(${box.x-base.x}px,${box.y-base.y}px)`;
           }
           const visible=isRail ? Boolean(stationInView) : !box || fits(box);
@@ -27478,17 +27798,22 @@
           if (visible && box) occupied.push(box);
         };
         railOverlays.forEach(placeOverlay);
+        const dongOffsets = [[0,0],[-55,0],[55,0],[0,-50],[0,50],[-55,-50],[55,-50],[-55,50],[55,50]];
+        if (ringInView) {
+          const offsets = [0,-24,24,-48,48,-72,72,-96,96];
+          dongOffsets.push(...offsets.flatMap(dy => offsets.map(dx => [dx,dy]))
+            .sort(([ax,ay],[bx,by]) => ax**2+ay**2-bx**2-by**2));
+        }
         dongOverlays.forEach(({item,card,positions,rowCount}) => {
           const cardHeight=35+rowCount*21;
-          const offsets=[[0,0],[-55,0],[55,0],[0,-50],[0,50],[-55,-50],[55,-50],[-55,50],[55,50]];
           let choice=null;
           if (Number(map.getLevel?.() || 99)>=4) {
             for (const position of positions) {
               const xy=projection?.containerPointFromCoords(position);
               if (!xy) continue;
-              for (const [dx,dy] of offsets) {
-                const box={x:xy.x-63+dx,y:xy.y-cardHeight-9+dy,w:126,h:cardHeight};
-                if (box.x<8 || box.y<8 || box.x+box.w>width-8 || box.y+box.h>height-8) continue;
+              for (const [dx,dy] of dongOffsets) {
+                const box={x:xy.x-63+dx,y:xy.y-cardHeight*1.1+dy,w:126,h:cardHeight};
+                if (box.x<8 || box.y<8 || box.x+box.w>width-8 || box.y+box.h>height-8 || !clearsSearchCircle(box)) continue;
                 if (occupied.some(b => box.x < b.x+b.w && box.x+box.w > b.x && box.y < b.y+b.h && box.y+box.h > b.y)) continue;
                 choice={position,box,dx,dy};
                 break;
@@ -27509,21 +27834,9 @@
       mapElement.addEventListener("zpr-map-relayout", () => requestAnimationFrame(declutter));
       const frame = () => {
         mapElement.scrollTop = 0; mapElement.scrollLeft = 0;
-        const bounds = new kakao.maps.LatLngBounds();
-        bounds.extend(center);
-        // Keep the whole 2 km search boundary in view. A nearby project must
-        // not zoom the map in so far that the actual search area disappears.
-        const latitudeRadius = 2000 / 111320;
-        const longitudeRadius = latitudeRadius / Math.cos(centerLat * Math.PI / 180);
-        bounds.extend(new kakao.maps.LatLng(centerLat + latitudeRadius, centerLon + longitudeRadius));
-        bounds.extend(new kakao.maps.LatLng(centerLat - latitudeRadius, centerLon - longitudeRadius));
-        const initialProjects = closestRailStation ? [closestRailStation] : [];
-        initialProjects.forEach(project => {
-          bounds.extend(new kakao.maps.LatLng(project.latitude,project.longitude));
-        });
         map.relayout?.();
-        if (initialProjects.length) map.setBounds(bounds, 95, 45, 80, 45);
-        else map.setCenter(center);
+        // Reserve room for the zoom controls and expand button around the 2 km ring.
+        map.setBounds(searchBounds, 62, 64, 64, 24);
         declutter();
       };
       requestAnimationFrame(frame);
@@ -27747,6 +28060,63 @@
       }
     });
 
+    function startZippickDevelopmentPreview(item, container, isCurrent) {
+      // 단지 정보는 평형별 가격 비교와 독립적으로 먼저 표시할 수 있다.
+      const placeholder = container?.querySelector(".apt-result-empty[role=status]");
+      if (!item?.apartmentId || !placeholder) return null;
+      const subject = {...item};
+      const initialModel = subject.reconstructionConditions;
+      let applyToReport;
+      let replaced = false;
+      const previewIsCurrent = () => !replaced && isCurrent();
+      const paint = () => {
+        if (!previewIsCurrent()) return;
+        if (applyToReport) {
+          applyToReport();
+          return;
+        }
+        if (!container.contains(placeholder)) return;
+        let preview = container.querySelector("[data-development-preview]");
+        if (!preview) {
+          preview = document.createElement("div");
+          preview.dataset.developmentPreview = "";
+          placeholder.after(preview);
+        }
+        preview.innerHTML = `<section class="zpr-section"><strong>단지 변화</strong> ${zippickDevelopmentSummaryRatingHtml(subject)}</section>`;
+      };
+      void refreshZippickReconstruction(subject, paint, previewIsCurrent);
+      paint();
+      return (report, update) => {
+        if (!isCurrent()) return;
+        const request = report.reconstructionRequest;
+        const addressChanged = ["province", "district", "legalDong", "jibun"].some(key =>
+          subject[key] && report[key] && String(subject[key]) !== String(report[key]));
+        if (String(report.apartmentId) !== String(subject.apartmentId) || addressChanged) {
+          replaced = true;
+          void refreshZippickReconstruction(report, update, isCurrent);
+          return;
+        }
+        applyToReport = () => {
+          if (!isCurrent() || report.reconstructionRequest !== request) return;
+          report.reconstructionLoading = Boolean(subject.reconstructionLoading);
+          const model = subject.reconstructionConditions;
+          const validModel = zippickReconstructionModel({...report, reconstructionConditions:model});
+          const existing = zippickReconstructionModel(report);
+          const existingComparison = existing?.aiReview?.regulatoryComparison;
+          const existingReady = existingComparison && !existingComparison.sourceState
+            && existingComparison.status !== "source_unavailable"
+            && !["loading", "stale", "connection_error"].includes(existing.status);
+          if (validModel && (!existing || model !== initialModel)
+              && (!existingReady || !["loading", "stale", "connection_error"].includes(model.status))) {
+            report.reconstructionConditions = model;
+            if (subject.reconstructionFunding) report.reconstructionFunding = subject.reconstructionFunding;
+          }
+          update();
+        };
+        applyToReport();
+      };
+    }
+
     async function loadCandidateReportSheet(sheet, item) {
       const request = String(Number(sheet.dataset.reportLoadRequest || 0) + 1);
       sheet.dataset.reportLoadRequest = request;
@@ -27757,6 +28127,7 @@
       downloads().forEach(button => { button.disabled = true; });
       const slot = sheet.querySelector("[data-signal-report]");
       if (slot) slot.innerHTML = budgetCandidateReportReady(item) ? candidateZippickReportHtml(item) : zippickReportLoadStateHtml(item, "loading");
+      const finishPreview = startZippickDevelopmentPreview(item, slot, current);
       await ensureZippickReportPeers(item);
       if (!current()) return;
       if (item.reportPeerState === "ready" && item.priceDataCollection?.sourceRevision) {
@@ -27765,11 +28136,13 @@
           if (!current()) return;
           const latestSlot = sheet.querySelector("[data-signal-report]");
           if (latestSlot) latestSlot.innerHTML = candidateZippickReportHtml(item);
+          syncReportDensity(sheet, item);
           scheduleZippickReportMaps(sheet);
         });
       }
       const updatedSlot = sheet.querySelector("[data-signal-report]");
       if (updatedSlot) updatedSlot.innerHTML = candidateZippickReportHtml(item);
+      syncReportDensity(sheet, item);
       downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready" || item.reportScope === "renewal_only"; });
       // Delegate on the sheet so a background chart refresh cannot remove retry handling.
       sheet.onclick = event => {
@@ -27781,9 +28154,11 @@
         if (!current()) return;
         const content = sheet.querySelector("[data-signal-report]");
         if (content) content.innerHTML = candidateZippickReportHtml(item);
+        syncReportDensity(sheet, item);
         scheduleZippickReportMaps(sheet);
       };
-      void refreshZippickReconstruction(item, refreshConditions, current);
+      if (finishPreview) void finishPreview(item, refreshConditions);
+      else void refreshZippickReconstruction(item, refreshConditions, current);
       if (item.reportPeerState === "ready") scheduleZippickReportMaps(sheet);
     }
 
@@ -27823,32 +28198,35 @@
       const locationBars = zippickCommonPropertyHtml(verdict.property, item);
       const signalBars = zippickSignalBarsHtml(item);
       const developmentHtml = zippickDevelopmentWithPlanningHtml(item);
+      const detail = (label, html) => html
+        ? html.replace("<section ", `<section data-zpr-target="${label}" `)
+        : `<section class="zpr-section" data-zpr-target="${label}"><h5>${label}</h5><p>상세 자료를 아직 확인하지 못했어요.</p></section>`;
       const showReconstructionFirst = developmentHtml.includes('data-zpr-step="재건축 진행 현황과 평가"');
       // 별점이 있는 판단 항목을 먼저 보여주고, 비용 계산은 비교 항목 아래에 둔다.
       return zippickNumberSteps(`<article class="zippick-report" aria-label="${esc(candidateDisplayName(item))} 집픽 분석">
         ${zippickReportMapHtml(item)}
         ${zippickDecisionHtml(item, verdict)}
         ${zippickReportAreaChoices(item)}
-        ${zippickPriceEvidenceHtml(item, verdict.peerPriceAssessment)}
-        ${locationBars ? `<section class="zpr-section">
+        ${detail("가격 매력도", zippickPriceDetailHtml(item, verdict))}
+        ${detail("실거주 여건", locationBars ? `<section class="zpr-section">
           <span class="zpr-kicker" data-zpr-step="단지 조건"></span>
           <h5>${esc(zippickLocationHeading(item, verdict))}</h5>
           <p class="zpr-insight">역·학교까지의 거리와 세대수·연식을 항목별로 살펴봤어요. ${esc(verdict.floorAreaRatioText)}</p>
           ${locationBars}
-        </section>` : ""}
+        </section>` : "")}
         ${zippickCommuteHtml(item)}
-        ${signalBars ? `<section class="zpr-section">
+        ${detail("거래 여건", signalBars ? `<section class="zpr-section">
           <span class="zpr-kicker" data-zpr-step="최근 시장 흐름"></span>
           <h5>${esc(zippickSignalHeading(item, verdict))}</h5>
           ${(text => text ? `<p class="zpr-insight">${text}</p>` : "")(zippickSignalInsight(item))}
           ${signalBars}
           ${zippickSignalCapsHtml(item)}
           ${(text => text ? `<p class="zpr-insight">${text}</p>` : "")(zippickPriceContext(item))}
-        </section>` : ""}
+        </section>` : "")}
         ${zippickLiquidityHtml(item)}
-        ${showReconstructionFirst ? developmentHtml : ""}
-        ${zippickLifestyleChangeHtml(item)}
-        ${showReconstructionFirst ? "" : developmentHtml}
+        ${showReconstructionFirst ? detail("단지 변화", developmentHtml) : ""}
+        ${detail("주변 생활권 변화", zippickLifestyleChangeHtml(item))}
+        ${showReconstructionFirst ? "" : detail("단지 변화", developmentHtml)}
         ${zippickFundingHtml(item)}
         ${zippickBreakevenHtml(item)}
         <section class="zpr-section" aria-label="같은 가격대의 다른 선택지">${zippickAlternativesHtml(item)}</section>
@@ -29098,59 +29476,69 @@
       return Math.max(0, Math.min(Number(activeStage || 0), BUDGET_ENRICHMENT_STAGES.length - 1));
     }
 
-    function budgetEnrichmentProgressHtml(activeStage = 0, completed = false, progress = {}) {
-      const safeStage = budgetEnrichmentStageIndex(activeStage);
+    function budgetEnrichmentProgressHtml(safeStage) {
       const stage = BUDGET_ENRICHMENT_STAGES[safeStage];
-      const title = completed ? "모든 분석이 완료됐어요" : stage.title;
-      const stageCount = BUDGET_ENRICHMENT_STAGES.length;
-      const count = completed ? `${stageCount}/${stageCount} 완료` : `${safeStage + 1}/${stageCount}`;
-      const processed = Number(progress?.processedCount || 0);
-      const total = Number(progress?.totalCount || 0);
-      const elapsed = Number(progress?.elapsedSeconds || 0);
-      const countLine = total > 0
-        ? `<span class="budget-enrichment-subcount">${esc(Math.min(processed, total))} / ${esc(total)}단지 확인 중</span>`
-        : "";
-      const slowLine = !completed && progress?.slow
-        ? `<span class="budget-enrichment-slow">조금 오래 걸리고 있어요. 약 ${esc(elapsed || 15)}초째 꼼꼼히 확인 중이에요.</span>`
-        : "";
-      return `<div class="budget-enrichment-head"><strong class="budget-enrichment-title" data-budget-enrichment-title>${esc(title)}${completed ? "" : spinnerHtml("small")}</strong><span class="budget-enrichment-count" data-budget-enrichment-count>${esc(count)}</span></div>
-        ${countLine || slowLine ? `<div class="budget-enrichment-live">${countLine}${slowLine}</div>` : ""}
+      return `<div class="budget-enrichment-head"><strong class="budget-enrichment-title"><span data-budget-enrichment-title>${esc(stage.title)}</span>${spinnerHtml("small")}</strong><span class="budget-enrichment-count" data-budget-enrichment-count>${safeStage + 1}/${BUDGET_ENRICHMENT_STAGES.length}</span></div>
+        <div class="budget-enrichment-live"><span class="budget-enrichment-subcount" hidden></span><span class="budget-enrichment-slow" hidden>조금 오래 걸리고 있어요. 계속 확인 중이에요.</span></div>
         <ol class="budget-enrichment-steps" aria-label="최신 데이터 반영 진행 상태">
           ${BUDGET_ENRICHMENT_STAGES.map((item, index) => {
-            const state = completed || index < safeStage ? "done" : index === safeStage ? "active" : "pending";
+            const state = index < safeStage ? "done" : index === safeStage ? "active" : "pending";
             return `<li class="budget-enrichment-step" data-budget-enrichment-step data-state="${state}"><span class="budget-enrichment-step-icon" aria-hidden="true"></span><span class="budget-enrichment-step-copy"><strong class="budget-enrichment-step-label">${esc(item.label)}</strong><span class="budget-enrichment-step-detail">${esc(item.detail)}</span></span></li>`;
           }).join("")}
         </ol>
-        <span class="budget-enrichment-message" data-budget-enrichment-message>${completed ? "모든 후보 카드가 준비됐어요." : "가격 확인이 끝나면 목록을 먼저 보여드려요."}</span>`;
+        <span class="budget-enrichment-message" data-budget-enrichment-message>가격 확인이 끝나면 목록을 먼저 보여드려요.</span>`;
     }
 
     function updateBudgetEnrichmentProgress(activeStage, completed = false, progress = {}) {
       const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      const requestedStage = completed
-        ? BUDGET_ENRICHMENT_STAGES.length - 1
-        : budgetEnrichmentStageIndex(activeStage);
+      const stageCount = BUDGET_ENRICHMENT_STAGES.length;
+      const requestedStage = completed ? stageCount - 1 : budgetEnrichmentStageIndex(activeStage);
+      const title = completed ? "모든 분석이 완료됐어요" : BUDGET_ENRICHMENT_STAGES[requestedStage].title;
       if (!note) {
         const inlineStage = budgetResultEl.querySelector("[data-budget-background-stage]");
-        const title = BUDGET_ENRICHMENT_STAGES[requestedStage].title;
-        if (!completed && inlineStage && inlineStage.textContent !== title) inlineStage.textContent = title;
+        if (!completed && inlineStage && requestedStage > Number(inlineStage.dataset.activeStage)) {
+          inlineStage.dataset.activeStage = String(requestedStage);
+          inlineStage.textContent = title;
+          if (currentBudgetData?.enrichmentPending) currentBudgetData.enrichmentStage = activeStage;
+        }
         return;
       }
-      const displayedStage = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);
-      const safeStage = completed ? requestedStage : Math.max(displayedStage, requestedStage);
-      const progressState = `${safeStage}:${completed}:${progress?.processedCount || ""}:${progress?.totalCount || ""}:${progress?.slow || ""}:${progress?.elapsedSeconds || ""}`;
-      if (note.dataset.progressState === progressState) return;
-      note.dataset.progressState = progressState;
-      note.dataset.activeStage = String(safeStage);
-      note.dataset.processedCount = String(progress?.processedCount || "");
-      note.dataset.totalCount = String(progress?.totalCount || "");
-      note.classList.toggle("is-complete", completed);
-      note.setAttribute("aria-busy", String(!completed));
-      note.innerHTML = budgetEnrichmentProgressHtml(safeStage, completed, progress);
+
+      const displayedStage = Number(note.dataset.activeStage);
+      if (requestedStage < displayedStage || note.getAttribute("aria-busy") === "false") return;
+      const stageChanged = requestedStage > displayedStage;
+      if (stageChanged || completed) {
+        note.dataset.activeStage = String(requestedStage);
+        note.querySelector("[data-budget-enrichment-title]").textContent = title;
+        note.querySelector("[data-budget-enrichment-count]").textContent = completed
+          ? `${stageCount}/${stageCount} 완료` : `${requestedStage + 1}/${stageCount}`;
+        note.querySelectorAll("[data-budget-enrichment-step]").forEach((step, index) => {
+          step.dataset.state = completed || index < requestedStage ? "done" : index === requestedStage ? "active" : "pending";
+        });
+      }
+
+      const subcount = note.querySelector(".budget-enrichment-subcount");
+      const total = Number(progress.totalCount || 0);
+      if (!completed && total > 0) {
+        const processed = Math.min(Number(progress.processedCount || 0), total);
+        const text = `${processed} / ${total} 자료 확인 중`;
+        if (subcount.textContent !== text) subcount.textContent = text;
+        if (subcount.hidden) subcount.hidden = false;
+      } else if (stageChanged || completed) {
+        subcount.hidden = true;
+      }
+
+      if (progress.slow || completed) note.querySelector(".budget-enrichment-slow").hidden = completed;
+      if (completed) {
+        note.classList.add("is-complete");
+        note.setAttribute("aria-busy", "false");
+        note.querySelector("[data-budget-enrichment-message]").textContent = "모든 후보 카드가 준비됐어요.";
+      }
     }
 
-    function budgetEnrichmentHtml(activeStage = 0, completed = false, progress = {}) {
+    function budgetEnrichmentHtml(activeStage = 0) {
       const safeStage = budgetEnrichmentStageIndex(activeStage);
-      return `<section class="budget-enrichment-note${completed ? " is-complete" : ""}" data-budget-enrichment-note data-progress-state="${safeStage}:${completed}" role="status" aria-live="polite" aria-busy="${String(!completed)}">${budgetEnrichmentProgressHtml(safeStage, completed, progress)}</section>`;
+      return `<section class="budget-enrichment-note" data-budget-enrichment-note data-active-stage="${safeStage}" role="status" aria-live="polite" aria-busy="true">${budgetEnrichmentProgressHtml(safeStage)}</section>`;
     }
 
     function budgetBackgroundStatusHtml(data) {
@@ -29159,8 +29547,9 @@
         return `<div class="budget-background-status"><span role="status">후보 가격은 확인했어요. 점수 계산을 마치지 못했어요.</span>${budgetSearchRetryHtml()}</div>`;
       }
       if (!data.enrichmentPending) return "";
-      const stage = BUDGET_ENRICHMENT_STAGES[budgetEnrichmentStageIndex(data.enrichmentStage)];
-      return `<div class="budget-background-status" role="status">${spinnerHtml("small")}<strong data-budget-background-stage>${esc(stage.title)}</strong></div>`;
+      const stageIndex = budgetEnrichmentStageIndex(data.enrichmentStage);
+      const stage = BUDGET_ENRICHMENT_STAGES[stageIndex];
+      return `<div class="budget-background-status" role="status">${spinnerHtml("small")}<strong data-budget-background-stage data-active-stage="${stageIndex}">${esc(stage.title)}</strong></div>`;
     }
 
     function budgetSearchRetryHtml() {
@@ -29219,7 +29608,7 @@
         setConditionStage("results", false);
         budgetResultEl.classList.add("show");
         if (!budgetResultEl.querySelector("[data-budget-enrichment-note]")) {
-          budgetResultEl.innerHTML = budgetEnrichmentHtml(data.enrichmentStage || "transaction_fetch");
+          replaceBudgetResultHtml(budgetEnrichmentHtml(data.enrichmentStage || "transaction_fetch"));
         }
         updateBudgetEnrichmentProgress(data.enrichmentStage || "transaction_fetch", false, data);
         return;
@@ -29296,7 +29685,7 @@
         const emptyMessage = filtersHideResults
           ? "선택한 필터에 해당하는 단지가 없어요."
           : data.allMatches ? "최대 구매가의 98~103%에 해당하는 단지가 없어요." : data.message || "예산 기준 후보를 찾지 못했어요.";
-        budgetResultEl.innerHTML = `${budgetBackgroundStatusHtml(data)}${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`;
+        replaceBudgetResultHtml(`${budgetBackgroundStatusHtml(data)}${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`);
         return;
       }
       const excluded = Number(data.excludedCount || 0);
@@ -29307,7 +29696,7 @@
       const profile = [
         data.purposeLabel === "매수 검토" ? "" : data.purposeLabel,
       ].filter(Boolean);
-      budgetResultEl.innerHTML = `
+      replaceBudgetResultHtml(`
         ${budgetBackgroundStatusHtml(data)}
         ${profile.length ? `<div class="budget-profile result-condition-profile">${profile.map(item => `<span class="profile-pill">${esc(item)}</span>`).join("")}</div>` : ""}
         ${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}
@@ -29339,7 +29728,7 @@
                   <div class="result-info-sheet-head">
                     <div class="candidate-detail-sheet-heading">
                       <h4 class="result-info-sheet-title" id="candidateDetailTitle${candidateIndex}">${candidateDetailTitleHtml(item)}</h4>
-                      <p class="candidate-detail-sheet-meta">${candidateListMetaHtml(item)}</p>
+                      <p class="candidate-detail-sheet-meta">${candidateListMetaHtml(item)}${reportDensityHtml(item)}</p>
                     </div>
                     <div class="apt-report-head-actions">
                       <button class="apt-report-download" type="button" data-candidate-detail-download${item.reportPeerState === "loading" || item.reportPeerState === "error" ? " disabled" : ""}>PDF 다운로드</button>
@@ -29355,7 +29744,7 @@
         </div>
         ${candidateLoadMoreHtml(rows.length, allSortedRows.length)}
         ${candidateMapViewHtml(rows, (includeAdditionalFundingCandidates && shortCount > 0) || viewingExcluded)}
-        ${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>${viewingExcluded ? "자금 조건 통과 후보로 돌아가기" : `추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기`}</button></div>` : ""}`;
+        ${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>${viewingExcluded ? "자금 조건 통과 후보로 돌아가기" : `추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기`}</button></div>` : ""}`);
       budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-key]").forEach((card, index) => {
         setBudgetCandidateCardPending(card, budgetCandidateReportButtonState(rows[index]).busy);
       });
@@ -29413,45 +29802,27 @@
       return true;
     }
 
-    function updateBudgetLoading(startedAt) {
-      const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
-      const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      if (!note) return;
-      const stageIndex = budgetEnrichmentStageIndex(note.dataset.activeStage || 0);
-      const processedCount = Number(note?.dataset?.processedCount || 0);
-      const totalCount = Number(note?.dataset?.totalCount || 0);
-      updateBudgetEnrichmentProgress(stageIndex, false, {
-        processedCount,
-        totalCount,
-        slow:elapsedSeconds >= 15,
-        elapsedSeconds:Math.floor(elapsedSeconds),
-      });
-      const message = budgetResultEl.querySelector("[data-budget-enrichment-message]");
-      if (message && elapsedSeconds >= 15) {
-        message.textContent = "조금 오래 걸리지만, 실거래와 흐름 점수를 끝까지 확인하고 있어요.";
-      }
+    function updateBudgetLoading() {
+      const slowMessage = budgetResultEl.querySelector("[data-budget-enrichment-note] .budget-enrichment-slow");
+      if (slowMessage?.hidden) slowMessage.hidden = false;
     }
 
     function startBudgetLoading() {
-      const startedAt = Date.now();
-      clearInterval(budgetLoadingTimer);
+      clearTimeout(budgetLoadingTimer);
       // 지도 뷰에서 재검색해도 candidateViewMode는 유지하고,
       // 로딩 화면이 스크롤 잠금에 갇히지 않도록 오버레이 클래스만 해제한다.
       document.body.classList.remove("candidate-map-open");
       removeCandidateMapPortal();
       resetCandidateMap();
-      budgetResultEl.innerHTML = `${budgetEnrichmentHtml(0)}
-        <button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>`;
-      const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
-      if (note) note.dataset.activeStage = "0";
+      replaceBudgetResultHtml(`${budgetEnrichmentHtml(0)}
+        <button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>`);
       statusEl.classList.remove("show");
       statusEl.textContent = "";
-      updateBudgetLoading(startedAt);
-      budgetLoadingTimer = setInterval(() => updateBudgetLoading(startedAt), 1000);
+      budgetLoadingTimer = setTimeout(updateBudgetLoading, 15000);
     }
 
     async function revealBudgetCandidatesTogether(data, controller, options = {}) {
-      clearInterval(budgetLoadingTimer);
+      clearTimeout(budgetLoadingTimer);
       if (controller.signal.aborted || budgetSearchController !== controller) return false;
       renderBudgetCandidates(data, {
         preserveSelection:options.preserveSelection === true,
@@ -29568,20 +29939,20 @@
       }
     }
 
-    async function waitForCompletedBudgetCandidates(data, url, controller) {
+    async function waitForCompletedBudgetCandidates(data, cacheKey, controller) {
       if (!data.enrichmentPending) return { data, verifiedShown:false };
       const jobId = data.enrichmentJobId;
       if (!jobId) throw { error:"후보 분석 진행 상태를 확인하지 못했어요." };
       let verifiedShown = false;
 
-      const revealVerified = verified => {
+      const revealVerified = (verified, stage) => {
         if (!verified || controller.signal.aborted || budgetSearchController !== controller) return;
-        clearInterval(budgetLoadingTimer);
+        clearTimeout(budgetLoadingTimer);
         const payload = {
           ...verified,
           enrichmentJobId:jobId,
           enrichmentPending:true,
-          enrichmentStage:"flow_score",
+          enrichmentStage:stage || "flow_score",
           verifiedResultReady:true,
           candidateScoreDataReady:false,
         };
@@ -29589,7 +29960,9 @@
         verifiedShown = true;
       };
       if (data.verifiedResultReady && data.candidateScoreDataReady === false) {
-        revealVerified(data);
+        revealVerified(data, data.enrichmentStage);
+      } else {
+        updateBudgetEnrichmentProgress(data.enrichmentStage, false, data);
       }
 
       for (let attempt = 0; attempt < 820; attempt += 1) {
@@ -29600,7 +29973,7 @@
         const next = await getBudgetProgress(jobId, includeVerified, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult);
+        if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult, next.enrichmentStage);
         if (!next.done) {
           updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);
           continue;
@@ -29619,7 +29992,7 @@
         }
         if (next.enrichmentPending) continue;
         updateBudgetEnrichmentProgress("final_rank", true, next);
-        writeBudgetBrowserCache(url, next);
+        if (cacheKey) writeBudgetBrowserCache(cacheKey, next);
         return { data:next, verifiedShown };
       }
       throw { error:"후보 분석이 오래 걸리고 있어요. 잠시 후 다시 검색해 주세요." };
@@ -29686,16 +30059,21 @@
           all_matches: "true",
           staged: "true",
         });
-        const url = `/api/budget-candidates?${params.toString()}`;
-        const cachedData = readBudgetBrowserCache(url);
-        const initialData = cachedData || await getJson(url, {
+        let cacheKey = "";
+        if (window.crypto?.subtle) {
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(params.toString()));
+          cacheKey = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        }
+        controller.signal.throwIfAborted();
+        const cachedData = cacheKey && readBudgetBrowserCache(cacheKey);
+        const initialData = cachedData || await postFinanceJson("/api/budget-candidates", params, {
           signal:AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
-        const completed = await waitForCompletedBudgetCandidates(initialData, url, controller);
+        const completed = await waitForCompletedBudgetCandidates(initialData, cacheKey, controller);
         controller.signal.throwIfAborted();
         if (!completed) return;
         const data = completed.data;
-        writeBudgetBrowserCache(url, data);
+        if (cacheKey) writeBudgetBrowserCache(cacheKey, data);
         if (restoreMapAfterSearch) {
           candidateMapOrigin = "budget";
           candidateViewMode = "map";
@@ -29725,11 +30103,11 @@
         } else {
           const message = error?.name === "AbortError" ? "검색을 취소했어요."
             : error?.error || "예산 후보를 불러오지 못했어요.";
-          budgetResultEl.innerHTML = `<div class="empty"><p role="status">${esc(message)}</p>${budgetSearchRetryHtml()}</div>`;
+          replaceBudgetResultHtml(`<div class="empty"><p role="status">${esc(message)}</p>${budgetSearchRetryHtml()}</div>`);
         }
       } finally {
         if (budgetSearchController === controller) {
-          clearInterval(budgetLoadingTimer);
+          clearTimeout(budgetLoadingTimer);
           budgetSearchController = null;
           budgetSubmit.disabled = false;
         }
@@ -31261,7 +31639,7 @@
         <div class="candidate-top has-map-action">
           <div class="budget-main">
             <span class="apartment-name-row" data-apt-result-name>${candidateTitleHtml(item, candidateDisplayName(item), apartmentStatusBadgeHtml(item.status))}</span>
-            <span class="budget-meta" data-apt-result-meta>${candidateListMetaHtml(item)}</span>
+            <span class="budget-meta" data-apt-result-meta>${candidateListMetaHtml(item)}${reportDensityHtml(item) || ' <span data-density-loading>· 용적률·건폐율 확인 중</span>'}</span>
             <span data-apt-score-badges>${candidateTopScoreBadgesHtml(item)}</span>
           </div>
           ${candidateMapInlineButtonHtml(item)}
@@ -31680,7 +32058,7 @@
       url.search = "";
       url.hash = "";
       url.searchParams.set("report", currentListingReview.id);
-      url.searchParams.set("token", currentListingReviewSaved.shareToken);
+      url.hash = new URLSearchParams({ token:currentListingReviewSaved.shareToken }).toString();
       return url.toString();
     }
 
@@ -31917,19 +32295,30 @@
 
     async function openStoredListingReport(reportId, shareToken = "") {
       const ownerToken = listingReportOwnerToken();
-      const params = new URLSearchParams({ token:shareToken });
-      const payload = await getJson(`/api/reports/${encodeURIComponent(reportId)}?${params}`, {
-        headers:shareToken ? {} : { "X-Report-Owner-Token":ownerToken },
+      const payload = await getJson(`/api/reports/${encodeURIComponent(reportId)}`, {
+        headers:shareToken ? { "X-Report-Share-Token":shareToken } : { "X-Report-Owner-Token":ownerToken },
       });
       showListingReviewReport(payload.review, shareToken ? { shareToken } : null);
     }
 
-    async function restoreListingReportFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const reportId = params.get("report") || "";
-      if (!reportId) return;
+    function takeListingReportLink() {
+      const url = new URL(window.location.href);
+      const reportId = url.searchParams.get("report") || "";
+      if (!reportId) return null;
+      const token = new URLSearchParams(url.hash.slice(1)).get("token") || url.searchParams.get("token") || "";
+      if (token) {
+        url.searchParams.delete("token");
+        url.hash = "";
+        history.replaceState(history.state, "", url);
+      }
+      return { reportId, token };
+    }
+
+    async function restoreListingReportFromUrl(link) {
+      if (!link) return;
+      const { reportId, token } = link;
       try {
-        await openStoredListingReport(reportId, params.get("token") || "");
+        await openStoredListingReport(reportId, token);
       } catch (error) {
         listingReviewTitle.textContent = "저장 리포트";
         listingReviewMeta.textContent = "";
@@ -32732,7 +33121,21 @@
         }
       }
       if (nameEl) nameEl.innerHTML = candidateTitleHtml(candidate, candidateDisplayName(candidate), apartmentStatusBadgeHtml(candidate.status));
-      if (meta) meta.innerHTML = candidateListMetaHtml(candidate);
+      if (meta) meta.innerHTML = candidateListMetaHtml(candidate) + (reportDensityHtml(candidate)
+        || ' <span data-density-loading>· 용적률·건폐율 확인 중</span>');
+      const canLoadDensity = candidate.apartmentId || (candidate.name && candidate.district && candidate.legalDong && candidate.jibun);
+      if (canLoadDensity && !candidate.cardDensityRequested && !zippickReconstructionModel(candidate)) {
+        candidate.cardDensityRequested = true;
+        const isCurrent = () => card.isConnected && String(card.dataset.aptAreaRequest || "0") === String(requestToken)
+          && aptCandidateResults.get(index) === candidate;
+        void refreshZippickReconstruction(candidate, () => {
+          if (!isCurrent() || !meta) return;
+          const density = reportDensityHtml(candidate);
+          meta.innerHTML = candidateListMetaHtml(candidate) + (density
+            || (candidate.reconstructionLoading ? ' <span data-density-loading>· 용적률·건폐율 확인 중</span>'
+              : ' · 용적률·건폐율 확인 안 됨'));
+        }, isCurrent);
+      }
 	      if (scoreBadges) scoreBadges.innerHTML = candidateTopScoreBadgesHtml(candidate);
       if (signalEl) {
         const state = aptCardSignalState(candidate, candidate.latestDealDate);
@@ -32896,7 +33299,7 @@
     async function openPurchasePowerFromAptSearch(trigger = null) {
       if (!currentPurchasePower && hasCompleteAptPurchaseProfile()) {
         try {
-          currentPurchasePower = await getJson(`/api/purchase-power?${purchasePowerParams().toString()}`);
+          currentPurchasePower = await postFinanceJson("/api/purchase-power", purchasePowerParams());
         } catch (_) {
           currentPurchasePower = null;
         }
@@ -32949,6 +33352,7 @@
       aptReportMeta.hidden = true;
       const areaLabel = candidate?.displayAreaLabel || candidate?.areaLabel || context.areaLabel || "선택한 평형";
       aptReportContent.innerHTML = `<div class="apt-result-empty" role="status">${spinnerHtml("default")}${esc(areaLabel)}의 거래·가격 비교 자료를 불러오고 있어요…</div>`;
+      const finishPreview = startZippickDevelopmentPreview(candidate || {...context, name, region}, aptReportContent, stillSelected);
       try {
         let report;
         if (candidate) {
@@ -32982,18 +33386,20 @@
           report.households ? `${Number(report.households).toLocaleString()}세대` : "",
           report.latestDealPriceEok ? `최근 실거래 ${Number(report.latestDealPriceEok).toFixed(1)}억${report.latestDealDate ? ` (${report.latestDealDate})` : ""}` : "",
         ].filter(Boolean);
-        aptReportMeta.textContent = metaParts.join(" · ");
-        aptReportMeta.hidden = !metaParts.length;
         const rerender = () => {
           if (stillSelected() && currentAptReportItem === report) {
             if (report.reportScope !== "renewal_only") syncCandidateReportScores(report);
+            const density = reportDensityHtml(report);
+            aptReportMeta.innerHTML = esc(metaParts.join(" · ")) + density;
+            aptReportMeta.hidden = !metaParts.length && !density;
             aptReportContent.innerHTML = `<div data-signal-report>${candidateZippickReportHtml(report)}</div>`;
             scheduleZippickReportMaps(aptReportContent);
           }
         };
         rerender();
         setAptReportDownloadReady(report.reportScope !== "renewal_only");
-        void refreshZippickReconstruction(report, rerender, stillSelected);
+        if (finishPreview) void finishPreview(report, rerender);
+        else void refreshZippickReconstruction(report, rerender, stillSelected);
         aptReportReconstructionEvents.abort();
         aptReportReconstructionEvents = new AbortController();
         aptReportContent.addEventListener("click", event => {
@@ -33484,7 +33890,7 @@
       resetCandidateMap();
       setActiveView("condition");
       budgetResultEl.classList.remove("show");
-      budgetResultEl.innerHTML = "";
+      replaceBudgetResultHtml("");
       setConditionStage("power", false);
       hasExplicitRegionScope = false;
       window.scrollTo({ top:0, behavior:"smooth" });
@@ -33515,6 +33921,7 @@
     window.addEventListener("pagehide", saveRefreshPageState);
     window.addEventListener("beforeunload", saveRefreshPageState);
     window.addEventListener("pageshow", () => restoreNaverReturnState());
+    const listingReportLink = takeListingReportLink();
     void initAnalytics();
     loadStatus();
     renderFlowView();
@@ -33523,7 +33930,7 @@
     if (localReportTarget) {
       void openAptReport(localReportTarget.name, localReportTarget.region, null, localReportTarget.context);
     } else {
-      void restoreListingReportFromUrl();
+      void restoreListingReportFromUrl(listingReportLink);
     }
   </script>
 </body>

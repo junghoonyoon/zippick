@@ -3,15 +3,42 @@
 import datetime
 import hashlib
 import json
+import os
 import re
 import secrets
+import tempfile
 from pathlib import Path
 
 import config
 
 
+SHARE_LIFETIME = datetime.timedelta(days=7)
 STORE_DIR = config.CACHE_DIR / "listing_reports"
 REPORT_ID_PATTERN = re.compile(r"^[a-f0-9-]{16,64}$")
+
+
+def _write(path, wrapper):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=f".{path.stem}-", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            json.dump(wrapper, file, ensure_ascii=False, indent=2)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _share_is_current(wrapper):
+    try:
+        expires = wrapper.get("shareExpiresAt")
+        if expires:
+            deadline = datetime.datetime.fromisoformat(expires)
+        else:
+            deadline = datetime.datetime.fromisoformat(wrapper.get("updatedAt") or "") + SHARE_LIFETIME
+        return deadline > datetime.datetime.now(datetime.timezone.utc)
+    except (TypeError, ValueError):
+        return False
 
 
 def _hash(value):
@@ -44,16 +71,16 @@ def save(report, owner_token, store_dir=None):
         raise ValueError("리포트 소유 기기를 확인해 주세요.")
     report_id = str(report.get("id") or "").strip()
     path = _report_path(report_id, store_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
     existing = _read(report_id, store_dir)
     share_token = secrets.token_urlsafe(24)
-    saved_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    saved_at = now.isoformat()
     wrapper = {
         "schemaVersion": 1,
         "report": report,
         "ownerTokenHash": _hash(owner_token),
         "shareTokenHash": _hash(share_token),
+        "shareExpiresAt": (now + SHARE_LIFETIME).isoformat(),
         "createdAt": (
             existing.get("createdAt")
             if isinstance(existing, dict) and existing.get("createdAt")
@@ -61,12 +88,7 @@ def save(report, owner_token, store_dir=None):
         ),
         "updatedAt": saved_at,
     }
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(
-        json.dumps(wrapper, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    temporary.replace(path)
+    _write(path, wrapper)
     return {
         "reportId": report_id,
         "shareToken": share_token,
@@ -83,7 +105,7 @@ def get(report_id, owner_token="", share_token="", store_dir=None):
         _hash(owner_token),
         str(wrapper.get("ownerTokenHash") or ""),
     )
-    share_allowed = bool(share_token) and secrets.compare_digest(
+    share_allowed = bool(share_token) and _share_is_current(wrapper) and secrets.compare_digest(
         _hash(share_token),
         str(wrapper.get("shareTokenHash") or ""),
     )
@@ -105,14 +127,10 @@ def create_share(report_id, owner_token, store_dir=None):
         raise PermissionError("이 리포트를 공유할 권한이 없어요.")
     share_token = secrets.token_urlsafe(24)
     wrapper["shareTokenHash"] = _hash(share_token)
-    wrapper["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    path = _report_path(report_id, store_dir)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(
-        json.dumps(wrapper, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    temporary.replace(path)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    wrapper["updatedAt"] = now.isoformat()
+    wrapper["shareExpiresAt"] = (now + SHARE_LIFETIME).isoformat()
+    _write(_report_path(report_id, store_dir), wrapper)
     return {
         "reportId": report_id,
         "shareToken": share_token,

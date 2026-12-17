@@ -66,6 +66,12 @@ def _current_confirmation(entity):
     return None
 
 
+def source_signature(model):
+    """Compare wire values while ignoring local stamps and derived review metadata."""
+    return json.dumps({key: value for key, value in model.items()
+                       if key not in ('sourceRevision', 'sourceVerification', 'aiReview')}, sort_keys=True)
+
+
 def confirm_primary_snapshot(entity, remote):
     """Confirm only an identical local snapshot against the verified primary API.
 
@@ -77,8 +83,7 @@ def confirm_primary_snapshot(entity, remote):
         return False
     token = _confirmation_revision()
     local = analyze(entity, _source_confirmed=True)
-    comparable = lambda model: {k: v for k, v in model.items() if k not in ('sourceRevision', 'sourceVerification', 'aiReview')}
-    if comparable(local) != comparable(remote) or token != _confirmation_revision():
+    if source_signature(local) != source_signature(remote) or token != _confirmation_revision():
         return False
     with _CONFIRMATION_LOCK:
         if len(_SOURCE_CONFIRMATIONS) >= 1000:
@@ -133,6 +138,7 @@ def _stamp(path):
 
 def revision(*, include_ai=True):
     import reconstruction_statutory
+    import current_floor_area_ratio
     sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
@@ -141,8 +147,14 @@ def revision(*, include_ai=True):
     import redevelopment_planning
     import reconstruction_gap_evidence
     import reconstruction_mixed_screening
+    import reconstruction_advisory
     import reconstruction_screening_jev
-    sources.extend((_stamp(Path(reconstruction_statutory.__file__)), _stamp(Path(reconstruction_mixed_screening.__file__)),
+    import current_far_display
+    import verified_site_ratios
+    sources.extend((_stamp(reconstruction_advisory.PATH), _stamp(Path(reconstruction_advisory.__file__)),
+                    _stamp(verified_site_ratios.ARCHIVE), _stamp(Path(verified_site_ratios.__file__)),
+                    current_far_display.revision(), _stamp(current_floor_area_ratio.NOTICES), _stamp(Path(current_floor_area_ratio.__file__)),
+                    _stamp(Path(reconstruction_statutory.__file__)), _stamp(Path(reconstruction_mixed_screening.__file__)),
                     _stamp(Path(reconstruction_screening_jev.__file__)), reconstruction_screening_jev.revision(),
                     _stamp(Path(reconstruction_gap_evidence.__file__)), _stamp(reconstruction_gap_evidence.PATH), _stamp(reconstruction_gap_evidence.CATALOGUE_PATH), _stamp(reconstruction_gap_evidence.SHARED_INPUTS_PATH)))
     if redevelopment_planning.enabled():
@@ -601,12 +613,17 @@ def _legacy_construction_comparison(model):
             or model.get('planningSourceStatus') in ('stale', 'connection_error', 'identity_unverified', 'access_denied', 'invalid_source')):
         result.update(status='unavailable', headline='최신 자료를 확인하지 못해 사업성 판단을 보류했어요')
         return result
-    current = number(facts.get('floorAreaRatio'))
+    current_fact = model.get('currentFloorAreaRatio')
+    current = (number(facts.get('floorAreaRatio')) if current_fact is None else
+               current_fact.get('value') if current_fact.get('scope') == 'whole_registered_site' else None)
     matched_plan = (plan.get('status') == 'ready' and plan.get('apartmentId') == model.get('apartmentId')
                     and plan.get('identityMatch') == 'district_dong_parcel_and_name'
                     and number(plan.get('plannedFloorAreaRatio')))
     inventory_current = (not current and matched_plan and plan.get('subjectHouseholdsMatch') is True
                          and number(plan.get('existingFloorAreaRatio')))
+    if current_fact is not None and inventory_current and (current_fact.get('scope') != 'official_project_area'
+            or not math.isclose(current_fact.get('value') or 0, inventory_current, abs_tol=0.0001)):
+        inventory_current = None
     if inventory_current:
         current = inventory_current
     if not current or (not inventory_current and facts.get('scope') != 'whole_registered_site'):
@@ -690,8 +707,11 @@ def feasibility(model):
 
 
 def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=False):
+    import current_floor_area_ratio
+
     proof = _current_confirmation(entity) if entry is None and context is None else None
     result = _conditions(entity, entry, context, day=day, source_confirmed=_source_confirmed or bool(proof))
+    result['currentFloorAreaRatio'] = current_floor_area_ratio.resolve(entity, result, day or dt.date.today())
     relief_context = context if context is not None else _load_context(entity, {'apartmentId': result['apartmentId']}, source_confirmed=_source_confirmed or bool(proof))
     result['reliefReview'] = reconstruction_relief.review(entity, result, relief_context, day=day)
     result['feasibility'] = feasibility(result)
@@ -711,7 +731,8 @@ def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=Fal
     result.update(grade='not_assessed', summary='')
     if result['feasibility']['status'] in ('assessed', 'conditional'):
         result['heading'] = result['feasibility']['headline']
-    result['aiReview'] = reconstruction_ai.review(entity, result, day=day)
+    result['aiReview'] = (reconstruction_ai.review(entity, result, day=day, source_confirmed=True)
+                          if _source_confirmed else reconstruction_ai.review(entity, result, day=day))
     import reconstruction_statutory
     return reconstruction_statutory.apply(result, entity, day=day)
 

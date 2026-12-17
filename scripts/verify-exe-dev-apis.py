@@ -140,14 +140,14 @@ def verify():
         "region": "서울특별시 성동구",
         "purpose": "실거주",
     }
-    purchase_power = _retry("구매력 계산", lambda: _open(_query("/api/purchase-power", common_profile)))
+    purchase_power = _retry("구매력 계산", lambda: _open("/api/purchase-power", method="POST", payload=common_profile))
     _assert(purchase_power.get("budgetEok") or purchase_power.get("snapshot"), "구매력 계산 응답이 비어 있어요.")
 
     candidates = _retry(
         "예산 후보",
-        lambda: _open(_query("/api/budget-candidates", {
+        lambda: _open("/api/budget-candidates", method="POST", payload={
             **common_profile, "budget": purchase_power["budgetEok"], "limit": "3", "staged": "true",
-        })),
+        }),
         attempts=2,
     )
     candidates = _completed_scores(candidates)

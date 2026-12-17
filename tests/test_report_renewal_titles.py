@@ -7,6 +7,7 @@ from test_common_purchase_verdict import HTML, run
 
 
 DEVELOPMENT_FUNCTIONS = [
+    'zippickFarBuildings', 'zippickFarHeadroomCard', 'zippickPlanningHtml',
     'zippickDevelopmentArticleSignalAllowed', 'zippickOwnDevelopmentNewsAllowed',
     'zippickValidatedNewsBundle', 'zippickDevelopmentEvidenceText',
     'zippickDevelopmentExclusionText', 'zippickDevelopmentRows',
@@ -64,6 +65,8 @@ function calculation(v){
  return rest;
 }
 '''
+    if 'zippickSectionRatingData' in [*DEVELOPMENT_FUNCTIONS, *extra]:
+        fixture = fixture.replace('const zippickSectionRatingData=(item)=>zippickDevelopmentRatingView(item);', '')
     run('\n'.join(constants)+fixture+script, extra=list(dict.fromkeys([*DEVELOPMENT_FUNCTIONS,*extra])))
 
 

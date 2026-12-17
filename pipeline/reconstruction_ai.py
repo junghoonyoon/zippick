@@ -128,7 +128,7 @@ def _development(entity, day):
                                apartment_development.revision(),day)
 
 
-def prepare(entity, model, *, day=None):
+def prepare(entity, model, *, day=None, source_confirmed=False):
     """Bind every inference to an exact identity and relevant validated evidence."""
     day = day or dt.date.today()
     identity = {key: str(entity.get(key) or '') for key in
@@ -137,7 +137,8 @@ def prepare(entity, model, *, day=None):
     identity_invalid = (str(model.get('apartmentId') or '') != identity['apartmentId']) or any(
         str((model.get('identity') or {}).get(key) or '') != identity[key]
         for key in ('province', 'district', 'legalDong', 'jibun'))
-    shared_stale=shared_data.status().get('status') in ('stale','unavailable') and not model.get('sourceVerification')
+    shared_stale = (not source_confirmed and not model.get('sourceVerification')
+                    and shared_data.status().get('status') in ('stale', 'unavailable'))
     source_issue='identity_unverified' if identity_invalid else 'loading' if model.get('status')=='loading' else 'stale' if shared_stale else None
     # A missing or mismatched building register does not invalidate independently
     # matched zoning. Keep the failure visible and omit only that source's facts.
@@ -370,9 +371,9 @@ def _opinions(rows, model, state):
     return [reconstruction,remodeling]
 
 
-def review(entity, model, *, day=None):
+def review(entity, model, *, day=None, source_confirmed=False):
     """Evaluate observed conditions locally; the legacy envelope stays compatible."""
-    return renewal_evidence.review(entity,model,prepare(entity,model,day=day))
+    return renewal_evidence.review(entity, model, prepare(entity, model, day=day, source_confirmed=source_confirmed))
 
 
 def evaluate_many(pairs, *, day=None, only_remodeling=False):

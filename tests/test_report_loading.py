@@ -9,8 +9,8 @@ import pytest
 
 HTML = Path(os.environ.get('REPORT_HTML', str(Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html')))
 pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='Node required')
-CORE = ['zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-        'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'ensureZippickReportPeers']
+CORE = ['reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
+        'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'zippickReconstructionModel', 'ensureZippickReportPeers']
 
 
 def run_js(names, script):
@@ -31,7 +31,7 @@ const syncCandidateReportScores=()=>{}, refreshLocationScoreSheet=()=>{}, refres
 const ensureZippickDevelopmentInsight=()=>{},enrichNewsCatalysts=async()=>{};
 const refreshZippickReconstruction=async()=>{};
 let aptReportReconstructionEvents=new AbortController();
-const zippickRefreshReportLocation=()=>{};
+const zippickRefreshReportLocation=()=>{}, startZippickDevelopmentPreview=()=>null;
 let aptReportRequestId=0,currentAptReportItem=null,downloadReady=false;
 const setAptReportDownloadReady=value=>downloadReady=value;
 const aptReportSheet={hidden:true,setAttribute(){}};
@@ -210,7 +210,7 @@ let finish;
 const fetchAptReport=()=>new Promise(resolve=>finish=resolve);
 (async()=>{
  const slot={innerHTML:'old report'},button={disabled:false};
- const sheet={dataset:{},hidden:false,querySelector:()=>slot,querySelectorAll:()=>[button]};
+ const sheet={dataset:{},hidden:false,querySelector:q=>q==='[data-signal-report]' ? slot : null,querySelectorAll:()=>[button]};
  const item=candidate('단지',59);
  const opening=loadCandidateReportSheet(sheet,item);
  assert(!slot.innerHTML.includes('FINAL:'));
@@ -237,7 +237,7 @@ const fetchAptReport=async()=>{if(cached)return cached;calls++;return cached={re
  assert.equal(budgetCandidateReportReady(item),true);
  const paints=[];
  const slot={set innerHTML(value){paints.push(value);}};
- const sheet={dataset:{},hidden:false,querySelector:()=>slot,querySelectorAll:()=>[]};
+ const sheet={dataset:{},hidden:false,querySelector:q=>q==='[data-signal-report]' ? slot : null,querySelectorAll:()=>[]};
  await loadCandidateReportSheet(sheet,item);
  assert.equal(calls,1,'opening a prepared report must not request it again');
  assert(paints.every(html=>html.startsWith('FINAL:')),'prepared report must not flash loading');
@@ -259,3 +259,23 @@ const fetchAptReport=async()=>{calls++;return response('새로고침 단지',59)
  assert.equal(budgetCandidateReportReady(item),true);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """)
+
+
+def test_report_header_density_is_scoped_and_labelled():
+    run_js(CORE, HARNESS + r'''
+const candidateListMetaHtml=()=> '1,634세대';
+const zippickReconstructionSourceIsOfficial=()=>true;
+const meta={};
+const sheet={querySelector:q=>q==='.candidate-detail-sheet-meta' ? meta : null};
+const reg={observed:{buildingCoverageRatio:20.91}};
+const model={version:'reconstruction-conditions-v1',apartmentId:'1',status:'ready',
+  currentFloorAreaRatio:{status:'confirmed',value:233.73},
+  aiReview:{regulatoryComparison:reg}};
+const item={apartmentId:'1',reconstructionConditions:model};
+syncReportDensity(sheet,item);
+assert.match(meta.innerHTML,/1,634세대.*용적률 233.73%.*건폐율 20.91%/);
+reg.coverageReference={kind:'planned',value:18};
+assert.match(reportDensityHtml(item),/계획 건폐율 18%/);
+syncReportDensity(sheet,{...item,apartmentId:'2'});
+assert.equal(meta.innerHTML,'1,634세대');
+''')

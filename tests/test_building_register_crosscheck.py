@@ -124,7 +124,9 @@ def test_collector_reuses_identity_and_preserves_success_on_quota_stop(tmp_path)
 
 
 def test_collector_does_not_requery_a_recent_matching_response(tmp_path):
-    p=tmp_path/'titles.json';p.write_text(json.dumps({'records':{H['entity']['apartmentId']:T}}))
+    recent = copy.deepcopy(T)
+    recent['snapshot']['fetchedAt'] = dt.date.today().isoformat()
+    p=tmp_path/'titles.json';p.write_text(json.dumps({'records':{H['entity']['apartmentId']:recent}}))
     stats=collector.collect([H['entity']],fetcher=lambda *a,**kw:pytest.fail('Should reuse'),output=p)
     assert stats['requests']==0 and stats['reused']==stats['processed']==1
 

@@ -497,14 +497,19 @@ def analyze(row, entity=None, *, as_of=None, path=None, scores_enabled=None):
         result['snapshotId'] = snapshot_id
         result['computedAt'] = dt.datetime.now(dt.timezone.utc).isoformat()
         result['expiresAt'] = (day + dt.timedelta(days=1)).isoformat()
-        if document and db is None:
-            db = _connection(store_path)
-        if db is not None:
-            with db:
-                saved = db.execute('SELECT payload FROM snapshots WHERE id=?', (snapshot_id,)).fetchone()
-                if saved:
-                    return json.loads(saved[0])
-                db.execute('INSERT INTO snapshots VALUES (?, ?, ?)', (snapshot_id, apartment_id, json.dumps(result, ensure_ascii=False)))
+        try:
+            if document and db is None:
+                db = _connection(store_path)
+            if db is not None:
+                with db:
+                    saved = db.execute('SELECT payload FROM snapshots WHERE id=?', (snapshot_id,)).fetchone()
+                    if saved:
+                        return json.loads(saved[0])
+                    db.execute('INSERT OR IGNORE INTO snapshots VALUES (?, ?, ?)', (snapshot_id, apartment_id, json.dumps(result, ensure_ascii=False)))
+        except (sqlite3.OperationalError, OSError) as exc:
+            # The source has already been read and the report computed. A
+            # read-only or busy snapshot cache cannot invalidate its evidence.
+            LOG.warning('future snapshot not cached apartment_id=%s: %s', apartment_id, exc)
         LOG.info('future transformation apartment_id=%s status=%s coverage=%s snapshot=%s', apartment_id, result['status'], result['coverageRatio'], snapshot_id)
         return result
     except Exception:
