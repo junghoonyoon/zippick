@@ -300,7 +300,10 @@ assert.match(referenceRating,/재건축 여력 참고 3.0\/5/);
 assert.match(referenceRating,/리모델링 여력 참고 2.0\/5/);
 assert.match(referenceRating,/재건축 여력 참고 · 보통<\/small>/);
 assert.match(referenceRating,/리모델링 여력 참고 · 낮음<\/small>/);
-assert.ok(render(referenceItem).includes(referenceRating));
+const referenceHtml=render(referenceItem);
+assert.ok(referenceHtml.includes(referenceRating));
+assert.match(referenceHtml,/용적률 230%를 기준값 300%와 비교하면 연면적을 늘릴 여력은 보통이에요/);
+assert.doesNotMatch(referenceHtml,/확인된 정비사업 자료가 부족해요/);
 assert.equal(evaluate(referenceItem).purchaseAssessment.score,evaluate(item).purchaseAssessment.score);
 const withRegulatory=changes=>({...referenceItem,reconstructionConditions:{...referenceItem.reconstructionConditions,
   aiReview:{regulatoryComparison:{...regulatoryComparison,...changes}}}});
@@ -316,6 +319,13 @@ const registerMissing=withRegulatory({statutoryAssessment:{status:'under_review'
 registerMissing.reconstructionConditions.status='identity_unverified';
 assert.match(zippickDevelopmentSummaryRatingHtml(registerMissing),/리모델링 여력 참고 2.0\/5/);
 assert.doesNotMatch(zippickDevelopmentSummaryRatingHtml(registerMissing),/재건축 여력/);
+assert.match(render(registerMissing),/리모델링 여력은 낮아요/);
+const preliminaryOnly=withRegulatory({remodelingAssessment:null,statutoryAssessment:{
+  status:'insufficient',preliminaryReview:{kind:'comparison',preliminary:true,target:{basis:'legal_maximum'},
+    verdict:{currentFar:261.7,targetFar:250,referencePoints:1}}}});
+const preliminaryHtml=render(preliminaryOnly);
+assert.match(preliminaryHtml,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5[\s\S]*용적률 261.7%를 기준값 250%와 비교하면 연면적을 늘릴 여력은 낮아요/);
+assert.doesNotMatch(preliminaryHtml,/확인된 정비사업 자료가 부족해요/);
 assert.doesNotMatch(zippickDevelopmentSummaryRatingHtml(withRegulatory({methods:[{method:'remodeling',ageStatus:'not_yet'}]})),/리모델링 여력/);
 assert.match(zippickDevelopmentSummaryRatingHtml(withRegulatory({statutoryAssessment:{status:'ready',stars:4}})),/재건축 여력 4.0\/5/);
 assert.doesNotMatch(decision,/매수판정 점수 기준 보기|zpr-purchase-breakdown|zpr-summary is-verdict|단지 비교 \d|최근 시장 신호/);

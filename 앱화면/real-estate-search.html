@@ -24761,6 +24761,28 @@
           {title, points, ratio:points / 5, stars:points.toFixed(1)})}` : "";
       const rebuildRating = valid(rebuild) ? rating("재건축 여력", rebuild) : rating(scenario?.preliminary ? "재건축 여력 예비평가" : "재건축 여력 참고", reference);
       const remodelingRating = beforeRemodelingAge ? "" : rating("리모델링 여력 참고", remodeling?.stars);
+      const describeRebuild = () => {
+        const assessed = valid(rebuild);
+        const basis = assessed ? statutory : scenario.verdict;
+        const grade = assessed ? rebuild : reference;
+        const level = grade >= 4 ? "높아요" : grade === 3 ? "보통이에요" : "낮아요";
+        const current = basis?.currentFar;
+        const target = basis?.targetFar;
+        const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
+        const comparison = [current, target].every(value => Number.isFinite(value) && value > 0)
+          ? `용적률 ${format(current)}%를 기준값 ${format(target)}%와 비교하면 ` : "재건축으로 ";
+        return `${comparison}연면적을 늘릴 여력은 ${level}`;
+      };
+      const describeRemodeling = () => {
+        const {horizontalScore, verticalScore, stars} = remodeling;
+        const level = ["매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요"];
+        const comparable = remodeling.scoreVersion === "potential-v1" && valid(horizontalScore)
+          && valid(verticalScore) && Math.max(horizontalScore, verticalScore) === stars;
+        const subject = !comparable ? "리모델링 여력은" : horizontalScore === verticalScore
+          ? "수평·수직 증축 여력은 모두" : horizontalScore > verticalScore
+            ? "옆으로 넓히는 수평증축 여력은" : "층을 올리는 수직증축 여력은";
+        return `${subject} ${level[stars - 1]}`;
+      };
       if (progress) {
         const isRemodeling = projectType === "remodeling";
         const capacity = isRemodeling ? remodelingRating : rebuildRating;
@@ -24778,31 +24800,14 @@
             : missing[statutory?.reasonCode] || "재건축 여력을 평가하려면 자료를 더 확인해야 해요.";
           return progress;
         }
-        const combined = progress + `<span class="zpr-capacity-summary">${capacity}</span>`;
-        if (isRemodeling) {
-          const {horizontalScore, verticalScore, stars} = remodeling;
-          const level = ["매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요"];
-          const comparable = remodeling.scoreVersion === "potential-v1" && valid(horizontalScore)
-            && valid(verticalScore) && Math.max(horizontalScore, verticalScore) === stars;
-          const subject = !comparable ? "리모델링 여력은" : horizontalScore === verticalScore
-            ? "수평·수직 증축 여력은 모두" : horizontalScore > verticalScore
-              ? "옆으로 넓히는 수평증축 여력은" : "층을 올리는 수직증축 여력은";
-          summary.comment = `${subject} ${level[stars - 1]}.`;
-          return combined;
-        }
-        const assessed = valid(rebuild);
-        const basis = assessed ? statutory : scenario.verdict;
-        const grade = (assessed ? rebuild : reference);
-        const level = grade >= 4 ? "높아요" : grade === 3 ? "보통이에요" : "낮아요";
-        const current = basis?.currentFar;
-        const target = basis?.targetFar;
-        const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
-        const comparison = [current, target].every(value => Number.isFinite(value) && value > 0)
-          ? `용적률 ${format(current)}%를 기준값 ${format(target)}%와 비교하면 ` : "";
-        summary.comment = `${comparison}연면적을 늘릴 여력은 ${level}`;
-        return combined;
+        summary.comment = isRemodeling ? describeRemodeling() : describeRebuild();
+        return progress + `<span class="zpr-capacity-summary">${capacity}</span>`;
       }
-      return rebuildRating + remodelingRating || (item?.reconstructionLoading ? loading() : status("평가 자료 부족"));
+      if (rebuildRating || remodelingRating) {
+        summary.comment = rebuildRating ? describeRebuild() : describeRemodeling();
+        return rebuildRating + remodelingRating;
+      }
+      return item?.reconstructionLoading ? loading() : status("평가 자료 부족");
     }
 
     function zippickOverallRatingHtml(verdict, label) {
