@@ -251,6 +251,9 @@ def evaluate(model, assessment, entity, day):
     official = assessment.get("officialReference") or {}
     use_current = official.get("scope") != "project_only" and zoning_basis != "reviewed_representative_parcel"
     current = _current(model, assessment, entity, day) if use_current else None
+    if use_current and current is None and target and target["low"] == target["high"]:
+        from renewal_title_evidence import lookup
+        current = lookup(entity, model, assessment, day)
     source = next(iter(official.get("sources", [])), None)
     result = {"current": current, "target": target, "affectsOverallScore": False,
               "source": {"url": source["url"], "label": source.get("noticeNumber") or source.get("title") or "공식 고시"}
@@ -306,6 +309,8 @@ def evaluate(model, assessment, entity, day):
                       headline=f"예비평가에서 연면적 증가 여력은 {wording}.")
         if any(not z.endswith("주거지역") for z in assessment.get("zones", [])):
             review["useRestriction"] = "건물 전체의 상한이에요. 아파트에 허용되는 규모는 조례와 정비계획에 따라 달라져요."
+    if current.get("registerIds"):
+        review["useRestriction"] = (current["note"] + " " + review.get("useRestriction", "")).strip()
     if crosses_grades:
         from reconstruction_screening_jev import apply
 
