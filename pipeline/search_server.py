@@ -1200,6 +1200,7 @@ def _zone_only_report(entity):
               'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}
     scenario = special_renewal_scenario.for_apartment(entity, model, day)
     if scenario:
+        scenario = special_renewal_scenario.with_reference_rating(scenario, entity, model, day)
         report['reconstructionConditions'] = dict(model, specialRenewalScenario=scenario)
     return {'report': report}
 
@@ -2434,8 +2435,14 @@ def _apartment_affordability(arguments):
             and policy_evaluator._float(option.get("value")) > 0
         )
         if not available_areas:
+            # A missing transaction size must not hide a verified district report.
+            renewal_id = requested_ids["apartmentId"]
+            if (not renewal_id or not market_entity or str(market_entity.get("apartmentId")) != renewal_id
+                    or not (apartment_development.special_zone(market_entity, datetime.date.today()) or {}).get("projectType")):
+                renewal_id = None
             return {
-                "state": "unavailable",
+                "state": "unavailable", "priceStatus": "no_trade_area",
+                "renewalReportId": renewal_id,
                 "error": "이 단지에서 자동 선택할 수 있는 전용면적 실거래가 없어요.",
                 "candidate": common_candidate,
                 "candidateResultSchemaVersion": (

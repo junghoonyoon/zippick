@@ -2,6 +2,7 @@
 from functools import lru_cache
 import json
 import math
+import re
 from pathlib import Path
 
 STANDARDS = Path(__file__).resolve().parents[1] / 'data/special_renewal_standards.json'
@@ -98,8 +99,8 @@ def _regional_plan(zone, day):
         return None
     if row.get('siteUrl') and row['siteUrl'] != (zone.get('designation') or {}).get('url'):
         return None
-    facts = {k: row[k] for k in ('standardFar', 'maximumFar', 'landSqm', 'previousFar',
-                                 'contributionEok', 'firstRate') if k in row}
+    facts = {k: row[k] for k in ('standardFar', 'maximumFar', 'landSqm', 'previousFar', 'districtCurrentFar',
+                                 'contributionEok', 'firstRate', 'planPriorFar') if k in row}
     return dict(zoneNumber=zone['name'], zoneName=zone['name'], districtLabel=zone['name'],
                 existingHomes=row['homes'], sourceUrl=row['url'], sourceLabel=row['label'],
                 baseDate=row['date'], basis=row['label'], inventoryPage=row.get('page'),
@@ -182,3 +183,116 @@ def for_apartment(entity, model, day):
     cases, comparison = calculate(facts, homes, assumptions)
     return dict(detail, apartmentId=aid, scope='basic_plan_district', status='illustrative',
                 affectsOverallScore=False, assumptions=assumptions, cases=cases, comparison=comparison)
+
+
+def _register_reference(entity, model, day, scenario, pnu, members):
+    from reconstruction_gap_evidence import shared_register_site
+    lot = next((p for p in scenario.get('parcels', []) if p['pnu'] == pnu), None)
+    if len(members) == 1:
+        # Require independent agreement between the register profile and the
+        # single parcel in the district inventory, down to both raw areas.
+        profile = model.get('profile') or {}
+        if (not lot or profile.get('scope') != 'whole_registered_site' or profile.get('fieldIssues')
+                or profile.get('households') != entity.get('households') or not profile.get('floorAreaForRatioSqm')):
+            return None
+    site = shared_register_site(entity, model, pnu, day, plan_members=members)
+    if not site or site['registeredHouseholds'] != sum(members.values()) or site['memberCount'] != len(members):
+        return None
+    source = dict(scope='shared_register', sourceLabel='공동 대지 건축물대장',
+                  sourceUrl=site['sourceUrl'], asOf=site['checkedAt'], homes=site['registeredHouseholds'])
+    if len(members) > 1 and site['currentFar']:
+        return dict(source, currentFar=site['currentFar'])
+    # For a single parcel, use only the FAR numerator. Total floor space includes
+    # underground floors. Never substitute it, or use a partial parcel area.
+    if (lot and site['singleParcel'] and not site['landAreaSqm'] and site['floorAreaForRatioSqm']
+            and lot['area'] > 0):
+        floor = site['floorAreaForRatioSqm']
+        if len(members) == 1 and floor != profile['floorAreaForRatioSqm']:
+            return None
+        source['sourceLabel'] = '건축물대장'
+        return dict(source, scope='shared_parcel' if len(members) > 1 else 'site_parcel',
+                    currentFar=round(100 * floor / lot['area'], 2),
+                    landSqm=lot['area'], floorSqm=floor, parcelUrl=lot['url'])
+    return None
+
+
+def _reviewed_inventory(plan, directory, name):
+    """Check every existing parcel before using municipal ground-floor-and-up totals."""
+    sites = plan.get('existingSites', {})
+    lots = plan.get('parcels', {})
+    if not sites or sites.keys() != lots.keys() or not plan.get('siteInventoryPage'):
+        return False
+    for pnu, site in sites.items():
+        members = [m for m in directory.values() if m['pnu'] == pnu]
+        if (len(members) != 1 or members[0]['name'] != name or members[0]['households'] != site['homes']
+                or not site.get('reviewedFloorSqm') or lots[pnu] <= 0
+                or round(100 * site['reviewedFloorSqm'] / lots[pnu], 1) != site['currentFar']):
+            return False
+    return True
+
+
+def with_reference_rating(scenario, entity, model, day):
+    """A comparison for the published scope only. Never promote it to a site fact."""
+    import apartment_development as dev
+    from redevelopment_planning import official_url
+    from renewal_regulatory_assessment import reconstruction_headroom, reconstruction_headroom_stars
+
+    if (not scenario or scenario['status'] != 'illustrative'
+            or scenario['baseDate'] > day.isoformat()):
+        return scenario
+    if not (official_url(scenario['sourceUrl']) or re.fullmatch(
+            r'https://tongtong\.lh\.or\.kr/nohu/aps/10156/api/aps/ancmntPbanc/download\?pstNo=\d+&atchFileDtlId=\d+',
+            scenario['sourceUrl'] or '')):
+        return scenario
+    bundang = entity.get('district') == '성남분당구'
+    path = dev.BUNDANG_ZONES if bundang else dev.REGIONAL_ZONES
+    directory = dev._zone_snapshot(path, path.stat().st_mtime_ns)['members']
+    member = directory.get(scenario['apartmentId'])
+    key = 'zone' if bundang else 'name'
+    if (not member or member[key] != scenario['zoneNumber'] or entity.get('households') != member['households']
+            or scenario['apartmentId'] != str(entity.get('apartmentId'))):
+        return scenario
+    pnu = member['pnu']
+    group = {k: v['households'] for k, v in directory.items() if v['pnu'] == pnu}
+    if any(directory[k][key] != member[key] for k in group):
+        return scenario
+    facts = scenario['facts']
+    source = dict(sourceLabel=scenario['sourceLabel'], sourceUrl=scenario['sourceUrl'],
+                  asOf=scenario['baseDate'])
+    plan = {} if bundang else _regional(path, path.stat().st_mtime_ns, STANDARDS.stat().st_mtime_ns)[member[key]]
+    site = plan.get('existingSites', {}).get(pnu)
+    evidence = None
+    if scenario.get('districtOnly'):
+        if not _reviewed_inventory(plan, directory, member[key]):
+            return scenario
+        floor = sum(v['reviewedFloorSqm'] for v in plan['existingSites'].values())
+        evidence = dict(source, scope='district_estimate', homes=plan['homes'], page=plan['siteInventoryPage'],
+                        landSqm=plan['landSqm'], floorSqm=round(floor, 1),
+                        currentFar=round(100 * floor / plan['landSqm'], 2))
+    elif site and site.get('reviewedFloorSqm'):
+        if not _reviewed_inventory(plan, directory, member[key]):
+            return scenario
+        evidence = dict(source, scope='reviewed_site', homes=site['homes'], currentFar=site['currentFar'],
+                        page=plan['siteInventoryPage'])
+    elif site and not plan.get('draft'):
+        if (len(group) != 1 or site['homes'] != member['households'] or not plan.get('siteInventoryPage')
+                or not site.get('landSqm') or site['landSqm'] != plan.get('parcels', {}).get(pnu)):
+            return scenario
+        evidence = dict(source, **site, scope='published_site', page=plan['siteInventoryPage'])
+    elif site and site['homes'] == sum(group.values()) and plan.get('siteInventoryPage'):
+        evidence = dict(source, **site, scope='plan_site' if len(group) == 1 else 'plan_group',
+                        page=plan['siteInventoryPage'], addressPage=plan['addressPage'])
+    elif not entity.get('zoneOnly'):
+        evidence = _register_reference(entity, model, day, scenario, pnu, group)
+    if not evidence and facts.get('districtCurrentFar') and scenario.get('inventoryPage'):
+        evidence = dict(source, scope='district', page=plan.get('currentPage', scenario['inventoryPage']),
+                        homes=scenario['existingHomes'], currentFar=facts['districtCurrentFar'])
+    if not evidence:
+        return scenario
+    current, target = evidence['currentFar'], facts['standardFar']
+    if type(current) not in (int, float) or not 0 < current <= 1800:
+        return scenario
+    growth = reconstruction_headroom(current, target)
+    rating = dict(evidence, targetFar=target, growthPercent=round(growth, 2), stars=reconstruction_headroom_stars(growth),
+                  affectsOverallScore=False, apartmentId=scenario['apartmentId'], zoneNumber=scenario['zoneNumber'])
+    return dict(scenario, referenceRating=rating)

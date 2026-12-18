@@ -501,6 +501,12 @@ def apply(model, entity, *, day=None):
     result = {**model, "statutoryAssessment": assessment}
     result.pop("specialRenewalScenario", None)
     if special:
+        if (assessment["basis"] == SPECIAL and assessment.get("reasonCode") in
+                ("building_source_unavailable", "verified_current_far_missing", "partial_district")
+                and model.get("status") in ("identity_unverified", "no_records", "partial", "reference_partial", "ready")
+                and not (model.get("aiReview") or {}).get("regulatoryComparison", {}).get("sourceState")
+                and not assessment.get("officialReference")):
+            special = special_renewal_scenario.with_reference_rating(special, entity, model, day)
         result["specialRenewalScenario"] = special
     if (fact := model.get('currentFloorAreaRatio')) is not None:
         from current_floor_area_ratio import with_scoped_evidence

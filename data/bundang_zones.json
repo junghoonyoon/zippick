@@ -23,6 +23,7 @@
       "homes": 2216,
       "density": {
         "landSqm": 105372.2,
+        "districtCurrentFar": 202.0,
         "previousFar": 202.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -39,6 +40,7 @@
       "homes": 2136,
       "density": {
         "landSqm": 96722.9,
+        "districtCurrentFar": 214.1,
         "previousFar": 214.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -55,6 +57,7 @@
       "homes": 851,
       "density": {
         "landSqm": 45448.6,
+        "districtCurrentFar": 101.2,
         "previousFar": 107.1,
         "standardFar": 326.0,
         "maximumFar": 375.0,
@@ -71,6 +74,7 @@
       "homes": 643,
       "density": {
         "landSqm": 24434.4,
+        "districtCurrentFar": 133.2,
         "previousFar": 133.2,
         "standardFar": 326.0,
         "maximumFar": 375.0,
@@ -87,6 +91,7 @@
       "homes": 1104,
       "density": {
         "landSqm": 86910.2,
+        "districtCurrentFar": 97.3,
         "previousFar": 100.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -116,6 +121,7 @@
       },
       "density": {
         "landSqm": 91842.0,
+        "districtCurrentFar": 97.4,
         "previousFar": 98.8,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -132,6 +138,7 @@
       "homes": 841,
       "density": {
         "landSqm": 41590.5,
+        "districtCurrentFar": 167.3,
         "previousFar": 167.3,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -148,6 +155,7 @@
       "homes": 276,
       "density": {
         "landSqm": 11166.9,
+        "districtCurrentFar": 179.9,
         "previousFar": 180.0,
         "standardFar": 326.0,
         "maximumFar": 375.0,
@@ -164,6 +172,7 @@
       "homes": 1630,
       "density": {
         "landSqm": 97227.2,
+        "districtCurrentFar": 204.7,
         "previousFar": 204.7,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -180,6 +189,7 @@
       "homes": 1166,
       "density": {
         "landSqm": 76715.2,
+        "districtCurrentFar": 212.0,
         "previousFar": 212.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -196,6 +206,7 @@
       "homes": 1530,
       "density": {
         "landSqm": 85434.0,
+        "districtCurrentFar": 212.8,
         "previousFar": 212.9,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -212,6 +223,7 @@
       "homes": 277,
       "density": {
         "landSqm": 24291.0,
+        "districtCurrentFar": 209.6,
         "previousFar": 210.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -228,6 +240,7 @@
       "homes": 843,
       "density": {
         "landSqm": 33722.3,
+        "districtCurrentFar": 147.3,
         "previousFar": 150.0,
         "standardFar": 326.0,
         "maximumFar": 375.0,
@@ -244,6 +257,7 @@
       "homes": 2512,
       "density": {
         "landSqm": 173524.0,
+        "districtCurrentFar": 194.4,
         "previousFar": 194.4,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -260,6 +274,7 @@
       "homes": 1246,
       "density": {
         "landSqm": 71788.4,
+        "districtCurrentFar": 199.3,
         "previousFar": 207.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -276,6 +291,7 @@
       "homes": 388,
       "density": {
         "landSqm": 27507.3,
+        "districtCurrentFar": 211.1,
         "previousFar": 211.1,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -296,6 +312,7 @@
       },
       "density": {
         "landSqm": 108238.7,
+        "districtCurrentFar": 196.2,
         "previousFar": 196.5,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -312,6 +329,7 @@
       "homes": 1286,
       "density": {
         "landSqm": 69460.7,
+        "districtCurrentFar": 204.5,
         "previousFar": 204.5,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -328,6 +346,7 @@
       "homes": 1014,
       "density": {
         "landSqm": 70070.7,
+        "districtCurrentFar": 171.1,
         "previousFar": 171.1,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -344,6 +363,7 @@
       "homes": 852,
       "density": {
         "landSqm": 43850.7,
+        "districtCurrentFar": 211.7,
         "previousFar": 211.7,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -360,6 +380,7 @@
       "homes": 1644,
       "density": {
         "landSqm": 74898.3,
+        "districtCurrentFar": 202.7,
         "previousFar": 202.7,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -380,6 +401,7 @@
       },
       "density": {
         "landSqm": 254405.9,
+        "districtCurrentFar": 187.7,
         "previousFar": 204.5,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -409,6 +431,7 @@
       },
       "density": {
         "landSqm": 252555.0,
+        "districtCurrentFar": 186.7,
         "previousFar": 204.2,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -425,6 +448,7 @@
       "homes": 2722,
       "density": {
         "landSqm": 183536.3,
+        "districtCurrentFar": 184.7,
         "previousFar": 187.7,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -441,6 +465,7 @@
       "homes": 1936,
       "density": {
         "landSqm": 114787.5,
+        "districtCurrentFar": 159.6,
         "previousFar": 159.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -457,6 +482,7 @@
       "homes": 378,
       "density": {
         "landSqm": 26227.2,
+        "districtCurrentFar": 94.3,
         "previousFar": 100.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -473,6 +499,7 @@
       "homes": 1688,
       "density": {
         "landSqm": 116099.2,
+        "districtCurrentFar": 162.1,
         "previousFar": 169.7,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -489,6 +516,7 @@
       "homes": 539,
       "density": {
         "landSqm": 53307.1,
+        "districtCurrentFar": 94.4,
         "previousFar": 98.3,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -505,6 +533,7 @@
       "homes": 155,
       "density": {
         "landSqm": 35031.2,
+        "districtCurrentFar": 87.8,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -521,6 +550,7 @@
       "homes": 381,
       "density": {
         "landSqm": 80925.7,
+        "districtCurrentFar": 87.1,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -550,6 +580,7 @@
       },
       "density": {
         "landSqm": 161285.1,
+        "districtCurrentFar": 179.2,
         "previousFar": 179.2,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -579,6 +610,7 @@
       },
       "density": {
         "landSqm": 264235.7,
+        "districtCurrentFar": 203.7,
         "previousFar": 208.7,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -599,6 +631,7 @@
       },
       "density": {
         "landSqm": 196770.0,
+        "districtCurrentFar": 211.8,
         "previousFar": 211.8,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -619,6 +652,7 @@
       },
       "density": {
         "landSqm": 173443.2,
+        "districtCurrentFar": 179.9,
         "previousFar": 191.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -635,6 +669,7 @@
       "homes": 200,
       "density": {
         "landSqm": 37277.2,
+        "districtCurrentFar": 89.2,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -651,6 +686,7 @@
       "homes": 1762,
       "density": {
         "landSqm": 98901.0,
+        "districtCurrentFar": 206.6,
         "previousFar": 206.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -671,6 +707,7 @@
       },
       "density": {
         "landSqm": 56280.7,
+        "districtCurrentFar": 148.1,
         "previousFar": 148.1,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -691,6 +728,7 @@
       },
       "density": {
         "landSqm": 124171.1,
+        "districtCurrentFar": 174.0,
         "previousFar": 174.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -707,6 +745,7 @@
       "homes": 750,
       "density": {
         "landSqm": 46782.2,
+        "districtCurrentFar": 202.6,
         "previousFar": 202.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -723,6 +762,7 @@
       "homes": 1756,
       "density": {
         "landSqm": 104149.7,
+        "districtCurrentFar": 197.7,
         "previousFar": 199.2,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -739,6 +779,7 @@
       "homes": 1982,
       "density": {
         "landSqm": 104830.5,
+        "districtCurrentFar": 138.7,
         "previousFar": 184.9,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -755,6 +796,7 @@
       "homes": 565,
       "density": {
         "landSqm": 26817.1,
+        "districtCurrentFar": 183.0,
         "previousFar": 183.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -771,6 +813,7 @@
       "homes": 1392,
       "density": {
         "landSqm": 59958.5,
+        "districtCurrentFar": 196.2,
         "previousFar": 196.2,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -787,6 +830,7 @@
       "homes": 920,
       "density": {
         "landSqm": 38827.6,
+        "districtCurrentFar": 195.6,
         "previousFar": 205.9,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -803,6 +847,7 @@
       "homes": 1698,
       "density": {
         "landSqm": 83073.4,
+        "districtCurrentFar": 146.9,
         "previousFar": 146.9,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -819,6 +864,7 @@
       "homes": 1274,
       "density": {
         "landSqm": 80859.6,
+        "districtCurrentFar": 207.4,
         "previousFar": 207.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -835,6 +881,7 @@
       "homes": 652,
       "density": {
         "landSqm": 45888.9,
+        "districtCurrentFar": 97.0,
         "previousFar": 100.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -851,6 +898,7 @@
       "homes": 2006,
       "density": {
         "landSqm": 112270.3,
+        "districtCurrentFar": 197.0,
         "previousFar": 197.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -867,6 +915,7 @@
       "homes": 1744,
       "density": {
         "landSqm": 99362.2,
+        "districtCurrentFar": 147.7,
         "previousFar": 147.8,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -883,6 +932,7 @@
       "homes": 236,
       "density": {
         "landSqm": 57498.1,
+        "districtCurrentFar": 84.0,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -899,6 +949,7 @@
       "homes": 258,
       "density": {
         "landSqm": 50327.3,
+        "districtCurrentFar": 88.8,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -915,6 +966,7 @@
       "homes": 779,
       "density": {
         "landSqm": 29775.2,
+        "districtCurrentFar": 131.6,
         "previousFar": 131.6,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -931,6 +983,7 @@
       "homes": 393,
       "density": {
         "landSqm": 73080.1,
+        "districtCurrentFar": 87.4,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -947,6 +1000,7 @@
       "homes": 964,
       "density": {
         "landSqm": 39783.0,
+        "districtCurrentFar": 210.9,
         "previousFar": 210.9,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -963,6 +1017,7 @@
       "homes": 1666,
       "density": {
         "landSqm": 80208.9,
+        "districtCurrentFar": 210.5,
         "previousFar": 210.5,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -979,6 +1034,7 @@
       "homes": 932,
       "density": {
         "landSqm": 42459.5,
+        "districtCurrentFar": 206.9,
         "previousFar": 206.9,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -995,6 +1051,7 @@
       "homes": 1121,
       "density": {
         "landSqm": 54330.5,
+        "districtCurrentFar": 156.1,
         "previousFar": 156.8,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -1011,6 +1068,7 @@
       "homes": 498,
       "density": {
         "landSqm": 44630.0,
+        "districtCurrentFar": 151.9,
         "previousFar": 153.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -1027,6 +1085,7 @@
       "homes": 430,
       "density": {
         "landSqm": 45075.7,
+        "districtCurrentFar": 142.4,
         "previousFar": 142.4,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -1043,6 +1102,7 @@
       "homes": 304,
       "density": {
         "landSqm": 30850.3,
+        "districtCurrentFar": 136.2,
         "previousFar": 136.2,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -1059,6 +1119,7 @@
       "homes": 1460,
       "density": {
         "landSqm": 44139.8,
+        "districtCurrentFar": 136.2,
         "previousFar": 136.2,
         "standardFar": 300.0,
         "maximumFar": 375.0,
@@ -1075,6 +1136,7 @@
       "homes": 1668,
       "density": {
         "landSqm": 51272.9,
+        "districtCurrentFar": 128.3,
         "previousFar": 145.0,
         "standardFar": 300.0,
         "maximumFar": 450.0,
@@ -1091,6 +1153,7 @@
       "homes": 1250,
       "density": {
         "landSqm": 46318.5,
+        "districtCurrentFar": 122.0,
         "previousFar": 142.0,
         "standardFar": 300.0,
         "maximumFar": 450.0,
@@ -1107,6 +1170,7 @@
       "homes": 1489,
       "density": {
         "landSqm": 46306.0,
+        "districtCurrentFar": 165.5,
         "previousFar": 166.0,
         "standardFar": 300.0,
         "maximumFar": 450.0,
@@ -1153,6 +1217,7 @@
       "homes": 166,
       "density": {
         "landSqm": 9554.8,
+        "districtCurrentFar": 227.9,
         "previousFar": 228.0,
         "standardFar": 326.0,
         "maximumFar": 450.0,
@@ -1169,6 +1234,7 @@
       "homes": 115,
       "density": {
         "landSqm": 7602.2,
+        "districtCurrentFar": 99.0,
         "previousFar": 100.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1198,6 +1264,7 @@
       },
       "density": {
         "landSqm": 4965.5,
+        "districtCurrentFar": 99.9,
         "previousFar": 100.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1227,6 +1294,7 @@
       },
       "density": {
         "landSqm": 13386.9,
+        "districtCurrentFar": 85.2,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1243,6 +1311,7 @@
       "homes": 64,
       "density": {
         "landSqm": 12840.3,
+        "districtCurrentFar": 86.8,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1272,6 +1341,7 @@
       },
       "density": {
         "landSqm": 13323.0,
+        "districtCurrentFar": 97.0,
         "previousFar": 100.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1288,6 +1358,7 @@
       "homes": 50,
       "density": {
         "landSqm": 10796.4,
+        "districtCurrentFar": 87.3,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1304,6 +1375,7 @@
       "homes": 35,
       "density": {
         "landSqm": 8061.5,
+        "districtCurrentFar": 91.6,
         "previousFar": 92.2,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1320,6 +1392,7 @@
       "homes": 115,
       "density": {
         "landSqm": 28026.2,
+        "districtCurrentFar": 88.4,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,
@@ -1336,6 +1409,7 @@
       "homes": 195,
       "density": {
         "landSqm": 39487.4,
+        "districtCurrentFar": 89.5,
         "previousFar": 90.0,
         "standardFar": 250.0,
         "maximumFar": 375.0,

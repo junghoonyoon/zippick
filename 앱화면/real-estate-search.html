@@ -23062,7 +23062,7 @@
         </svg>`;
     }
 
-    function zippickFarHeadroomCard({current, target, targetLabel, currentLabel, coverage, coverageNote, referenceScenario, points, embedded}) {
+    function zippickFarHeadroomCard({current, target, targetLabel, currentLabel, coverage, coverageNote, referenceScenario, points, embedded, referenceBasis}) {
       if (![current, target].every(value => Number.isFinite(value) && value > 0)) return "";
       const bands = [
         [100, "매우 좋음", "매우 높아요"], [50, "좋음", "높아요"], [25, "보통", "보통이에요"],
@@ -23073,11 +23073,11 @@
       const fmt = (value, digits = 3) => value.toLocaleString("ko-KR", {maximumFractionDigits:digits});
       const choices = [...new Set([200, 250, 300, 500, target])].sort((a,b) => a-b);
       return `<div class="zpr-far-card" data-zpr-far-points="${points}">
-        ${embedded ? "" : `<span class="zpr-section-rating zpr-far-score" role="img" aria-label="재건축 사업성 5점 만점에 ${points}점">
+        ${embedded ? "" : `<span class="zpr-section-rating zpr-far-score" role="img" aria-label="${referenceBasis ? esc(referenceBasis) : "재건축 사업성"} 5점 만점에 ${points}점">
           <span class="zpr-section-stars" aria-hidden="true" style="--zpr-rating-fill:${points * 20}%">★★★★★</span>
           <span>${points.toFixed(1)}/5</span>
         </span>`}
-        <p class="zpr-site-reason">${referenceScenario ? "참고 기준으로 보면 " : ""}재건축 잠재력은 ${bands[index][2]}.</p>
+        <p class="zpr-site-reason">${referenceBasis ? (embedded ? "" : esc(referenceBasis) + " · ") + "연면적 증가 여력은" : (referenceScenario ? "참고 기준으로 보면 " : "") + "재건축 잠재력은"} ${bands[index][2]}.</p>
         <div class="zpr-far-facts"><dl><div><dt>${esc(currentLabel)}</dt><dd>${fmt(current)}%</dd></div>
           <div><dt>${esc(targetLabel)}</dt><dd>${fmt(target)}%</dd></div></dl></div>
         <div data-far-model data-current="${current}" data-target="${target}">
@@ -23085,7 +23085,7 @@
           <details><summary>가정 용적률 바꿔보기</summary><div class="zpr-far-controls">
             <label>현재 용적률 가정 <output>${fmt(current)}%</output><input type="range" min="${Math.min(80,Math.floor(current))}" max="${Math.max(400,Math.ceil(current))}" step="1" value="${Math.round(current)}"></label>
             <label>재건축 가정 용적률 <select>${choices.map(v=>`<option value="${v}"${v===target?" selected":""}>${fmt(v)}%</option>`).join("")}</select></label>
-            <button type="button" data-far-reset>단지 기준으로 복원</button><small>건물 높이는 같은 땅에 짓는 연면적을 나타내요. 가정값은 비교용이며 별점은 단지 평가 기준으로 계산해요.</small>
+            <button type="button" data-far-reset>${referenceBasis ? "처음 값으로 복원" : "단지 기준으로 복원"}</button><small>건물 높이는 같은 땅에 짓는 연면적을 나타내요. ${referenceBasis ? "가정값을 바꿔도 참고 별점은 그대로예요." : "가정값은 비교용이며 별점은 단지 평가 기준으로 계산해요."}</small>
           </div></details>
         </div>
         <div class="zpr-far-foot">${Number.isFinite(coverage) && coverage > 0 && coverage <= 100
@@ -23109,13 +23109,16 @@
         cases.filter(t => t !== base).map(t => `${format(t.targetFar)}%일 때 ${value(t)}`));
       const scope = s.combined ? "결합 전 구역" : "전체";
       const limits = row("특별정비 기준 용적률", standard, district + " " + scope + (s.draft ? " · 공람안 가정" : " · 집픽 가정"))
+        + (Number.isFinite(facts.planPriorFar) ? row("계획상 종전 용적률", format(facts.planPriorFar) + "%", "구역 전체 · 현재 용적률과 다를 수 있어요.") : "")
         + (facts.maximumFar ? row("특별정비 최대 용적률", format(facts.maximumFar) + "%", s.siteLabel ? "지정 고시상 한도" : "기본계획상 한도") : "");
       const estimates = (Number.isFinite(base.contributionEok)
         ? metric("공공기여 추정액", t => amount(t.contributionEok) + "억 원")
         : row("공공기여 추정액", "기준 금액 미확인", "이 용적률에 맞는 금액 자료가 없어요."))
         + metric("공사비 추정액", t => amount(t.constructionEok) + "억 원")
         + (a.memberSupplySqm ? metric("일반분양 추정", t => t.shortfallSqm ? "면적 부족" : format(t.saleEquivalents) + "가구")
-          : row("일반분양 추정", "산정 보류", facts.category === "4-2" ? "임대주택 공급계획이 필요해요." : "구역 전체의 종전 용적률이 필요해요."));
+          : row("일반분양 추정", "산정 보류", facts.category === "4-2" ? "임대주택 공급계획이 필요해요."
+            : Number.isFinite(facts.planPriorFar) ? "계획상 종전 값만으로는 기존 주택 면적을 알 수 없어요."
+            : "구역 전체의 종전 용적률이 필요해요."));
       const rate = s.ordinanceUrl && facts.maximumFar - 50 > facts.standardFar
         ? `초과분 중 ${format(facts.maximumFar - 50)}%까지는 41%, 그 위는 50%` : "초과분에는 41%";
       const page = (n, label) => link(s.sourceUrl + (s.ordinanceUrl ? "#page=" + n : ""), label + (n ? " " + format(n) + "쪽" : ""));
@@ -23167,7 +23170,8 @@
         try {
           const parsed = new URL(url);
           if (parsed.protocol !== "https:" || parsed.username || parsed.password
-              || !(/(^|\.)(go\.kr|seoul\.kr)$/.test(parsed.hostname) || ["si.re.kr", "www.si.re.kr"].includes(parsed.hostname))) return esc(label);
+              || !(/(^|\.)(go\.kr|seoul\.kr)$/.test(parsed.hostname) || ["si.re.kr", "www.si.re.kr"].includes(parsed.hostname)
+                || /^https:\/\/tongtong\.lh\.or\.kr\/nohu\/aps\/10156\/api\/aps\/ancmntPbanc\/download\?pstNo=\d+&atchFileDtlId=\d+$/.test(url))) return esc(label);
           return `<a href="${esc(parsed.href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
         } catch (_) { return esc(label); }
       };
@@ -23372,11 +23376,40 @@
           ? row(label, `${format(observed[field])}%`, regulatory.ratioEvidence?.[field]?.estimated ? "추정" : "")
           : row(label, buildingSourceLabel || "건축물대장 수치 확인 전")).join("");
       const combined = Boolean(renewalSummary?.text);
-      const chartCurrent = rated ? currentFar : screeningVerdict?.currentFar;
-      const chartTarget = rated ? targetFar : screeningVerdict?.targetFar;
-      const chartPoints = rated ? stars : screeningVerdict?.referencePoints;
-      const basis = screening?.preliminary ? "예비평가" : rated ? ({conditionalMax:"조건부 기준",
-        special_renewal_standard:"특별정비 기준 · 가정", national_residential_maximum:"법령상 최대 기준", upper:"공식 상한 기준"}[assessment?.basis] || "") : "";
+      const economics = estimate && estimate.apartmentId === data.complexId && !planning.synthetic
+        && planning.status !== "conflict" && !conflicts.length && !hasPlanningFar && !Number.isFinite(planning.far?.approved)
+        && (!specialStandard || assessment.targetFar === estimate.facts?.standardFar)
+        ? zippickSpecialRenewalScenario(estimate, format, link, row, legalMaximum ? reference.targetFar : null) : null;
+      const candidateRating = economics && !rated && !screening
+        && (!assessment || (specialStandard && !assessment.officialReference
+          && ["verified_current_far_missing","building_source_unavailable","partial_district"].includes(assessment.reasonCode)))
+        && (estimate.districtOnly || assessment?.reasonCode === "partial_district"
+          ? estimate.districtOnly && assessment?.reasonCode === "partial_district" && estimate.referenceRating?.scope === "district_estimate"
+          : estimate.referenceRating?.scope !== "district_estimate")
+        ? estimate.referenceRating : null;
+      const labels = {
+        district_estimate:["구역 전체 추정 별점", "구역 추정 용적률", "단지 일부만 구역 경계와 겹쳐요. 구역 전체의 수치로만 비교했어요."],
+        published_site:["기본계획 단지 참고 별점", "단지 현황 용적률", "시가 기본계획에 공개한 단지별 수치로 비교했어요."],
+        reviewed_site:["시 검토값 참고 별점", "단지 추정 용적률", "시가 동별 지상층 면적으로 검토한 값이에요. 사업 때 다시 계산해야 해요."],
+        district:["구역 전체 참고 별점", "구역 현황 용적률", "구역 내 단지마다 실제 용적률은 달라요."],
+        plan_site:["공람안 단지 참고 별점", "단지 현황 용적률", "공람안에 적힌 이 단지의 용적률로 계산했어요."],
+        plan_group:["공람안 공동 대지 참고 별점", "공동 대지 용적률", "공람안에서 함께 집계한 단지들의 수치예요."],
+        shared_register:["공동 대지 참고 별점", "공동 대지 용적률", "같은 건축물대장에 함께 등록된 단지 전체의 수치예요."],
+        shared_parcel:["공동 필지 추정 별점", "공동 필지 추정 용적률", "같은 지번에 있는 단지 전체의 면적으로 추정했어요."],
+        site_parcel:["필지 추정 별점", "필지 추정 용적률", "건축물대장과 토지 면적으로 추정했어요."],
+      };
+      const ref = candidateRating && candidateRating.apartmentId === data.complexId
+        && candidateRating.zoneNumber === estimate.zoneNumber && candidateRating.targetFar === estimate.facts.standardFar
+        && candidateRating.affectsOverallScore === false && Number.isFinite(candidateRating.currentFar)
+        && candidateRating.currentFar > 0 && Number.isInteger(candidateRating.stars)
+        && candidateRating.stars >= 1 && candidateRating.stars <= 5 && Object.hasOwn(labels, candidateRating.scope)
+        ? candidateRating : null;
+      const [refBasis, refLabel, refNote] = ref ? labels[ref.scope] : [];
+      const chartCurrent = rated ? currentFar : ref?.currentFar ?? screeningVerdict?.currentFar;
+      const chartTarget = rated ? targetFar : ref?.targetFar ?? screeningVerdict?.targetFar;
+      const chartPoints = rated ? stars : ref?.stars ?? screeningVerdict?.referencePoints;
+      const basis = refBasis || (screening?.preliminary ? "예비평가" : rated ? ({conditionalMax:"조건부 기준",
+        special_renewal_standard:"특별정비 기준 · 가정", national_residential_maximum:"법령상 최대 기준", upper:"공식 상한 기준"}[assessment?.basis] || "") : "");
       const supplyScenario = statutory?.supplyScenario;
       const growthKnown = Number.isFinite(supplyScenario?.growthPercent) && Number.isInteger(supplyScenario?.addedHouseholds);
       const supplyPreview = supplyScenario && (growthKnown || supplyScenario.basis === "seoul_inventory")
@@ -23387,19 +23420,16 @@
           <br>${growthKnown ? "세대수 변화는 계획안 기준이에요. 일반분양 물량과 분담금은 따로 확인해야 해요." : "단지와 사업 구역의 범위가 달라질 수 있어 증가율은 계산하지 않았어요."}</small>
         </div>` : "";
       const referenceScenario = !rated && screening?.kind === "comparison" && !mixedRange;
-      const headroom = rated || referenceScenario ? zippickFarHeadroomCard({
+      const headroom = rated || referenceScenario || ref ? zippickFarHeadroomCard({
         current:chartCurrent, target:chartTarget,
-        currentLabel:rated ? comparisonBase : screening.current.label,
-        targetLabel:rated ? comparisonLabel : screening.target.label,
-        coverage:coverageRef?.kind === "reference" ? coverageRef.value : reference?.sharedSite ? reference.sharedSite.buildingCoverage : observed.buildingCoverageRatio,
+        currentLabel:refLabel || (rated ? comparisonBase : screening.current.label),
+        targetLabel:ref ? "특별정비 기준 용적률" : rated ? comparisonLabel : screening.target.label,
+        referenceBasis:refBasis,
+        coverage:ref ? null : coverageRef?.kind === "reference" ? coverageRef.value : reference?.sharedSite ? reference.sharedSite.buildingCoverage : observed.buildingCoverageRatio,
         coverageNote:coverageRef?.scope === "shared_member" ? "해당 단지 참고값" : coverageRef?.kind === "reference" ? "참고값" : reference?.sharedSite?.coverageEvidence?.kind === "reference" ? "공동 대지 참고값" : reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
-      const economics = estimate && estimate.apartmentId === data.complexId && !planning.synthetic
-        && planning.status !== "conflict" && !conflicts.length && !hasPlanningFar && !Number.isFinite(planning.far?.approved)
-        && (!specialStandard || assessment.targetFar === estimate.facts?.standardFar)
-        ? zippickSpecialRenewalScenario(estimate, format, link, row, legalMaximum ? reference.targetFar : null) : null;
-      const scenarioNotes = (screening?.preliminary
+      const scenarioNotes = (ref ? `<p class="zpr-score-note" data-zpr-rating-scope="${ref.scope}">${esc(refNote)} 종합점수에는 넣지 않아요.</p>` : "") + (screening?.preliminary
         ? `<p class="zpr-score-note" data-zpr-preliminary>연면적 증가 여력 예비평가예요. ${esc(screening.useRestriction || "실제 허용 규모와 사업 수익성은 확정되지 않았어요.")}</p>` : "") + supplyPreview;
       const rating = headroom ? {metric:"용적률 여력", points:chartPoints, basis} : null;
       if (combined && !paired && rating) renewalSummary.rating = rating;
@@ -23435,6 +23465,7 @@
           ${reference?.sharedSite?.parcelCount > 1 ? row("대표·부속 필지",
             `${format(reference.sharedSite.parcelCount)}필지`, `용도지역 확인 ${format(reference.sharedSite.verifiedParcels.length)}필지`) : ""}
           ${densityRows}
+          ${ref ? row(refLabel, format(ref.currentFar) + "%", refBasis + " · " + format(ref.homes) + "세대") : ""}
           ${legalMaximum ? row(referenceLabel, `${format(reference.targetFar)}% 이하`,
             rated && referenceBased ? "참고 별점 기준" : "현행 용도지역 참고값") : ""}
           ${mixedLimits ? row("용도지역별 법령상 최대 용적률",
@@ -23469,6 +23500,13 @@
         </details>` : ""}
         ${reference?.useRestriction ? `<p class="zpr-score-note">${esc(reference.useRestriction)}</p>` : ""}
         ${economics || rated && (referenceBased || assessment.currentFarSource || assessment.comparisonNote || assessment.peerSummary || assessment.coverageImpact || reference?.sharedSite?.sources?.length) ? `<details class="zpr-details"><summary>용적률 산정 근거</summary>
+          ${ref ? `<p><strong>${esc(refBasis)} 산정 근거</strong></p>
+            <p>${ref.scope === "district" ? esc(estimate.districtLabel) + (estimate.combined ? " 결합 전" : "") + " 전체의 현황 용적률을 썼어요. " : ""}
+            ${ref.floorSqm ? (ref.scope === "district_estimate" ? "구역 내 단지들의 지상층 면적 합계 " : "용적률 산정 연면적 ") + format(ref.floorSqm) + "㎡를 토지 면적 " + format(ref.landSqm) + "㎡로 나눴어요. " : ""}
+            현황에서 특별정비 기준까지 연면적이 얼마나 늘어나는지 계산했어요. 단지별 확정 수익률과는 달라요.</p>
+            <p>${link(ref.sourceUrl + (estimate.ordinanceUrl && ref.page ? "#page=" + ref.page : ""), ref.sourceLabel)}
+            ${ref.page ? " · 현황표 " + format(ref.page) + "쪽" : ""}${ref.addressPage ? " · 주소 " + format(ref.addressPage) + "쪽" : ""}
+            ${ref.parcelUrl ? " · " + link(ref.parcelUrl, "토지이음") : ""} · ${esc(ref.asOf)}</p>` : ""}
           ${economics?.evidence || ""}
           ${assessment?.scope === "representative_parcel" ? "<p>단지의 대표 필지를 기준으로 비교했어요.</p>" : ""}
           ${specialStandard && !economics ? `<p>${link(assessment.sourceUrl, assessment.sourceLabel)} · ${esc(assessment.planDate)}</p>` : ""}
@@ -28482,22 +28520,23 @@
           ${item.reconstructionConditions?.specialRenewalScenario
             ? zippickPlanningHtml(zippickReconstructionPlanningData(item.reconstructionConditions), {}, "", null, false,
                 null, item.reconstructionConditions.specialRenewalScenario) : ""}
-          <p class="zpr-insight">이 단지는 아직 실거래가 비교와 점수를 제공하지 않아요.</p>
+          <p class="zpr-insight">이 단지는 아직 실거래가 비교와 종합점수를 제공하지 않아요.</p>
         </section></article>`;
       }
       if (item?.reportScope === "renewal_only" && zippickReconstructionModel(item)) {
         const section = `<section class="zpr-section"><span class="zpr-kicker">재건축·리모델링 비교</span>${zippickReconstructionHtml(item)}</section>`;
         const collecting = ["queued", "collecting"].includes(item.priceDataCollection?.status);
-        const priceNote = collecting ? "실거래 자료를 불러오고 있어요. 재건축·리모델링 검토부터 볼 수 있어요."
+        const noArea = item.priceDataCollection?.status === "no_trade_area";
+        const priceNote = noArea ? "실거래 평형이 없어 정비 정보만 보여드려요." : collecting ? "실거래 자료를 불러오고 있어요. 재건축·리모델링 검토부터 볼 수 있어요."
           : "실거래 자료를 불러오지 못해 가격 비교는 표시할 수 없어요.";
         const ownDevelopmentCopy = zippickOwnDevelopmentCopy(item);
         const evidence = zippickReconstructionPurchaseEvidence(item);
         const stage = zippickActiveRenewalStage(ownDevelopmentCopy, evidence);
-        const title = stage ? `${stage.replace(/[.。]+$/, "")}. ${collecting
+        const title = stage ? `${stage.replace(/[.。]+$/, "")}. ${noArea ? "실거래 평형이 없어 정비 정보만 보여드려요" : collecting
           ? "가격 비교 자료를 확인하고 있어요" : "실거래 자료를 불러오지 못했어요"}.` : "";
         return `<div class="zpr-report">${title ? `<h3 class="zpr-overall-opinion" role="status">${esc(title)}</h3>` : ""}
           ${stage ? zippickDevelopmentWithPlanningHtml(item) : zippickDevelopmentWithPlanningHtml(item, section)}${title ? "" : `<p class="zpr-score-note" role="status">${priceNote}</p>`}
-          <button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button></div>`;
+          ${noArea ? "" : '<button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button>'}</div>`;
       }
       if (["pending", "loading", "error"].includes(item?.reportPeerState)) return zippickReportLoadStateHtml(item);
       if (candidateShouldWaitForScores(item)) return candidateScorePendingHtml();
@@ -32186,6 +32225,15 @@
         try { return await getJson(url, {signal:controller.signal}); }
         finally { clearTimeout(timeout); }
       };
+      if (context.renewalOnly && context.apartmentId) {
+        params.set("renewal_only", "1");
+        const data = await fetchBounded(`/api/apartment-report?${params.toString()}`);
+        if (data?.report?.reportScope !== "renewal_only" || String(data.report.apartmentId) !== String(context.apartmentId)) {
+          throw new Error("선택한 단지의 정비 정보를 확인하지 못했어요.");
+        }
+        data.report.priceDataCollection = {status:"no_trade_area"};
+        return data;
+      }
       const cached = aptReportCache.get(cacheKey);
       if (cached && typeof cached.then === "function") return cached;
       if (cached?.report?.priceDataCollection?.sourceRevision) {
@@ -33039,6 +33087,7 @@
           ? `<div class="apt-affordability-note">네이버 시세 ${esc(aptMoneyRange(naverMarket.minPriceEok, naverMarket.maxPriceEok))} · ${esc(naverMarket.provider || "시세 제공처")} 기준${naverMarket.asOf ? ` · ${esc(naverMarket.asOf)}` : ""}<br>네이버 시세는 국토부 실거래와 다른 참고값이에요.</div>`
           : "";
         const statusLabel = data?.priceStatus === "lookup_timeout" ? "실거래 조회 지연"
+          : data?.priceStatus === "no_trade_area" ? "실거래 평형 없음"
           : data?.priceStatus === "lookup_failed" ? "실거래 조회 실패"
           : ["no_recent_official_trades", "no_recent_trade"].includes(data?.priceStatus) ? "최근 공식 거래 없음"
           : data?.priceStatus === "no_selected_area_trade" ? "선택 면적 거래 없음"
@@ -33092,6 +33141,7 @@
     }
 
     function aptPriceLookupFailure(error) {
+      if (error?.priceStatus === "no_trade_area") return error;
       const timedOut = error?.name === "AbortError" || error?.name === "TimeoutError";
       return {
         state:"unavailable",
@@ -33480,10 +33530,11 @@
       if (!card) return;
       card.dataset.aptAreaState = state;
       card.querySelectorAll("[data-apt-report-name]").forEach(button => {
-        button.disabled = state !== "ready";
+        button.disabled = state !== "ready" && state !== "renewal";
         button.setAttribute("aria-busy", String(state === "loading"));
         button.innerHTML = state === "loading"
           ? `${spinnerHtml("small")}선택한 평형 자료 불러오는 중`
+          : state === "renewal" ? "정비 리포트 보기"
           : state === "error" ? "평형 자료를 다시 불러와 주세요" : "집픽 분석 보기";
       });
     }
@@ -33550,7 +33601,9 @@
         if (card.dataset.aptAreaRequest !== requestToken) return;
         slot.innerHTML = aptAffordabilityHtml(aptPriceLookupFailure(error), item);
         slot.classList.remove("is-loading");
-        setAptAreaLoadState(card, "error");
+        const renewal = !area && error?.priceStatus === "no_trade_area" && item.apartmentId
+          && error.renewalReportId === String(item.apartmentId);
+        setAptAreaLoadState(card, renewal ? "renewal" : "error");
       }
     }
 
@@ -33657,8 +33710,8 @@
       aptReportMeta.textContent = "";
       aptReportMeta.hidden = true;
       const areaLabel = candidate?.displayAreaLabel || candidate?.areaLabel || context.areaLabel || "선택한 평형";
-      aptReportContent.innerHTML = `<div class="apt-result-empty" role="status">${spinnerHtml("default")}${context.zoneOnly ? "공식 정비구역 자료를 불러오고 있어요…" : esc(areaLabel) + "의 거래·가격 비교 자료를 불러오고 있어요…"}</div>`;
-      const finishPreview = context.zoneOnly ? null : startZippickDevelopmentPreview(candidate || {...context, name, region}, aptReportContent, stillSelected);
+      aptReportContent.innerHTML = `<div class="apt-result-empty" role="status">${spinnerHtml("default")}${context.zoneOnly || context.renewalOnly ? "공식 정비구역 자료를 불러오고 있어요…" : esc(areaLabel) + "의 거래·가격 비교 자료를 불러오고 있어요…"}</div>`;
+      const finishPreview = context.zoneOnly || context.renewalOnly ? null : startZippickDevelopmentPreview(candidate || {...context, name, region}, aptReportContent, stillSelected);
       try {
         let report;
         if (candidate) {
@@ -33705,7 +33758,7 @@
         rerender();
         trackApartmentReportViewed(report, "apartment_report");
         setAptReportDownloadReady(report.reportScope !== "renewal_only");
-        if (report.zoneOnly) return;
+        if (report.zoneOnly || context.renewalOnly) return;
         if (finishPreview) void finishPreview(report, rerender);
         else void refreshZippickReconstruction(report, rerender, stillSelected);
         aptReportReconstructionEvents.abort();
@@ -33929,6 +33982,13 @@
       const button = event.target.closest("[data-apt-report-name]");
       if (button) {
         const card = button.closest("[data-apt-card-index]");
+        if (card?.dataset.aptAreaState === "renewal" && !button.disabled) {
+          const item = currentAptSearchItems[Number(card.dataset.aptCardIndex)];
+          if (item?.apartmentId) void openAptReport(item.name, item.region, null, {
+            ...item, renewalOnly:true, sourceCard:card, areaRequest:card.dataset.aptAreaRequest,
+          });
+          return;
+        }
         if (!card || card.dataset.aptAreaState !== "ready" || button.disabled) return;
         const candidate = aptCandidateResults.get(Number(card.dataset.aptCardIndex));
         if (!candidate) return;

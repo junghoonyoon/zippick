@@ -207,7 +207,7 @@ def test_regional_standards_cover_all_members_and_render_without_bundang_assumpt
         assert reconstruction_funding.estimate(dict(model, specialRenewalScenario=s), entity)['targetFar'] == targets[1]
         rows.append(s)
     assert (len(rows), len({s['districtLabel'] for s in rows})) == (94, 23)
-    assert {s['facts']['standardFar'] for s in rows} == {170,280,300,320,330,350,360,370,430}
+    assert {s['facts']['standardFar'] for s in rows} == {170,280,300,320,330,350,360,363,370,430}
     html = (Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html').read_text()
     functions = re.search(r'    function zippickFarBuildings\(.*?(?=    function zippickSpecialZoneHtml)', html, re.S).group()
     script = functions + r"""
@@ -217,6 +217,10 @@ for (const s of JSON.parse(require('fs').readFileSync(0,'utf8'))) {
   assert.ok(markup.includes(s.districtLabel));
   assert.ok(markup.includes('왜 '+s.facts.standardFar+'%로 계산했나요?'));
   assert.ok(markup.includes(s.sourceLabel));
+  if (s.facts.planPriorFar) {
+    assert.match(markup,/계획상 종전 용적률.*기존 주택 면적을 알 수 없어요/s);
+    assert.doesNotMatch(markup,/종전 용적률이 필요해요|data-zpr-far-points/);
+  }
   assert.equal(markup.includes("공람안 가정"), s.draft);
   assert.doesNotMatch(markup,/성남시|분당 |undefined|NaN|null%/);
   assert.equal(markup.includes('기준 금액 미확인'), !s.facts.contributionEok);
@@ -266,3 +270,145 @@ def test_designated_district_with_partial_parcel_never_rates_the_entire_apartmen
     assert r['statutoryAssessment']['stars'] is None
     plan['multipleSpecialAreas'] = True
     assert scenario.for_apartment(e, model, DAY) is None
+
+
+def test_reference_does_not_replace_site_stars_or_use_the_contribution_ratio():
+    entity = dict(HANSOL, apartmentId='41135100006268', name='파크타운',
+                  legalDong='수내동', jibun='51', households=749)
+    model = dict(apartmentId=entity['apartmentId'], identity=entity, status='identity_unverified',
+                 currentFloorAreaRatio=dict(status='unconfirmed', reason='identity_unverified'))
+    result = statutory.apply(model, entity, day=DAY)
+    assert result['statutoryAssessment']['stars'] is None
+    assert result['currentFloorAreaRatio']['status'] == 'unconfirmed'
+    s = result['specialRenewalScenario']
+    r = s['referenceRating']
+    assert (r['scope'], r['currentFar'], r['targetFar'], r['stars'], r['page']) == ('district', 211.8, 326, 4, 134)
+    assert r['affectsOverallScore'] is False
+    for state in ('connection_error', 'loading', 'stale', 'invalid_source'):
+        output = statutory.apply(dict(model, status=state), entity, day=DAY)
+        assert 'referenceRating' not in output.get('specialRenewalScenario', {})
+    assert 'referenceRating' not in statutory.apply(_current(148.11), dict(HANSOL, households=1651),
+                                                     day=DAY)['specialRenewalScenario']
+    assert 'referenceRating' not in scenario.with_reference_rating(
+        scenario.for_apartment(entity, model, DAY), dict(entity, households=750), model, DAY)
+
+
+def test_incheon_draft_site_and_joint_inventory_use_exact_members():
+    for aid, homes, far, scope in [('28177100005513', 390, 251, 'plan_site'),
+                                    ('28245100009503', 1004, 249.99, 'plan_group')]:
+        e = next(e for _, e in _regional_members() if e['apartmentId'] == aid)
+        e['households'] = homes
+        m = dict(apartmentId=aid, identity=e, status='partial')
+        s = statutory.apply(m, e, day=DAY)['specialRenewalScenario']
+        r = s['referenceRating']
+        assert s['draft'] and r['scope'] == scope and r['currentFar'] == far
+        assert r['targetFar'] == s['facts']['standardFar'] and r['addressPage'] == 79
+        assert r['currentFar'] != s['facts']['previousFar']
+        assert 'referenceRating' not in scenario.with_reference_rating(
+            dict(scenario.for_apartment(e, m, DAY), districtOnly=True), e, m, DAY)
+
+
+def test_zone_only_reference_renders_as_district_and_rejects_unrelated_or_conflicting_plan():
+    import re
+    import subprocess
+    from pathlib import Path
+    import search_server
+    entity = apartment_development.zone_only_entities()['41135200618478']
+    m = search_server._zone_only_report(entity)['report']['reconstructionConditions']
+    s = m['specialRenewalScenario']
+    assert s['referenceRating']['scope'] == 'district'
+    assert not m.get('statutoryAssessment')
+    html = (Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html').read_text()
+    functions = re.search(r'    function zippickFarBuildings\(.*?(?=    function zippickSpecialZoneHtml)', html, re.S).group()
+    script = functions + r"""
+const esc=String, assert=require('node:assert/strict');
+const s=JSON.parse(require('fs').readFileSync(0,'utf8'));
+const data={complexId:s.apartmentId,planning:{status:'current_only',far:{}}};
+const render=()=>zippickPlanningHtml(data,{},'',null,false,null,s);
+assert.match(render(),/구역 전체 참고 별점.*연면적 증가 여력은 매우 높아요/s);
+assert.match(render(),/구역 현황 용적률.*85.2%.*특별정비 기준 용적률.*250%/s);
+assert.match(render(),/용적률 산정 근거.*현황표 135쪽/s);
+assert.doesNotMatch(render(),/data-zpr-business-rated|단지 기준으로 복원|별점 보류/);
+data.planning.far.approved=300;
+assert.doesNotMatch(render(),/data-zpr-rating-scope/);
+delete data.planning.far.approved;
+s.referenceRating.apartmentId='unrelated';
+assert.doesNotMatch(render(),/data-zpr-rating-scope/);
+"""
+    subprocess.run(['node', '-e', script], input=json.dumps(s), text=True, check=True)
+
+
+def test_no_trade_size_offers_renewal_report_only_for_exact_special_member(monkeypatch):
+    import search_server as server
+    entity = dict(HANSOL, name='한솔4단지주공')
+    monkeypatch.setattr(server.budget_candidates, 'apartment_candidate_result', lambda **kw: None)
+    monkeypatch.setattr(server.budget_candidates, '_price_lookup_entity', lambda *args: entity)
+    monkeypatch.setattr(server, '_molit_area_options_with_fallback', lambda *a, **kw: ([], 24))
+    params = dict(name=entity['name'], region=entity['district'], apartment_id=entity['apartmentId'], min_area=59)
+    data, code = server._apartment_affordability(params)
+    assert code == 200 and data['priceStatus'] == 'no_trade_area'
+    assert data['renewalReportId'] == entity['apartmentId']
+    assert server._apartment_affordability(dict(params, apartment_id='other'))[0]['renewalReportId'] is None
+    entity['jibun'] = '112'
+    assert server._apartment_affordability(params)[0]['renewalReportId'] is None
+
+
+def test_parcel_reference_requires_all_households_and_single_lot(monkeypatch):
+    import reconstruction_gap_evidence as gap
+    ids = {'41285100008011':208, '41285100008009':204, '41285100008007':178}
+    lot = '4128510500107870000'
+    e = next(e for _, e in _regional_members() if e['apartmentId'] == '41285100008011')
+    s = scenario.for_apartment(e, dict(apartmentId=e['apartmentId']), DAY)
+    site = dict(memberCount=3, registeredHouseholds=590, singleParcel=True, currentFar=None,
+                floorAreaForRatioSqm=87031.97, landAreaSqm=None, checkedAt=DAY.isoformat(),
+                sourceUrl='https://www.data.go.kr/data/15134735/openapi.do')
+    monkeypatch.setattr(gap, 'shared_register_site', lambda *a, **kw: site)
+    check = lambda: scenario._register_reference(e, {}, DAY, s, lot, ids)
+    assert check()['currentFar'] == 183.4 and check()['scope'] == 'shared_parcel'
+    site['singleParcel'] = False
+    assert check() is None
+    site.update(singleParcel=True, registeredHouseholds=589)
+    assert check() is None
+
+
+@pytest.mark.parametrize('aid,scope,current,target,page', [
+    ('30170100011673', 'district', 226, 363, 7),
+    ('30170100011629', 'district', 220, 363, 7),
+    ('30230100011743', 'district', 231, 370, 7),
+    ('26320100004340', 'district', 267.54, 370, 7),
+    ('26350100004528', 'district', 258.9, 360, 7),
+    ('41192100007119', 'district', 218.1, 350, 166),
+    ('41285200008025', 'published_site', 97.8, 170, 150),
+    ('41285200008026', 'published_site', 97, 170, 150),
+    ('41410100007569', 'reviewed_site', 225.6, 330, 168),
+    ('41410100007553', 'district_estimate', 215.31, 330, 168),
+    ('41410100007549', 'district_estimate', 225.62, 330, 168),
+])
+def test_municipal_inventory_scope(aid, scope, current, target, page):
+    e = next(e for _, e in _regional_members() if e['apartmentId'] == aid)
+    e['households'] = json.loads(apartment_development.REGIONAL_ZONES.read_text())['members'][aid]['households']
+    m = dict(apartmentId=aid, identity=e, status='partial')
+    if scope == 'district_estimate':
+        m['redevelopmentPlanning'] = dict(complexId=aid, planning=dict(partialCoverage=True, matchedAreas=[
+            dict(type='maintenance_zone', matchStatus='partial', boundaryScope='representative_parcel')]))
+    result = statutory.apply(m, e, day=DAY)
+    s = result['specialRenewalScenario']
+    assert result['statutoryAssessment']['stars'] is None
+    r = s['referenceRating']
+    assert (r['scope'], r['currentFar'], r['targetFar'], r['page']) == (scope, current, target, page)
+    assert not r['affectsOverallScore']
+    assert 'referenceRating' not in scenario.with_reference_rating(
+        scenario.for_apartment(e, m, DAY), dict(e, households=e['households']+1), m, DAY)
+
+
+def test_plan_prior_is_not_a_current_ratio_or_a_rating():
+    for name, e in _regional_members():
+        if not name.startswith('평촌'):
+            continue
+        aid = e['apartmentId']
+        e['households'] = json.loads(apartment_development.REGIONAL_ZONES.read_text())['members'][aid]['households']
+        m = dict(apartmentId=aid, identity=e, status='partial')
+        s = scenario.for_apartment(e, m, DAY)
+        assert s['facts']['planPriorFar'] == (206 if 'A-18' in name else 207)
+        assert 'districtCurrentFar' not in s['facts']
+        assert 'referenceRating' not in scenario.with_reference_rating(s, e, m, DAY)

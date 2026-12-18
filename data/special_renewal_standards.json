@@ -2,74 +2,124 @@
   "평촌 A-17구역": {
     "homes": 1750,
     "standardFar": 330,
-    "label": "고양시 1기 신도시 기준 비교",
-    "date": "2026-02-04",
-    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
-    "reason": "고양시가 공개한 1기 신도시 기본계획 비교표에서 평촌의 아파트 기준을 적용했어요.",
+    "label": "안양시 평촌 정비기본계획",
+    "date": "2025-04-08",
+    "url": "https://www.anyang.go.kr/newtown/selectBbsNttView.do?bbsNo=389&key=2556&nttNo=398999&pageIndex=1",
+    "reason": "안양시가 평촌 주택단지에 정한 기준을 적용했어요.",
     "parcels": {
       "4117310300109320002": 17123.3,
       "4117310300109320004": 34218.3,
       "4117310300109320006": 32846.4,
       "4117310300109320007": 25591.5
     },
-    "landSqm": 109779.5
+    "landSqm": 109779.5,
+    "page": 196,
+    "planPriorFar": 207,
+    "note": "기본계획 195~196쪽에서 종전 용적률은 건축물대장과 지구단위계획 중 더 큰 값이에요. 단지의 현재 용적률이나 별점 계산에는 쓰지 않아요."
   },
   "평촌 A-18구역": {
     "homes": 1376,
     "standardFar": 330,
-    "label": "고양시 1기 신도시 기준 비교",
-    "date": "2026-02-04",
-    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
-    "reason": "고양시가 공개한 1기 신도시 기본계획 비교표에서 평촌의 아파트 기준을 적용했어요.",
+    "label": "안양시 평촌 정비기본계획",
+    "date": "2025-04-08",
+    "url": "https://www.anyang.go.kr/newtown/selectBbsNttView.do?bbsNo=389&key=2556&nttNo=398999&pageIndex=1",
+    "reason": "안양시가 평촌 주택단지에 정한 기준을 적용했어요.",
     "parcels": {
       "4117310300109330000": 29102.8,
       "4117310300109330006": 12419.5,
       "4117310300109330007": 49317.7
     },
-    "landSqm": 90840.0
+    "landSqm": 90840.0,
+    "page": 196,
+    "planPriorFar": 206,
+    "note": "기본계획 195~196쪽에서 종전 용적률은 건축물대장과 지구단위계획 중 더 큰 값이에요. 단지의 현재 용적률이나 별점 계산에는 쓰지 않아요."
   },
   "평촌 A-19구역": {
     "homes": 2334,
     "standardFar": 330,
-    "label": "고양시 1기 신도시 기준 비교",
-    "date": "2026-02-04",
-    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
-    "reason": "고양시가 공개한 1기 신도시 기본계획 비교표에서 평촌의 아파트 기준을 적용했어요.",
+    "label": "안양시 평촌 정비기본계획",
+    "date": "2025-04-08",
+    "url": "https://www.anyang.go.kr/newtown/selectBbsNttView.do?bbsNo=389&key=2556&nttNo=398999&pageIndex=1",
+    "reason": "안양시가 평촌 주택단지에 정한 기준을 적용했어요.",
     "siteUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=641456",
     "siteLabel": "경기도 안양시 고시 제2026-180호",
     "siteDate": "2026-09-18",
     "landSqm": 144224.2,
     "maximumFar": 350,
     "sitePage": 13,
-    "note": "지정 고시의 공공기여금은 정비용적률 323%로 계산해 기준 용적률의 금액으로 쓰지 않았어요."
+    "note": "기본계획 195~196쪽에서 종전 용적률은 건축물대장과 지구단위계획 중 더 큰 값이에요. 단지의 현재 용적률이나 별점 계산에는 쓰지 않아요.",
+    "page": 196,
+    "planPriorFar": 207
   },
   "산본 9-2구역": {
     "homes": 1862,
     "standardFar": 330,
-    "label": "고양시 1기 신도시 기준 비교",
-    "date": "2026-02-04",
-    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
-    "reason": "고양시가 공개한 1기 신도시 기본계획 비교표에서 산본의 아파트 기준을 적용했어요.",
+    "label": "군포시 산본 정비기본계획",
+    "date": "2025-01-31",
+    "url": "https://www.gunpo.go.kr/www/selectBbsNttView.do?key=1008926&bbsNo=1003416&nttNo=296707",
+    "reason": "군포시가 산본 아파트에 정한 기준을 적용했어요.",
     "parcels": {
       "4141010400111190000": 50849.0,
       "4141010400111190003": 26052.0,
       "4141010400111190004": 25420.1
     },
-    "landSqm": 102321.1
+    "landSqm": 102321.1,
+    "page": 216,
+    "siteInventoryPage": 168,
+    "addressPage": 245,
+    "existingSites": {
+      "4141010400111190000": {
+        "homes": 930,
+        "currentFar": 225.6,
+        "reviewedFloorSqm": 114712.6
+      },
+      "4141010400111190003": {
+        "homes": 472,
+        "currentFar": 232.2,
+        "reviewedFloorSqm": 60489.5
+      },
+      "4141010400111190004": {
+        "homes": 460,
+        "currentFar": 218.9,
+        "reviewedFloorSqm": 55653.3
+      }
+    },
+    "note": "군포시가 동별 건축물대장의 지상층 면적으로 다시 검토한 값이에요. 사업을 시행할 때 다시 산정해야 해요."
   },
   "산본 11구역": {
     "homes": 2758,
     "standardFar": 330,
-    "label": "고양시 1기 신도시 기준 비교",
-    "date": "2026-02-04",
-    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
-    "reason": "고양시가 공개한 1기 신도시 기본계획 비교표에서 산본의 아파트 기준을 적용했어요.",
+    "label": "군포시 산본 정비기본계획",
+    "date": "2025-01-31",
+    "url": "https://www.gunpo.go.kr/www/selectBbsNttView.do?key=1008926&bbsNo=1003416&nttNo=296707",
+    "reason": "군포시가 산본 아파트에 정한 기준을 적용했어요.",
     "parcels": {
       "4141010400110520000": 43832.7,
       "4141010400110630000": 28563.3,
       "4141010400110920000": 44733.2
     },
-    "landSqm": 117129.2
+    "landSqm": 117129.2,
+    "page": 216,
+    "siteInventoryPage": 168,
+    "addressPage": 245,
+    "existingSites": {
+      "4141010400110520000": {
+        "homes": 1400,
+        "currentFar": 183.4,
+        "reviewedFloorSqm": 80387.8
+      },
+      "4141010400110630000": {
+        "homes": 536,
+        "currentFar": 237.8,
+        "reviewedFloorSqm": 67932.3
+      },
+      "4141010400110920000": {
+        "homes": 822,
+        "currentFar": 232.2,
+        "reviewedFloorSqm": 103868.1
+      }
+    },
+    "note": "군포시가 동별 건축물대장의 지상층 면적으로 다시 검토한 값이에요. 사업을 시행할 때 다시 산정해야 해요."
   },
   "중동 은하마을": {
     "homes": 2387,
@@ -90,15 +140,18 @@
   "중동 반달마을A": {
     "homes": 3570,
     "standardFar": 350,
-    "label": "고양시 1기 신도시 기준 비교",
-    "date": "2026-02-04",
-    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260204150026287&q_clCode=-1&q_estnColumn1=All",
-    "reason": "고양시가 공개한 1기 신도시 기본계획 비교표에서 중동의 아파트 기준을 적용했어요.",
+    "label": "부천시 중동 정비기본계획",
+    "date": "2025-02-10",
+    "url": "https://www.bucheon.go.kr/site/program/board/basicboard/view?boardtypeid=28484&encid=NY3vj0MtVHDiIHs77Gp7og%3D%3D&menuid=148004002004&pagesize=10",
+    "reason": "부천시가 중동의 특별정비예정구역에 정한 제3종일반주거지역 기준을 적용했어요.",
     "parcels": {
       "4119210900103950000": 35411.3,
       "4119210900103970000": 88201.3
     },
-    "landSqm": 123612.6
+    "landSqm": 123612.6,
+    "districtCurrentFar": 218.1,
+    "page": 222,
+    "currentPage": 166
   },
   "일산 후곡마을 7구역": {
     "homes": 2564,
@@ -148,15 +201,29 @@
   "일산 정발마을 2·3단지": {
     "homes": 262,
     "standardFar": 170,
-    "label": "고양시의회 제307회 본회의 회의록",
-    "date": "2026-08-21",
-    "url": "https://goyangcouncil.go.kr/viewer/minutes.do?mem_sch=08030&schwrd=&uid=15629",
+    "label": "고양시 일산 정비기본계획",
+    "date": "2025-06-05",
+    "url": "https://www.goyang.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1053&q_bbscttSn=20250605092051085&q_clCode=1&q_pClCode=0",
     "reason": "정발마을 2·3단지는 연립주택이라 일산의 연립주택 기준을 적용했어요.",
     "parcels": {
       "4128510500108590000": 11850.2,
       "4128510500108610000": 17288.2
     },
-    "landSqm": 29138.4
+    "landSqm": 29138.4,
+    "page": 295,
+    "siteInventoryPage": 150,
+    "existingSites": {
+      "4128510500108590000": {
+        "homes": 136,
+        "currentFar": 97.8,
+        "landSqm": 11850.2
+      },
+      "4128510500108610000": {
+        "homes": 126,
+        "currentFar": 97,
+        "landSqm": 17288.2
+      }
+    }
   },
   "일산 강촌·백마마을 16구역": {
     "homes": 2906,
@@ -186,7 +253,40 @@
     "previousFar": 250,
     "contributionEok": 1361.19,
     "firstRate": 10,
-    "feePage": 253
+    "feePage": 253,
+    "districtCurrentFar": 226.3,
+    "siteInventoryPage": 138,
+    "addressPage": 79,
+    "existingSites": {
+      "2817710600100130003": {
+        "homes": 390,
+        "currentFar": 251
+      },
+      "2817710600100130006": {
+        "homes": 352,
+        "currentFar": 231
+      },
+      "2817710600100130007": {
+        "homes": 464,
+        "currentFar": 219
+      },
+      "2817710600100130008": {
+        "homes": 300,
+        "currentFar": 235
+      },
+      "2817710600100130009": {
+        "homes": 420,
+        "currentFar": 212
+      },
+      "2817710600100130010": {
+        "homes": 410,
+        "currentFar": 215
+      },
+      "2817710600100130011": {
+        "homes": 420,
+        "currentFar": 216
+      }
+    }
   },
   "인천 연수·선학 A7구역": {
     "homes": 4748,
@@ -201,7 +301,8 @@
     "previousFar": 209.5,
     "contributionEok": 1538.56,
     "firstRate": 15,
-    "feePage": 263
+    "feePage": 263,
+    "districtCurrentFar": 120.6
   },
   "인천 연수·선학 A12구역": {
     "homes": 857,
@@ -216,7 +317,8 @@
     "previousFar": 200,
     "contributionEok": 294.57,
     "firstRate": 15,
-    "feePage": 263
+    "feePage": 263,
+    "districtCurrentFar": 110.7
   },
   "인천 만수 A4구역": {
     "homes": 1530,
@@ -231,7 +333,20 @@
     "previousFar": 250,
     "contributionEok": 153.72,
     "firstRate": 10,
-    "feePage": 251
+    "feePage": 251,
+    "districtCurrentFar": 228.6,
+    "siteInventoryPage": 136,
+    "addressPage": 78,
+    "existingSites": {
+      "2820010300110360000": {
+        "homes": 300,
+        "currentFar": 147
+      },
+      "2820010300110480000": {
+        "homes": 414,
+        "currentFar": 235.16
+      }
+    }
   },
   "인천 갈산·부평·부개 A3구역": {
     "homes": 2958,
@@ -246,7 +361,32 @@
     "previousFar": 250,
     "contributionEok": 567.11,
     "firstRate": 10,
-    "feePage": 259
+    "feePage": 259,
+    "districtCurrentFar": 196.3,
+    "siteInventoryPage": 139,
+    "addressPage": 78,
+    "existingSites": {
+      "2823710700104770000": {
+        "homes": 468,
+        "currentFar": 196
+      },
+      "2823710700104770001": {
+        "homes": 708,
+        "currentFar": 117
+      },
+      "2823710700104770002": {
+        "homes": 258,
+        "currentFar": 173
+      },
+      "2823710700104770003": {
+        "homes": 1140,
+        "currentFar": 300
+      },
+      "2823710700104770005": {
+        "homes": 384,
+        "currentFar": 167
+      }
+    }
   },
   "인천 계산 A5구역": {
     "homes": 3418,
@@ -261,72 +401,95 @@
     "previousFar": 277.8,
     "contributionEok": 324.66,
     "firstRate": 10,
-    "feePage": 247
+    "feePage": 247,
+    "districtCurrentFar": 236.1,
+    "siteInventoryPage": 135,
+    "addressPage": 79,
+    "existingSites": {
+      "2824510300105800000": {
+        "homes": 1744,
+        "currentFar": 241
+      },
+      "2824510300109150001": {
+        "homes": 1674,
+        "currentFar": 249.99
+      }
+    }
   },
   "부산 화명·금곡 12구역": {
     "homes": 2624,
     "standardFar": 370,
-    "label": "부산시 노후계획도시정비 기본계획 고시 안내",
+    "label": "부산시 고시 제2026-124호",
     "date": "2026-04-08",
-    "url": "https://www.busan.go.kr/eng/ai-translated-press-releases/1726769",
+    "url": "https://tongtong.lh.or.kr/nohu/aps/10156/api/aps/ancmntPbanc/download?pstNo=61&atchFileDtlId=248",
     "reason": "두 필지가 모두 제3종일반주거지역이라 화명·금곡의 제3종 기준을 적용했어요.",
     "parcels": {
       "2632010200122880000": 57507.7,
       "2632010200122900000": 54775.3
     },
-    "landSqm": 112283.0
+    "landSqm": 112283.0,
+    "districtCurrentFar": 267.54,
+    "page": 7
   },
   "부산 해운대 2구역": {
     "homes": 4694,
     "standardFar": 360,
-    "label": "부산시 노후계획도시정비 기본계획 고시 안내",
+    "label": "부산시 고시 제2026-125호",
     "date": "2026-04-08",
-    "url": "https://www.busan.go.kr/eng/ai-translated-press-releases/1726769",
+    "url": "https://tongtong.lh.or.kr/nohu/aps/10156/api/aps/ancmntPbanc/download?pstNo=62&atchFileDtlId=247",
     "reason": "부산시 기본계획에 나온 해운대지구 기준을 적용했어요.",
     "parcels": {
       "2635010700113940000": 58904.7,
       "2635010700113960000": 59189.4,
       "2635010700113980000": 76105.7
     },
-    "landSqm": 194199.8
+    "landSqm": 194199.8,
+    "districtCurrentFar": 258.9,
+    "page": 7
   },
   "대전 둔산 13구역": {
     "homes": 2798,
-    "standardFar": 360,
-    "label": "대전시 둔산·송촌 기본계획 고시 안내",
+    "standardFar": 363,
+    "label": "대전시 고시 제2026-210호",
     "date": "2026-08-31",
-    "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=1632&ntatcSeq=1521312072",
-    "reason": "대전시가 기본계획에서 밝힌 둔산지구의 기준을 적용했어요.",
+    "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?gosigbn=N&menuSeq=1907&sno=56647",
+    "reason": "대전시 고시의 구역별 표에서 이 구역에 정한 기준 용적률을 적용했어요.",
     "parcels": {
       "3017011200115090000": 95666.1,
       "3017011200115100000": 64439.6
     },
-    "landSqm": 160105.7
+    "landSqm": 160105.7,
+    "districtCurrentFar": 226,
+    "page": 7
   },
   "대전 둔산 14구역": {
     "homes": 2454,
-    "standardFar": 360,
-    "label": "대전시 둔산·송촌 기본계획 고시 안내",
+    "standardFar": 363,
+    "label": "대전시 고시 제2026-210호",
     "date": "2026-08-31",
-    "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=1632&ntatcSeq=1521312072",
-    "reason": "대전시가 기본계획에서 밝힌 둔산지구의 기준을 적용했어요.",
+    "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?gosigbn=N&menuSeq=1907&sno=56647",
+    "reason": "대전시 고시의 구역별 표에서 이 구역에 정한 기준 용적률을 적용했어요.",
     "parcels": {
       "3017010600108340000": 44737.9,
       "3017010600108350000": 47902.7
     },
-    "landSqm": 92640.6
+    "landSqm": 92640.6,
+    "districtCurrentFar": 220,
+    "page": 7
   },
   "대전 송촌 6구역": {
     "homes": 2545,
-    "standardFar": 360,
-    "label": "대전시 둔산·송촌 기본계획 고시 안내",
+    "standardFar": 370,
+    "label": "대전시 고시 제2026-211호",
     "date": "2026-08-31",
-    "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=1632&ntatcSeq=1521312072",
-    "reason": "대전시가 기본계획에서 밝힌 송촌지구의 기준을 적용했어요.",
+    "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?gosigbn=N&menuSeq=1907&sno=56648",
+    "reason": "대전시 고시의 구역별 표에서 이 구역에 정한 기준 용적률을 적용했어요.",
     "parcels": {
       "3023010800101900000": 31282.6,
       "3023010800101910001": 83353.4
     },
-    "landSqm": 114636.0
+    "landSqm": 114636.0,
+    "districtCurrentFar": 231,
+    "page": 7
   }
 }

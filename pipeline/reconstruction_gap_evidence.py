@@ -335,7 +335,7 @@ def reviewed_shared_coverage(shared, day):
     return None
 
 
-def shared_register_site(entity, model, pnu, day):
+def shared_register_site(entity, model, pnu, day, *, plan_members=None):
     """Connect a whole-site register to catalogue parts without splitting its land."""
     import apartment_reconstruction as registers
     from building_register_identity import parcel_key, pnu_variants
@@ -385,6 +385,21 @@ def shared_register_site(entity, model, pnu, day):
     if not name:
         by_parcel = _catalogue_indexes(stamp(CATALOGUE_PATH))[1]
         members = _unnamed_members(by_parcel, [pnu, *variants], row)
+        # Only for a parcel-level illustration. A recap can count a management
+        # building as well. Do not infer which buildings belong to each complex.
+        if (not members and plan_members and len(rows) == 1 and str(row.get("bylotCnt")) == "0"
+                and not registers.number(row.get("platArea")) and not registers.number(row.get("vlRat"))
+                and registers.number(row.get("hhldCnt")) == sum(plan_members.values())):
+            catalogue = by_parcel.get(pnu, {})
+            profile = model.get("profile") or {}
+            if (len(plan_members) == 1 and not catalogue and profile.get("scope") == "whole_registered_site"
+                    and profile.get("registerId") == str(row["mgmBldrgstPk"])
+                    and profile.get("households") == registers.number(row.get("hhldCnt"))):
+                members = {k: {n} for k, n in plan_members.items()}
+            elif catalogue.keys() == plan_members.keys() and all(
+                    len(values) == 1 and next(iter(values))[:2] == ("", plan_members[k])
+                    for k, values in catalogue.items()):
+                members = {k: {n} for k, n in plan_members.items()}
     if (members.get(str(entity.get("apartmentId"))) != {entity.get("households")}
             or any(len(values) != 1 or min(values) <= 0 for values in members.values())):
         return None
