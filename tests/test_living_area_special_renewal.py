@@ -89,3 +89,31 @@ def test_bound_parcel_precedes_primary_only_geocoding(monkeypatch):
         monkeypatch.setattr(shared_data, 'read_only', lambda: replica)
         assert metro.center_for(identity, DAY) == expected
     assert metro.renewal_member_center(dict(identity, jibun='30'), DAY) is None
+
+
+def test_standalone_renewal_report_shows_shared_rating():
+    import re
+    import subprocess
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html').read_text()
+    functions = '\n'.join(re.search(r'    function ' + name + r'\(.*?\n    \}', html, re.S).group()
+                          for name in ('zippickLifestyleChangeHtml', 'zippickLifestylePlanRating',
+                                       'zippickLifestyleChangeRatingData', 'zippickLifestyleChangeRatingView',
+                                       'zippickSectionRatingHtml', 'zippickSectionRatingData'))
+    js = functions + r"""
+const assert = require('node:assert/strict');
+const esc = value=>String(value??'');
+const zippickFutureSourceIsOfficial=()=>false, zippickReportMapHtml=()=>'',
+    zippickReviewRailReferences=()=>[], zippickLivingTransportHtml=()=>'',
+    zippickFutureSourceLink=()=>'', zippickLivingProjectSourceUrl=()=>'';
+const planRating={version:'living-area-plan-v10-beta',score:3.3,status:'ready',
+    components:{},subScores:{housing:3.3,transport:0}};
+const futureTransformation={modelVersion:'living-area-v2-beta',status:'insufficient_data',planRating};
+const item={futureTransformation,reportScope:'renewal_only'};
+const output=zippickLifestyleChangeHtml(item);
+assert.match(output,/생활권 변화<\/span>.*zpr-section-rating/);
+assert.match(output,/3.3\/5/);
+assert.match(zippickLifestyleChangeHtml({futureTransformation}),/data-zpr-step="생활권 변화"/);
+"""
+    subprocess.run(['node', '-e', js], check=True)

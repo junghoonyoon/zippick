@@ -24241,6 +24241,10 @@
     }
 
     function zippickLifestyleChangeHtml(item) {
+      // Renewal-only reports do not pass through the full report's step numbering.
+      const livingHeading = item?.reportScope === "renewal_only"
+        ? `<div class="zpr-section-top"><span class="zpr-kicker">생활권 변화</span>${zippickSectionRatingHtml(item, "생활권 변화")}</div>`
+        : '<span class="zpr-kicker" data-zpr-step="생활권 변화"></span>';
       const input = item?.futureTransformation;
       const analysis = input?.modelVersion === "living-area-v2-beta" || input?.status === "error" ? input : {};
       const analysisError = analysis.status === "error";
@@ -24471,7 +24475,7 @@
           return `<h6>${label} ${scoreText(plan.subScores?.[key])}</h6><p>${esc(component.summary || "")}</p><p>${esc(component.formula || "")}</p><p>${esc(component.policy || "")}</p>${key === "housing" ? housingScoreInputsHtml(component) : `${transportScoreInputsHtml(component)}${[component.impactPolicy,component.maturityPolicy,component.accessPolicy].filter(Boolean).map(text => `<p>${esc(text)}</p>`).join("")}`}`;
         }).join("");
         return `<section class="zpr-section zpr-future-section zpr-living-compact" data-future-status="${esc(analysis.status || "insufficient_data")}" data-living-snapshot="${esc(analysis.snapshotId || "")}">
-        <span class="zpr-kicker" data-zpr-step="생활권 변화"></span>
+        ${livingHeading}
         <div class="zpr-living-heading zpr-living-briefing" data-living-verdict="${esc(briefing.verdict)}">
           <h5 class="zpr-map-insight"><span class="zpr-living-verdict is-${esc(briefing.verdict)}">${esc(briefing.label)}</span> ${esc(briefing.reason)}</h5>
         </div>
@@ -24516,7 +24520,7 @@
       </section>`;
       }
       return `<section class="zpr-section zpr-future-section" data-future-status="${esc(analysis.status || "insufficient_data")}" data-living-snapshot="${esc(analysis.snapshotId || "")}">
-        <span class="zpr-kicker" data-zpr-step="생활권 변화"></span>
+        ${livingHeading}
         ${briefing ? livingBriefingHtml(briefing) : `<div class="zpr-living-heading"><h5 class="zpr-map-insight">${esc(rawHeadline)}</h5><p class="zpr-lead">${esc(rawIntro)}</p></div>`}
         <div class="zpr-living-map-column">${zippickReportMapHtml(mapItem, { redevelopment:true })}</div>
         ${analysisError ? "" : '<p class="zpr-living-print-note">아래에서 사업 위치·거리와 공식 근거를 확인해 주세요. 직선거리는 도보거리와 달라요.</p>'}
