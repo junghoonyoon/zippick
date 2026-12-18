@@ -142,7 +142,7 @@ def for_apartment(entity, model, day):
     data = model.get('redevelopmentPlanning') or {}
     plan = data.get('planning') or {}
     if (not aid or str(model.get('apartmentId')) != aid or (data and data.get('complexId') != aid)
-            or _partial_special(plan) or plan.get('multipleSpecialAreas')
+            or plan.get('multipleSpecialAreas')
             or plan.get('synthetic') or plan.get('conflicts') or plan.get('status') == 'conflict'
             or any(v is not None for v in (plan.get('far') or {}).values())
             or (model.get('projectPlan') or {}).get('plannedFloorAreaRatio')
@@ -155,6 +155,15 @@ def for_apartment(entity, model, day):
     detail = _regional_plan(zone, day) if zone.get('kind') == 'regional' else _bundang_plan(zone)
     if not detail:
         return None
+    if _partial_special(plan):
+        # A designated district can still be illustrated as a whole.
+        # Never apply it to an individual site with ambiguous coverage.
+        partial = [a for a in plan.get('matchedAreas', []) if a.get('matchStatus') == 'partial']
+        if (not zone.get('designation') or not partial or
+                any(a.get('type') != 'maintenance_zone' or a.get('boundaryScope') != 'representative_parcel'
+                    for a in partial)):
+            return None
+        detail['districtOnly'] = True
     facts, homes = detail['facts'], detail['existingHomes']
     def valid(v):
         return type(v) in (float, int) and math.isfinite(v) and v > 0

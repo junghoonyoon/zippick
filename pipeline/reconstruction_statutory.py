@@ -336,6 +336,7 @@ def _evaluate(model, entity, day, special):
     def missing(code, reason):
         headlines = {
             "aggregate_identity": "재건축 건축 여건은 개별 단지로 확인할 수 있어요.",
+            "partial_district": "구역 경계가 대표 필지 일부에만 겹쳐 단지 별점을 매기기 어려워요.",
             "statute_review_expired": "최신 법령 기준을 다시 확인해야 해요.",
             "verified_zoning_missing": "이 단지에 적용되는 용도지역을 확인해야 해요.",
             "representative_zoning_only": "대표 지번의 용도지역을 확인했어요.",
@@ -387,6 +388,8 @@ def _evaluate(model, entity, day, special):
                       sourceUrl=source,
                       sourceLabel=special["sourceLabel"], planDate=special["baseDate"],
                       conditions=note, comparisonNote=note, zoneNumber=special["zoneNumber"])
+        if special.get("districtOnly"):
+            return missing("partial_district", "구역 전체의 예시만 계산했어요. 단지 전체에 적용될지는 확인되지 않았어요.")
         if (regulatory.get("sourceState") or model.get("status") in
                 ("stale", "connection_error", "invalid_source", "identity_unverified", "access_denied")):
             return missing("building_source_unavailable", "단지의 최신 건축 자료를 확인하지 못했어요.")

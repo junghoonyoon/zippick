@@ -251,3 +251,18 @@ def test_region_refresh_with_multiple_rates_and_no_duplicate_high_case(monkeypat
         assert result['statutoryAssessment']['targetFar'] == target
         if name == '중동 은하마을':
             assert [c['targetFar'] for c in result['specialRenewalScenario']['cases']] == [325,350]
+
+
+def test_designated_district_with_partial_parcel_never_rates_the_entire_apartment():
+    e = next(e for name, e in _regional_members() if e['apartmentId'] == '41410100007553')
+    plan = dict(partialCoverage=True, matchedAreas=[
+        dict(type='maintenance_zone', matchStatus='partial', boundaryScope='representative_parcel')])
+    model = dict(_current(220), apartmentId=e['apartmentId'], identity=e,
+                 redevelopmentPlanning=dict(complexId=e['apartmentId'], planning=plan))
+    r = statutory.apply(model, e, day=DAY)
+    assert r['specialRenewalScenario']['districtOnly']
+    assert r['statutoryAssessment']['targetFar'] == 330
+    assert r['statutoryAssessment']['reasonCode'] == 'partial_district'
+    assert r['statutoryAssessment']['stars'] is None
+    plan['multipleSpecialAreas'] = True
+    assert scenario.for_apartment(e, model, DAY) is None
