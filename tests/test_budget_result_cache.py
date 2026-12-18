@@ -16,6 +16,50 @@ import search_server  # noqa: E402
 
 
 class BudgetResultCacheTest(unittest.TestCase):
+    def test_preview_uses_verified_recent_deals_and_keeps_final_search_separate(self):
+        prices = [
+            ("하한미달", 23.51, 24, True),
+            ("하한", 23.52, 24, True),
+            ("예산근접", 24.05, 23.7, True),
+            ("상한", 24.72, 24, True),
+            ("상한초과", 24.73, 24, True),
+            ("철산자이더헤리티지", 20.1, 24, True),
+            ("가격미확인", 24, 24, False),
+        ]
+        rows = [
+            {"name": name, "latestDealPriceEok": price, "midPriceEok": estimate,
+             "priceSource": "molit", "priceIdentityVerified": verified}
+            for name, price, estimate, verified in prices
+        ]
+        with mock.patch.object(search_server.budget_candidates, "budget_candidates", return_value={
+            "candidates": rows, "budgetEok": 24, "initialStage": True,
+        }) as build:
+            preview = search_server._budget_preview_payload({"budget": 24})
+        self.assertEqual([row["name"] for row in preview["candidates"]],
+                         ["하한", "예산근접", "상한"])
+        self.assertEqual(preview["candidates"][1]["latestDealPriceEok"], 24.05)
+        self.assertTrue(preview["preliminaryResult"])
+        self.assertFalse(preview["candidateScoreDataReady"])
+        self.assertTrue(build.call_args.kwargs["defer_report_data"])
+        self.assertTrue(build.call_args.kwargs["preview_mode"])
+
+    def test_progress_replaces_preview_with_full_verified_list(self):
+        job = {
+            "done": False, "startedAt": time.time(),
+            "initial": {"candidates": []},
+            "previewResult": {"preliminaryResult": True, "candidates": [{"name": "먼저 확인"}]},
+            "verifiedResult": None,
+            "progress": {"enrichmentStage": "transaction_fetch"},
+        }
+        with mock.patch.object(search_server, "BUDGET_JOBS", {"preview-job": job}):
+            first = search_server._budget_job_snapshot("preview-job", include_verified=True)
+            self.assertEqual(first["verifiedResult"]["candidates"][0]["name"], "먼저 확인")
+            self.assertNotIn("verifiedResult", search_server._budget_job_snapshot(
+                "preview-job", include_verified="full"))
+            job["verifiedResult"] = {"candidates": [{"name": "전체 확인"}]}
+            full = search_server._budget_job_snapshot("preview-job", include_verified="full")
+            self.assertEqual(full["verifiedResult"]["candidates"][0]["name"], "전체 확인")
+
     def setUp(self):
         # Direct cache writes in these unit tests stand in for generated keys.
         revision = search_server.shared_data.data_revision()
@@ -153,6 +197,7 @@ class BudgetResultCacheTest(unittest.TestCase):
              mock.patch.object(search_server, "BUDGET_CACHE_DIR", Path(directory)), \
              mock.patch.object(search_server, "BUDGET_JOBS", {}), \
              mock.patch.object(search_server.molit_transactions, "configured", return_value=True), \
+             mock.patch.object(search_server, "_budget_preview_payload", return_value=None), \
              mock.patch.object(search_server.budget_candidates, "budget_candidates", side_effect=calculate) as builder:
             initial = search_server._start_staged_budget_payload("staged", {"budget": "7.9"})
             self.assertTrue(initial["enrichmentPending"])

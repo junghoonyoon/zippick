@@ -14494,10 +14494,10 @@
           .some(item => candidateIdentityKey(item) === candidateIdentityKey(row));
     }
 
-    function candidateResultsToolbarHtml(totalCount, activeSort, scoreDataReady) {
+    function candidateResultsToolbarHtml(totalCount, activeSort, scoreDataReady, preliminaryResult = false) {
       return `<div class="candidate-options-bar">
         <div class="candidate-results-summary">
-          <h3 class="candidate-results-count">조건에 맞는 단지 ${esc(totalCount)}곳</h3>
+          <h3 class="candidate-results-count">${preliminaryResult ? "먼저 확인된 단지" : "조건에 맞는 단지"} ${esc(totalCount)}곳</h3>
           <div class="candidate-shortlist-info">
             <button class="candidate-shortlist-info-button" type="button" data-candidate-shortlist-info aria-expanded="false" aria-label="후보 표시 기준 보기">?</button>
             <div class="candidate-shortlist-info-popover" data-candidate-shortlist-info-popover hidden>
@@ -30031,7 +30031,7 @@
         const emptyMessage = filtersHideResults
           ? "선택한 필터에 해당하는 단지가 없어요."
           : data.allMatches ? "최대 구매가의 98~103%에 해당하는 단지가 없어요." : data.message || "예산 기준 후보를 찾지 못했어요.";
-        replaceBudgetResultHtml(`${budgetBackgroundStatusHtml(data)}${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`);
+        replaceBudgetResultHtml(`${budgetBackgroundStatusHtml(data)}${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady, data.preliminaryResult)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`);
         return;
       }
       const excluded = Number(data.excludedCount || 0);
@@ -30045,7 +30045,7 @@
       replaceBudgetResultHtml(`
         ${budgetBackgroundStatusHtml(data)}
         ${profile.length ? `<div class="budget-profile result-condition-profile">${profile.map(item => `<span class="profile-pill">${esc(item)}</span>`).join("")}</div>` : ""}
-        ${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}
+        ${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady, data.preliminaryResult)}
         ${candidateMapFloatingButtonHtml()}
         <div class="decision-list" data-candidate-list${candidateViewMode === "map" ? " hidden" : ""}>
           ${rows.map((item, candidateIndex) => `
@@ -30290,6 +30290,7 @@
       const jobId = data.enrichmentJobId;
       if (!jobId) throw { error:"후보 분석 진행 상태를 확인하지 못했어요." };
       let verifiedShown = false;
+      let fullVerifiedShown = false;
 
       const revealVerified = (verified, stage) => {
         if (!verified || controller.signal.aborted || budgetSearchController !== controller) return;
@@ -30304,6 +30305,7 @@
         };
         renderBudgetCandidates(payload, { preserveSelection:true });
         verifiedShown = true;
+        fullVerifiedShown = verified.preliminaryResult !== true;
       };
       if (data.verifiedResultReady && data.candidateScoreDataReady === false) {
         revealVerified(data, data.enrichmentStage);
@@ -30315,11 +30317,13 @@
         await waitForBudgetPoll(attempt === 0 ? 250 : 750, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        const includeVerified = verifiedShown ? "" : "&include_verified=true";
+        const includeVerified = fullVerifiedShown ? "" : verifiedShown ? "&include_verified=full" : "&include_verified=true";
         const next = await getBudgetProgress(jobId, includeVerified, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        if (!verifiedShown && next.verifiedResult) revealVerified(next.verifiedResult, next.enrichmentStage);
+        if (next.verifiedResult && (
+          !verifiedShown || (!fullVerifiedShown && next.verifiedResult.preliminaryResult !== true)
+        )) revealVerified(next.verifiedResult, next.enrichmentStage);
         if (!next.done) {
           updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);
           continue;
