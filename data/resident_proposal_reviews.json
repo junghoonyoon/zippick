@@ -39,6 +39,12 @@
       "date": "2026-05-06",
       "url": "https://www.housingherald.co.kr/news/articleView.html?idxno=61562",
       "targetFar": 360
+    },
+    {
+      "identity": {"apartmentId":"11350100050289","province":"서울특별시","district":"노원구","legalDong":"상계동","jibun":"626"},
+      "date": "2026-10-23",
+      "url": "https://www.dnews.co.kr/uhtml/view.jsp?idxno=202610231521137430903",
+      "targetHouseholds": 3329
     }
   ]
 }
