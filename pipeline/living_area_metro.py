@@ -253,6 +253,11 @@ def center_for(identity,day):
         if len(matches) == 1:return next(iter(matches.values()))
     shared = shared_station_center(identity, day)
     if shared:return shared
+    # Use the same verified parcel on both hosts before the primary-only
+    # geocoder. Even a small point shift can change a 2 km inclusion.
+    parcel = renewal_member_center(identity, day)
+    if parcel:
+        return parcel
     # Replica must never silently collect a different location from production.
     import shared_data
     if shared_data.read_only():return None

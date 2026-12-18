@@ -73,3 +73,19 @@ def test_official_scale_registry_and_latest_notice():
     for event in [dict(withdrawal=dict(date='2026-12-19')),
                   dict(latestNotice=dict(kind='change', date='2026-12-19'))]:
         assert metro._reviewed_scale(scales, name, event, dt.date(2026, 12, 20)) is None
+
+
+def test_bound_parcel_precedes_primary_only_geocoding(monkeypatch):
+    import shared_data
+    key = '41135200006250'
+    identity = dict(apartmentId=key, name='느티마을경남', province='경기도',
+                    district='성남분당구', legalDong='정자동', jibun='29')
+    monkeypatch.setattr(metro, 'audited_center', lambda *args: None)
+    monkeypatch.setattr(metro, 'shared_station_center', lambda *args: None)
+    monkeypatch.setattr(metro, '_center', lambda *args: pytest.fail('must not geocode a verified parcel'))
+    expected = metro.renewal_member_center(identity, DAY)
+    assert expected and expected['coordinateBasis'] == 'member_parcel_reference'
+    for replica in [True, False]:
+        monkeypatch.setattr(shared_data, 'read_only', lambda: replica)
+        assert metro.center_for(identity, DAY) == expected
+    assert metro.renewal_member_center(dict(identity, jibun='30'), DAY) is None
