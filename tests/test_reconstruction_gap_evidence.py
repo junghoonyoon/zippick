@@ -129,6 +129,7 @@ def test_shared_register_requires_exact_catalogue_members_and_keeps_site_totals(
     monkeypatch.setattr(regulatory, "planning_zoning_evidence", lambda *args: {"pnu": pnu, "zones": [_first, _third]})
     monkeypatch.setattr(parcel_zone_boundary, "compare", lambda *_: {
         "status": "matched_mixed", "parcelAreaSqm": 182211.15,
+        "zoningAsOf": DAY.isoformat(), "cadastreAsOf": DAY.isoformat(),
         "zoneAreasSqm": {_first: 137.36, _third: 182068.17},
     })
     result = statutory.evaluate(model, subject, day=DAY)
@@ -138,6 +139,24 @@ def test_shared_register_requires_exact_catalogue_members_and_keeps_site_totals(
     assert result["targetFar"] == 299.92
     assert result["differencePp"] == 23.68
     assert result["affectsOverallScore"] is False
+
+    # On refresh a recap can become available for all catalogue parts at once.
+    # Only the matched group can keep its comparison, never an individual part.
+    row["hhldCnt"] = 3929
+    (tmp_path / apartment_reconstruction.FACT_FILE).write_text(json.dumps({
+        "records": {key: {"status": "ok", "snapshot": snapshot}}}))
+    profile = dict(scope="whole_registered_site", householdScopeDiffers=True,
+                   registerId="shared", households=3929, floorAreaRatio=276.24)
+    model.update(profile=profile, status="reference_partial")
+    refreshed = statutory.evaluate(model, subject, day=DAY)
+    assert refreshed["scope"] == "shared_registered_site"
+    assert refreshed["stars"] == result["stars"]
+    assert not refreshed["affectsOverallScore"]
+    model["currentFloorAreaRatio"] = dict(status="confirmed", value=276.24, scope="shared_registered_site")
+    assert statutory.evaluate(model, subject, day=DAY)["stars"] == result["stars"]
+    for conflict in (dict(registerId="other"), dict(households=3930), dict(floorAreaRatio=200)):
+        mismatch = statutory.evaluate(dict(model, profile={**profile, **conflict}), subject, day=DAY)
+        assert mismatch.get("scope") != "shared_registered_site"
 
 
 def test_multi_parcel_shared_site_requires_all_parcels_for_the_reference():

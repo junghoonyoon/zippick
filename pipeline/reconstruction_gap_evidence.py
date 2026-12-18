@@ -392,7 +392,10 @@ def shared_register_site(entity, model, pnu, day, *, plan_members=None):
                         "recordType": "recap", "sourceUrl": ARCHIVE_SOURCE, "fetchedAt": inputs["archiveAsOf"]}
             entry = {"status": "ok"}
     rows = snapshot.get("records") or []
-    if (entry.get("status") != "ok" or entry.get("lastError") or snapshot.get("parcel") != parcel
+    transient = (model.get("registerSourceStatus") == "last_good"
+                 and (model.get("profile") or {}).get("registerId") in
+                 {str(row.get("mgmBldrgstPk")) for row in rows})
+    if (entry.get("status") != "ok" or (entry.get("lastError") and not transient) or snapshot.get("parcel") != parcel
             or snapshot.get("recordType") != "recap" or len(rows) != snapshot.get("totalCount")
             or not official_url(snapshot.get("sourceUrl")) or not fresh(snapshot.get("fetchedAt"), day)):
         return None
@@ -473,7 +476,7 @@ def shared_register_site(entity, model, pnu, day, *, plan_members=None):
                 zones_by_parcel.append(ref)
     result = {
         "name": management.get("name") if verified_management else str(row.get("bldNm") or "").strip(),
-        "pnu": pnu, "memberCount": len(members),
+        "pnu": pnu, "memberCount": len(members), "registerId": str(row["mgmBldrgstPk"]),
         "households": management["households"] if verified_management else households,
         "registeredHouseholds": registered, "landAreaSqm": land, "floorAreaForRatioSqm": floor,
         "currentFar": far, "buildingCoverage": coverage,

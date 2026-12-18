@@ -400,7 +400,19 @@ def _evaluate(model, entity, day, special):
         result["currentFarSource"] = fact
         return _rate_site(result, regulatory, model.get("profile") or {}, entity, fact["value"], SPECIAL_LABEL)
     shared = shared_register_site(entity, model, pnu, day)
-    if shared and (model.get("profile") or {}).get("scope") != "whole_registered_site":
+    # A newly fetched whole-site recap may cover multiple catalogue entries.
+    # Keep it at that shared scope only when the same register and totals agree.
+    profile = model.get("profile") or {}
+    fact = model.get("currentFloorAreaRatio") or {}
+    verified_group = (shared and profile.get("householdScopeDiffers")
+                      and shared["memberCount"] > 1 and profile.get("registerId")
+                      and shared.get("registerId") == profile["registerId"]
+                      and profile.get("households") == shared["registeredHouseholds"] == shared["households"]
+                      and shared.get("currentFar") and shared["currentFar"] == profile.get("floorAreaRatio")
+                      and (not fact.get("value") or (fact.get("scope") == "shared_registered_site"
+                           and fact["value"] == shared["currentFar"]))
+                      and fact.get("reason") != "official_sources_disagree")
+    if shared and (profile.get("scope") != "whole_registered_site" or verified_group):
         return _shared_assessment(result, shared, zones, proposed, day)
     if not current:
         return missing("verified_zoning_missing", "단지 주소와 연결되는 최신 용도지역 자료가 필요해요.")

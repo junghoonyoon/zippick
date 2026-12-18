@@ -78,3 +78,50 @@ def test_tick_primary_only_persists_limit_and_rating_loss(tmp_path, monkeypatch)
     (tmp_path / worker.STATE).write_text(json.dumps(state))
     worker.tick()
     collect.assert_called_once()
+
+    # A repaired assessment clears its alert without refreshing the source.
+    state['planning']['blockedUntil'] = 0
+    (tmp_path / worker.STATE).write_text(json.dumps(state))
+    monkeypatch.setattr(worker, '_rating', lambda subject: ('site', None))
+    monkeypatch.setattr(worker, 'pick', lambda *args: (None, 0))
+    worker.tick()
+    assert not json.loads((tmp_path / worker.STATE).read_text())['planning']['ratingLosses']
+    collect.assert_called_once()
+
+
+def test_successor_parcel_does_not_erase_unchanged_title_evidence(monkeypatch, tmp_path):
+    import building_register_identity as ids
+    import building_register_single_site as titles
+    import verified_site_ratios as ratios
+    old = r.parcel(ENTITY)
+    new = {**old, 'sigunguCd': '28125'}
+    monkeypatch.setattr(ids, 'variants', lambda *a, **kw: [old, new])
+    monkeypatch.setattr(titles, 'entry_for', lambda entity: {'status': 'ok', 'snapshot': {'records': [1]}})
+    monkeypatch.setattr(shared_data, 'cache_path', lambda name: tmp_path / name)
+    source = 'https://www.data.go.kr/data/15134735/openapi.do'
+
+    def empty(lot):
+        return dict(status='no_records', snapshot=dict(parcel=lot, records=[], totalCount=0,
+                    fetchedAt=DAY.isoformat(), recordType='recap', sourceUrl=source))
+
+    records = {ids.parcel_key(old): empty(old)}
+    monkeypatch.setattr(r, '_read', lambda *a: {'records': records})
+    expected = ratios.source_digest(ENTITY, DAY)
+    assert expected
+    original = records[ids.parcel_key(old)]
+    original['lastError'] = dict(status='connection_error', errorCode='503')
+    assert ratios.matches_source(ENTITY, DAY, expected)
+    original['lastError']['errorCode'] = '403'
+    assert not ratios.matches_source(ENTITY, DAY, expected)
+    del original['lastError']
+    key = ids.parcel_key(new)
+    records[key] = dict(status='connection_error', errorCode='503')
+    assert r.register_entry(ENTITY, records, day=DAY)['alternateRefreshError']['errorCode'] == '503'
+    assert ratios.matches_source(ENTITY, DAY, expected)
+    records[key] = empty(new)
+    assert ratios.matches_source(ENTITY, DAY, expected)
+    assert not ratios.matches_source(ENTITY, DAY + dt.timedelta(days=181), expected)
+    records[key]['snapshot']['records'] = [{'hhldCnt': 100}]
+    assert not ratios.matches_source(ENTITY, DAY, expected)
+    records[key] = dict(status='access_denied', errorCode='403')
+    assert not ratios.matches_source(ENTITY, DAY, expected)

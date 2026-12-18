@@ -418,9 +418,31 @@ def register_lookup_parcel(entity):
     return parcels[-1] if parcels else None
 
 
+def empty_recap(entry, parcel, day):
+    snapshot = entry.get("snapshot") or {}
+    checked = _date(snapshot.get("fetchedAt"))
+    return (entry.get("status") == "no_records" and not entry.get("lastError")
+            and checked and 0 <= (day - checked).days <= MAX_SOURCE_AGE_DAYS
+            and snapshot.get("parcel") == parcel and snapshot.get("recordType") == "recap"
+            and snapshot.get("records") == [] and snapshot.get("totalCount") == 0
+            and _official(snapshot.get("sourceUrl")))
+
+
+def transient_without_snapshot(entry):
+    return (entry.get("status") == "connection_error" and not entry.get("snapshot")
+            and entry.get("errorCode") in ("connection_error", "500", "502", "503", "504"))
+
+
 def register_entry(entity, records, *, day=None, parcel_area=None):
     parcels=building_register_identity.variants(entity, parcel(entity), day=day)
     entries=[records.get(building_register_identity.parcel_key(p)) for p in parcels]
+    if len(entries) > 1 and transient_without_snapshot(entries[-1] or {}):
+        # A successor-code outage does not invalidate verified evidence at the
+        # same lot. Keep the original response and expose the failed refresh.
+        for previous, lot in zip(entries[:-1], parcels[:-1]):
+            if empty_recap(previous or {}, lot, day or dt.date.today()) and not any(
+                    ((item or {}).get("snapshot") or {}).get("records") for item in entries):
+                return dict(previous, alternateRefreshError=entries[-1])
     entries=[entry for entry in entries if entry]
     for entry in entries:
         if profile(entity,entry,parcel_area=parcel_area).get('status') in ('ready','partial'):
@@ -517,6 +539,13 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
             facts = title_profile
             entry = {}
     result.update(profile=facts, status=facts["status"], registerSourceStatus=facts["status"])
+    if (facts.get("status") == "no_records" and transient_without_snapshot(entry.get("lastError") or {})
+            and empty_recap({**entry, "lastError": None}, entry["snapshot"]["parcel"], day)):
+        entry = dict(entry, alternateRefreshError=entry["lastError"])
+    if failure := entry.get("alternateRefreshError"):
+        result.update(registerSourceStatus="last_good",
+                      registerFallbackDate=entry["snapshot"]["fetchedAt"][:10],
+                      registerRefreshError={k: failure.get(k) for k in ("status", "errorCode", "checkedAt")})
     if reference and facts.get('scope')=='whole_registered_site':
         result['regionalPlan']=municipal_renewal_policy.regional_plan(entity,reference,day,building=facts)
     if facts["status"] not in ("ready", "partial"):

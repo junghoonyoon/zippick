@@ -23056,7 +23056,7 @@
       const previous = model.lastPlanningReference || (model.planningSourceStatus === "last_good" ? model.planningReference : null);
       const sourceHistory = {
         zoning: previous?.zoneName, date: previous?.checkedAt, failed:Boolean(model.planningRefreshError), sharedReview:model.sharedScopeReview,
-        registerDate:model.registerSourceStatus === "last_good" ? model.profile?.fetchedAt?.slice(0, 10) : null,
+        registerDate:model.registerSourceStatus === "last_good" ? (model.registerFallbackDate || model.profile?.fetchedAt?.slice(0, 10)) : null,
       };
       if (model.redevelopmentPlanning?.complexId === String(model.apartmentId || "")) return {...model.redevelopmentPlanning, sourceHistory};
       const assessment = model.statutoryAssessment;

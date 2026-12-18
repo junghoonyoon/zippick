@@ -102,8 +102,10 @@ def _rating(entity):
     model = redevelopment_planning.with_planning(reconstruction.analyze(entity), entity)
     rating = model.get('statutoryAssessment') or {}
     ref = (model.get('specialRenewalScenario') or {}).get('referenceRating') or {}
+    preview = (rating.get('preliminaryReview') or {}).get('verdict') or {}
     return ('site' if rating.get('stars') is not None else
-            'reference' if ref.get('stars') is not None else None), rating.get('reasonCode')
+            'reference' if ref.get('stars') is not None or preview.get('referencePoints') is not None
+            else None), rating.get('reasonCode')
 
 
 def run_job(module, key, entity, state):
@@ -157,6 +159,19 @@ def tick():
             if state.get('blockedUntil', 0) > now:
                 continue
             try:
+                # Recheck a bounded set of previous alerts after a restart or
+                # repair, even if the next refresh of that parcel is weeks away.
+                losses = state.get('ratingLosses', {})
+                if losses:
+                    stale = sorted(losses, key=lambda k: losses[k].get('checkedAt', 0))
+                    for aid in stale[:5]:
+                        subject = targets['planning'].get(aid)
+                        if subject:
+                            scope, _ = _rating(subject)
+                            if scope and (scope == 'site' or scope == losses[aid].get('scope')):
+                                del losses[aid]
+                                continue
+                        losses[aid]['checkedAt'] = now
                 source = shared_data.cache_path(file)
                 records = reconstruction._read(str(source), reconstruction._stamp(source))['records']
                 key, due = pick(targets[name], records, now, not state.get('processed', 0) % 2)
