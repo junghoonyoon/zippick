@@ -20,27 +20,82 @@
     "1": {
       "name": "장미마을1",
       "page": 133,
-      "homes": 2216
+      "homes": 2216,
+      "density": {
+        "landSqm": 105372.2,
+        "previousFar": 202.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 13065,
+        "contributionEok": 1258,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "2": {
       "name": "장미마을2",
       "page": 133,
-      "homes": 2136
+      "homes": 2136,
+      "density": {
+        "landSqm": 96722.9,
+        "previousFar": 214.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 10776,
+        "contributionEok": 1018,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "3": {
       "name": "매화마을1",
       "page": 133,
-      "homes": 851
+      "homes": 851,
+      "density": {
+        "landSqm": 45448.6,
+        "previousFar": 107.1,
+        "standardFar": 326.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 9948,
+        "contributionEok": 852,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "4": {
       "name": "매화마을2",
       "page": 133,
-      "homes": 643
+      "homes": 643,
+      "density": {
+        "landSqm": 24434.4,
+        "previousFar": 133.2,
+        "standardFar": 326.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 4710,
+        "contributionEok": 394,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 238
+      }
     },
     "5": {
       "name": "매화마을3",
       "page": 133,
-      "homes": 1104
+      "homes": 1104,
+      "density": {
+        "landSqm": 86910.2,
+        "previousFar": 100.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 13037,
+        "contributionEok": 815,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "6": {
       "name": "목련마을1",
@@ -58,57 +113,178 @@
         "number": "2026-148",
         "date": "2026-06-29",
         "url": "https://www.seongnam.go.kr/pm010301/150907"
+      },
+      "density": {
+        "landSqm": 91842.0,
+        "previousFar": 98.8,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 13888,
+        "contributionEok": 781,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 238
       }
     },
     "7": {
       "name": "목련마을2",
       "page": 133,
-      "homes": 841
+      "homes": 841,
+      "density": {
+        "landSqm": 41590.5,
+        "previousFar": 167.3,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 6599,
+        "contributionEok": 1012,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "8": {
       "name": "목련마을3",
       "page": 133,
-      "homes": 276
+      "homes": 276,
+      "density": {
+        "landSqm": 11166.9,
+        "previousFar": 180.0,
+        "standardFar": 326.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 1630,
+        "contributionEok": 250,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 238
+      }
     },
     "9": {
       "name": "탑마을1",
       "page": 133,
-      "homes": 1630
+      "homes": 1630,
+      "density": {
+        "landSqm": 97227.2,
+        "previousFar": 204.7,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 11789,
+        "contributionEok": 1048,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "10": {
       "name": "탑마을2",
       "page": 133,
-      "homes": 1166
+      "homes": 1166,
+      "density": {
+        "landSqm": 76715.2,
+        "previousFar": 212.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 8749,
+        "contributionEok": 701,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "11": {
       "name": "탑마을3",
       "page": 133,
-      "homes": 1530
+      "homes": 1530,
+      "density": {
+        "landSqm": 85434.0,
+        "previousFar": 212.9,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 9664,
+        "contributionEok": 859,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "12": {
       "name": "야탑동1",
       "page": 133,
-      "homes": 277
+      "homes": 277,
+      "density": {
+        "landSqm": 24291.0,
+        "previousFar": 210.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 2818,
+        "contributionEok": 251,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 238
+      }
     },
     "13": {
       "name": "탑마을4",
       "page": 133,
-      "homes": 843
+      "homes": 843,
+      "density": {
+        "landSqm": 33722.3,
+        "previousFar": 150.0,
+        "standardFar": 326.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 5935,
+        "contributionEok": 503,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "14": {
       "name": "아름마을1",
       "page": 133,
-      "homes": 2512
+      "homes": 2512,
+      "density": {
+        "landSqm": 173524.0,
+        "previousFar": 194.4,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 22843,
+        "contributionEok": 2280,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "15": {
       "name": "아름마을2",
       "page": 133,
-      "homes": 1246
+      "homes": 1246,
+      "density": {
+        "landSqm": 71788.4,
+        "previousFar": 207.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 8499,
+        "contributionEok": 813,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "16": {
       "name": "아름마을3",
       "page": 134,
-      "homes": 388
+      "homes": 388,
+      "density": {
+        "landSqm": 27507.3,
+        "previousFar": 211.1,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 3161,
+        "contributionEok": 302,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 238
+      }
     },
     "17": {
       "name": "이매촌1",
@@ -117,27 +293,82 @@
       "review": {
         "date": "2026-12-15",
         "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      },
+      "density": {
+        "landSqm": 108238.7,
+        "previousFar": 196.5,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 14017,
+        "contributionEok": 1313,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
       }
     },
     "18": {
       "name": "이매촌2",
       "page": 134,
-      "homes": 1286
+      "homes": 1286,
+      "density": {
+        "landSqm": 69460.7,
+        "previousFar": 204.5,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 8440,
+        "contributionEok": 790,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "19": {
       "name": "이매촌3",
       "page": 134,
-      "homes": 1014
+      "homes": 1014,
+      "density": {
+        "landSqm": 70070.7,
+        "previousFar": 171.1,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 10854,
+        "contributionEok": 1016,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "20": {
       "name": "이매촌4",
       "page": 134,
-      "homes": 852
+      "homes": 852,
+      "density": {
+        "landSqm": 43850.7,
+        "previousFar": 211.7,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 5014,
+        "contributionEok": 470,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "21": {
       "name": "이매촌5",
       "page": 134,
-      "homes": 1644
+      "homes": 1644,
+      "density": {
+        "landSqm": 74898.3,
+        "previousFar": 202.7,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 9235,
+        "contributionEok": 865,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "22": {
       "name": "시범단지1",
@@ -146,6 +377,17 @@
       "review": {
         "date": "2026-12-15",
         "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      },
+      "density": {
+        "landSqm": 254405.9,
+        "previousFar": 204.5,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 30913,
+        "contributionEok": 4260,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
       }
     },
     "23": {
@@ -164,42 +406,130 @@
         "number": "2026-147",
         "date": "2026-06-29",
         "url": "https://www.seongnam.go.kr/pm010301/150906"
+      },
+      "density": {
+        "landSqm": 252555.0,
+        "previousFar": 204.2,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 30772,
+        "contributionEok": 4240,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
       }
     },
     "24": {
       "name": "효자촌1",
       "page": 134,
-      "homes": 2722
+      "homes": 2722,
+      "density": {
+        "landSqm": 183536.3,
+        "previousFar": 187.7,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 25375,
+        "contributionEok": 3017,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
+      }
     },
     "25": {
       "name": "효자촌2",
       "page": 134,
-      "homes": 1936
+      "homes": 1936,
+      "density": {
+        "landSqm": 114787.5,
+        "previousFar": 159.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 19104,
+        "contributionEok": 2177,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
+      }
     },
     "26": {
       "name": "효자촌3",
       "page": 134,
-      "homes": 378
+      "homes": 378,
+      "density": {
+        "landSqm": 26227.2,
+        "previousFar": 100.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 3934,
+        "contributionEok": 344,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "27": {
       "name": "장안타운1",
       "page": 134,
-      "homes": 1688
+      "homes": 1688,
+      "density": {
+        "landSqm": 116099.2,
+        "previousFar": 169.7,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 18144,
+        "contributionEok": 2031,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "28": {
       "name": "장안타운2",
       "page": 134,
-      "homes": 539
+      "homes": 539,
+      "density": {
+        "landSqm": 53307.1,
+        "previousFar": 98.3,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 8088,
+        "contributionEok": 594,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "29": {
       "name": "분당동1",
       "page": 134,
-      "homes": 155
+      "homes": 155,
+      "density": {
+        "landSqm": 35031.2,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 5605,
+        "contributionEok": 411,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "30": {
       "name": "분당동2",
       "page": 134,
-      "homes": 381
+      "homes": 381,
+      "density": {
+        "landSqm": 80925.7,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 12946,
+        "contributionEok": 1023,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "31": {
       "name": "샛별마을",
@@ -217,6 +547,17 @@
         "number": "2026-145",
         "date": "2026-06-26",
         "url": "https://www.seongnam.go.kr/pm010301/150881"
+      },
+      "density": {
+        "landSqm": 161285.1,
+        "previousFar": 179.2,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 23675,
+        "contributionEok": 2732,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
       }
     },
     "32": {
@@ -235,6 +576,17 @@
         "number": "2026-177",
         "date": "2026-07-27",
         "url": "https://www.seongnam.go.kr/pm010301/151800"
+      },
+      "density": {
+        "landSqm": 264235.7,
+        "previousFar": 208.7,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 31001,
+        "contributionEok": 4482,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
       }
     },
     "33": {
@@ -244,6 +596,17 @@
       "review": {
         "date": "2026-12-15",
         "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      },
+      "density": {
+        "landSqm": 196770.0,
+        "previousFar": 211.8,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 22467,
+        "contributionEok": 3446,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
       }
     },
     "34": {
@@ -253,17 +616,50 @@
       "review": {
         "date": "2026-12-15",
         "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      },
+      "density": {
+        "landSqm": 173443.2,
+        "previousFar": 191.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 23314,
+        "contributionEok": 3088,
+        "housingType": "아파트",
+        "category": "1-1,",
+        "page": 238
       }
     },
     "35": {
       "name": "느티마을",
       "page": 134,
-      "homes": 200
+      "homes": 200,
+      "density": {
+        "landSqm": 37277.2,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 5964,
+        "contributionEok": 516,
+        "housingType": "연립",
+        "category": "1-2",
+        "page": 238
+      }
     },
     "36": {
       "name": "상록마을1",
       "page": 134,
-      "homes": 1762
+      "homes": 1762,
+      "density": {
+        "landSqm": 98901.0,
+        "previousFar": 206.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 11814,
+        "contributionEok": 1725,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "37": {
       "name": "한솔마을1",
@@ -272,6 +668,17 @@
       "separation": {
         "date": "2026-07-13",
         "url": "https://www.seongnam.go.kr/bbs010501/386133"
+      },
+      "density": {
+        "landSqm": 56280.7,
+        "previousFar": 148.1,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 10012,
+        "contributionEok": 1244,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 238
       }
     },
     "38": {
@@ -281,137 +688,434 @@
       "review": {
         "date": "2026-12-15",
         "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      },
+      "density": {
+        "landSqm": 124171.1,
+        "previousFar": 174.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 18877,
+        "contributionEok": 2295,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
       }
     },
     "39": {
       "name": "상록마을2",
       "page": 134,
-      "homes": 750
+      "homes": 750,
+      "density": {
+        "landSqm": 46782.2,
+        "previousFar": 202.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 5772,
+        "contributionEok": 795,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "40": {
       "name": "정든마을1",
       "page": 134,
-      "homes": 1756
+      "homes": 1756,
+      "density": {
+        "landSqm": 104149.7,
+        "previousFar": 199.2,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 13204,
+        "contributionEok": 1784,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 238
+      }
     },
     "41": {
       "name": "정든마을2",
       "page": 134,
-      "homes": 1982
+      "homes": 1982,
+      "density": {
+        "landSqm": 104830.5,
+        "previousFar": 184.9,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 14795,
+        "contributionEok": 1960,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "42": {
       "name": "상록마을3",
       "page": 134,
-      "homes": 565
+      "homes": 565,
+      "density": {
+        "landSqm": 26817.1,
+        "previousFar": 183.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 3835,
+        "contributionEok": 383,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 239
+      }
     },
     "43": {
       "name": "청솔마을1",
       "page": 134,
-      "homes": 1392
+      "homes": 1392,
+      "density": {
+        "landSqm": 59958.5,
+        "previousFar": 196.2,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 7780,
+        "contributionEok": 776,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "44": {
       "name": "청솔마을2",
       "page": 134,
-      "homes": 920
+      "homes": 920,
+      "density": {
+        "landSqm": 38827.6,
+        "previousFar": 205.9,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 4661,
+        "contributionEok": 465,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "45": {
       "name": "청솔마을3",
       "page": 134,
-      "homes": 1698
+      "homes": 1698,
+      "density": {
+        "landSqm": 83073.4,
+        "previousFar": 146.9,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 14876,
+        "contributionEok": 1485,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "46": {
       "name": "청솔마을4",
       "page": 134,
-      "homes": 1274
+      "homes": 1274,
+      "density": {
+        "landSqm": 80859.6,
+        "previousFar": 207.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 9577,
+        "contributionEok": 975,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "47": {
       "name": "까치마을1",
       "page": 134,
-      "homes": 652
+      "homes": 652,
+      "density": {
+        "landSqm": 45888.9,
+        "previousFar": 100.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 6883,
+        "contributionEok": 437,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "48": {
       "name": "까치마을2",
       "page": 134,
-      "homes": 2006
+      "homes": 2006,
+      "density": {
+        "landSqm": 112270.3,
+        "previousFar": 197.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 14479,
+        "contributionEok": 1445,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "49": {
       "name": "까치마을3",
       "page": 134,
-      "homes": 1744
+      "homes": 1744,
+      "density": {
+        "landSqm": 99362.2,
+        "previousFar": 147.8,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 17705,
+        "contributionEok": 1767,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "50": {
       "name": "까치마을4",
       "page": 135,
-      "homes": 236
+      "homes": 236,
+      "density": {
+        "landSqm": 57498.1,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 9200,
+        "contributionEok": 652,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "51": {
       "name": "하얀마을1",
       "page": 135,
-      "homes": 258
+      "homes": 258,
+      "density": {
+        "landSqm": 50327.3,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 8052,
+        "contributionEok": 507,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "52": {
       "name": "하얀마을2",
       "page": 135,
-      "homes": 779
+      "homes": 779,
+      "density": {
+        "landSqm": 29775.2,
+        "previousFar": 131.6,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 5787,
+        "contributionEok": 554,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 239
+      }
     },
     "53": {
       "name": "하얀마을3",
       "page": 135,
-      "homes": 393
+      "homes": 393,
+      "density": {
+        "landSqm": 73080.1,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 11693,
+        "contributionEok": 1370,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "54": {
       "name": "무지개마을1",
       "page": 135,
-      "homes": 964
+      "homes": 964,
+      "density": {
+        "landSqm": 39783.0,
+        "previousFar": 210.9,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 4578,
+        "contributionEok": 438,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 239
+      }
     },
     "55": {
       "name": "무지개마을2",
       "page": 135,
-      "homes": 1666
+      "homes": 1666,
+      "density": {
+        "landSqm": 80208.9,
+        "previousFar": 210.5,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 9262,
+        "contributionEok": 886,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "56": {
       "name": "무지개마을3",
       "page": 135,
-      "homes": 932
+      "homes": 932,
+      "density": {
+        "landSqm": 42459.5,
+        "previousFar": 206.9,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 5057,
+        "contributionEok": 484,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 239
+      }
     },
     "57": {
       "name": "무지개마을4",
       "page": 135,
-      "homes": 1121
+      "homes": 1121,
+      "density": {
+        "landSqm": 54330.5,
+        "previousFar": 156.8,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 9194,
+        "contributionEok": 880,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "58": {
       "name": "무지개마을5",
       "page": 135,
-      "homes": 498
+      "homes": 498,
+      "density": {
+        "landSqm": 44630.0,
+        "previousFar": 153.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 7721,
+        "contributionEok": 739,
+        "housingType": "아파트",
+        "category": "1-2",
+        "page": 239
+      }
     },
     "59": {
       "name": "무지개마을6",
       "page": 135,
-      "homes": 430
+      "homes": 430,
+      "density": {
+        "landSqm": 45075.7,
+        "previousFar": 142.4,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 8278,
+        "contributionEok": 792,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "60": {
       "name": "무지개마을7",
       "page": 135,
-      "homes": 304
+      "homes": 304,
+      "density": {
+        "landSqm": 30850.3,
+        "previousFar": 136.2,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 5856,
+        "contributionEok": 560,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "61": {
       "name": "목련마을4",
       "page": 135,
-      "homes": 1460
+      "homes": 1460,
+      "density": {
+        "landSqm": 44139.8,
+        "previousFar": 136.2,
+        "standardFar": 300.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 7228,
+        "contributionEok": null,
+        "housingType": "아파트",
+        "category": "4-2",
+        "page": 239
+      }
     },
     "62": {
       "name": "한솔마을3",
       "page": 135,
-      "homes": 1668
+      "homes": 1668,
+      "density": {
+        "landSqm": 51272.9,
+        "previousFar": 145.0,
+        "standardFar": 300.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 7947,
+        "contributionEok": null,
+        "housingType": "아파트",
+        "category": "4-2",
+        "page": 239
+      }
     },
     "63": {
       "name": "청솔마을5",
       "page": 135,
-      "homes": 1250
+      "homes": 1250,
+      "density": {
+        "landSqm": 46318.5,
+        "previousFar": 142.0,
+        "standardFar": 300.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 7318,
+        "contributionEok": null,
+        "housingType": "아파트",
+        "category": "4-2",
+        "page": 239
+      }
     },
     "64": {
       "name": "하얀마을4",
       "page": 135,
-      "homes": 1489
+      "homes": 1489,
+      "density": {
+        "landSqm": 46306.0,
+        "previousFar": 166.0,
+        "standardFar": 300.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 6205,
+        "contributionEok": null,
+        "housingType": "아파트",
+        "category": "4-2",
+        "page": 239
+      }
     },
     "65": {
       "name": "분당동3",
@@ -446,12 +1150,34 @@
     "S1": {
       "name": "야탑동2",
       "page": 135,
-      "homes": 166
+      "homes": 166,
+      "density": {
+        "landSqm": 9554.8,
+        "previousFar": 228.0,
+        "standardFar": 326.0,
+        "maximumFar": 450.0,
+        "contributionAreaSqm": 936,
+        "contributionEok": 78,
+        "housingType": "아파트",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "S2": {
       "name": "탑마을5",
       "page": 135,
-      "homes": 115
+      "homes": 115,
+      "density": {
+        "landSqm": 7602.2,
+        "previousFar": 100.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 1140,
+        "contributionEok": 71,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "S3": {
       "name": "목련마을5",
@@ -469,6 +1195,17 @@
         "number": "2026-148",
         "date": "2026-06-29",
         "url": "https://www.seongnam.go.kr/pm010301/150907"
+      },
+      "density": {
+        "landSqm": 4965.5,
+        "previousFar": 100.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 745,
+        "contributionEok": 42,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
       }
     },
     "S4": {
@@ -487,12 +1224,34 @@
         "number": "2026-145",
         "date": "2026-06-26",
         "url": "https://www.seongnam.go.kr/pm010301/150881"
+      },
+      "density": {
+        "landSqm": 13386.9,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 2142,
+        "contributionEok": 169,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
       }
     },
     "S5": {
       "name": "장안타운3",
       "page": 135,
-      "homes": 64
+      "homes": 64,
+      "density": {
+        "landSqm": 12840.3,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 2054,
+        "contributionEok": 162,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "S6": {
       "name": "장안타운4",
@@ -510,27 +1269,82 @@
         "number": "2026-147",
         "date": "2026-06-29",
         "url": "https://www.seongnam.go.kr/pm010301/150906"
+      },
+      "density": {
+        "landSqm": 13323.0,
+        "previousFar": 100.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 1998,
+        "contributionEok": 147,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
       }
     },
     "S7": {
       "name": "구미동2",
       "page": 135,
-      "homes": 50
+      "homes": 50,
+      "density": {
+        "landSqm": 10796.4,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 1727,
+        "contributionEok": 110,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "S8": {
       "name": "무지개마을8",
       "page": 135,
-      "homes": 35
+      "homes": 35,
+      "density": {
+        "landSqm": 8061.5,
+        "previousFar": 92.2,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 1272,
+        "contributionEok": 82,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "S9": {
       "name": "무지개마을9",
       "page": 135,
-      "homes": 115
+      "homes": 115,
+      "density": {
+        "landSqm": 28026.2,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 4484,
+        "contributionEok": 287,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     },
     "S10": {
       "name": "무지개마을10",
       "page": 135,
-      "homes": 195
+      "homes": 195,
+      "density": {
+        "landSqm": 39487.4,
+        "previousFar": 90.0,
+        "standardFar": 250.0,
+        "maximumFar": 375.0,
+        "contributionAreaSqm": 6318,
+        "contributionEok": 365,
+        "housingType": "연립",
+        "category": "1-1",
+        "page": 239
+      }
     }
   },
   "members": {

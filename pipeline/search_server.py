@@ -1192,9 +1192,16 @@ def _reconstruction_funding(row, entity, *, lookup_trade=False):
 
 
 def _zone_only_report(entity):
-    facts = apartment_development.attach({'apartmentId': entity['apartmentId']}, entity, datetime.date.today())
-    return {'report': {**entity, 'reportScope': 'renewal_only', 'displayRegion': entity['address'],
-                       'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}}
+    import special_renewal_scenario
+    day = datetime.date.today()
+    model = {'apartmentId': entity['apartmentId']}
+    facts = apartment_development.attach(dict(model), entity, day)
+    report = {**entity, 'reportScope': 'renewal_only', 'displayRegion': entity['address'],
+              'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}
+    scenario = special_renewal_scenario.for_apartment(entity, model, day)
+    if scenario:
+        report['reconstructionConditions'] = dict(model, specialRenewalScenario=scenario)
+    return {'report': report}
 
 
 def _renewal_only_report(entity, collection=None):

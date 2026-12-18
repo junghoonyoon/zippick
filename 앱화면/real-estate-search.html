@@ -1720,6 +1720,12 @@
     .zpr-table.zpr-rebuild-summary th { width:min(9em, 40%); color:#4e5968; font-weight:650 }
     .zpr-table.zpr-rebuild-summary td { color:#191f28; font-variant-numeric:tabular-nums }
     .zpr-table.zpr-rebuild-summary small { display:inline; margin-top:0 }
+    .zpr-rebuild-summary .zpr-far-comparison span { display:inline-block }
+    .zpr-rebuild-summary .zpr-far-comparison span + span::before { content:" · "; white-space:pre }
+    @media (max-width:640px) {
+      .zpr-rebuild-summary .zpr-far-comparison span { display:block }
+      .zpr-rebuild-summary .zpr-far-comparison span + span::before { content:none }
+    }
     .zpr-renewal-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 28px; margin:0 }
     .zpr-renewal-metrics > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:14px; line-height:1.5 }
     .zpr-renewal-metrics dt { color:#6b7684 }
@@ -19013,18 +19019,23 @@
         && approval.sources?.some(ref => ref.verified === true && zippickReconstructionSourceIsOfficial(ref.url))
         && (far.scope === "whole_site" || far.currentFar === far.currentFarSource?.currentFar
           && zippickReconstructionSourceIsOfficial(far.currentFarSource?.sourceUrl, true));
-      const assessed = (approved || ["whole_site", "representative_parcel"].includes(far?.scope)
+      const specialStandard = useStatute && far.basis === "special_renewal_standard"
+        && far.scope === "basic_plan_district" && far.approvedCapacity === false
+        && model.specialRenewalScenario?.apartmentId === String(item.apartmentId)
+        && model.specialRenewalScenario.facts?.standardFar === far.targetFar
+        && zippickReconstructionSourceIsOfficial(far.sourceUrl);
+      const assessed = (approved || specialStandard || ["whole_site", "representative_parcel"].includes(far?.scope)
         && ["conditionalMax", "national_residential_maximum", "upper"].includes(far.basis))
         // A verified same-scope project comparison is independent of the generic GIS overlay.
-        && (validPlan || useStatute && far.basis === "national_residential_maximum" && !plan)
-        && (approved && far.scope === "project_only" || !plan?.partialCoverage)
+        && (validPlan || (specialStandard || useStatute && far.basis === "national_residential_maximum") && !plan)
+        && (specialStandard || approved && far.scope === "project_only" || !plan?.partialCoverage)
         && !plan?.multipleSpecialAreas && far.reviewStatus !== "needsReview"
         && !far.useRestriction && Number.isInteger(far.stars) && far.stars >= 1 && far.stars <= 5
         && Number.isFinite(far.differencePp);
       const broadScope = assessed && (approved || far.scope === "whole_site");
       const favorable = broadScope && far.stars >= 4 && far.differencePp > 0;
       const outlook = assessed && (far.stars < 4 || far.differencePp > 0)
-        ? `${approved ? "인가된 용적률을 보면" : broadScope ? "건축 여건으로 보면" : "대표 필지 기준으로 보면"} 사업성은 ${far.stars >= 4 ? "좋아요" : far.stars === 3 ? "보통이에요" : "안 좋아요"}`
+        ? `${approved ? "인가된 용적률을 보면" : specialStandard ? "특별정비 기준을 가정하면" : broadScope ? "건축 여건으로 보면" : "대표 필지 기준으로 보면"} 사업성은 ${far.stars >= 4 ? "좋아요" : far.stars === 3 ? "보통이에요" : "안 좋아요"}`
         : "";
       if (progress) {
         const official = stage?.points >= 2;
@@ -22049,7 +22060,8 @@
       const current = Number(assessment?.comparison?.currentFloorAreaRatio);
       const target = Number(assessment?.comparison?.referenceFloorAreaRatio);
       const percent = value => `${value.toLocaleString("ko-KR", {maximumFractionDigits:2})}%`;
-      const qualifier = assessment?.basisKind === "national_residential_maximum" ? "법령상 최대 용적률 기준으로 "
+      const qualifier = assessment?.basisKind === "special_renewal_standard" ? "특별정비 기준을 적용하면 "
+        : assessment?.basisKind === "national_residential_maximum" ? "법령상 최대 용적률 기준으로 "
         : assessment?.basisKind === "parcel_ordinance" ? "조례 기준이 적용되면 "
         : ["approved_plan", "project_plan"].includes(assessment?.basisKind) ? "계획 기준으로 " : "확인된 기준에서 ";
       let headline, conditionLine;
@@ -22060,7 +22072,8 @@
         const verdict = assessment.direction === "favorable" ? "사업성에 유리한 건축 조건이에요"
           : assessment.direction === "limited" ? "건축 규모를 늘릴 여지가 작아요" : "사업성에 불리한 건축 조건이에요";
         headline = confirmed ? `${stageLead}, ${qualifier}${verdict}` : `재건축은 ${qualifier}${verdict}`;
-        const label = assessment.basisKind === "national_residential_maximum" ? "법령상 최대 용적률"
+        const label = assessment.basisKind === "special_renewal_standard" ? "특별정비 기준 용적률"
+          : assessment.basisKind === "national_residential_maximum" ? "법령상 최대 용적률"
           : assessment.basisKind === "parcel_ordinance" ? "대표 지번의 조례 용적률" : "계획 용적률";
         const currentLabel = assessment.comparison?.currentSource === "official_project_inventory" ? "공식 통계의 기존 용적률" : "현재 용적률";
         conditionLine = Number.isFinite(current) && Number.isFinite(target)
@@ -22783,7 +22796,7 @@
           ? ratingHtml("재건축", funding, paired ? "" : funding.referenceRating ? "일반분양 여력 · 참고" : "일반분양 여력", "일반분양 여력")
           : rated ? ratingHtml("재건축", site, paired ? "" : activeProject ? "건축 여력" : "재건축 건축 여력") : "";
         const reconstructionOption = model.redevelopmentPlanning?.complexId === String(model.apartmentId || "") || model.statutoryAssessment
-          ? zippickPlanningHtml(zippickReconstructionPlanningData(model), regulatory, reconstructionSupply, renewalSummary, paired, officialCurrentFar)
+          ? zippickPlanningHtml(zippickReconstructionPlanningData(model), regulatory, reconstructionSupply, renewalSummary, paired, officialCurrentFar, model.specialRenewalScenario)
           : `<section class="zpr-renewal-option" aria-label="재건축 평가"${fundingHeadline ? " data-reconstruction-funding-rated" : ""}>
             ${paired ? zippickRenewalChoiceHeading("재건축", legacyRating)
               : legacyRating || `<span class="zpr-section-rating">${activeProject ? "건축 여력" : "재건축 건축 여력"}</span>`}
@@ -22898,6 +22911,7 @@
       const comparisonKind = assessedComparison ? assessment.basisKind : referenceOnly ? "parcel_ordinance" : null;
       const planned = ["approved_plan", "project_plan"].includes(comparisonKind);
       const referenceLabel = planned ? "계획 용적률" : comparisonKind === "parcel_ordinance" ? "조례상 참고 기준"
+        : comparisonKind === "special_renewal_standard" ? "특별정비 기준 용적률"
         : comparisonKind === "national_residential_maximum" ? "법령상 최대 용적률" : "확인된 건축 기준";
       const referenceMeaning = planned ? "공식 계획의 건축 규모" : comparisonKind === "parcel_ordinance"
         ? "대표 지번 조례 용적률" : comparison?.siteScopeVerified ? "단지 전체 적용 기준" : "비교 기준";
@@ -23082,7 +23096,53 @@
           </tbody></table></details></div></div>`;
     }
 
-    function zippickPlanningHtml(data, regulatory = {}, supplyHtml = "", renewalSummary = null, paired = false, officialCurrentFar = null) {
+    function zippickSpecialRenewalScenario(s, format, link, row, ordinaryFar) {
+      if (s?.status !== "illustrative" || s.scope !== "basic_plan_district" || !Array.isArray(s.cases)) return null;
+      const {facts, assumptions:a, comparison:c, cases} = s;
+      const base = cases.find(t => t.kind === "baseline");
+      const high = cases.find(t => t.kind === "high");
+      if (!facts || !a || !base || !Number.isFinite(base.targetFar) || base.targetFar !== facts.standardFar) return null;
+      const amount = value => format(Math.round(value));
+      const standard = format(base.targetFar) + "%";
+      const district = s.districtLabel;
+      const metric = (label, value) => row(label, value(base),
+        cases.filter(t => t !== base).map(t => `${format(t.targetFar)}%일 때 ${value(t)}`));
+      const scope = s.combined ? "결합 전 구역" : "전체";
+      const limits = row("특별정비 기준 용적률", standard, district + " " + scope + (s.draft ? " · 공람안 가정" : " · 집픽 가정"))
+        + (facts.maximumFar ? row("특별정비 최대 용적률", format(facts.maximumFar) + "%", s.siteLabel ? "지정 고시상 한도" : "기본계획상 한도") : "");
+      const estimates = (Number.isFinite(base.contributionEok)
+        ? metric("공공기여 추정액", t => amount(t.contributionEok) + "억 원")
+        : row("공공기여 추정액", "기준 금액 미확인", "이 용적률에 맞는 금액 자료가 없어요."))
+        + metric("공사비 추정액", t => amount(t.constructionEok) + "억 원")
+        + (a.memberSupplySqm ? metric("일반분양 추정", t => t.shortfallSqm ? "면적 부족" : format(t.saleEquivalents) + "가구")
+          : row("일반분양 추정", "산정 보류", facts.category === "4-2" ? "임대주택 공급계획이 필요해요." : "구역 전체의 종전 용적률이 필요해요."));
+      const rate = s.ordinanceUrl && facts.maximumFar - 50 > facts.standardFar
+        ? `초과분 중 ${format(facts.maximumFar - 50)}%까지는 41%, 그 위는 50%` : "초과분에는 41%";
+      const page = (n, label) => link(s.sourceUrl + (s.ordinanceUrl ? "#page=" + n : ""), label + (n ? " " + format(n) + "쪽" : ""));
+      const sources = [page(s.inventoryPage, s.sourceLabel)];
+      if (s.ordinanceUrl) sources.push(page(186, "산정 방식"));
+      if (s.siteLabel && s.siteUrl !== s.sourceUrl) sources.push(link(s.siteUrl, s.siteLabel + " " + format(s.sitePage) + "쪽"));
+      const evidence = `
+        <p><strong>왜 ${standard}로 계산했나요?</strong></p>
+        <p>이 단지는 ${esc(district)}${district === s.zoneName ? "" : "(" + esc(s.zoneName) + ")"}에 속해요. ${esc(s.reason)}</p>
+        <p>${Number.isFinite(ordinaryFar) ? `${format(ordinaryFar)}%는 현재 용도지역의 일반 상한이에요. ` : ""}${facts.maximumFar ? `${format(facts.maximumFar)}%는 계획상 한도예요. ` : ""}집픽은 사업별 수치가 확인되기 전까지 ${s.draft ? "공람안" : "계획"}의 기준값을 가정해요.</p>
+        <p>${esc(s.baseDate)} · ${sources.join(" · ")}</p>
+        <p><strong>사업비와 일반분양은 어떻게 계산했나요?</strong></p>
+        <p>${esc(district)}${s.combined ? "만 계산했어요. 결합 사업 전체의 수치와 다를 수 있어요." : " 전체를 계산했어요."} 굵은 값은 ${standard} 기준이에요. 다른 용적률은 비교용 가정으로, 실제 허용 여부와 달라요.</p>
+        <p>${s.parcels?.length ? "대지면적은 같은 지번을 한 번씩만 더한 토지이음 기준이에요. 실제 사업 대지와 다를 수 있어요. " : s.siteLabel ? "고시의 공동주택 획지 면적을 썼어요. " : "공공기여 추정표의 면적을 썼어요. "}대지 ${format(facts.landSqm)}㎡에 용적률을 곱해 연면적을 구했어요.</p>
+        ${s.parcels?.length ? `<p>${s.parcels.map(p => link(p.url, format(p.area) + "㎡")).join(" · ")}</p>` : ""}
+        ${s.note ? `<p>${esc(s.note)}</p>` : ""}
+        ${Number.isFinite(base.contributionEok) ? `<p>종전 용적률 ${format(facts.previousFar)}%에서 기준까지 늘어난 부분에는 ${format(facts.firstRate || 10)}%, ${rate}를 적용했어요. 기준 금액은 ${s.draft ? "인천시 공람안의 현물 대납 전" : "성남시 기본계획의"} 추정액이에요. 비교할 때는 토지 단가가 같고 전액 현금으로 낸다고 봤어요.</p>` : ""}
+        <p>지하층 등을 포함한 공사 면적은 용적률 산정 면적의 ${format(a.grossAreaFactor)}배, 공사비는 3.3㎡당 ${format(a.constructionWonPer3_3Sqm / 10000)}만 원으로 가정했어요.</p>
+        ${a.memberSupplySqm ? `<p>용적률로 계산한 면적의 ${format(a.housingShare * 100)}%를 주택에 쓴다고 봤어요. 기존 ${format(s.existingHomes)}가구에 종전 평균 공급면적보다 ${format(a.memberGrowth * 100)}% 넓게, 최소 ${format(a.minMemberSqm)}㎡를 배정했어요. 한 가구당 ${format(a.memberSupplySqm)}㎡를 빼고 남는 면적을 ${format(a.saleSupplySqm)}㎡로 나눈 값이에요.</p>` : ""}
+        ${c && high ? `<p>${standard}에서 ${format(high.targetFar)}%로 높이면 공사비가 약 ${amount(c.extraConstructionEok)}억 원, 공공기여가 약 ${amount(c.extraContributionEok)}억 원 늘어요. 추가 분양 약 ${format(c.extraSaleEquivalents)}가구에서 한 채당 <strong>약 ${format(c.priceToCoverIncrementEok)}억 원</strong>을 받아야 두 비용의 증가분을 충당할 수 있어요.</p>` :
+          base.shortfallSqm ? "<p>기준 용적률로는 가정한 조합원 면적을 모두 배정하기 어려워요.</p>" : ""}
+        <p>금융비와 개인별 분담금은 제외했어요. 공사비와 분양 수입은 별점에 넣지 않아요.</p>
+        ${s.feePage ? `<p>${page(s.feePage, "공공기여 추정표")}${s.ordinanceUrl ? " · " + link(s.ordinanceUrl, "성남시 조례 제17조") : ""}</p>` : ""}`;
+      return {limits, estimates, evidence};
+    }
+
+    function zippickPlanningHtml(data, regulatory = {}, supplyHtml = "", renewalSummary = null, paired = false, officialCurrentFar = null, estimate = null) {
       if (!data?.planning) return "";
       const {planning} = data;
       const current = data.current?.zoning ? data.current : regulatory.statutoryAssessment?.zoningSource;
@@ -23110,7 +23170,12 @@
           return `<a href="${esc(parsed.href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
         } catch (_) { return esc(label); }
       };
-      const row = (label, content, note = "") => `<tr><th scope="row">${esc(label)}</th><td><strong>${content}</strong>${note ? ` <small>${esc(note)}</small>` : ""}</td></tr>`;
+      const row = (label, content, note = "") => {
+        const extra = Array.isArray(note)
+          ? ` <small class="zpr-far-comparison">${note.map(text => `<span>${esc(text)}</span>`).join("")}</small>`
+          : note ? ` <small>${esc(note)}</small>` : "";
+        return `<tr><th scope="row">${esc(label)}</th><td><strong>${content}</strong>${extra}</td></tr>`;
+      };
       const format = value => Number(value).toLocaleString("ko-KR", {maximumFractionDigits:3});
       const project = planning.project;
       const special = planning.potentialZoning;
@@ -23148,7 +23213,7 @@
       const reference = statutory?.basis === "national_residential_maximum" ? statutory : planning.zoningReferenceAssessment;
       const ordinance = planning.zoningReferenceAssessment?.ordinance || reference?.ordinance;
       const legalMaximum = reference?.basis === "national_residential_maximum" && Number.isFinite(reference?.targetFar);
-      const referenceLabel = legalMaximum ? reference.areaWeighted ? "면적 가중 법령상 최대 용적률" : "법령상 최대 용적률" : "조례 일반 용적률";
+      const referenceLabel = legalMaximum ? estimate && !reference.areaWeighted ? "일반 법령상 최대 용적률" : reference.areaWeighted ? "면적 가중 법령상 최대 용적률" : "법령상 최대 용적률" : "조례 일반 용적률";
       const awaitingPlan = hasPlanEvidence && !regulatory.statutoryAssessment && planning.farReviewStatus === "needsReview";
       const reviewReasons = {
         boundary_fragment:"대표 필지의 가장자리만 구역과 겹쳐요. 아파트에 이 계획이 적용되는지 확인이 필요해요.",
@@ -23178,6 +23243,7 @@
         current_far_unverified:"건축물대장에서 확인한 현재 용적률이 있어야 별점을 계산할 수 있어요.",
         current_far_scope_differs:"현재 용적률의 건물 범위를 맞춰야 고시 수치와 비교하고 별점을 계산할 수 있어요.",
       })[assessment?.scoreReviewReason];
+      const specialStandard = assessment?.basis === "special_renewal_standard";
       const referenceBased = Boolean(reference) && assessment?.basis === reference.basis;
       const stars = assessment?.stars;
       const rated = Number.isInteger(stars) && stars >= 1 && stars <= 5;
@@ -23194,7 +23260,8 @@
       const sourceIds = new Set(capSources.map(source => source.ruleId));
       const requirements = [...new Set((planning.conditions || []).filter(condition => sourceIds.has(condition.ruleId))
         .map(condition => capTags[condition.type]).filter(Boolean))];
-      const capText = !Number.isFinite(capValue) ? "" : referenceBased && !assessment?.officialReference
+      const capText = !Number.isFinite(capValue) ? "" : specialStandard
+        ? `특별정비 기준 용적률 ${format(capValue)}% ${estimate?.draft ? "공람안 " : ""}가정` : referenceBased && !assessment?.officialReference
         ? `${referenceLabel} ${format(capValue)}% 이하` : [
         `${farLabels[capBasis]} ${format(capValue)}%${cap?.ceiling ? " 이하" : ""}`,
         capSources[0]?.noticeNumber,
@@ -23228,7 +23295,7 @@
       const currentFar = assessment?.currentFar;
       const targetFar = assessment?.targetFar;
       const projectComparison = assessment?.scope === "project_only";
-      const comparisonLabel = projectComparison ? "사업시행 인가 용적률"
+      const comparisonLabel = specialStandard ? "특별정비 기준 용적률" : projectComparison ? "사업시행 인가 용적률"
         : referenceBased ? referenceLabel : `${farLabels[assessment?.basis] || "계획"} 용적률`;
       const comparisonBase = projectComparison ? "기존 단지 용적률" : "현재 용적률";
       const reason = rated && [currentFar, targetFar, difference].every(Number.isFinite)
@@ -23308,7 +23375,7 @@
       const chartTarget = rated ? targetFar : screeningVerdict?.targetFar;
       const chartPoints = rated ? stars : screeningVerdict?.referencePoints;
       const basis = screening?.preliminary ? "예비평가" : rated ? ({conditionalMax:"조건부 기준",
-        national_residential_maximum:"법령상 최대 기준", upper:"공식 상한 기준"}[assessment?.basis] || "") : "";
+        special_renewal_standard:"특별정비 기준 · 가정", national_residential_maximum:"법령상 최대 기준", upper:"공식 상한 기준"}[assessment?.basis] || "") : "";
       const supplyScenario = statutory?.supplyScenario;
       const growthKnown = Number.isFinite(supplyScenario?.growthPercent) && Number.isInteger(supplyScenario?.addedHouseholds);
       const supplyPreview = supplyScenario && (growthKnown || supplyScenario.basis === "seoul_inventory")
@@ -23327,6 +23394,10 @@
         coverageNote:coverageRef?.scope === "shared_member" ? "해당 단지 참고값" : coverageRef?.kind === "reference" ? "참고값" : reference?.sharedSite?.coverageEvidence?.kind === "reference" ? "공동 대지 참고값" : reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
+      const economics = estimate && estimate.apartmentId === data.complexId && !planning.synthetic
+        && planning.status !== "conflict" && !conflicts.length && !hasPlanningFar && !Number.isFinite(planning.far?.approved)
+        && (!specialStandard || assessment.targetFar === estimate.facts?.standardFar)
+        ? zippickSpecialRenewalScenario(estimate, format, link, row, legalMaximum ? reference.targetFar : null) : null;
       const scenarioNotes = (screening?.preliminary
         ? `<p class="zpr-score-note" data-zpr-preliminary>연면적 증가 여력 예비평가예요. ${esc(screening.useRestriction || "실제 허용 규모와 사업 수익성은 확정되지 않았어요.")}</p>` : "") + supplyPreview;
       const rating = headroom ? {metric:"용적률 여력", points:chartPoints, basis} : null;
@@ -23364,17 +23435,18 @@
             `${format(reference.sharedSite.parcelCount)}필지`, `용도지역 확인 ${format(reference.sharedSite.verifiedParcels.length)}필지`) : ""}
           ${densityRows}
           ${legalMaximum ? row(referenceLabel, `${format(reference.targetFar)}% 이하`,
-            rated ? "참고 별점 기준" : "현행 용도지역 참고값") : ""}
+            rated && referenceBased ? "참고 별점 기준" : "현행 용도지역 참고값") : ""}
           ${mixedLimits ? row("용도지역별 법령상 최대 용적률",
             scenarioLimits.map(([zone, limit]) => `${esc(zone)} ${format(limit)}%`).join(" · "), "참고") : ""}
           ${ordinance ? row("조례 일반 용적률", `${format(ordinance.far)}% 이하`,
             reference.scope === "representative_parcel" ? "대표 지번 기준 · 참고" : "현행 용도지역 기준 · 참고") : ""}
           ${special?.status === "conditional" ? row("재건축 시 용도지역", esc(special.to), "조건부 상향 가능") : ""}
-          ${hasPlanEvidence ? far.map(([key, label]) => !Number.isFinite(planning.far?.[key]) ? row(`${label} 용적률`, missingPlanFar)
+          ${economics ? economics.limits : hasPlanEvidence ? far.map(([key, label]) => !Number.isFinite(planning.far?.[key]) ? row(`${label} 용적률`, missingPlanFar)
             : row(`${label} 용적률`, `${format(planning.far[key])}%${planning.farEvidence?.[key]?.ceiling ? " 이하" : ""}`,
             [key !== "conditionalMax" && planning.farEvidence?.[key]?.status === "conditional" ? "조건부" : "",
             ({representative_parcel:"대표 필지 기준", project_only:"사업 전체 기준"}[planning.farEvidence?.[key]?.scope] || "")].filter(Boolean).join(" · "))).join("") : ""}
-          ${hasPlanEvidence && planning.far?.approved == null ? row("사업 확정 용적률", missingApprovedFar) : ""}
+          ${(hasPlanEvidence || economics) && planning.far?.approved == null ? row("사업 확정 용적률", missingApprovedFar) : ""}
+          ${economics?.estimates || ""}
           ${project ? row(project.scope === "integrated" ? "통합 정비사업" : "정비사업", esc(project.projectName)) : ""}
           ${Number.isInteger(project?.plannedHouseholds) ? row("세대수 계획", `${format(project.plannedHouseholds)}세대`, "구역 지정 당시 사업 전체 기준 · 인가 과정에서 변경 가능") : ""}
           ${project?.scope === "integrated" ? row("일반분양", planningSourceLabel || "공식 공급 물량 확인 전") : ""}
@@ -23395,18 +23467,20 @@
             .map(source => link(source.url, source.label)).join(" · ")}</p>
         </details>` : ""}
         ${reference?.useRestriction ? `<p class="zpr-score-note">${esc(reference.useRestriction)}</p>` : ""}
-        ${rated && (referenceBased || assessment.currentFarSource || assessment.comparisonNote || assessment.peerSummary || assessment.coverageImpact || reference?.sharedSite?.sources?.length) ? `<details class="zpr-details"><summary>용적률 산정 근거</summary>
-          ${assessment.scope === "representative_parcel" ? "<p>단지의 대표 필지를 기준으로 비교했어요.</p>" : ""}
-          ${assessment.comparisonNote ? `<p>${esc(assessment.comparisonNote)}</p>` : ""}
+        ${economics || rated && (referenceBased || assessment.currentFarSource || assessment.comparisonNote || assessment.peerSummary || assessment.coverageImpact || reference?.sharedSite?.sources?.length) ? `<details class="zpr-details"><summary>용적률 산정 근거</summary>
+          ${economics?.evidence || ""}
+          ${assessment?.scope === "representative_parcel" ? "<p>단지의 대표 필지를 기준으로 비교했어요.</p>" : ""}
+          ${specialStandard && !economics ? `<p>${link(assessment.sourceUrl, assessment.sourceLabel)} · ${esc(assessment.planDate)}</p>` : ""}
+          ${!economics && assessment?.comparisonNote ? `<p>${esc(assessment.comparisonNote)}</p>` : ""}
           ${referenceBased ? `<p>실제 사업에 적용할 용적률은 정비계획에서 정해져요.</p>
             <p>${link(reference.sourceUrl, reference.sourceLabel)}${legalMaximum && ordinance ? ` · ${link(ordinance.sourceUrl, ordinance.sourceLabel)}` : ""}</p>` : ""}
           ${reference?.sharedSite?.sources?.length ? `<p>${reference.sharedSite.sources.map(source => link(source.url, source.label)).join(" · ")}</p>` : ""}
-          ${assessment.currentFarSource ? `<p>${link(assessment.currentFarSource.sourceUrl, assessment.currentFarSource.sourceLabel || "건축물대장")}
+          ${assessment?.currentFarSource ? `<p>${link(assessment.currentFarSource.sourceUrl, assessment.currentFarSource.sourceLabel || "건축물대장")}
             ${assessment.currentFarSource.section ? `· ${esc(assessment.currentFarSource.section)}` : ""}</p>` : ""}
-          ${assessment.peerSummary ? `<p>${esc(assessment.peerSummary)}</p>` : ""}
-          ${assessment.coverageImpact ? `<p>${esc(assessment.coverageImpact)}</p>` : ""}
+          ${assessment?.peerSummary ? `<p>${esc(assessment.peerSummary)}</p>` : ""}
+          ${assessment?.coverageImpact ? `<p>${esc(assessment.coverageImpact)}</p>` : ""}
         </details>` : ""}
-        ${planning.partialCoverage || planning.multipleSpecialAreas ? "<p>단지 안에서도 적용 기준이 다를 수 있어요.</p>" : ""}
+        ${!economics && planning.partialCoverage || planning.multipleSpecialAreas ? "<p>단지 안에서도 적용 기준이 다를 수 있어요.</p>" : ""}
         ${planning.far?.approved != null && hasPlanningFar ? "<p>계획 기준은 실제 정비사업의 확정 용적률과 달라질 수 있어요.</p>" : ""}
         ${hasPlanEvidence ? `<details class="zpr-details"><summary>공식 고시 및 적용 조건</summary>
           ${current ? `<p>${link(current.sourceUrl, "현재 용도지역 출처")}${current.asOf ? ` · ${esc(current.asOf)} 기준` : ""}${current.confirmationUrl ? ` · ${link(current.confirmationUrl, "정비구역 결정도")}` : ""}</p>` : ""}
@@ -23539,11 +23613,11 @@
       const plan = model.redevelopmentPlanning?.complexId === String(model.apartmentId || "")
         ? model.redevelopmentPlanning : model.statutoryAssessment ? zippickReconstructionPlanningData(model) : null;
       if (!plan) return legacy;
-      const proposal = model.residentProposal && !legacy.includes("zpr-resident-proposal") ? zippickResidentProposalHtml(item, model) : "";
       const regulatory = model.aiReview?.regulatoryComparison || {};
+      const proposal = model.residentProposal && !legacy.includes("zpr-resident-proposal") ? zippickResidentProposalHtml(item, model) : "";
       const planning = zippickPlanningHtml(plan, {...regulatory,
         statutoryAssessment:regulatory.statutoryAssessment || model.statutoryAssessment}, "", zippickDevelopmentRatingView(item),
-        false, model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null) + proposal;
+        false, model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null, model.specialRenewalScenario) + proposal;
       if (legacy) {
         const section = legacy.includes("data-zpr-reconstruction-section") ? legacy
           : legacy.replace(/^<section(?=\s|>)/, "<section data-zpr-reconstruction-section");
@@ -28403,6 +28477,9 @@
           <span class="zpr-kicker">단지 정비 정보</span>
           ${zippickSpecialZoneHtml(item) || "<p>이 단지의 구역 자료를 확인할 수 없어요.</p>"}
           ${zippickReconstructionProgressHtml(item)}
+          ${item.reconstructionConditions?.specialRenewalScenario
+            ? zippickPlanningHtml(zippickReconstructionPlanningData(item.reconstructionConditions), {}, "", null, false,
+                null, item.reconstructionConditions.specialRenewalScenario) : ""}
           <p class="zpr-insight">이 단지는 아직 실거래가 비교와 점수를 제공하지 않아요.</p>
         </section></article>`;
       }

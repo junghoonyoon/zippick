@@ -71,7 +71,12 @@ def plan_rows():
     if len(content) != report['fileSize'] or hashlib.sha256(content).hexdigest() != PLAN_DIGEST:
         raise ValueError('성남시 구역도 변경 · 지번 대조 필요')
     reader = PdfReader(io.BytesIO(content))
+    return parse_plan(reader), api, pdf_url
+
+
+def parse_plan(reader):
     rows = {}
+    apartments = {}
     pending = None
     for page in (132, 133, 134):
         for line in reader.pages[page].extract_text().splitlines():
@@ -83,11 +88,39 @@ def plan_rows():
                 if not number or number in rows:
                     raise ValueError('중복 또는 누락된 구역 번호')
                 rows[number] = dict(name=name, page=page + 1, homes=int(homes.replace(',', '')) if homes != '-' else None)
+                fields = line[match.end():].split()
+                if len(fields) >= 5 and fields[3] in ('아파트', '연립'):
+                    apartments[number] = (float(fields[1]), float(fields[2]), fields[3], fields[4])
             elif line.isdigit() and int(line) <= 70:
                 pending = line
     if set(rows) != {str(n) for n in range(1, 71)} | {f'S{n}' for n in range(1, 11)}:
         raise ValueError('예정구역 총괄표 누락')
-    return rows, api, pdf_url
+    # The city uses land for contribution assessment, not the whole district.
+    # Both tables retain superseded lines. Only use the amended column.
+    if len(apartments) != 74:
+        raise ValueError('공동주택 구역 목록 재검토 필요')
+    for page in (238, 239):
+        for line in reader.pages[page - 1].extract_text().splitlines():
+            fields = line.replace(',', '').split()
+            if not fields or fields[0] not in apartments:
+                continue
+            key = fields[0]
+            if '기정' in fields:
+                fields = [key, *fields[fields.index('변경') + 1:]]
+            _, area, old, standard, equivalent, amount = fields
+            base, cap, housing, category = apartments.pop(key)
+            area, old = float(area), float(old)
+            if not (base == float(standard) and 0 < old < base <= cap
+                    and area > 0 and (int(amount) > 0 if amount != '-' else category == '4-2') and int(equivalent) > 0
+                    and abs(area * (base - old) / 1000 - int(equivalent)) <= area * .00005 + 1):
+                raise ValueError(f'{key}구역 공공기여 표 대조 필요')
+            rows[key]['density'] = dict(landSqm=area, previousFar=old, standardFar=base,
+                                        maximumFar=cap, contributionAreaSqm=int(equivalent),
+                                        contributionEok=int(amount) if amount != '-' else None,
+                                        housingType=housing, category=category, page=page)
+    if apartments:
+        raise ValueError(f'공공기여 자료 누락 {sorted(apartments)}')
+    return rows
 
 
 def notices(fetcher=fetch):

@@ -374,7 +374,7 @@ def _outside_catalogue(regional_stamp, bundang_stamp, notice_stamp):
     regional = _zone_snapshot(REGIONAL_ZONES, regional_stamp) if regional_stamp else {}
     bundang = _zone_snapshot(BUNDANG_ZONES, bundang_stamp) if bundang_stamp else {}
     designated = {key: member for key, member in bundang.get('members', {}).items()
-                  if member.get('address') and bundang['zones'][member['zone']].get('designation')}
+                  if member.get('address') and (bundang['zones'][member['zone']].get('designation') or bundang['zones'][member['zone']].get('density'))}
     for key, member in {**regional.get('members', {}), **designated}.items():
         if key in known:
             continue
@@ -448,6 +448,8 @@ def _reviewed_zone(entity, day):
         result = {'number': number, 'name': row['name'], 'checkedAt': data['checkedAt'],
                   'projectType': 'reconstruction',
                   'plan': data['plan'], 'reportUrl': data['report'], 'page': row['page']}
+        if row.get('density'):
+            result.update(density=dict(row['density']), existingHomes=row['homes'])
         if row.get('pilot'):
             result['pilot'] = data['pilot']
         for key in ('separation', 'review', 'designation', 'trustee'):

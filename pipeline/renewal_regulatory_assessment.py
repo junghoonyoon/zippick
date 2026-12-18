@@ -1187,6 +1187,7 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
                  "municipal_reconstruction_reference": "지역 정비사업 조례 참고 기준",
                  "municipal_plan_reference": "지역 정비기본계획 참고 기준",
                  "district_plan_reference": "지구단위계획 용적률 기준",
+                 "special_renewal_standard": "특별정비 기준 용적률",
                  "national_residential_maximum": "법령상 최대 용적률",
                  "mixed_ordinary_upper_reference": "이 땅에서 가장 높은 조례 일반 기준",
                  seoul_reconstruction_far.BASIS: "예상 용적률"}.get(score_basis, "일반 기준")
@@ -1297,6 +1298,8 @@ def site_assessment(observed, profile, entity, ordinary, restricted, *, comparis
         basis = f"용적률 {target_far:g}%까지 완화되는 경우를 가정하면"
     elif score_basis == "municipal_reconstruction_reference":
         basis = f"지역 정비사업 조례의 {target_far:g}%를 참고하면"
+    elif score_basis == "special_renewal_standard":
+        basis = f"특별정비 기준 용적률 {target_far:g}%를 가정하면"
     elif score_basis == "municipal_plan_reference":
         basis = f"지역 기본계획의 {target_far:g}%를 참고하면"
     elif score_basis == "commercial_zoning_reference":

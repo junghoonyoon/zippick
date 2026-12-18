@@ -504,7 +504,12 @@ def _with_official_planning(model, entity, *, day):
     import reconstruction_statutory
 
     if not enabled():
-        return model if model.get("statutoryAssessment") else reconstruction_statutory.apply(model, entity, day=day)
+        from special_renewal_scenario import is_member
+        if (model.get("statutoryAssessment") and not model.get("specialRenewalScenario")
+                and model["statutoryAssessment"].get("basis") != reconstruction_statutory.SPECIAL
+                and not is_member(entity)):
+            return model
+        return reconstruction_statutory.apply(model, entity, day=day)
     from renewal_regulatory_assessment import planning_zoning_evidence
 
     current = planning_zoning_evidence(entity, model, day)
