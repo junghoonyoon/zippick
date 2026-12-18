@@ -412,3 +412,20 @@ def test_plan_prior_is_not_a_current_ratio_or_a_rating():
         assert s['facts']['planPriorFar'] == (206 if 'A-18' in name else 207)
         assert 'districtCurrentFar' not in s['facts']
         assert 'referenceRating' not in scenario.with_reference_rating(s, e, m, DAY)
+
+
+def test_only_reviewed_amendment_keeps_district_scenario(monkeypatch):
+    e = next(e for name, e in _regional_members() if name == '평촌 A-18구역')
+    m = dict(apartmentId=e['apartmentId'])
+    zone = apartment_development.special_zone(e, DAY)
+    event = dict(kind='change', method='zone', date='2026-06-15', number='경기도 안양시 고시 제2026-118호',
+                 url='https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=639256')
+    monkeypatch.setattr(apartment_development, 'special_zone', lambda *_: dict(zone, latestNotice=event))
+    s = scenario.for_apartment(e, m, DAY)
+    assert s['facts']['standardFar'] == 330 and s['facts']['maximumFar'] == 360
+    assert s['reviewedChange']['page'] == 6
+    original = event.copy()
+    for change in [dict(kind='withdrawal'), dict(url=event['url']+'0'), dict(date='2026-07-01'),
+                   dict(number='제2026-119호'), dict(method='parcel')]:
+        event = dict(original, **change)
+        assert scenario.for_apartment(e, m, DAY) is None

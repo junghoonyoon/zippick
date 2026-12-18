@@ -99,6 +99,14 @@ def _regional_plan(zone, day):
         return None
     if row.get('siteUrl') and row['siteUrl'] != (zone.get('designation') or {}).get('url'):
         return None
+    latest = zone.get('latestNotice') or {}
+    reviewed = row.get('reviewedChange') or {}
+    if reviewed and reviewed['date'] > day.isoformat():
+        return None
+    if latest.get('kind') == 'change' and (
+            not reviewed or latest.get('method') != 'zone'
+            or any(latest.get(k) != reviewed[k] for k in ('date', 'number', 'url'))):
+        return None
     facts = {k: row[k] for k in ('standardFar', 'maximumFar', 'landSqm', 'previousFar', 'districtCurrentFar',
                                  'contributionEok', 'firstRate', 'planPriorFar') if k in row}
     return dict(zoneNumber=zone['name'], zoneName=zone['name'], districtLabel=zone['name'],
@@ -107,6 +115,7 @@ def _regional_plan(zone, day):
                 draft=bool(row.get('draft')), reason=row['reason'], facts=facts,
                 feePage=row.get('feePage'), siteUrl=row.get('siteUrl'), siteLabel=row.get('siteLabel'),
                 sitePage=row.get('sitePage'), note=row.get('note'),
+                **({'reviewedChange': reviewed} if reviewed else {}),
                 parcels=[dict(pnu=k, area=v, url=PARCEL_URL+k+'&s_type=1&selGbn=umd')
                          for k,v in row.get('parcels', {}).items()])
 
@@ -150,8 +159,9 @@ def for_apartment(entity, model, day):
             or (model.get('statutoryAssessment') or {}).get('officialReference')):
         return None
     zone = apartment_development.special_zone(entity, day) or {}
-    if (not zone or zone.get('withdrawal')
-            or (zone.get('latestNotice') or {}).get('kind') in ('withdrawal', 'change')):
+    latest_kind = (zone.get('latestNotice') or {}).get('kind')
+    if (not zone or zone.get('withdrawal') or latest_kind == 'withdrawal'
+            or (latest_kind == 'change' and zone.get('kind') != 'regional')):
         return None
     detail = _regional_plan(zone, day) if zone.get('kind') == 'regional' else _bundang_plan(zone)
     if not detail:

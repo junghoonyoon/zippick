@@ -23110,7 +23110,7 @@
       const scope = s.combined ? "결합 전 구역" : "전체";
       const limits = row("특별정비 기준 용적률", standard, district + " " + scope + (s.draft ? " · 공람안 가정" : " · 집픽 가정"))
         + (Number.isFinite(facts.planPriorFar) ? row("계획상 종전 용적률", format(facts.planPriorFar) + "%", "구역 전체 · 현재 용적률과 다를 수 있어요.") : "")
-        + (facts.maximumFar ? row("특별정비 최대 용적률", format(facts.maximumFar) + "%", s.siteLabel ? "지정 고시상 한도" : "기본계획상 한도") : "");
+        + (facts.maximumFar ? row("특별정비 최대 용적률", format(facts.maximumFar) + "%", s.reviewedChange ? "변경 고시상 한도" : s.siteLabel ? "지정 고시상 한도" : "기본계획상 한도") : "");
       const estimates = (Number.isFinite(base.contributionEok)
         ? metric("공공기여 추정액", t => amount(t.contributionEok) + "억 원")
         : row("공공기여 추정액", "기준 금액 미확인", "이 용적률에 맞는 금액 자료가 없어요."))
@@ -23123,6 +23123,7 @@
         ? `초과분 중 ${format(facts.maximumFar - 50)}%까지는 41%, 그 위는 50%` : "초과분에는 41%";
       const page = (n, label) => link(s.sourceUrl + (s.ordinanceUrl ? "#page=" + n : ""), label + (n ? " " + format(n) + "쪽" : ""));
       const sources = [page(s.inventoryPage, s.sourceLabel)];
+      if (s.reviewedChange) sources.push(link(s.reviewedChange.url, s.reviewedChange.number + " " + format(s.reviewedChange.page) + "쪽"));
       if (s.ordinanceUrl) sources.push(page(186, "산정 방식"));
       if (s.siteLabel && s.siteUrl !== s.sourceUrl) sources.push(link(s.siteUrl, s.siteLabel + " " + format(s.sitePage) + "쪽"));
       const evidence = `
