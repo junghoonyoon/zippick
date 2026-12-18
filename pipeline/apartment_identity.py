@@ -63,6 +63,14 @@ def entity_parcel(entity):
     return ""
 
 
+def lookup_name(entity):
+    # A few source rows put a sibling's number in the representative name.
+    # Keep the original for hashes but never submit that number as the query.
+    source = entity.get("name", "")
+    display = entity.get("displayName")
+    return display if display and phase_conflicts(source, display) else source
+
+
 def conflicts(left, right):
     """Reject supplied contradictory ids/locations, including stale dedupe keys."""
     for field in (*ID_FIELDS, "province", "district", "legalDong", "lawdCd"):
@@ -77,7 +85,7 @@ def satisfies(query, candidate):
     """Hard constraints for semantic selection; unknown ids/parcels cannot pass."""
     if conflicts(query, candidate):
         return False
-    if phase_conflicts(query.get('name'), candidate.get('name')):
+    if phase_conflicts(query.get('name'), candidate.get('displayName') or candidate.get('name')):
         return False
     if query.get("region") and not region_matches(query["region"], candidate):
         return False

@@ -5114,7 +5114,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         handler_body = handler_match.group("body")
         self.assertNotIn('target="_blank"', action_body)
         self.assertIn("function candidateNaverPropertyFallbackUrl(item)", html)
-        self.assertIn("fin.land.naver.com/search", html)
+        self.assertIn("search.naver.com/search.naver?query=", html)
         self.assertIn('rel="noopener noreferrer"', action_body)
         self.assertIn('candidateNaverPropertyActionHtml(item, "네이버 부동산에서 시세보기"', html)
         self.assertIn('pending.dataset.naverLandLabel || "네이버 부동산에서 시세보기"', html)
@@ -5140,6 +5140,23 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("handleNaverLandLinkClick(event, naverLandLink)", budget_click_match.group("body"))
         self.assertIn("handleNaverLandLinkClick(event, naverLandLink)", apt_click_match.group("body"))
         self.assertNotIn("새 탭으로 열기", html)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for link checks")
+    def test_naver_links_keep_the_verified_number_and_use_local_search_on_failure(self):
+        self.run_ui_functions(["candidateNaverPropertyUrl", "candidateNaverPropertyFallbackUrl"], """
+          const assert = require('node:assert/strict');
+          const row = {city:"안양시",legalDong:"호계동",jibun:"1052-3",displayName:"목련3단지",
+            naverComplexNo:"3022",naverDirectUrl:"https://fin.land.naver.com/complexes/3022",
+            naverPropertyQuery:"안양시 호계동 목련3단지 시세"};
+          row.naverPropertyUrl = "https://search.naver.com/search.naver?query="+encodeURIComponent(row.naverPropertyQuery);
+          assert.equal(candidateNaverPropertyUrl(row), row.naverPropertyUrl);
+          assert.equal(candidateNaverPropertyUrl({...row,naverPropertyUrl:"https://example.com/"}),row.naverDirectUrl);
+          assert.equal(candidateNaverPropertyUrl({...row,naverComplexNo:"3023"}),"");
+          assert.equal(candidateNaverPropertyUrl({...row,naverLinkKind:"unresolved"}),"");
+          const retry = new URL(candidateNaverPropertyFallbackUrl(row));
+          assert.equal(retry.hostname, "search.naver.com");
+          assert.equal(retry.searchParams.get("query"), "안양시 호계동 목련3단지 1052-3 시세");
+        """)
 
     def test_candidate_sort_and_filter_options_match_the_review_workflow(self):
         html=APP_HTML.read_text(encoding="utf-8")

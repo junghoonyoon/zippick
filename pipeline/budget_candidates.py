@@ -36,7 +36,7 @@ MAX_PURCHASE_POWER_RATIO = 1.03
 FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v11: 최근 거래를 제외한 매수 판단 밴드 가격대가 모든 후보 응답에 포함된다.
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
-CANDIDATE_RESULT_SCHEMA_VERSION = 17
+CANDIDATE_RESULT_SCHEMA_VERSION = 18
 _ENTITY_LOOKUP = None
 _PARCEL_LOOKUP = None
 GENERIC_APARTMENT_NAMES = {
@@ -462,6 +462,8 @@ def _entity_jibun(entity):
 
 def _candidate_display_name(row, entity=None):
     entity = entity or {}
+    if entity.get("displayName"):
+        return entity["displayName"]
     row_name = str(row.get("name") or "").strip()
     entity_name = str(entity.get("name") or "").strip()
     display_name = row_name
@@ -546,6 +548,7 @@ def _candidate_identity_fields(row, entity=None):
         "district": str(entity.get("district") or "").strip(),
         "address": str(entity.get("address") or row.get("address") or "").strip(),
         "aliases": aliases,
+        **({"naverMappingNote": entity["naverMappingNote"]} if entity.get("naverMappingNote") else {}),
     }
 
 
@@ -603,6 +606,12 @@ def _naver_property_link(row, entity):
     query = query or name
     legal_dong = str(entity.get("legalDong") or row.get("legalDong") or "").strip()
     jibun = _entity_jibun(entity) or str(row.get("jibun") or "").strip()
+    if entity.get("displayName"):
+        link = {"name": entity["name"], "region": entity["district"], "legalDong": legal_dong,
+                "jibun": jibun, "apartmentId": entity["apartmentId"], "displayName": entity["displayName"],
+                "displayNameSource": "catalogue"}
+        naver_complex.attach_static_links([link])
+        return {key: value for key, value in link.items() if key.startswith("naver")}
     resolved = naver_complex.resolve_static(
         name,
         legal_dong=legal_dong,
@@ -1101,7 +1110,7 @@ def _apply_last_observed_deal(row, preferred_min_area=0):
 def _candidate_from_entity(entity, region, min_area, budget_eok, purpose, priority, commute, price_strategy):
     if entity.get("aggregate"):
         return None
-    name = str(entity.get("name") or "").strip()
+    name = str(apartment_identity.lookup_name(entity) or "").strip()
     if not name:
         return None
     area_label = _preferred_area_label(min_area)
@@ -1172,6 +1181,7 @@ def _candidate_from_price_row(
     jibun = row.get("jibun") or _entity_jibun(entity)
     identity_verified = bool(legal_dong and jibun)
     candidate = {
+        **{field: (entity or {}).get(field, "") for field in apartment_identity.ID_FIELDS},
         "name": row["name"],
         "region": row.get("region", ""),
         "legalDong": legal_dong,
@@ -1519,7 +1529,7 @@ def _entity_alias_keys(entity):
     # Numbered complexes are separate legal/market entities. A synthetic parent
     # (for example, "... 그랑메종") must not claim its 1~6 complexes as
     # aliases or their prices and household counts will be mixed together.
-    values = [entity.get("name", "")]
+    values = [entity.get("name", ""), *entity.get("searchNames", [])]
     entity_has_unit_number = bool(real_estate_search._UNIT_ALIAS_RE.search(str(entity.get("name") or "")))
     if not entity.get("aggregate"):
         for alias in entity.get("aliases") or []:
@@ -1634,7 +1644,7 @@ def _find_entities(name, region="", legal_dong="", jibun=""):
         ]
     # A known numbered name must also agree when siblings share one parcel.
     matches = [entity for entity in matches
-               if not apartment_identity.phase_conflicts(name, entity.get('name'))]
+               if not apartment_identity.phase_conflicts(name, entity.get('displayName') or entity.get('name'))]
     exact_named = [entity for entity in matches if key in _entity_alias_keys(entity)]
     if exact_named:
         matches = exact_named
@@ -2296,7 +2306,7 @@ def _collect_nearby_candidate(bucket, nearby_keys, row, entity, min_area, min_ho
     legal_dong = str(row.get("legalDong") or entity.get("legalDong") or "").strip()
     jibun = str(row.get("jibun") or _entity_jibun(entity) or "").strip()
     if entity_key:
-        key = ("entity", entity_key)
+        key = ("entity", entity_key, _entity_jibun(entity), entity.get("apartmentId"))
     elif legal_dong or jibun:
         key = (
             "address",
@@ -2588,6 +2598,8 @@ def _finalize_candidate_rows(
         if not defer_report_data:
             apartment_reconstruction.attach(row, entity)
         row["displayName"] = _candidate_display_name(row, entity)
+        if (entity or {}).get("displayName"):
+            row["displayNameSource"] = "catalogue"
         # 첫 화면부터 검수된 네이버 단지명·직링크를 쓴다. 이 작업은 로컬
         # 연결표만 읽으므로 외부 조회 실패가 후보 이름이나 시세 표시를 바꾸지
         # 않는다.
@@ -2595,7 +2607,7 @@ def _finalize_candidate_rows(
             naver_complex.attach_static_links([row])
         except Exception:
             pass
-        if row.get("naverComplexName") and not apartment_identity.phase_numbers(row["displayName"]):
+        if row.get("naverComplexName") and not (entity or {}).get("displayName") and not apartment_identity.phase_numbers(row["displayName"]):
             row["displayName"] = row["naverComplexName"]
             row["displayNameSource"] = "naver_complex"
         row["displayRegion"] = _display_region(row, entity)

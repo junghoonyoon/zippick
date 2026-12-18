@@ -25,7 +25,7 @@ import real_estate_search
 
 SETTINGS_PATH = config.ROOT / "data" / "apartment_leader_settings.json"
 CACHE_DIR = config.CACHE_DIR / "apartment_leaders"
-IDENTITY_SCHEMA_VERSION = "canonical-apartment-identity-v1"
+IDENTITY_SCHEMA_VERSION = "canonical-apartment-identity-v2"
 AREA_BUCKETS = {
     "lt39": {"label": "39㎡ 미만", "low": None, "high": 39},
     "39-49": {"label": "39~49㎡", "low": 39, "high": 50},
@@ -451,6 +451,9 @@ def _entity_id(entity):
     material = entity.get("dedupeKey") or "|".join(str(entity.get(key) or "") for key in (
         "province", "district", "legalDong", "name",
     ))
+    material += "|" + "|".join([apartment_identity.entity_parcel(entity), *(
+        str(entity.get(key) or "") for key in apartment_identity.ID_FIELDS
+    )])
     return hashlib.sha1(material.encode("utf-8")).hexdigest()[:16]
 
 
@@ -558,7 +561,7 @@ def _load_transactions(entities, reference_month, cache_only):
     for entity in entities:
         try:
             transactions = loader(
-                entity.get("name", ""),
+                apartment_identity.lookup_name(entity),
                 region=entity.get("district", ""),
                 area_label="",
                 lookback_months=lookback_months,
@@ -678,8 +681,8 @@ def _base_metrics(
         "legalDong": entity.get("legalDong", ""),
         "jibun": apartment_identity.entity_parcel(entity),
         "lawdCd": entity.get("lawdCd", ""),
-        "apartmentName": entity.get("name", ""),
-        "marketLeaderName": _market_leader_name(entity.get("name", "")),
+        "apartmentName": apartment_identity.lookup_name(entity),
+        "marketLeaderName": entity.get("displayName") or _market_leader_name(entity.get("name", "")),
         "sido": entity.get("province", ""),
         "sigungu": entity.get("district", ""),
         "dong": entity.get("legalDong", ""),

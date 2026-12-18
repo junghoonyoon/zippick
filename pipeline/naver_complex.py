@@ -567,14 +567,94 @@ def complex_url(complex_no):
 
 
 def search_url(query):
-    """현재 네이버페이 부동산의 단지 자동완성 검색 화면 URL."""
+    """네이버 통합검색에서 지역과 단지명으로 부동산 카드를 찾는다."""
     from urllib.parse import quote
 
-    return f"https://fin.land.naver.com/search?q={quote(str(query or '').strip(), safe='')}"
+    return f"https://search.naver.com/search.naver?query={quote(str(query or '').strip(), safe='')}"
+
+
+def catalogue_link(row):
+    """Return (handled, link). A search label must never create a new binding."""
+    entity = real_estate_search.CATALOGUE_BY_ID.get(str(row.get("apartmentId") or ""))
+    if not entity or not entity.get("displayName"):
+        return row.get("displayNameSource") == "catalogue", None
+    if (not row.get("region") or not row.get("legalDong") or not row.get("jibun")
+            or not apartment_identity.satisfies(row, entity)
+            or (row.get("households") and str(row["households"]) != str(entity["households"]))
+            or (row.get("displayNameSource") == "catalogue" and row.get("displayName")
+                and real_estate_search.compact(row["displayName"]) != real_estate_search.compact(entity["displayName"]))
+            or (row.get("cortarNo") and row["cortarNo"] != entity["cortarNo"])
+            or real_estate_search.compact(row.get("name")) not in {
+                real_estate_search.compact(n) for n in
+                [entity["name"], *entity["aliases"], *entity.get("searchNames", [])]}):
+        return True, None
+    # Consult the original name only. New search aliases never write to, or
+    # participate in, lookup by the old name-based NAVER cache key.
+    existing = resolve_static(entity["name"], entity["legalDong"], entity["jibun"],
+                              region=entity["district"])
+    binding = entity.get("catalogueNaver")
+    if existing and binding and existing["complexNo"] != binding["complexNo"]:
+        return True, None
+    result = existing or binding
+    if not result:
+        return True, None
+    if (rejected_mapping(result["complexNo"], entity["legalDong"], entity["jibun"], entity["district"])
+            or (row.get("complexNo") and str(row["complexNo"]) != result["complexNo"])
+            or (row.get("naverComplexNo") and str(row["naverComplexNo"]) != result["complexNo"])
+            or apartment_identity.phase_conflicts(entity["displayName"], result.get("complexName"))):
+        return True, None
+    # A label explicitly naming another lot is not corroboration of this lot.
+    lot = re.search(r"\((\d{2,4}(?:-\d+)?)\)$", result.get("complexName", ""))
+    if lot and apartment_identity.parcel_key(lot[1]) != apartment_identity.entity_parcel(entity):
+        return True, None
+    return True, result
+
+
+@lru_cache(maxsize=1)
+def verified_search_names():
+    """Reverse index for autocomplete only. Never a sale or link resolver."""
+    result = {}
+    for code, entity in real_estate_search.CATALOGUE_BY_ID.items():
+        if not entity["jibun"] or not entity["district"] or not entity["legalDong"]:
+            continue
+        if entity.get("displayName"):
+            _, mapping = catalogue_link({**entity, "region": entity["district"]})
+        else:
+            mapping = resolve_static(entity["name"], entity["legalDong"], entity["jibun"],
+                                     region=entity["district"])
+        label = (mapping or {}).get("complexName")
+        if label and real_estate_search.compact(label) != real_estate_search.compact(entity["name"]):
+            result[code] = label
+    return result
+
+
+def _attach_catalogue_link(row, update_display_name):
+    handled, resolved = catalogue_link(row)
+    if not handled:
+        return False
+    row.pop("naverDirectUrl", None)
+    if resolved:
+        _apply_resolved_mapping(row, resolved, update_display_name)
+        entity = real_estate_search.CATALOGUE_BY_ID[str(row["apartmentId"])]
+        binding = entity.get("catalogueNaver")
+        if binding and binding["complexNo"] == resolved["complexNo"]:
+            # The map redirects to a generic 404 on upstream throttling.
+            # These eight price cards were checked by complexNo and count.
+            # This query is an outbound link only, never a lookup key.
+            row["naverDirectUrl"] = row["naverPropertyUrl"]
+            row["naverPropertyQuery"] = f"{entity['city']} {entity['legalDong']} {binding['complexName']} 시세"
+            row["naverPropertyUrl"] = search_url(row["naverPropertyQuery"])
+    else:
+        row.pop("naverComplexName", None)
+        row.update(naverComplexNo=None, naverPropertyUrl="", naverLinkKind="unresolved")
+        row["naverPropertyQuery"] = " ".join(filter(None, (
+            row.get("legalDong"), row.get("displayName") or row.get("name"), row.get("jibun"))))
+    return True
 
 
 def _apply_resolved_mapping(row, resolved, update_display_name=True):
     """Apply one already-verified mapping without touching search identity."""
+    source_name = row.get("displayName") or row.get("name") or ""
     row["naverComplexNo"] = resolved["complexNo"]
     row["naverPropertyUrl"] = complex_url(resolved["complexNo"])
     row["naverLinkKind"] = "complex"
@@ -582,9 +662,8 @@ def _apply_resolved_mapping(row, resolved, update_display_name=True):
     if not complex_name:
         return
     row["naverComplexName"] = complex_name
-    if not update_display_name:
+    if not update_display_name or row.get("displayNameSource") == "catalogue":
         return
-    source_name = row.get("displayName") or row.get("name") or ""
     # A bundled mapping has passed the address/parcel check, so its exact
     # NAVER label is safe even when the public source name has a phase number.
     verified_display_name = str(resolved.get("displayName") or "").strip()
@@ -606,7 +685,7 @@ def attach_static_links(rows, update_display_name=True):
     response must never make a card name or a price card disappear.
     """
     for row in rows:
-        if not row.get("name"):
+        if not row.get("name") or _attach_catalogue_link(row, update_display_name):
             continue
         resolved = resolve_static(
             row.get("name", ""),
@@ -626,6 +705,8 @@ def attach_static_links(rows, update_display_name=True):
 def attach_links(rows, update_display_name=True):
     """확정된 네이버 단지의 링크와 표시명을 후보 카드에 적용한다."""
     def _one(row):
+        if _attach_catalogue_link(row, update_display_name):
+            return
         try:
             resolved = resolve(
                 row.get("name", ""),

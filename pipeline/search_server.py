@@ -79,7 +79,7 @@ BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
 BUDGET_KEY_LOCKS = {}
 BUDGET_KEY_LOCKS_LOCK = threading.Lock()
-BUDGET_CACHE_SCHEMA_VERSION = 28
+BUDGET_CACHE_SCHEMA_VERSION = 29
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
 BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
@@ -511,6 +511,8 @@ def _budget_cache_key(arguments):
         planned_rail.__file__,
         planned_rail.DATA_PATH,
         config.ROOT / "pipeline" / "naver_complex.py",
+        config.ROOT / "pipeline" / "apartment_search_names.py",
+        config.ROOT / "data" / "apartment_management_names_202610.csv",
         config.ROOT / "pipeline" / "verdicts.py",
         policy_evaluator.__file__,
         policy_evaluator.POLICY_SNAPSHOT_PATH,
@@ -623,7 +625,8 @@ def _market_snapshot_key(row):
         real_estate_search.compact(row.get("name", "")),
         real_estate_search.compact(row.get("region", "")),
         real_estate_search.compact(row.get("legalDong", "")),
-        real_estate_search.compact(row.get("jibun", "")),
+        apartment_identity.entity_parcel(row),
+        tuple(str(row.get(field) or "") for field in apartment_identity.ID_FIELDS),
     )
 
 
@@ -1233,7 +1236,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         except Exception:
             entity = None
     entity = entity or {}
-    entity_name = str(entity.get("name") or name).strip()
+    entity_name = str(apartment_identity.lookup_name(entity) or name).strip()
     aliases = []
     for value in (entity_name, name, *(entity.get("aliases") or [])):
         value = str(value or "").strip()
@@ -1256,7 +1259,9 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     building = budget_candidates._building_profile(entity)
     row = {
         "name": entity_name,
-        "displayName": entity_name,
+        "displayName": entity.get("displayName") or entity_name,
+        **({"displayNameSource": "catalogue"} if entity.get("displayName") else {}),
+        **({"naverMappingNote": entity["naverMappingNote"]} if entity.get("naverMappingNote") else {}),
         "region": effective_region,
         "regionLabel": region_label,
         "province": str(entity.get("province") or "").strip(),
@@ -1506,7 +1511,7 @@ def _apartment_location_score(arguments):
             if isinstance(key, str) and not key.startswith("_")
         },
         "name": entity.get("name") or name,
-        "displayName": arguments.get("displayName") or entity.get("name") or name,
+        "displayName": entity.get("displayName") or arguments.get("displayName") or entity.get("name") or name,
         "address": entity.get("address") or arguments.get("address") or "",
         "region": entity.get("district") or region,
         "province": entity.get("province") or arguments.get("province") or "",
@@ -3016,6 +3021,7 @@ def _budget_optional_link_snapshot(cache_key):
         if row.get("naverLinkKind") != "complex" or not row.get("naverComplexNo"):
             continue
         links.append({
+            **{field: row.get(field) or "" for field in (*apartment_identity.ID_FIELDS, "legalDong", "jibun")},
             "name": row.get("name"),
             "region": row.get("region"),
             "areaLabel": row.get("areaLabel"),
@@ -3023,6 +3029,8 @@ def _budget_optional_link_snapshot(cache_key):
             "naverComplexNo": row.get("naverComplexNo"),
             "naverComplexName": row.get("naverComplexName"),
             "naverPropertyUrl": row.get("naverPropertyUrl"),
+            "naverDirectUrl": row.get("naverDirectUrl"),
+            "naverPropertyQuery": row.get("naverPropertyQuery"),
             "naverLinkKind": "complex",
         })
     pending = bool(payload.get("optionalEnrichmentPending"))
@@ -4174,24 +4182,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/apartment-suggest":
             query = params.get("q", [""])[0].strip()
             region = params.get("region", [""])[0].strip()
-            suggestions = real_estate_search.suggest_apartments(query)
-            if region:
-                region_key = real_estate_search.compact(region)
-                scoped_suggestions = [
-                    item for item in suggestions
-                    if region_key and (
-                        region_key in real_estate_search.compact(
-                            " ".join([
-                                str(item.get("region") or ""),
-                                str(item.get("address") or ""),
-                                str(item.get("legalDong") or ""),
-                            ])
-                        )
-                        or real_estate_search.compact(str(item.get("region") or "")) in region_key
-                    )
-                ]
-                if scoped_suggestions:
-                    suggestions = scoped_suggestions
+            suggestions = real_estate_search.suggest_apartments(query, region=region)
             # 자동완성도 네이버에서 검수한 단지명과 직접 단지 링크를 즉시
             # 사용한다. 외부 검색을 기다리지 않아 시세 카드 진입이 흔들리지
             # 않는다.
@@ -4610,6 +4601,7 @@ def main():
     shared_data.subscribe(_shared_data_changed)
     price_data_collection.subscribe(_transaction_data_changed)
     shared_data.start()
+    naver_complex.verified_search_names()
     collect_resident_proposals.start()
     collect_renewal_notices.start()
     collect_seoul_reconstruction_plans.request()

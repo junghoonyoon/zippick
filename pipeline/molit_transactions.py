@@ -23,6 +23,7 @@ import process_runtime
 import persistent_json_store
 import apartment_identity
 import apartment_sections
+import apartment_search_names
 import apartment_transaction_addresses
 import real_estate_search
 
@@ -41,7 +42,7 @@ SETTLED_MONTH_CACHE_TTL_SECONDS = config.MOLIT_SETTLED_MONTH_CACHE_TTL_SECONDS
 SETTLED_MONTH_RECENT_WINDOW_MONTHS = config.MOLIT_MONTH_CACHE_RECENT_WINDOW_MONTHS
 PRICE_BAND_CACHE_TTL_SECONDS = 60 * 60 * 12
 PRICE_BAND_EMPTY_CACHE_TTL_SECONDS = 30
-PRICE_BAND_CACHE_SCHEMA_VERSION = 19
+PRICE_BAND_CACHE_SCHEMA_VERSION = 21
 RECENT_LOOKBACK_MONTHS = config.MOLIT_TRANSACTION_LOOKBACK_MONTHS
 # 화성시는 2026-02-01 일반구 신설로 기존 41590에서 네 코드로 분리됐다.
 # 2025년 단지 마스터와 최근 12개월 거래를 함께 쓰므로 신·구 코드를 모두 읽는다.
@@ -850,6 +851,7 @@ def _row_name_values(row):
         row.get("단지명_공시가격", ""),
         row.get("단지명_건축물대장", ""),
         row.get("단지명_도로명주소", ""),
+        *row.get("parcelAliases", ()),
     ]
 
 
@@ -893,7 +895,7 @@ def _entity_region_matches(entity, region):
 
 
 def _entity_alias_values(entity):
-    return [entity.get("name", ""), *(entity.get("aliases") or [])]
+    return [entity.get("name", ""), *entity.get("searchNames", []), *(entity.get("aliases") or [])]
 
 
 def _matching_master_entities(name, region):
@@ -1064,6 +1066,127 @@ def _dedupe_rows(rows):
     return deduped
 
 
+def _index_shared_parcels(rows):
+    """A common name on one lot cannot assign a trade to multiple registers."""
+    parcels = {}
+    families = {}
+    for row in rows:
+        code = row.get("단지고유번호")
+        lot = apartment_identity.parcel_key(_source_jibun(row))
+        dong = _legal_dong_leaf(_source_legal_dong(row))
+        if not code or not lot or not dong or row.get("transactionBuildingNumbers"):
+            continue
+        entity = real_estate_search.CATALOGUE_BY_ID.get(code)
+        if entity and _row_matches_entity(row, entity):
+            # Add only evidence tied to this exact registry row, never a
+            # location-prefixed search alias or a live NAVER suggestion.
+            official = str(row.get("단지명_공시가격") or "")
+            short = re.sub(r"마을\d+\(", "마을(", official)
+            short = re.sub(r"(마을\([가-힣]+)\d+\)$", r"\1)", short)
+            extra = [short] if short != official else []
+            if entity.get("saleName"):
+                extra.append(entity["saleName"])
+            # The apartment register adds a tenure and building count to
+            # some numbered sites. The sale feed uses the residential name.
+            market = re.sub(r"(\d+단지)일반분양\(\d+개동\)$", r"\1아파트", official)
+            if market != official:
+                extra.append(market)
+            if entity.get("displayName"):
+                families.setdefault((_row_lawd_cd(row), dong, compact(entity["name"])), []).append(row)
+            if entity.get("displayName") and not apartment_identity.phase_conflicts(official, entity["displayName"]):
+                label = entity["displayName"]
+                extra.append(label)
+                if re.search(r"\d+단지$", label):
+                    extra.append(re.sub(r"(\d+)단지$", r"아파트(\1단지)", label))
+            if "이편한세상" in official:
+                extra.append(official.replace("이편한세상", "e편한세상"))
+            group = apartment_search_names.BUILDINGS.get(code)
+            # 대흥동 806 has a separate rental register. The building titles
+            # show 150 homes in 103동 and 900 in the ten other 1xx buildings.
+            if dong == "대흥동" and lot == "806":
+                if code == "11440120401223" and entity["households"] == 900:
+                    row["parcelBuildings"] = tuple(str(n) for n in range(101, 112) if n != 103)
+                if code == "11440120402973" and entity["households"] == 150:
+                    row["parcelBuildings"] = ("103",)
+            if group and group[:2] == (lot, entity["households"]):
+                row["parcelBuildings"] = tuple(str(n) for n in group[3])
+                if group[4]:
+                    row["parcelSaleRange"] = compact(group[4])
+                    extra.append(group[4])
+            if extra:
+                row["parcelAliases"] = extra
+        parcels.setdefault((_row_lawd_cd(row), dong, lot), {})[code] = row
+    for siblings in families.values():
+        if len(siblings) < 2:
+            continue
+        # Even a parcel match cannot override a different sibling's exact
+        # registered name (e.g. 목련우성 vs 목련우성5).
+        official_names = {compact(r.get("단지명_공시가격") or "") for r in siblings} - {""}
+        for row in siblings:
+            own = compact(row.get("단지명_공시가격") or "")
+            row["otherSaleNames"] = tuple(sorted(official_names - {own}))
+    for group in parcels.values():
+        if len(group) < 2:
+            continue
+        names = {code: (compact(row.get("단지명_공시가격") or ""),
+                        tuple(compact(n) for n in _row_name_values(row) if n))
+                 for code, row in group.items()}
+        for row in group.values():
+            row["parcelSaleNames"] = names
+
+
+# Reviewed register-level evidence for missing buildingDong in MOLIT sales.
+# This is NOT an area tolerance: decimals distinguish separate registers.
+# No building number is imputed. Never apply to rents, presales or later periods.
+# 화정동 953: all 16 REB buildings have known trades. 701–708 use 85.00,
+# 711–718 use 84.95. 대흥동 806: 103동 is a distinct rental-only register.
+# 공덕동 479: 2단지 has 144 rental homes and 22 sale homes (59.92).
+# https://aptsonpoom.com/danji/A10024626
+# The same physical 84.94 area also exists in rental stock, so these checks
+# require a sale and the reviewed date range, never just the area or address.
+_REVIEWED_SALE_AREAS = {
+    "41281100007810": ("화정동", "953", "별빛마을7단지", (85.0,)),
+    "41281100007813": ("화정동", "953", "별빛마을7단지", (84.95,)),
+    "11440120401223": ("대흥동", "806", "마포그랑자이", (59.98, 84.98, 84.99, 96.97)),
+    "11440120412603": ("공덕동", "479", "공덕SK리더스뷰", (84.94, 97.7, 115.61)),
+}
+
+
+def _reviewed_unnumbered_sale(row, item):
+    rule = _REVIEWED_SALE_AREAS.get(row.get("단지고유번호"))
+    if not rule or item.get("transactionKind") != "apartment" or not item.get("dealAmountManwon"):
+        return False
+    dong, lot, name, areas = rule
+    return (item.get("legalDong") == dong and item.get("jibun") == lot
+            and item.get("apartment") == name and item.get("exclusiveArea") in areas
+            and "2025-01-01" <= str(item.get("dealDate")) <= "2026-12-18"
+            and item.get("dealType") == "중개거래")
+
+
+def _parcel_sale_matches(row, sale, item):
+    if sale in row.get("otherSaleNames", ()):
+        return False
+    names = row.get("parcelSaleNames")
+    if not names:
+        return True
+    if row.get("parcelBuildings"):
+        building = str(item.get("buildingDong") or "").strip().removesuffix("동")
+        if building and building not in row["parcelBuildings"]:
+            return False
+        if row.get("parcelSaleRange"):
+            return sale == row["parcelSaleRange"]
+        return bool(building) or _reviewed_unnumbered_sale(row, item)
+    # Prefer the unique public-price name, then another exact source name.
+    # A partial match is usable only if it identifies a single register.
+    matches = [code for code, (official, _) in names.items() if official == sale]
+    if not matches:
+        matches = [code for code, (_, values) in names.items() if sale in values]
+    if not matches:
+        matches = [code for code, (_, values) in names.items()
+                   if any(value and (value in sale or sale in value) for value in values)]
+    return matches == [row.get("단지고유번호")]
+
+
 def _source_row_index():
     global _SOURCE_INDEX, _SOURCE_INDEX_SIGNATURE
     signature = tuple(str(path) for path in real_estate_search.APARTMENT_CSV_PATHS)
@@ -1085,6 +1208,14 @@ def _source_row_index():
                     lawd_cd = _row_lawd_cd(row)
                     if not lawd_cd:
                         continue
+                    entity = real_estate_search.CATALOGUE_BY_ID.get(row.get("단지고유번호"))
+                    correction = (entity or {}).get("identityCorrection") or {}
+                    if (correction and correction.get("previousJibun") == row.get("지번")
+                            and entity["legalDong"] == _source_legal_dong(row)
+                            and entity["lawdCd"] == lawd_cd and entity.get("displayName")
+                            and entity["publicPriceName"] == row.get("단지명_공시가격")):
+                        row = {**row, "지번": entity["jibun"], "주소": entity["address"],
+                               "필지고유번호": apartment_sections.parcel_id(entity["cortarNo"], entity["jibun"])}
                     key = (
                         lawd_cd,
                         compact(_source_legal_dong(row)),
@@ -1131,6 +1262,7 @@ def _source_row_index():
                 value_key = compact(value)
                 if value_key:
                     exact.setdefault(value_key, []).append(row)
+        _index_shared_parcels(all_rows)
         _SOURCE_INDEX = (all_rows, exact)
         _SOURCE_INDEX_SIGNATURE = signature
         return _SOURCE_INDEX
@@ -1146,6 +1278,7 @@ def source_rows(name, region=""):
             compact(entity.get("district") or entity.get("city")),
             _legal_dong_leaf(entity.get("legalDong")),
             apartment_identity.entity_parcel(entity),
+            str(entity.get("apartmentId") or ""),
         )
         unique_entities.setdefault(identity, entity)
     entities = list(unique_entities.values())
@@ -1573,8 +1706,14 @@ def _unit_number(value):
 
 def _matches_transaction(row, item, name, allow_relocated=False):
     item_name = compact(item.get("apartment"))
-    if not item_name:
+    if not item_name or not _parcel_sale_matches(row, item_name, item):
         return False
+    entity = real_estate_search.CATALOGUE_BY_ID.get(row.get("단지고유번호"))
+    if entity and entity.get("displayName"):
+        if apartment_identity.phase_conflicts(entity["displayName"], item.get("apartment")):
+            return False
+        if name == entity["name"]:
+            name = apartment_identity.lookup_name(entity)
     scope = _transaction_scope_for_row(row)
     names = [
         name,

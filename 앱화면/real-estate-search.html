@@ -6739,7 +6739,7 @@
     // v25부터 화면의 최대 구매가와 후보 가격 상한을 같은 값으로 쓴다.
     // v11부터 매수 판단 밴드 계산값이 없는 예전 후보 응답은 다시 불러온다.
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
-    const CANDIDATE_RESULT_SCHEMA_VERSION = 17;
+    const CANDIDATE_RESULT_SCHEMA_VERSION = 18;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
     const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v35.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
@@ -13438,27 +13438,33 @@
     }
 
     function candidateNaverPropertyUrl(item) {
+      if (item.naverLinkKind === "unresolved") return "";
       if (item.naverComplexNo) {
-        return `https://fin.land.naver.com/complexes/${encodeURIComponent(item.naverComplexNo)}`;
+        if (!/^\d+$/.test(String(item.naverComplexNo))) return "";
+        const direct = `https://fin.land.naver.com/complexes/${item.naverComplexNo}`;
+        const price = `https://search.naver.com/search.naver?query=${encodeURIComponent(item.naverPropertyQuery || "")}`;
+        if (item.naverDirectUrl && item.naverDirectUrl !== direct) return "";
+        if (item.naverDirectUrl && item.naverPropertyUrl === price && item.naverPropertyQuery) return price;
+        return direct;
       }
       const url = String(item.naverPropertyUrl || "");
       return /^https:\/\/fin\.land\.naver\.com\/complexes\/\d+/.test(url) ? url : "";
     }
 
     function candidateNaverPropertyFallbackUrl(item) {
-      const query = String(
-        item.naverPropertyQuery
-        || item.searchQuery
-        || item.displayName
-        || item.name
-        || ""
-      ).trim();
-      return query ? `https://fin.land.naver.com/search?q=${encodeURIComponent(query)}` : "";
+      const name = String(item.displayName || item.name || item.searchQuery || item.naverPropertyQuery || "").trim();
+      if (!name) return "";
+      const place = item.city || item.region || item.district || "";
+      const query = [...new Set([place, item.legalDong || item.dong, name, item.jibun, "시세"].filter(Boolean))].join(" ");
+      return `https://search.naver.com/search.naver?query=${encodeURIComponent(query)}`;
     }
 
     function candidateNaverMappingNoteHtml(item) {
       const note = String(item?.naverMappingNote || "").trim();
-      return note ? `<p class="naver-land-mapping-note">${esc(note)}</p>` : "";
+      const direct = candidateNaverPropertyUrl(item);
+      const retry = direct.startsWith("https://fin.land.naver.com/") && candidateNaverPropertyFallbackUrl(item);
+      const message = note ? `<p class="naver-land-mapping-note">${esc(note)}</p>` : "";
+      return message + (retry ? `<p class="naver-land-mapping-note"><a href="${esc(retry)}" rel="noopener noreferrer" data-naver-land-retry>시세가 안 열리면 네이버에서 단지명으로 찾기</a></p>` : "");
     }
 
     function candidateNaverPropertyActionHtml(item, label, extraClass = "", ariaLabel = "") {
@@ -17094,6 +17100,8 @@
             difference = (leftPrice === null ? 1 : 0) - (rightPrice === null ? 1 : 0);
           }
         }
+        // 같은 가격 차이에서는 API가 정한 동점 순서를 그대로 유지한다.
+        if (sortKey === "budget_near") return difference;
         return difference || String(left.name || "").localeCompare(String(right.name || ""), "ko");
       });
       return sorted;
@@ -30194,7 +30202,14 @@
         if (seen.has(item)) return;
         seen.add(item);
         const patch = patchByKey.get(candidateIdentityKey(item));
-        if (patch) Object.assign(item, patch);
+        if (patch && (!item.naverComplexNo || String(item.naverComplexNo) === String(patch.naverComplexNo))) {
+          item.naverComplexNo = patch.naverComplexNo;
+          item.naverComplexName = patch.naverComplexName;
+          item.naverPropertyUrl = patch.naverPropertyUrl;
+          item.naverPropertyQuery = patch.naverPropertyQuery || item.naverPropertyQuery;
+          item.naverDirectUrl = patch.naverDirectUrl;
+          item.naverLinkKind = patch.naverLinkKind;
+        }
       }));
       const candidateByKey = new Map();
       [
@@ -31094,7 +31109,7 @@
       }
     });
     async function handleBudgetResultClick(event) {
-      const naverLandLink = event.target.closest("[data-naver-land-link]");
+      const naverLandLink = event.target.closest("[data-naver-land-link], [data-naver-land-retry]");
       if (naverLandLink && handleNaverLandLinkClick(event, naverLandLink)) return;
       const locationScoreOpen = event.target.closest("[data-location-score-open]");
       if (locationScoreOpen) {
@@ -31832,7 +31847,7 @@
       }
       aptSearchSuggest.innerHTML = items.map(item => `<button class="apt-suggest-item" type="button" role="option" data-apt-zone-only="${item.zoneOnly ? 1 : 0}" data-apt-suggest-name="${esc(item.name)}" data-apt-suggest-display-name="${esc(candidateDisplayName(item))}" data-apt-suggest-region="${esc(item.region || "")}" data-apt-suggest-address="${esc(item.address || "")}" data-apt-suggest-legal-dong="${esc(item.legalDong || "")}" data-apt-suggest-jibun="${esc(item.jibun || "")}" data-apt-suggest-apartment-id="${esc(item.apartmentId || "")}" data-apt-suggest-kapt-code="${esc(item.kaptCode || "")}" data-apt-suggest-complex-no="${esc(item.complexNo || "")}" data-apt-suggest-cortar-no="${esc(item.cortarNo || "")}" data-apt-suggest-lawd-cd="${esc(item.lawdCd || "")}" data-apt-suggest-households="${esc(item.households || "")}" data-apt-suggest-status="${esc(item.status || "")}">
         <span class="apt-suggest-row"><span class="apt-suggest-chip">${item.zoneOnly ? "정비 정보" : "아파트"}</span><span class="apt-suggest-name">${esc(candidateDisplayName(item))}</span>${apartmentStatusBadgeHtml(item.status)}</span>
-        ${item.address ? `<span class="apt-suggest-address">${esc(item.address)}</span>` : ""}
+        ${item.address ? `<span class="apt-suggest-address">${esc(item.displayAddress || item.address)}</span>` : ""}
       </button>`).join("");
       aptSearchSuggest.hidden = false;
       document.body.classList.add("apt-search-suggest-open");
@@ -31955,12 +31970,12 @@
       hideAptSuggest();
       aptSearchInput.blur();
       openAptSearchView();
-      aptSearchTitle.textContent = `‘${query}’ 검색 결과`;
+      aptSearchTitle.textContent = `‘${candidateDisplayName(selectedItem) || query}’ 검색 결과`;
       aptSearchResults.innerHTML = `<div class="apt-result-empty">단지를 찾고 있어요…</div>`;
       aptCandidateResults.clear();
       let items = [];
       try {
-        const data = await getJson(`/api/apartment-suggest?q=${encodeURIComponent(query)}&resolve_naver=true`);
+        const data = await getJson(`/api/apartment-suggest?q=${encodeURIComponent(candidateDisplayName(selectedItem) || query)}&region=${encodeURIComponent(selectedItem.region || "")}&resolve_naver=true`);
         items = aptSearchResultItems(query, data.suggestions || [], selectedItem);
       } catch (error) {
         const fallback = aptSearchFallbackItem(query, selectedItem);
@@ -33867,7 +33882,7 @@
         setAptRelativePriceInfoOpen(relativeInfoButton, open);
         return;
       }
-      const naverLandLink = event.target.closest("[data-naver-land-link]");
+      const naverLandLink = event.target.closest("[data-naver-land-link], [data-naver-land-retry]");
       if (naverLandLink && handleNaverLandLinkClick(event, naverLandLink)) return;
       if (naverLandLink) return;
       const locationScoreOpen = event.target.closest("[data-location-score-open]");
