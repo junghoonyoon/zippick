@@ -24011,7 +24011,7 @@
 
     function zippickLifestylePlanRating(analysis) {
       const plan = analysis?.planRating;
-      return ["living-area-plan-v3-beta", "living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta"].includes(plan?.version) ? plan : null;
+      return ["living-area-plan-v3-beta", "living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta", "living-area-plan-v10-beta"].includes(plan?.version) ? plan : null;
     }
 
     function zippickLifestyleChangeRatingData(item) {
@@ -24288,15 +24288,18 @@
       ];
       const stages = { planning:"계획", designated:"구역 지정", association:"조합 설립", approved:"사업 인가", disposal:"관리처분", construction:"착공", completed:"완료" };
       const housingScoreInputsHtml = component => {
-        if (!["living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta"].includes(plan?.version) || !Array.isArray(component?.inputs)) return "";
+        if (!["living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta", "living-area-plan-v10-beta"].includes(plan?.version) || !Array.isArray(component?.inputs)) return "";
         return `<ul class="zpr-living-score-inputs" aria-label="점수에 반영한 정비사업">${component.inputs.map(project => {
           const distance = Number.isFinite(project.distanceMeters) ? `직선 ${project.distanceMeters.toLocaleString("ko-KR")}m` : "거리 확인 중";
           const contribution = Number.isFinite(project.contributionScore) ? `${project.contributionScore.toFixed(2)}점 반영` : "반영 점수 확인 중";
-          return `<li><b>${esc(project.name)}</b> · ${esc(project.scaleLabel)} · ${distance} · ${esc(stages[project.stage] || project.stageLabel || "진행 단계 확인 중")} · ${contribution}</li>`;
+          const source = project.scaleSourceUrl ? zippickFutureSourceLink(project.scaleSourceUrl) : "";
+          const stage = project.specialStage ? project.stageLabel : stages[project.stage] || project.stageLabel;
+          const basis = project.scaleDraft ? "계획안 면적" : "규모 근거";
+          return `<li><b>${esc(project.name)}</b> · ${esc(project.scaleLabel)} · ${distance} · ${esc(stage || "진행 단계 확인 중")} · ${contribution}${source ? ` · ${basis}${project.scalePage ? " " + number(project.scalePage) + "쪽" : ""} ${source}` : ""}</li>`;
         }).join("")}</ul>`;
       };
       const transportScoreInputsHtml = component => {
-        if (!["living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta"].includes(plan?.version) || !Array.isArray(component?.inputs)) return "";
+        if (!["living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta", "living-area-plan-v10-beta"].includes(plan?.version) || !Array.isArray(component?.inputs)) return "";
         const used = component.inputs.filter(line => Number.isFinite(line.contributionScore));
         return `<ul class="zpr-living-score-inputs" aria-label="점수에 반영한 철도 노선">${used.map(line => {
           const distance = Number.isFinite(line.distanceMeters) ? `참고 위치까지 직선 ${line.distanceMeters.toLocaleString("ko-KR")}m` : "위치 확인 중";
@@ -24361,7 +24364,7 @@
       let planNote = "";
       if (plan?.score === null && Number.isFinite(plan.subScores?.housing)
           && !Number.isFinite(plan.subScores?.transport)) {
-        planNote = (["living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta"].includes(plan.version)
+        planNote = (["living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta", "living-area-plan-v10-beta"].includes(plan.version)
           ? "주거환경 점수는 직선 2km 안의 사업을 규모·거리·진행 단계별로 계산해 더해요. "
           : "주거환경 점수는 확인된 사업 중 가장 높은 1곳을 기준으로 해요. 다른 사업을 더해 점수를 높이지 않아요. ")
           + (plan.transportCoverage?.status === "map_reference_only"
@@ -24407,9 +24410,12 @@
           ? [Number.isFinite(housingComponent.firmHouseholdsTotal) && housingComponent.plannedHouseholdsTotal
               ? `착공권 <b>${number(housingComponent.firmHouseholdsTotal)}세대</b>` : "",
              housingComponent.projectCount
-              ? `${housingComponent.plannedHouseholdsTotal ? `계획 ${number(housingComponent.plannedHouseholdsTotal)}세대 · ` : ""}정비사업 ${number(housingComponent.projectCount)}곳` : "",
+              ? [housingComponent.plannedHouseholdsTotal ? `계획 ${number(housingComponent.plannedHouseholdsTotal)}세대` : "",
+                 housingComponent.inputs?.some(row => row.specialStage)
+                   ? `면적으로 계산한 곳 ${number(housingComponent.inputs.filter(row => row.scaleBasis === "official_area").length)}곳`
+                   : `정비사업 ${number(housingComponent.projectCount)}곳`].filter(Boolean).join(" · ") : "",
              leadInput && Number.isFinite(leadInput.distanceMeters)
-              ? `가장 영향 큰 곳 ${esc(leadInput.name)} · ${number(leadInput.distanceMeters)}m · ${esc(stages[leadInput.stage] || leadInput.stageLabel || "단계 확인 중")}` : ""]
+              ? `가장 영향 큰 곳 ${esc(leadInput.name)} · ${number(leadInput.distanceMeters)}m · ${esc((leadInput.specialStage && leadInput.stageLabel) || stages[leadInput.stage] || leadInput.stageLabel || "단계 확인 중")}` : ""]
           : [esc(plan?.missingReasons?.housing || "주거환경 자료를 확인하고 있어요.")];
         const railInput = (railComponent.inputs || []).find(row => Number.isFinite(row.contributionScore)) || (railComponent.inputs || [])[0];
         const scoredLines = new Set((railComponent.inputs || []).map(row => row.lineId));
@@ -24499,6 +24505,7 @@
             <p>${esc(plan?.aggregationPolicy || "")}</p>
             ${methodBlocks}
             ${Array.isArray(briefing.caveats) && briefing.caveats.length ? `<ul class="zpr-living-caveats">${briefing.caveats.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : ""}
+            ${renewalPlan?.ownZone ? "<p>이 단지가 속한 구역은 빼고, 주변 구역은 가장 가까운 구성 단지까지의 직선거리로 계산해요.</p>" : ""}
             <p>${esc((plan?.stagePolicy || "").replace("주거 사업 실현 가능성:", "주거 사업 단계별 반영 비중(성공 확률 아님):"))}</p>
             ${plan?.transportCoverage?.lineCount ? `<p>예정역 위치 확인 ${esc(plan.transportCoverage.completeLineCount)} / ${esc(plan.transportCoverage.lineCount)}개 노선 · 확인 ${esc(plan.transportCoverage.checkedAt || "미확인")}</p>` : ""}
             <p>${esc(plan?.version || "")} · 기준일 ${esc(plan?.asOfDate || "")}${analysis.metroCoverage ? ` · 정비사업 확인 ${esc(analysis.metroCoverage.checkedAt || "미확인")}` : ""}</p>
@@ -28560,7 +28567,7 @@
             ? zippickPlanningHtml(zippickReconstructionPlanningData(item.reconstructionConditions), {}, "", null, false,
                 null, item.reconstructionConditions.specialRenewalScenario) : ""}
           <p class="zpr-insight">이 단지는 아직 실거래가 비교와 종합점수를 제공하지 않아요.</p>
-        </section></article>`;
+        </section>${zippickLifestyleChangeHtml(item)}</article>`;
       }
       if (item?.reportScope === "renewal_only" && zippickReconstructionModel(item)) {
         const section = `<section class="zpr-section"><span class="zpr-kicker">재건축·리모델링 비교</span>${zippickReconstructionHtml(item)}</section>`;
@@ -28575,7 +28582,8 @@
           ? "가격 비교 자료를 확인하고 있어요" : "실거래 자료를 불러오지 못했어요"}.` : "";
         return `<div class="zpr-report">${title ? `<h3 class="zpr-overall-opinion" role="status">${esc(title)}</h3>` : ""}
           ${stage ? zippickDevelopmentWithPlanningHtml(item) : zippickDevelopmentWithPlanningHtml(item, section)}${title ? "" : `<p class="zpr-score-note" role="status">${priceNote}</p>`}
-          ${noArea ? "" : '<button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button>'}</div>`;
+          ${noArea ? "" : '<button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button>'}
+          ${item.futureTransformation?.renewalPlanArea ? zippickLifestyleChangeHtml(item) : ""}</div>`;
       }
       if (["pending", "loading", "error"].includes(item?.reportPeerState)) return zippickReportLoadStateHtml(item);
       if (candidateShouldWaitForScores(item)) return candidateScorePendingHtml();

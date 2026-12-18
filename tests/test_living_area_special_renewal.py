@@ -1,0 +1,75 @@
+import datetime as dt
+import json
+
+import pytest
+
+import apartment_development as dev
+import living_area_metro as metro
+import living_area_plan_rating as policy
+
+
+DAY = dt.date(2026, 12, 18)
+
+
+def test_hansol_nearby_counts_joint_notice_once_and_excludes_own(monkeypatch):
+    identity = dict(apartmentId='41135100006261', province='경기도', district='성남분당구',
+                    legalDong='정자동', jibun='102')
+    members = json.loads(dev.BUNDANG_ZONES.read_text())['members']
+    points = {key: dict(latitude=37.368, longitude=127.118) for key, row in members.items()
+              if row['zone'] in ('37', '38', '31', 'S4', '45')}
+    monkeypatch.setattr(metro, '_bundang_member_points', lambda *args: points)
+    plan = metro.bundang_renewal_plan(identity, points[identity['apartmentId']], DAY)
+    duplicate = dict(id='seongnam:bundang-31-s4', name='샛별', projectType='reconstruction',
+                     stage='designated', plannedHouseholds=5050, distanceMeters=300)
+    result = dict(renewalPlanArea=plan, displayProjects=[duplicate])
+    rating = policy.calculate(policy.rating_projects(result, identity), {}, DAY)
+    rows = rating['components']['housing']['inputs']
+    assert len(rows) == 3
+    assert {r['projectId'] for r in rows} == {z['id'] for z in plan['nearby']}
+    assert all(r['scaleSourceUrl'] for r in rows)
+    assert sorted(r['stageCoefficient'] for r in rows) == [.1, .15, .2]
+    assert [r['plannedHouseholds'] for r in rows if r['plannedHouseholds']] == [5050]
+    assert rating['components']['housing']['areaOnlyProjectCount'] == 2
+    assert rating['subScores']['housing'] > 0
+    assert rating['subScores']['transport'] is None and rating['score'] is None
+
+
+@pytest.mark.parametrize('distance,stage,scale,eligible', [
+    (2000, 'pilot', {'siteAreaM2': 300000}, True),
+    (2001, 'review', {'siteAreaM2': 300000}, False),
+    (50, 'withdrawal', {'plannedHouseholds': 4000}, False),
+    (50, 'designation', {'existingHomes': 4000}, False),
+    (50, 'trustee', {'plannedHouseholds': 4000, 'siteAreaM2': 800000}, True),
+])
+def test_special_project_gates(distance, stage, scale, eligible):
+    group = dict(id='r', memberIds=['a'], stage=stage, stageLabel=stage, distanceMeters=distance,
+                 scale=scale, name='area')
+    plan = dict(nearby=[group, group])
+    result = dict(renewalPlanArea=plan)
+    projects = policy.rating_projects(result, dict(apartmentId='b'))
+    rating = policy.calculate(projects, {}, DAY)
+    assert (rating['subScores']['housing'] is not None) == eligible
+    if eligible:
+        assert rating['components']['housing']['projectCount'] == 1
+        if stage == 'trustee':
+            row = rating['components']['housing']['inputs'][0]
+            assert row['householdEquivalent'] == 4000 and row['stageCoefficient'] == .2
+    assert not policy.rating_projects(result, dict(apartmentId='a'))
+
+
+def test_official_scale_registry_and_latest_notice():
+    registry = json.loads(dev.REGIONAL_ZONES.read_text())
+    scales = json.loads(metro.SCALES.read_text())
+    for name, zone in registry['zones'].items():
+        scale = metro._reviewed_scale(scales, name, zone, DAY)
+        assert scale and scale['url'].startswith('https://')
+        assert scale['existingHomes'] == sum(m['households'] for m in registry['members'].values()
+                                              if m['name'] == name)
+        assert scale.get('plannedHouseholds', 0) > 0 or scale.get('siteAreaM2', 0) > 0
+    name = '일산 백송마을 1·2·3·5단지'
+    zone = registry['zones'][name]
+    assert metro._reviewed_scale(scales, name, zone, DAY)['plannedHouseholds'] == 3675
+    assert metro._reviewed_scale(scales, name, zone, dt.date(2026, 12, 17))['siteAreaM2'] == 157742.3
+    for event in [dict(withdrawal=dict(date='2026-12-19')),
+                  dict(latestNotice=dict(kind='change', date='2026-12-19'))]:
+        assert metro._reviewed_scale(scales, name, event, dt.date(2026, 12, 20)) is None

@@ -448,7 +448,7 @@ def key_projects(housing_component, projects, limit=3):
         cards.append({'projectId':row.get('projectId'),
                       'name':_project_label(row.get('name') or project.get('name') or '주변 사업'),
                       'distanceMeters':round(row['distanceMeters']), 'stage':stage,
-                      'stageText':STAGE_MEANING.get(stage) or (row.get('stageLabel') or '진행 단계 확인 중'),
+                      'stageText':(row.get('specialStage') and row.get('stageLabel')) or STAGE_MEANING.get(stage) or (row.get('stageLabel') or '진행 단계 확인 중'),
                       'households':households, 'impact':_project_impact(row['distanceMeters'], households),
                       'timing':timing, 'timingBasis':basis,
                       'check':PROJECT_CHECK.get(stage) or '사업 진행 상황을 확인하세요.'})
@@ -504,7 +504,8 @@ def conclude(result, identity):
     """
     subject = identity.get('name') or '이 단지'
     named_subject = subject + _topic(subject)
-    projects = result.get('displayProjects', [])
+    from living_area_plan_rating import rating_projects
+    projects = rating_projects(result, identity)
     housing = [p for p in projects if p.get('projectType') in ('redevelopment', 'reconstruction')]
     plan = result.get('planRating') or {}
     score = plan.get('score')
@@ -571,7 +572,7 @@ def conclude(result, identity):
     if lead:
         brief_lead = lead_name if re.search(r'(구역|사업|재개발|재건축|아파트|단지|차)$', lead_name) else lead_name + ' 사업'
         named_lead = brief_lead + _topic(brief_lead)
-        stage_text = STAGE_MEANING.get(lead_stage) or ((lead.get('stageLabel') or '진행 단계 미확인') + ' 단계')
+        stage_text = (lead_row.get('specialStage') and lead_row.get('stageLabel') + ' 단계') or STAGE_MEANING.get(lead_stage) or ((lead.get('stageLabel') or '진행 단계 미확인') + ' 단계')
         if isinstance(lead_meters, (int, float)):
             lead_text = (f'가장 영향이 큰 {named_lead} 직선 {lead_meters:,.0f}m 떨어져 있고, {stage_text}예요.'
                          if housing_count > 1 else
@@ -719,6 +720,10 @@ def conclude(result, identity):
             advice = ['지도에서 각 구역의 진행 단계와 고시를 볼 수 있어요.']
         if not housing_known:
             plan.setdefault('missingReasons', {})['housing'] = '정비계획에 포함된 구역을 확인했어요. 점수를 계산하려면 사업별 공급 규모와 진행 단계가 더 필요해요.'
+
+    elif renewal_plan.get('ownZone') and not housing_known and renewal_plan.get('locationAvailable'):
+        plan.setdefault('missingReasons', {})['housing'] = (
+            '이 단지의 정비사업은 따로 평가해요. 직선 2km 안에 점수를 낼 수 있는 다른 정비사업 자료가 없어요.')
 
     if lead_meters is not None or rail_meters is not None:
         caveats.insert(0, '거리는 모두 직선 기준이에요. 실제 걸어가는 길과 달라요.')

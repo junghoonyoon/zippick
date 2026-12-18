@@ -82,12 +82,12 @@ def parse_plan(reader):
         for line in reader.pages[page].extract_text().splitlines():
             match = re.match(r'^(S?\d+|\(변경\))\s*([가-힣]+\d*) ([\d,.]+) ([\d,]+|-) ', line)
             if match:
-                number, name, _, homes = match.groups()
+                number, name, area, homes = match.groups()
                 if number == '(변경)':
                     number = pending
                 if not number or number in rows:
                     raise ValueError('중복 또는 누락된 구역 번호')
-                rows[number] = dict(name=name, page=page + 1, homes=int(homes.replace(',', '')) if homes != '-' else None)
+                rows[number] = dict(name=name, page=page + 1, zoneAreaM2=float(area.replace(',', '')), homes=int(homes.replace(',', '')) if homes != '-' else None)
                 fields = line[match.end():].split()
                 if len(fields) >= 5 and fields[3] in ('아파트', '연립'):
                     apartments[number] = (float(fields[0]), float(fields[1]), float(fields[2]), fields[3], fields[4])

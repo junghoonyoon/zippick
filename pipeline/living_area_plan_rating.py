@@ -9,7 +9,7 @@ from living_area_scoring_policy import STAGES, distance_decay, rounded
 from living_area_rail_policy import line_policy, under_review
 import living_area_sources as sources
 
-VERSION = 'living-area-plan-v9-beta'
+VERSION = 'living-area-plan-v10-beta'
 # Housing change is the base score. New rail adds at most one point on top
 # (5 rail points x .2), so a complex without new rail is not pulled down.
 WEIGHTS = {'housing': 1.0, 'transport': .2}
@@ -93,6 +93,8 @@ def calculate(projects, spatial, day, extra_rail=()):
         proximity, stage = distance_decay(distance), STAGES[project_stage]
         # Expected homes discount planned homes by how likely the project is to
         # be built (stage) and how much this complex feels it (distance).
+        if p.get('specialStage') == 'review':
+            stage = .15  # editorial midpoint between planning and designation
         expected = homes*stage*proximity
         housing.append({'projectId':p['id'], 'name':p['name'], 'distanceMeters':distance,
                         'distanceBasis':'단지 대표점→참고 구역 경계' if z else p.get('distanceLabel', '사업 대표점 직선거리'),
@@ -100,6 +102,8 @@ def calculate(projects, spatial, day, extra_rail=()):
                         'plannedHouseholds':size if scale_basis == 'planned_households' else None,
                         'siteAreaM2':area, 'scaleLabel':scale_label, 'scaleBasis':scale_basis,
                         'householdEquivalent':round(homes), 'expectedHouseholds':round(expected, 1),
+                        **({k:p.get(k) for k in ('specialStage', 'scaleSourceUrl', 'scalePage', 'scaleDraft')}
+                           if p.get('specialStage') else {}),
                         'stage':project_stage,
                         'stageLabel':(z or {}).get('stageLabel') or p.get('stageLabel'),
                         'stageCoefficient':stage, 'proximityCoefficient':proximity,
@@ -214,7 +218,7 @@ def calculate(projects, spatial, day, extra_rail=()):
     if unscored_rail_lines and output['subScores']['transport'] is None:
         output['missingReasons']['transport'] = (
             f'직선 2km 안에 예정역 참고 위치가 있지만, {len(unscored_rail_lines)}개 노선은 단계가 미확인됐거나 이 점수의 대상이 아니어서 보류했어요.')
-    output['stagePolicy'] = '주거 사업 단계별 반영 비중(성공 확률 아님): 계획 10% · 구역 지정 20% · 조합 설립 35% · 사업 인가 55% · 관리처분 70% · 착공 90%'
+    output['stagePolicy'] = '집픽의 단계별 반영 비중은 성공 확률이 아니에요. 계획·선도지구 10% · 심의 통과 15% · 구역 지정·시행자 지정 20% · 조합 설립 35% · 사업 인가 55% · 관리처분 70% · 착공 90%'
     output['aggregationPolicy'] = '주거환경 점수에 새 철도 가점(최대 +1점)을 더해요. 종합점수는 5점을 넘지 않아요.'
     output['distancePolicy'] = '주거 거리 계수: 직선 0m 100% · 800m 60% · 2km 20%. 철도는 이 계수를 바탕으로 참고 위치 접근성을 계산해요.'
     return output
@@ -319,6 +323,41 @@ def unlocated_local_stations(places):
             and row.get('locationStatus') != 'located' and not under_review(row)]
 
 
+def rating_projects(result, identity):
+    # Reuse the map's validated nearest member point and combined designation.
+    # Keep these out of displayProjects, which also drives ordinary map markers.
+    plan = result.get('renewalPlanArea') or {}
+    own = plan.get('ownZone') or {}
+    projects = result.get('displayProjects', [])
+    if not plan.get('nearby'):
+        return projects
+    excluded = set()
+    seen = set(own.get('memberIds', []))
+    seen.add(str(identity.get('apartmentId')))
+    special = []
+    for group in [own, *plan['nearby']]:
+        if not group:
+            continue
+        if plan.get('scope') == 'bundang' and group.get('numbers'):
+            excluded.add('seongnam:bundang-' + '-'.join(sorted(group['numbers'])).lower())
+        excluded.add(group['id'])
+        members = set(group.get('memberIds', []))
+        if group is own or group['id'] == own.get('id') or members & seen:
+            continue
+        seen.update(members)
+        stage = group.get('stage')
+        if stage not in ('planned', 'pilot', 'review', 'designation', 'trustee'):
+            continue
+        scale = group.get('scale') or {}
+        special.append(dict(id=group['id'], name=group['name'], projectType='reconstruction',
+            distanceMeters=group.get('distanceMeters'), distanceLabel=plan.get('distanceBasis'),
+            stage='designated' if stage in ('designation', 'trustee') else 'planning',
+            specialStage=stage, stageLabel=group['stageLabel'], sourceUrl=group.get('sourceUrl'),
+            plannedHouseholds=scale.get('plannedHouseholds'), siteAreaM2=scale.get('siteAreaM2'),
+            scaleSourceUrl=scale.get('url'), scalePage=scale.get('page'), scaleDraft=scale.get('draft', False)))
+    return [p for p in projects if p['id'] not in excluded] + special
+
+
 def attach(result, identity, day):
     from living_area_map import map_context
     # Each map source checks its own review date. An old pilot file must not
@@ -334,7 +373,7 @@ def attach(result, identity, day):
     import rail_station_mapping
     coverage = rail_station_mapping.complex_coverage(center, day)
     extensions = line_extension_inputs(coverage.get('nearbyOperatingStations', []), center) if center else []
-    rating = calculate(result.get('displayProjects',[]),spatial,day,extensions)
+    rating = calculate(rating_projects(result, identity),spatial,day,extensions)
     if rating['components'].get('transport', {}).get('reconsideredWithoutSchedule'):
         transport_status='rail_under_review'
     elif rating['subScores']['transport'] is not None:

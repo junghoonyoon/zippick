@@ -32,7 +32,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 130989.0
     },
     "2": {
       "name": "장미마을2",
@@ -49,7 +50,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 139919.0
     },
     "3": {
       "name": "매화마을1",
@@ -66,7 +68,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 51789.0
     },
     "4": {
       "name": "매화마을2",
@@ -83,7 +86,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 41642.0
     },
     "5": {
       "name": "매화마을3",
@@ -100,7 +104,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 115131.0
     },
     "6": {
       "name": "목련마을1",
@@ -130,7 +135,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 106659.4
     },
     "7": {
       "name": "목련마을2",
@@ -147,7 +153,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 61019.0
     },
     "8": {
       "name": "목련마을3",
@@ -164,7 +171,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 11167.0
     },
     "9": {
       "name": "탑마을1",
@@ -181,7 +189,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 109687.0
     },
     "10": {
       "name": "탑마을2",
@@ -198,7 +207,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 107376.0
     },
     "11": {
       "name": "탑마을3",
@@ -215,7 +225,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 112457.0
     },
     "12": {
       "name": "야탑동1",
@@ -232,7 +243,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 24291.0
     },
     "13": {
       "name": "탑마을4",
@@ -249,7 +261,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 52465.0
     },
     "14": {
       "name": "아름마을1",
@@ -266,7 +279,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 200734.0
     },
     "15": {
       "name": "아름마을2",
@@ -283,7 +297,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 99255.0
     },
     "16": {
       "name": "아름마을3",
@@ -300,7 +315,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 56800.0
     },
     "17": {
       "name": "이매촌1",
@@ -321,7 +337,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 133921.0
     },
     "18": {
       "name": "이매촌2",
@@ -338,7 +355,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 95476.0
     },
     "19": {
       "name": "이매촌3",
@@ -355,7 +373,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 90715.0
     },
     "20": {
       "name": "이매촌4",
@@ -372,7 +391,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 48650.0
     },
     "21": {
       "name": "이매촌5",
@@ -389,7 +409,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 95386.0
     },
     "22": {
       "name": "시범단지1",
@@ -410,7 +431,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 323520.0
     },
     "23": {
       "name": "시범단지2",
@@ -440,7 +462,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 271288.6
     },
     "24": {
       "name": "효자촌1",
@@ -457,7 +480,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 262430.0
     },
     "25": {
       "name": "효자촌2",
@@ -474,7 +498,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 126027.0
     },
     "26": {
       "name": "효자촌3",
@@ -491,7 +516,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 69800.0
     },
     "27": {
       "name": "장안타운1",
@@ -508,7 +534,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 149895.0
     },
     "28": {
       "name": "장안타운2",
@@ -525,7 +552,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 83630.0
     },
     "29": {
       "name": "분당동1",
@@ -542,7 +570,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 62405.0
     },
     "30": {
       "name": "분당동2",
@@ -559,7 +588,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 95730.0
     },
     "31": {
       "name": "샛별마을",
@@ -589,7 +619,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 217650.1
     },
     "32": {
       "name": "양지마을",
@@ -619,7 +650,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 291584.3
     },
     "33": {
       "name": "파크타운",
@@ -640,7 +672,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 251046.0
     },
     "34": {
       "name": "푸른마을",
@@ -661,7 +694,8 @@
         "housingType": "아파트",
         "category": "1-1,",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 224424.0
     },
     "35": {
       "name": "느티마을",
@@ -678,7 +712,8 @@
         "housingType": "연립",
         "category": "1-2",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 44122.0
     },
     "36": {
       "name": "상록마을1",
@@ -695,7 +730,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 114584.0
     },
     "37": {
       "name": "한솔마을1",
@@ -716,7 +752,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 109341.0
     },
     "38": {
       "name": "한솔마을2",
@@ -737,7 +774,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 157188.0
     },
     "39": {
       "name": "상록마을2",
@@ -754,7 +792,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 49423.0
     },
     "40": {
       "name": "정든마을1",
@@ -771,7 +810,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 238
-      }
+      },
+      "zoneAreaM2": 136386.0
     },
     "41": {
       "name": "정든마을2",
@@ -788,7 +828,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 138762.0
     },
     "42": {
       "name": "상록마을3",
@@ -805,7 +846,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 32644.0
     },
     "43": {
       "name": "청솔마을1",
@@ -822,7 +864,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 68946.0
     },
     "44": {
       "name": "청솔마을2",
@@ -839,7 +882,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 44406.0
     },
     "45": {
       "name": "청솔마을3",
@@ -856,7 +900,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 112025.0
     },
     "46": {
       "name": "청솔마을4",
@@ -873,7 +918,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 93185.0
     },
     "47": {
       "name": "까치마을1",
@@ -890,7 +936,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 68038.0
     },
     "48": {
       "name": "까치마을2",
@@ -907,7 +954,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 143687.0
     },
     "49": {
       "name": "까치마을3",
@@ -924,7 +972,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 103750.0
     },
     "50": {
       "name": "까치마을4",
@@ -941,7 +990,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 103496.0
     },
     "51": {
       "name": "하얀마을1",
@@ -958,7 +1008,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 72373.0
     },
     "52": {
       "name": "하얀마을2",
@@ -975,7 +1026,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 29756.0
     },
     "53": {
       "name": "하얀마을3",
@@ -992,7 +1044,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 82128.0
     },
     "54": {
       "name": "무지개마을1",
@@ -1009,7 +1062,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 39659.0
     },
     "55": {
       "name": "무지개마을2",
@@ -1026,7 +1080,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 83125.0
     },
     "56": {
       "name": "무지개마을3",
@@ -1043,7 +1098,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 42460.0
     },
     "57": {
       "name": "무지개마을4",
@@ -1060,7 +1116,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 97860.0
     },
     "58": {
       "name": "무지개마을5",
@@ -1077,7 +1134,8 @@
         "housingType": "아파트",
         "category": "1-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 44630.0
     },
     "59": {
       "name": "무지개마을6",
@@ -1094,7 +1152,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 58771.0
     },
     "60": {
       "name": "무지개마을7",
@@ -1111,7 +1170,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 32718.0
     },
     "61": {
       "name": "목련마을4",
@@ -1128,7 +1188,8 @@
         "housingType": "아파트",
         "category": "4-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 57357.0
     },
     "62": {
       "name": "한솔마을3",
@@ -1145,7 +1206,8 @@
         "housingType": "아파트",
         "category": "4-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 51273.0
     },
     "63": {
       "name": "청솔마을5",
@@ -1162,7 +1224,8 @@
         "housingType": "아파트",
         "category": "4-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 48096.0
     },
     "64": {
       "name": "하얀마을4",
@@ -1179,37 +1242,44 @@
         "housingType": "아파트",
         "category": "4-2",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 47181.0
     },
     "65": {
       "name": "분당동3",
       "page": 135,
-      "homes": 2690
+      "homes": 2690,
+      "zoneAreaM2": 135811.0
     },
     "66": {
       "name": "분당동4",
       "page": 135,
-      "homes": 568
+      "homes": 568,
+      "zoneAreaM2": 27980.0
     },
     "67": {
       "name": "수내동",
       "page": 135,
-      "homes": 2443
+      "homes": 2443,
+      "zoneAreaM2": 152027.0
     },
     "68": {
       "name": "효자촌4",
       "page": 135,
-      "homes": 1955
+      "homes": 1955,
+      "zoneAreaM2": 130398.0
     },
     "69": {
       "name": "정자동1",
       "page": 135,
-      "homes": 540
+      "homes": 540,
+      "zoneAreaM2": 71232.0
     },
     "70": {
       "name": "구미동1",
       "page": 135,
-      "homes": null
+      "homes": null,
+      "zoneAreaM2": 570481.0
     },
     "S1": {
       "name": "야탑동2",
@@ -1226,7 +1296,8 @@
         "housingType": "아파트",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 10446.0
     },
     "S2": {
       "name": "탑마을5",
@@ -1243,7 +1314,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 12700.0
     },
     "S3": {
       "name": "목련마을5",
@@ -1273,7 +1345,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 4965.5
     },
     "S4": {
       "name": "분당동5",
@@ -1303,7 +1376,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 13386.9
     },
     "S5": {
       "name": "장안타운3",
@@ -1320,7 +1394,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 12840.0
     },
     "S6": {
       "name": "장안타운4",
@@ -1350,7 +1425,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 13323.0
     },
     "S7": {
       "name": "구미동2",
@@ -1367,7 +1443,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 12975.0
     },
     "S8": {
       "name": "무지개마을8",
@@ -1384,7 +1461,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 8317.0
     },
     "S9": {
       "name": "무지개마을9",
@@ -1401,7 +1479,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 31895.0
     },
     "S10": {
       "name": "무지개마을10",
@@ -1418,7 +1497,8 @@
         "housingType": "연립",
         "category": "1-1",
         "page": 239
-      }
+      },
+      "zoneAreaM2": 47182.0
     }
   },
   "members": {

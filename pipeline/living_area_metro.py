@@ -209,7 +209,8 @@ def shared_station_center(identity, day):
     # use keyword-only matches, which can identify a different complex.
     parts = str(record.get('matchedAddress') or '').split()
     provinces = {'서울특별시': ('서울', '서울특별시'), '경기도': ('경기', '경기도'),
-                 '인천광역시': ('인천', '인천광역시')}
+                 '인천광역시': ('인천', '인천광역시'), '부산광역시': ('부산', '부산광역시'),
+                 '대전광역시': ('대전', '대전광역시')}
     if not parts or parts[0] not in provinces.get(identity['province'], ()):
         return None
     district = identity['district']
@@ -510,6 +511,28 @@ def _plan_result(groups, membership, points, own_key, center, *, scope, label, c
             'totalZoneCount': len(groups), 'locationAvailable': bool(center)}
 
 
+SCALES = config.ROOT / 'data/renewal_project_scales.json'
+
+
+def _reviewed_scale(scales, name, row, day, fallback=None):
+    # An amendment can change the supply. Do not reuse superseded counts.
+    date = day.isoformat()
+    if (row.get('withdrawal') or {}).get('date', '9999') <= date:
+        return None
+    scale = scales.get(name) or fallback
+    if scale and scale['date'] > date:
+        scale = scale.get('previous') or fallback
+    if not scale or scale['date'] > date:
+        return None
+    latest = row.get('latestNotice') or {}
+    if latest.get('kind') in ('change', 'designation') and scale['date'] < latest['date'] <= date:
+        return None
+    designation = row.get('designation') or {}
+    if designation and scale['date'] < designation['date'] <= date:
+        return None
+    return scale
+
+
 def regional_renewal_plan(identity, center, day):
     from apartment_development import REGIONAL_ZONES
     from living_area_context import read
@@ -523,15 +546,25 @@ def regional_renewal_plan(identity, center, day):
     parcels = plan_parcels()['members']
     notices = renewal_notices.read(renewal_notices.revision())
     own_key = None
+    scales = read(SCALES)
+    # Include complete projects across district boundaries. Final distances
+    # are checked against the 2 km circle in _plan_result.
+    districts = {(province, district)}
+    if center and all(isinstance(center.get(k), (int, float)) for k in ('latitude', 'longitude')):
+        for key, member in data['members'].items():
+            parcel = parcels.get(key)
+            if (parcel and abs(parcel['latitude'] - center['latitude']) <= .02
+                    and abs(parcel['longitude'] - center['longitude']) <= .025):
+                districts.add(tuple(member['address'].split()[:2]))
     for key, member in data['members'].items():
-        if member['address'].split()[:2] != [province, district]:
+        region, gu, dong, lot = member['address'].split()
+        if (region, gu) not in districts:
             continue
         name = member['name']
-        _, _, dong, lot = member['address'].split()
         if name not in groups:
             base = dict(data['zones'][name], kind='regional', checkedAt=data['checkedAt'])
-            row = renewal_notices.enrich(dict(apartmentId=key, province=province,
-                district=district, legalDong=dong, jibun=lot), day, base, data=notices)
+            row = renewal_notices.enrich(dict(apartmentId=key, province=region,
+                district=gu, legalDong=dong, jibun=lot), day, base, data=notices)
             event = _plan_milestone(row, day)
             if not event:
                 continue
@@ -539,10 +572,14 @@ def regional_renewal_plan(identity, center, day):
             code = re.search(r'([A-Z]*-?\d+(?:-\d+)?)구역$', name)
             groups[name] = dict(id='regional-plan:' + name, name=name, numbers=[code[1]] if code else [],
                                 stage=stage, stageLabel=label, sourceUrl=source['url'], sourceDate=source['date'])
+            groups[name]['scale'] = _reviewed_scale(scales, name, row, day)
         membership[key] = name
-        if key in parcels and parcels[key]['pnu'] == member['pnu']:
+        if key in parcels and parcels[key]['pnu'] == member['pnu'] and parcels[key]['asOf'] <= day.isoformat():
             points[key] = {k: parcels[key][k] for k in ('latitude', 'longitude')}
-        if key == str(identity.get('apartmentId')) and member['address'].split()[2:] == [
+        elif point := shared_station_center(dict(apartmentId=key, province=region, district=gu,
+                legalDong=dong, jibun=lot, name=member['complexName'], address=member['address']), day):
+            points[key] = {k: point[k] for k in ('latitude', 'longitude')}
+        if (region, gu) == (province, district) and key == str(identity.get('apartmentId')) and [dong, lot] == [
                 identity.get('legalDong'), str(identity.get('jibun'))]:
             own_key = name
     added_own = _add_linked_designations(groups, membership, points, identity, center, day, notices)
@@ -619,6 +656,12 @@ def _bundang_member_points(day, plan_modified, station_revision, audit_modified)
         point = audited_center(bound, day) or shared_station_center({**entity, **bound}, day)
         if point:
             points[apartment_id] = {k: point[k] for k in ('latitude', 'longitude')}
+    parcels = plan_parcels()['members']
+    for key, member in members.items():
+        parcel = parcels.get(key)
+        if (key not in points and parcel and parcel['asOf'] <= day.isoformat()
+                and parcel['pnu'] == member['pnu']):
+            points[key] = {k: parcel[k] for k in ('latitude', 'longitude')}
     return points
 
 
@@ -640,6 +683,8 @@ def bundang_renewal_plan(identity, center, day):
     groups = {}
     membership = {}
     notices = renewal_notices.read(renewal_notices.revision())
+    scales = read(SCALES)
+    rows = {}
     zone_members = {}
     for key, member in data['members'].items():
         zone_members.setdefault(member['zone'], (key, member))
@@ -659,8 +704,20 @@ def bundang_renewal_plan(identity, center, day):
         group['numbers'].append(number)
         group['names'].append(row['name'])
         membership[number] = key
+        rows[number] = row
     for group in groups.values():
         group['name'] = '·'.join(group.pop('names'))
+        numbers = sorted(group['numbers'])
+        parts = [rows[n] for n in numbers]
+        fallback = None
+        if all(part.get('zoneAreaM2') for part in parts):
+            fallback = dict(siteAreaM2=round(sum(part['zoneAreaM2'] for part in parts), 1),
+                            date=data['plan']['date'], url=data['report'], page=min(p['page'] for p in parts))
+        # A joint plan must be valid for all of its constituent areas.
+        name = '분당 ' + '+'.join(numbers)
+        scale = _reviewed_scale(scales, name, parts[0], day, fallback)
+        if scale and all(_reviewed_scale(scales, name, p, day, fallback) for p in parts[1:]):
+            group['scale'] = scale
 
     member = data['members'].get(str(identity.get('apartmentId')))
     own_key = (membership[member['zone']] if member and (member['legalDong'], member['jibun']) ==

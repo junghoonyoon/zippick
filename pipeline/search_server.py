@@ -1198,7 +1198,8 @@ def _zone_only_report(entity):
     import special_renewal_scenario
     day = datetime.date.today()
     model = {'apartmentId': entity['apartmentId']}
-    facts = apartment_development.attach(dict(model), entity, day)
+    import living_area
+    facts = living_area.analyze(entity, day=day)
     report = {**entity, 'reportScope': 'renewal_only', 'displayRegion': entity['address'],
               'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}
     scenario = special_renewal_scenario.for_apartment(entity, model, day)
@@ -1216,8 +1217,13 @@ def _renewal_only_report(entity, collection=None):
     if collection is not None:
         row["priceDataCollection"] = collection
     apartment_reconstruction.attach(row, entity)
-    row["futureTransformation"] = apartment_development.attach(
-        {"apartmentId": row["apartmentId"]}, entity, datetime.date.today())
+    day = datetime.date.today()
+    if apartment_development.special_zone(entity, day):
+        import living_area
+        row["futureTransformation"] = living_area.analyze(entity, day=day)
+    else:
+        row["futureTransformation"] = apartment_development.attach(
+            {"apartmentId": row["apartmentId"]}, entity, day)
     reconstruction_screening_jev.review_report(row["reconstructionConditions"])
     row["reconstructionFunding"] = _reconstruction_funding(row, entity)
     return {"report": row}
@@ -4068,23 +4074,10 @@ class Handler(BaseHTTPRequestHandler):
             if not entity:
                 registry_row = apartment_development.zone_only_entities().get(apartment_id)
                 if registry_row:
-                    if future_match.group(2) == 'future-transformation':
-                        self._json(_zone_only_report(registry_row)['report']['futureTransformation'])
-                    else:
-                        import living_area_metro as metro
-                        day = datetime.date.today()
-                        parcel = metro.plan_parcels()['members'].get(apartment_id, {})
-                        if parcel.get('pnu') == registry_row.get('pnu') and parcel.get('asOf', '') <= day.isoformat():
-                            center = {key: parcel[key] for key in ('latitude', 'longitude')}
-                        else:
-                            center = None
-                        plan = (metro.bundang_renewal_plan(registry_row, center, day)
-                                or metro.regional_renewal_plan(registry_row, center, day))
-                        self._json(living_area_map.map_context(registry_row, {
-                            'modelVersion': 'living-area-v2-beta', 'apartmentId': apartment_id,
-                            'asOfDate': day.isoformat(), 'mapCenter': center,
-                            'renewalPlanArea': plan,
-                        }))
+                    import living_area
+                    analysis = living_area.analyze(registry_row)
+                    self._json(analysis if future_match.group(2) == 'future-transformation'
+                               else living_area_map.map_context(registry_row, analysis))
                     return
             if not entity:
                 self._json({"error": "선택한 단지를 찾지 못했어요."}, 404)
