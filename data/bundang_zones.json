@@ -1,0 +1,1818 @@
+{
+  "checkedAt": "2026-12-17",
+  "plan": {
+    "title": "2035 성남시 노후계획도시정비기본계획 변경 고시",
+    "number": "2026-171",
+    "date": "2026-07-23",
+    "url": "https://www.seongnam.go.kr/pm010301/151723"
+  },
+  "pilot": {
+    "title": "분당 노후계획도시정비선도지구 지정 고시",
+    "number": "2025-435",
+    "date": "2025-12-17",
+    "url": "https://www.seongnam.go.kr/pm010301/143805"
+  },
+  "attachmentApi": "https://www.seongnam.go.kr/bbs010101/atchFileDetail?pstSn=403920",
+  "eumStatus": "credentials_missing",
+  "report": "https://www.seongnam.go.kr/bbs010101/getFile?bbsCrtSn=20001&pstSn=403920&fileNo=2",
+  "sha256": "84442ded8631d7bd4f35dd51a54744aa191c9f80c6dee0ecf99186285e0b25ff",
+  "zones": {
+    "1": {
+      "name": "장미마을1",
+      "page": 133,
+      "homes": 2216
+    },
+    "2": {
+      "name": "장미마을2",
+      "page": 133,
+      "homes": 2136
+    },
+    "3": {
+      "name": "매화마을1",
+      "page": 133,
+      "homes": 851
+    },
+    "4": {
+      "name": "매화마을2",
+      "page": 133,
+      "homes": 643
+    },
+    "5": {
+      "name": "매화마을3",
+      "page": 133,
+      "homes": 1104
+    },
+    "6": {
+      "name": "목련마을1",
+      "page": 133,
+      "homes": 1032,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 6구역(목련마을1)·S3구역(목련마을5) 결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시",
+        "number": "2026-100",
+        "date": "2026-04-30",
+        "url": "https://www.seongnam.go.kr/pm010301/149118"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 6구역(목련마을1)·S3구역(목련마을5)  결합 재건축사업 사업시행자 지정 고시",
+        "number": "2026-148",
+        "date": "2026-06-29",
+        "url": "https://www.seongnam.go.kr/pm010301/150907"
+      }
+    },
+    "7": {
+      "name": "목련마을2",
+      "page": 133,
+      "homes": 841
+    },
+    "8": {
+      "name": "목련마을3",
+      "page": 133,
+      "homes": 276
+    },
+    "9": {
+      "name": "탑마을1",
+      "page": 133,
+      "homes": 1630
+    },
+    "10": {
+      "name": "탑마을2",
+      "page": 133,
+      "homes": 1166
+    },
+    "11": {
+      "name": "탑마을3",
+      "page": 133,
+      "homes": 1530
+    },
+    "12": {
+      "name": "야탑동1",
+      "page": 133,
+      "homes": 277
+    },
+    "13": {
+      "name": "탑마을4",
+      "page": 133,
+      "homes": 843
+    },
+    "14": {
+      "name": "아름마을1",
+      "page": 133,
+      "homes": 2512
+    },
+    "15": {
+      "name": "아름마을2",
+      "page": 133,
+      "homes": 1246
+    },
+    "16": {
+      "name": "아름마을3",
+      "page": 134,
+      "homes": 388
+    },
+    "17": {
+      "name": "이매촌1",
+      "page": 134,
+      "homes": 1734,
+      "review": {
+        "date": "2026-12-15",
+        "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      }
+    },
+    "18": {
+      "name": "이매촌2",
+      "page": 134,
+      "homes": 1286
+    },
+    "19": {
+      "name": "이매촌3",
+      "page": 134,
+      "homes": 1014
+    },
+    "20": {
+      "name": "이매촌4",
+      "page": 134,
+      "homes": 852
+    },
+    "21": {
+      "name": "이매촌5",
+      "page": 134,
+      "homes": 1644
+    },
+    "22": {
+      "name": "시범단지1",
+      "page": 134,
+      "homes": 4200,
+      "review": {
+        "date": "2026-12-15",
+        "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      }
+    },
+    "23": {
+      "name": "시범단지2",
+      "page": 134,
+      "homes": 3569,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 23구역(시범단지2)·S6구역(장안타운4)  결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시",
+        "number": "2026-99",
+        "date": "2026-04-30",
+        "url": "https://www.seongnam.go.kr/pm010301/149117"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 23구역(시범단지2)·S6구역(장안타운4) 결합 재건축사업 사업시행자 지정 고시",
+        "number": "2026-147",
+        "date": "2026-06-29",
+        "url": "https://www.seongnam.go.kr/pm010301/150906"
+      }
+    },
+    "24": {
+      "name": "효자촌1",
+      "page": 134,
+      "homes": 2722
+    },
+    "25": {
+      "name": "효자촌2",
+      "page": 134,
+      "homes": 1936
+    },
+    "26": {
+      "name": "효자촌3",
+      "page": 134,
+      "homes": 378
+    },
+    "27": {
+      "name": "장안타운1",
+      "page": 134,
+      "homes": 1688
+    },
+    "28": {
+      "name": "장안타운2",
+      "page": 134,
+      "homes": 539
+    },
+    "29": {
+      "name": "분당동1",
+      "page": 134,
+      "homes": 155
+    },
+    "30": {
+      "name": "분당동2",
+      "page": 134,
+      "homes": 381
+    },
+    "31": {
+      "name": "샛별마을",
+      "page": 134,
+      "homes": 2777,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 31구역(샛별마을)·S4구역(분당동5)  결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시",
+        "number": "2026-101",
+        "date": "2026-04-30",
+        "url": "https://www.seongnam.go.kr/pm010301/149119"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 31구역(샛별마을)·S4구역(분당동5)  결합 재건축사업 사업시행자 지정 고시",
+        "number": "2026-145",
+        "date": "2026-06-26",
+        "url": "https://www.seongnam.go.kr/pm010301/150881"
+      }
+    },
+    "32": {
+      "name": "양지마을",
+      "page": 134,
+      "homes": 4406,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 32구역(양지마을) 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시",
+        "number": "2026-28",
+        "date": "2026-01-27",
+        "url": "https://www.seongnam.go.kr/pm010301/145352"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 32구역(양지마을) 재건축사업 사업시행자 지정 고시",
+        "number": "2026-177",
+        "date": "2026-07-27",
+        "url": "https://www.seongnam.go.kr/pm010301/151800"
+      }
+    },
+    "33": {
+      "name": "파크타운",
+      "page": 134,
+      "homes": 3025,
+      "review": {
+        "date": "2026-12-15",
+        "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      }
+    },
+    "34": {
+      "name": "푸른마을",
+      "page": 134,
+      "homes": 2598,
+      "review": {
+        "date": "2026-12-15",
+        "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      }
+    },
+    "35": {
+      "name": "느티마을",
+      "page": 134,
+      "homes": 200
+    },
+    "36": {
+      "name": "상록마을1",
+      "page": 134,
+      "homes": 1762
+    },
+    "37": {
+      "name": "한솔마을1",
+      "page": 134,
+      "homes": 1651,
+      "separation": {
+        "date": "2026-07-13",
+        "url": "https://www.seongnam.go.kr/bbs010501/386133"
+      }
+    },
+    "38": {
+      "name": "한솔마을2",
+      "page": 134,
+      "homes": 1872,
+      "review": {
+        "date": "2026-12-15",
+        "url": "https://www.seongnam.go.kr/bbs010501/406312"
+      }
+    },
+    "39": {
+      "name": "상록마을2",
+      "page": 134,
+      "homes": 750
+    },
+    "40": {
+      "name": "정든마을1",
+      "page": 134,
+      "homes": 1756
+    },
+    "41": {
+      "name": "정든마을2",
+      "page": 134,
+      "homes": 1982
+    },
+    "42": {
+      "name": "상록마을3",
+      "page": 134,
+      "homes": 565
+    },
+    "43": {
+      "name": "청솔마을1",
+      "page": 134,
+      "homes": 1392
+    },
+    "44": {
+      "name": "청솔마을2",
+      "page": 134,
+      "homes": 920
+    },
+    "45": {
+      "name": "청솔마을3",
+      "page": 134,
+      "homes": 1698
+    },
+    "46": {
+      "name": "청솔마을4",
+      "page": 134,
+      "homes": 1274
+    },
+    "47": {
+      "name": "까치마을1",
+      "page": 134,
+      "homes": 652
+    },
+    "48": {
+      "name": "까치마을2",
+      "page": 134,
+      "homes": 2006
+    },
+    "49": {
+      "name": "까치마을3",
+      "page": 134,
+      "homes": 1744
+    },
+    "50": {
+      "name": "까치마을4",
+      "page": 135,
+      "homes": 236
+    },
+    "51": {
+      "name": "하얀마을1",
+      "page": 135,
+      "homes": 258
+    },
+    "52": {
+      "name": "하얀마을2",
+      "page": 135,
+      "homes": 779
+    },
+    "53": {
+      "name": "하얀마을3",
+      "page": 135,
+      "homes": 393
+    },
+    "54": {
+      "name": "무지개마을1",
+      "page": 135,
+      "homes": 964
+    },
+    "55": {
+      "name": "무지개마을2",
+      "page": 135,
+      "homes": 1666
+    },
+    "56": {
+      "name": "무지개마을3",
+      "page": 135,
+      "homes": 932
+    },
+    "57": {
+      "name": "무지개마을4",
+      "page": 135,
+      "homes": 1121
+    },
+    "58": {
+      "name": "무지개마을5",
+      "page": 135,
+      "homes": 498
+    },
+    "59": {
+      "name": "무지개마을6",
+      "page": 135,
+      "homes": 430
+    },
+    "60": {
+      "name": "무지개마을7",
+      "page": 135,
+      "homes": 304
+    },
+    "61": {
+      "name": "목련마을4",
+      "page": 135,
+      "homes": 1460
+    },
+    "62": {
+      "name": "한솔마을3",
+      "page": 135,
+      "homes": 1668
+    },
+    "63": {
+      "name": "청솔마을5",
+      "page": 135,
+      "homes": 1250
+    },
+    "64": {
+      "name": "하얀마을4",
+      "page": 135,
+      "homes": 1489
+    },
+    "65": {
+      "name": "분당동3",
+      "page": 135,
+      "homes": 2690
+    },
+    "66": {
+      "name": "분당동4",
+      "page": 135,
+      "homes": 568
+    },
+    "67": {
+      "name": "수내동",
+      "page": 135,
+      "homes": 2443
+    },
+    "68": {
+      "name": "효자촌4",
+      "page": 135,
+      "homes": 1955
+    },
+    "69": {
+      "name": "정자동1",
+      "page": 135,
+      "homes": 540
+    },
+    "70": {
+      "name": "구미동1",
+      "page": 135,
+      "homes": null
+    },
+    "S1": {
+      "name": "야탑동2",
+      "page": 135,
+      "homes": 166
+    },
+    "S2": {
+      "name": "탑마을5",
+      "page": 135,
+      "homes": 115
+    },
+    "S3": {
+      "name": "목련마을5",
+      "page": 135,
+      "homes": 75,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 6구역(목련마을1)·S3구역(목련마을5) 결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시",
+        "number": "2026-100",
+        "date": "2026-04-30",
+        "url": "https://www.seongnam.go.kr/pm010301/149118"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 6구역(목련마을1)·S3구역(목련마을5)  결합 재건축사업 사업시행자 지정 고시",
+        "number": "2026-148",
+        "date": "2026-06-29",
+        "url": "https://www.seongnam.go.kr/pm010301/150907"
+      }
+    },
+    "S4": {
+      "name": "분당동5",
+      "page": 135,
+      "homes": 66,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 31구역(샛별마을)·S4구역(분당동5)  결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시",
+        "number": "2026-101",
+        "date": "2026-04-30",
+        "url": "https://www.seongnam.go.kr/pm010301/149119"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 31구역(샛별마을)·S4구역(분당동5)  결합 재건축사업 사업시행자 지정 고시",
+        "number": "2026-145",
+        "date": "2026-06-26",
+        "url": "https://www.seongnam.go.kr/pm010301/150881"
+      }
+    },
+    "S5": {
+      "name": "장안타운3",
+      "page": 135,
+      "homes": 64
+    },
+    "S6": {
+      "name": "장안타운4",
+      "page": 135,
+      "homes": 144,
+      "pilot": true,
+      "designation": {
+        "title": "분당 노후계획도시 23구역(시범단지2)·S6구역(장안타운4)  결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시",
+        "number": "2026-99",
+        "date": "2026-04-30",
+        "url": "https://www.seongnam.go.kr/pm010301/149117"
+      },
+      "trustee": {
+        "title": "분당 노후계획도시 23구역(시범단지2)·S6구역(장안타운4) 결합 재건축사업 사업시행자 지정 고시",
+        "number": "2026-147",
+        "date": "2026-06-29",
+        "url": "https://www.seongnam.go.kr/pm010301/150906"
+      }
+    },
+    "S7": {
+      "name": "구미동2",
+      "page": 135,
+      "homes": 50
+    },
+    "S8": {
+      "name": "무지개마을8",
+      "page": 135,
+      "homes": 35
+    },
+    "S9": {
+      "name": "무지개마을9",
+      "page": 135,
+      "homes": 115
+    },
+    "S10": {
+      "name": "무지개마을10",
+      "page": 135,
+      "homes": 195
+    }
+  },
+  "members": {
+    "41135100006209": {
+      "zone": "31",
+      "legalDong": "분당동",
+      "jibun": "34",
+      "address": "경기도 성남분당구 분당동 34",
+      "pnu": "4113510100100340000",
+      "complexName": "샛별마을(라이프)",
+      "households": 796,
+      "approvedAt": "1992-06-09"
+    },
+    "41135100006208": {
+      "zone": "31",
+      "legalDong": "분당동",
+      "jibun": "35",
+      "address": "경기도 성남분당구 분당동 35",
+      "pnu": "4113510100100350000",
+      "complexName": "샛별마을(동성)",
+      "households": 582,
+      "approvedAt": "1992-06-30"
+    },
+    "41135100006211": {
+      "zone": "31",
+      "legalDong": "분당동",
+      "jibun": "38",
+      "address": "경기도 성남분당구 분당동 38",
+      "pnu": "4113510100100380000",
+      "complexName": "샛별마을(우방)",
+      "households": 811,
+      "approvedAt": "1994-03-21"
+    },
+    "41135100006210": {
+      "zone": "31",
+      "legalDong": "분당동",
+      "jibun": "39",
+      "address": "경기도 성남분당구 분당동 39",
+      "pnu": "4113510100100390000",
+      "complexName": "샛별마을(삼부)",
+      "households": 588,
+      "approvedAt": "1992-07-09"
+    },
+    "41135200618478": {
+      "zone": "S4",
+      "legalDong": "분당동",
+      "jibun": "41",
+      "address": "경기도 성남분당구 분당동 41",
+      "pnu": "4113510100100410000",
+      "complexName": "샛별마을현대빌라",
+      "households": 66,
+      "approvedAt": "1994-12-30"
+    },
+    "41135100006224": {
+      "zone": "27",
+      "legalDong": "분당동",
+      "jibun": "66",
+      "address": "경기도 성남분당구 분당동 66",
+      "pnu": "4113510100100660000",
+      "complexName": "장안타운(건영)",
+      "households": 1688,
+      "approvedAt": "1993-12-27"
+    },
+    "41135200006225": {
+      "zone": "S6",
+      "legalDong": "분당동",
+      "jibun": "113",
+      "address": "경기도 성남분당구 분당동 113",
+      "pnu": "4113510100101130000",
+      "complexName": "장안타운(건영빌라)",
+      "households": 144,
+      "approvedAt": "1995-01-16"
+    },
+    "41135100053682": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "24",
+      "address": "경기도 성남분당구 수내동 24",
+      "pnu": "4113510200100240000",
+      "complexName": "양지마을(5단지)(한양515-529)",
+      "households": 820,
+      "approvedAt": "1992-08-31"
+    },
+    "41135100006267": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "24",
+      "address": "경기도 성남분당구 수내동 24",
+      "pnu": "4113510200100240000",
+      "complexName": "양지마을(5단지)(한양501-514)",
+      "households": 1010,
+      "approvedAt": "1992-05-21"
+    },
+    "41135100053674": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "27",
+      "address": "경기도 성남분당구 수내동 27",
+      "pnu": "4113510200100270000",
+      "complexName": "양지마을(3단지)(금호)",
+      "households": 414,
+      "approvedAt": "1992-05-06"
+    },
+    "41135120417100": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "29",
+      "address": "경기도 성남분당구 수내동 29",
+      "pnu": "4113510200100290000",
+      "complexName": "양지마을(6단지)(한양603동)",
+      "households": 176,
+      "approvedAt": "1993-03-31"
+    },
+    "41135120383417": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "32",
+      "address": "경기도 성남분당구 수내동 32",
+      "pnu": "4113510200100320000",
+      "complexName": "양지마을(6단지)(금호,청구)",
+      "households": 286,
+      "approvedAt": "1992-11-19"
+    },
+    "41135100006265": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "34",
+      "address": "경기도 성남분당구 수내동 34",
+      "pnu": "4113510200100340000",
+      "complexName": "양지마을(1단지)(금호)",
+      "households": 918,
+      "approvedAt": "1992-04-30"
+    },
+    "41135100006266": {
+      "zone": "32",
+      "legalDong": "수내동",
+      "jibun": "36",
+      "address": "경기도 성남분당구 수내동 36",
+      "pnu": "4113510200100360000",
+      "complexName": "양지마을(2단지)(청구)",
+      "households": 768,
+      "approvedAt": "1992-10-16"
+    },
+    "41135100006268": {
+      "zone": "33",
+      "legalDong": "수내동",
+      "jibun": "51",
+      "address": "경기도 성남분당구 수내동 51",
+      "pnu": "4113510200100510000",
+      "complexName": "파크타운(대림)",
+      "households": 749,
+      "approvedAt": "1993-05-27"
+    },
+    "41135100006271": {
+      "zone": "33",
+      "legalDong": "수내동",
+      "jibun": "52",
+      "address": "경기도 성남분당구 수내동 52",
+      "pnu": "4113510200100520000",
+      "complexName": "파크타운(서안)",
+      "households": 798,
+      "approvedAt": "1993-05-27"
+    },
+    "41135100006270": {
+      "zone": "33",
+      "legalDong": "수내동",
+      "jibun": "54",
+      "address": "경기도 성남분당구 수내동 54",
+      "pnu": "4113510200100540000",
+      "complexName": "파크타운(삼익)",
+      "households": 639,
+      "approvedAt": "1993-05-27"
+    },
+    "41135100006269": {
+      "zone": "33",
+      "legalDong": "수내동",
+      "jibun": "55",
+      "address": "경기도 성남분당구 수내동 55",
+      "pnu": "4113510200100550000",
+      "complexName": "파크타운(롯데)",
+      "households": 842,
+      "approvedAt": "1993-05-27"
+    },
+    "41135100006272": {
+      "zone": "34",
+      "legalDong": "수내동",
+      "jibun": "71",
+      "address": "경기도 성남분당구 수내동 71",
+      "pnu": "4113510200100710000",
+      "complexName": "푸른마을(벽산)",
+      "households": 804,
+      "approvedAt": "1992-06-05"
+    },
+    "41135100006273": {
+      "zone": "34",
+      "legalDong": "수내동",
+      "jibun": "73",
+      "address": "경기도 성남분당구 수내동 73",
+      "pnu": "4113510200100730000",
+      "complexName": "푸른마을(신성)",
+      "households": 630,
+      "approvedAt": "1992-06-05"
+    },
+    "41135100006274": {
+      "zone": "34",
+      "legalDong": "수내동",
+      "jibun": "75",
+      "address": "경기도 성남분당구 수내동 75",
+      "pnu": "4113510200100750000",
+      "complexName": "푸른마을(쌍용)",
+      "households": 1164,
+      "approvedAt": "1992-06-05"
+    },
+    "41135200006250": {
+      "zone": "35",
+      "legalDong": "정자동",
+      "jibun": "29",
+      "address": "경기도 성남분당구 정자동 29",
+      "pnu": "4113510300100290000",
+      "complexName": "느티마을경남",
+      "households": 100,
+      "approvedAt": "1995-09-30"
+    },
+    "41135200006251": {
+      "zone": "35",
+      "legalDong": "정자동",
+      "jibun": "29",
+      "address": "경기도 성남분당구 정자동 29",
+      "pnu": "4113510300100290000",
+      "complexName": "느티마을선경",
+      "households": 100,
+      "approvedAt": "1995-09-30"
+    },
+    "41135120344898": {
+      "zone": "62",
+      "legalDong": "정자동",
+      "jibun": "101",
+      "address": "경기도 성남분당구 정자동 101",
+      "pnu": "4113510300101010000",
+      "complexName": "한솔마을(7단지영구임대)(주공711-712)",
+      "households": 248,
+      "approvedAt": "2015-05-14"
+    },
+    "41135100255492": {
+      "zone": "62",
+      "legalDong": "정자동",
+      "jibun": "101",
+      "address": "경기도 성남분당구 정자동 101",
+      "pnu": "4113510300101010000",
+      "complexName": "한솔마을(7단지영구임대)(주공701-710)",
+      "households": 1420,
+      "approvedAt": "1994-08-08"
+    },
+    "41135100006261": {
+      "zone": "37",
+      "legalDong": "정자동",
+      "jibun": "102",
+      "address": "경기도 성남분당구 정자동 102",
+      "pnu": "4113510300101020000",
+      "complexName": "한솔마을(4단지)(주공)",
+      "households": 1651,
+      "approvedAt": "1994-05-11"
+    },
+    "41135100006263": {
+      "zone": "38",
+      "legalDong": "정자동",
+      "jibun": "107",
+      "address": "경기도 성남분당구 정자동 107",
+      "pnu": "4113510300101070000",
+      "complexName": "한솔마을(3단지)(한일)",
+      "households": 416,
+      "approvedAt": "1993-10-18"
+    },
+    "41135100006262": {
+      "zone": "38",
+      "legalDong": "정자동",
+      "jibun": "110",
+      "address": "경기도 성남분당구 정자동 110",
+      "pnu": "4113510300101100000",
+      "complexName": "한솔마을(1단지)(청구)",
+      "households": 858,
+      "approvedAt": "1994-04-30"
+    },
+    "41135100006260": {
+      "zone": "38",
+      "legalDong": "정자동",
+      "jibun": "111",
+      "address": "경기도 성남분당구 정자동 111",
+      "pnu": "4113510300101110000",
+      "complexName": "한솔마을(2단지)(LG)",
+      "households": 598,
+      "approvedAt": "1995-06-19"
+    },
+    "41135100006254": {
+      "zone": "36",
+      "legalDong": "정자동",
+      "jibun": "121",
+      "address": "경기도 성남분당구 정자동 121",
+      "pnu": "4113510300101210000",
+      "complexName": "상록마을(3단지우성아파트)",
+      "households": 1762,
+      "approvedAt": "1994-06-29"
+    },
+    "41135100006252": {
+      "zone": "39",
+      "legalDong": "정자동",
+      "jibun": "124",
+      "address": "경기도 성남분당구 정자동 124",
+      "pnu": "4113510300101240000",
+      "complexName": "상록마을(라이프1차)",
+      "households": 466,
+      "approvedAt": "1994-06-29"
+    },
+    "41135100050356": {
+      "zone": "39",
+      "legalDong": "정자동",
+      "jibun": "125",
+      "address": "경기도 성남분당구 정자동 125",
+      "pnu": "4113510300101250000",
+      "complexName": "상록마을(라이프2차)",
+      "households": 284,
+      "approvedAt": "1994-06-29"
+    },
+    "41135100006259": {
+      "zone": "40",
+      "legalDong": "정자동",
+      "jibun": "191",
+      "address": "경기도 성남분당구 정자동 191",
+      "pnu": "4113510300101910000",
+      "complexName": "정든마을(6단지)(한진)",
+      "households": 298,
+      "approvedAt": "1995-06-13"
+    },
+    "41135100006257": {
+      "zone": "40",
+      "legalDong": "정자동",
+      "jibun": "192",
+      "address": "경기도 성남분당구 정자동 192",
+      "pnu": "4113510300101920000",
+      "complexName": "정든마을(5단지)(신화)",
+      "households": 564,
+      "approvedAt": "1995-06-03"
+    },
+    "41135100050374": {
+      "zone": "40",
+      "legalDong": "정자동",
+      "jibun": "192",
+      "address": "경기도 성남분당구 정자동 192",
+      "pnu": "4113510300101920000",
+      "complexName": "정든마을(8단지)(한진)",
+      "households": 512,
+      "approvedAt": "1995-06-13"
+    },
+    "41135100050369": {
+      "zone": "40",
+      "legalDong": "정자동",
+      "jibun": "194",
+      "address": "경기도 성남분당구 정자동 194",
+      "pnu": "4113510300101940000",
+      "complexName": "정든마을(7단지)(한진)",
+      "households": 382,
+      "approvedAt": "1994-12-02"
+    },
+    "41135100006258": {
+      "zone": "41",
+      "legalDong": "정자동",
+      "jibun": "197",
+      "address": "경기도 성남분당구 정자동 197",
+      "pnu": "4113510300101970000",
+      "complexName": "정든마을(4단지)(우성)",
+      "households": 270,
+      "approvedAt": "1995-01-14"
+    },
+    "41135100050359": {
+      "zone": "41",
+      "legalDong": "정자동",
+      "jibun": "198",
+      "address": "경기도 성남분당구 정자동 198",
+      "pnu": "4113510300101980000",
+      "complexName": "정든마을(6단지)(우성)",
+      "households": 706,
+      "approvedAt": "1994-06-29"
+    },
+    "41135100006256": {
+      "zone": "41",
+      "legalDong": "정자동",
+      "jibun": "198",
+      "address": "경기도 성남분당구 정자동 198",
+      "pnu": "4113510300101980000",
+      "complexName": "정든마을(2단지)(동아)",
+      "households": 706,
+      "approvedAt": "1995-05-24"
+    },
+    "41135100050262": {
+      "zone": "41",
+      "legalDong": "정자동",
+      "jibun": "200",
+      "address": "경기도 성남분당구 정자동 200",
+      "pnu": "4113510300102000000",
+      "complexName": "정든마을(1단지)(동아)",
+      "households": 300,
+      "approvedAt": "1995-04-24"
+    },
+    "41135100006293": {
+      "zone": "22",
+      "legalDong": "서현동",
+      "jibun": "87",
+      "address": "경기도 성남분당구 서현동 87",
+      "pnu": "4113510500100870000",
+      "complexName": "시범삼성",
+      "households": 817,
+      "approvedAt": "1991-09-30"
+    },
+    "41135100006297": {
+      "zone": "22",
+      "legalDong": "서현동",
+      "jibun": "87",
+      "address": "경기도 성남분당구 서현동 87",
+      "pnu": "4113510500100870000",
+      "complexName": "시범한신",
+      "households": 964,
+      "approvedAt": "1991-09-30"
+    },
+    "41135100006298": {
+      "zone": "22",
+      "legalDong": "서현동",
+      "jibun": "91",
+      "address": "경기도 성남분당구 서현동 91",
+      "pnu": "4113510500100910000",
+      "complexName": "시범한양",
+      "households": 2419,
+      "approvedAt": "1991-10-21"
+    },
+    "41135100006294": {
+      "zone": "23",
+      "legalDong": "서현동",
+      "jibun": "92",
+      "address": "경기도 성남분당구 서현동 92",
+      "pnu": "4113510500100920000",
+      "complexName": "시범현대",
+      "households": 1695,
+      "approvedAt": "1991-09-30"
+    },
+    "41135100006295": {
+      "zone": "23",
+      "legalDong": "서현동",
+      "jibun": "96",
+      "address": "경기도 성남분당구 서현동 96",
+      "pnu": "4113510500100960000",
+      "complexName": "시범우성",
+      "households": 1874,
+      "approvedAt": "1991-09-30"
+    },
+    "41135100006301": {
+      "zone": "24",
+      "legalDong": "서현동",
+      "jibun": "291",
+      "address": "경기도 성남분당구 서현동 291",
+      "pnu": "4113510500102910000",
+      "complexName": "효자촌(동아)",
+      "households": 648,
+      "approvedAt": "1992-07-25"
+    },
+    "41135100006305": {
+      "zone": "24",
+      "legalDong": "서현동",
+      "jibun": "292",
+      "address": "경기도 성남분당구 서현동 292",
+      "pnu": "4113510500102920000",
+      "complexName": "효자촌(임광)",
+      "households": 732,
+      "approvedAt": "1992-07-25"
+    },
+    "41135100006306": {
+      "zone": "24",
+      "legalDong": "서현동",
+      "jibun": "299",
+      "address": "경기도 성남분당구 서현동 299",
+      "pnu": "4113510500102990000",
+      "complexName": "효자촌(현대)",
+      "households": 710,
+      "approvedAt": "1992-05-30"
+    },
+    "41135100006304": {
+      "zone": "24",
+      "legalDong": "서현동",
+      "jibun": "301",
+      "address": "경기도 성남분당구 서현동 301",
+      "pnu": "4113510500103010000",
+      "complexName": "효자촌(삼환)",
+      "households": 632,
+      "approvedAt": "1992-05-29"
+    },
+    "41135100006287": {
+      "zone": "17",
+      "legalDong": "이매동",
+      "jibun": "99",
+      "address": "경기도 성남분당구 이매동 99",
+      "pnu": "4113510600100990000",
+      "complexName": "이매촌(삼환)",
+      "households": 572,
+      "approvedAt": "1994-09-29"
+    },
+    "41135100006286": {
+      "zone": "17",
+      "legalDong": "이매동",
+      "jibun": "100",
+      "address": "경기도 성남분당구 이매동 100",
+      "pnu": "4113510600101000000",
+      "complexName": "이매촌(삼성)",
+      "households": 1162,
+      "approvedAt": "1994-04-23"
+    },
+    "41135100006285": {
+      "zone": "18",
+      "legalDong": "이매동",
+      "jibun": "110",
+      "address": "경기도 성남분당구 이매동 110",
+      "pnu": "4113510600101100000",
+      "complexName": "이매촌(동신9)",
+      "households": 458,
+      "approvedAt": "1992-10-27"
+    },
+    "41135100006289": {
+      "zone": "18",
+      "legalDong": "이매동",
+      "jibun": "111",
+      "address": "경기도 성남분당구 이매동 111",
+      "pnu": "4113510600101110000",
+      "complexName": "이매촌(진흥)",
+      "households": 828,
+      "approvedAt": "1993-04-06"
+    },
+    "41135100006288": {
+      "zone": "19",
+      "legalDong": "이매동",
+      "jibun": "116",
+      "address": "경기도 성남분당구 이매동 116",
+      "pnu": "4113510600101160000",
+      "complexName": "이매촌(성지)",
+      "households": 304,
+      "approvedAt": "1992-09-28"
+    },
+    "41135100050259": {
+      "zone": "21",
+      "legalDong": "이매동",
+      "jibun": "117",
+      "address": "경기도 성남분당구 이매동 117",
+      "pnu": "4113510600101170000",
+      "complexName": "이매촌(동신3)",
+      "households": 460,
+      "approvedAt": "1992-10-27"
+    },
+    "41135100006284": {
+      "zone": "20",
+      "legalDong": "이매동",
+      "jibun": "121",
+      "address": "경기도 성남분당구 이매동 121",
+      "pnu": "4113510600101210000",
+      "complexName": "이매촌(동부코오롱)",
+      "households": 264,
+      "approvedAt": "1993-06-28"
+    },
+    "41135100006283": {
+      "zone": "20",
+      "legalDong": "이매동",
+      "jibun": "122",
+      "address": "경기도 성남분당구 이매동 122",
+      "pnu": "4113510600101220000",
+      "complexName": "이매촌(금강)",
+      "households": 588,
+      "approvedAt": "1992-07-25"
+    },
+    "41135100006290": {
+      "zone": "19",
+      "legalDong": "이매동",
+      "jibun": "123",
+      "address": "경기도 성남분당구 이매동 123",
+      "pnu": "4113510600101230000",
+      "complexName": "이매촌(청구)",
+      "households": 710,
+      "approvedAt": "1992-08-31"
+    },
+    "41135100006292": {
+      "zone": "21",
+      "legalDong": "이매동",
+      "jibun": "124",
+      "address": "경기도 성남분당구 이매동 124",
+      "pnu": "4113510600101240000",
+      "complexName": "이매촌(한신)",
+      "households": 1184,
+      "approvedAt": "1992-10-31"
+    },
+    "41135100006280": {
+      "zone": "15",
+      "legalDong": "이매동",
+      "jibun": "140",
+      "address": "경기도 성남분당구 이매동 140",
+      "pnu": "4113510600101400000",
+      "complexName": "아름마을(풍림)",
+      "households": 876,
+      "approvedAt": "1993-08-17"
+    },
+    "41135100006278": {
+      "zone": "15",
+      "legalDong": "이매동",
+      "jibun": "142",
+      "address": "경기도 성남분당구 이매동 142",
+      "pnu": "4113510600101420000",
+      "complexName": "아름마을(선경)",
+      "households": 370,
+      "approvedAt": "1993-10-18"
+    },
+    "41135100006282": {
+      "zone": "16",
+      "legalDong": "이매동",
+      "jibun": "143",
+      "address": "경기도 성남분당구 이매동 143",
+      "pnu": "4113510600101430000",
+      "complexName": "아름마을(효성)",
+      "households": 388,
+      "approvedAt": "1994-12-15"
+    },
+    "41135200006310": {
+      "zone": "S3",
+      "legalDong": "야탑동",
+      "jibun": "158",
+      "address": "경기도 성남분당구 야탑동 158",
+      "pnu": "4113510700101580000",
+      "complexName": "대진빌라",
+      "households": 75,
+      "approvedAt": "1994-12-07"
+    },
+    "41135100255512": {
+      "zone": "61",
+      "legalDong": "야탑동",
+      "jibun": "165",
+      "address": "경기도 성남분당구 야탑동 165",
+      "pnu": "4113510700101650000",
+      "complexName": "목련마을주공1단지",
+      "households": 1240,
+      "approvedAt": "1993-05-17"
+    },
+    "41135120346653": {
+      "zone": "61",
+      "legalDong": "야탑동",
+      "jibun": "165",
+      "address": "경기도 성남분당구 야탑동 165",
+      "pnu": "4113510700101650000",
+      "complexName": "목련마을1단지(111,112동)",
+      "households": 220,
+      "approvedAt": "2016-12-21"
+    },
+    "41135200006309": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "173",
+      "address": "경기도 성남분당구 야탑동 173",
+      "pnu": "4113510700101730000",
+      "complexName": "대원빌라(1단지)",
+      "households": 172,
+      "approvedAt": "1994-11-29"
+    },
+    "41135200006329": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "176",
+      "address": "경기도 성남분당구 야탑동 176",
+      "pnu": "4113510700101760000",
+      "complexName": "성환빌라",
+      "households": 136,
+      "approvedAt": "1995-02-25"
+    },
+    "41135200006331": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "177",
+      "address": "경기도 성남분당구 야탑동 177",
+      "pnu": "4113510700101770000",
+      "complexName": "목련마을자영빌라",
+      "households": 216,
+      "approvedAt": "1994-11-29"
+    },
+    "41135200006311": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "179",
+      "address": "경기도 성남분당구 야탑동 179",
+      "pnu": "4113510700101790000",
+      "complexName": "두원빌라(179)",
+      "households": 18,
+      "approvedAt": "1994-04-18"
+    },
+    "41135200006330": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "180",
+      "address": "경기도 성남분당구 야탑동 180",
+      "pnu": "4113510700101800000",
+      "complexName": "쌍용드래곤빌라",
+      "households": 18,
+      "approvedAt": "1995-03-10"
+    },
+    "41135200006328": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "181",
+      "address": "경기도 성남분당구 야탑동 181",
+      "pnu": "4113510700101810000",
+      "complexName": "삼정그린빌라",
+      "households": 16,
+      "approvedAt": "1996-05-30"
+    },
+    "41135200050258": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "182",
+      "address": "경기도 성남분당구 야탑동 182",
+      "pnu": "4113510700101820000",
+      "complexName": "두원빌라(182)",
+      "households": 124,
+      "approvedAt": "1994-11-30"
+    },
+    "41135200006327": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "183",
+      "address": "경기도 성남분당구 야탑동 183",
+      "pnu": "4113510700101830000",
+      "complexName": "미원빌라1",
+      "households": 108,
+      "approvedAt": "1994-09-26"
+    },
+    "41135200006326": {
+      "zone": "6",
+      "legalDong": "야탑동",
+      "jibun": "185",
+      "address": "경기도 성남분당구 야탑동 185",
+      "pnu": "4113510700101850000",
+      "complexName": "목련마을화성빌리지",
+      "households": 224,
+      "approvedAt": "1994-12-26"
+    },
+    "41135100006312": {
+      "zone": "3",
+      "legalDong": "야탑동",
+      "jibun": "205",
+      "address": "경기도 성남분당구 야탑동 205",
+      "pnu": "4113510700102050000",
+      "complexName": "매화마을(주공3)",
+      "households": 851,
+      "approvedAt": "1993-05-17"
+    },
+    "41135100053689": {
+      "zone": "4",
+      "legalDong": "야탑동",
+      "jibun": "211",
+      "address": "경기도 성남분당구 야탑동 211",
+      "pnu": "4113510700102110000",
+      "complexName": "매화마을(주공4)",
+      "households": 643,
+      "approvedAt": "1993-05-17"
+    },
+    "41135200006319": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "217",
+      "address": "경기도 성남분당구 야탑동 217",
+      "pnu": "4113510700102170000",
+      "complexName": "매화마을청구빌라",
+      "households": 136,
+      "approvedAt": "1995-06-02"
+    },
+    "41135200006320": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "218",
+      "address": "경기도 성남분당구 야탑동 218",
+      "pnu": "4113510700102180000",
+      "complexName": "매화마을현대",
+      "households": 126,
+      "approvedAt": "1994-11-29"
+    },
+    "41135200006318": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "218",
+      "address": "경기도 성남분당구 야탑동 218",
+      "pnu": "4113510700102180000",
+      "complexName": "매화마을벽산",
+      "households": 126,
+      "approvedAt": "1994-11-29"
+    },
+    "41135200006313": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "265",
+      "address": "경기도 성남분당구 야탑동 265",
+      "pnu": "4113510700102650000",
+      "complexName": "매화마을건영빌라",
+      "households": 248,
+      "approvedAt": "1995-01-20"
+    },
+    "41135200051475": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "266",
+      "address": "경기도 성남분당구 야탑동 266",
+      "pnu": "4113510700102660000",
+      "complexName": "매화마을건영빌라2",
+      "households": 120,
+      "approvedAt": "1995-03-31"
+    },
+    "41135200006317": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "266",
+      "address": "경기도 성남분당구 야탑동 266",
+      "pnu": "4113510700102660000",
+      "complexName": "매화마을동신빌라",
+      "households": 120,
+      "approvedAt": "1995-03-30"
+    },
+    "41135200006316": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "267",
+      "address": "경기도 성남분당구 야탑동 267",
+      "pnu": "4113510700102670000",
+      "complexName": "매화마을대창빌라",
+      "households": 112,
+      "approvedAt": "1995-07-31"
+    },
+    "41135200006321": {
+      "zone": "5",
+      "legalDong": "야탑동",
+      "jibun": "270",
+      "address": "경기도 성남분당구 야탑동 270",
+      "pnu": "4113510700102700000",
+      "complexName": "매화마을화성빌리지",
+      "households": 116,
+      "approvedAt": "1994-10-31"
+    },
+    "41135100006333": {
+      "zone": "1",
+      "legalDong": "야탑동",
+      "jibun": "330",
+      "address": "경기도 성남분당구 야탑동 330",
+      "pnu": "4113510700103300000",
+      "complexName": "장미마을(코오롱)1",
+      "households": 1082,
+      "approvedAt": "1993-02-24"
+    },
+    "41135100006332": {
+      "zone": "1",
+      "legalDong": "야탑동",
+      "jibun": "330",
+      "address": "경기도 성남분당구 야탑동 330",
+      "pnu": "4113510700103300000",
+      "complexName": "장미마을(동부)",
+      "households": 1134,
+      "approvedAt": "1993-02-24"
+    },
+    "41135100006334": {
+      "zone": "2",
+      "legalDong": "야탑동",
+      "jibun": "334",
+      "address": "경기도 성남분당구 야탑동 334",
+      "pnu": "4113510700103340000",
+      "complexName": "장미마을(현대)",
+      "households": 2136,
+      "approvedAt": "1993-04-28"
+    },
+    "41135100006336": {
+      "zone": "10",
+      "legalDong": "야탑동",
+      "jibun": "510",
+      "address": "경기도 성남분당구 야탑동 510",
+      "pnu": "4113510700105100000",
+      "complexName": "탑마을(경향)",
+      "households": 294,
+      "approvedAt": "1993-06-30"
+    },
+    "41135100006341": {
+      "zone": "10",
+      "legalDong": "야탑동",
+      "jibun": "511",
+      "address": "경기도 성남분당구 야탑동 511",
+      "pnu": "4113510700105110000",
+      "complexName": "탑마을(쌍용)1",
+      "households": 292,
+      "approvedAt": "1993-06-30"
+    },
+    "41135100006337": {
+      "zone": "10",
+      "legalDong": "야탑동",
+      "jibun": "511",
+      "address": "경기도 성남분당구 야탑동 511",
+      "pnu": "4113510700105110000",
+      "complexName": "탑마을(기산)1",
+      "households": 288,
+      "approvedAt": "1993-06-30"
+    },
+    "41135200006344": {
+      "zone": "S2",
+      "legalDong": "야탑동",
+      "jibun": "512",
+      "address": "경기도 성남분당구 야탑동 512",
+      "pnu": "4113510700105120000",
+      "complexName": "탑마을동아",
+      "households": 115,
+      "approvedAt": "1994-11-30"
+    },
+    "41135100006339": {
+      "zone": "11",
+      "legalDong": "야탑동",
+      "jibun": "517",
+      "address": "경기도 성남분당구 야탑동 517",
+      "pnu": "4113510700105170000",
+      "complexName": "탑마을(벽산)",
+      "households": 646,
+      "approvedAt": "1994-02-24"
+    },
+    "41135100006335": {
+      "zone": "11",
+      "legalDong": "야탑동",
+      "jibun": "525",
+      "address": "경기도 성남분당구 야탑동 525",
+      "pnu": "4113510700105250000",
+      "complexName": "탑마을(경남)1",
+      "households": 884,
+      "approvedAt": "1994-02-24"
+    },
+    "41135100006343": {
+      "zone": "10",
+      "legalDong": "야탑동",
+      "jibun": "530",
+      "address": "경기도 성남분당구 야탑동 530",
+      "pnu": "4113510700105300000",
+      "complexName": "탑마을(진덕)",
+      "households": 292,
+      "approvedAt": "1993-06-30"
+    },
+    "41135100006338": {
+      "zone": "9",
+      "legalDong": "야탑동",
+      "jibun": "535",
+      "address": "경기도 성남분당구 야탑동 535",
+      "pnu": "4113510700105350000",
+      "complexName": "탑마을(대우)",
+      "households": 654,
+      "approvedAt": "1992-12-26"
+    },
+    "41135100006340": {
+      "zone": "9",
+      "legalDong": "야탑동",
+      "jibun": "536",
+      "address": "경기도 성남분당구 야탑동 536",
+      "pnu": "4113510700105360000",
+      "complexName": "탑마을(선경)1",
+      "households": 976,
+      "approvedAt": "1992-08-22"
+    },
+    "41135100006352": {
+      "zone": "45",
+      "legalDong": "금곡동",
+      "jibun": "125",
+      "address": "경기도 성남분당구 금곡동 125",
+      "pnu": "4113511100101250000",
+      "complexName": "청솔마을(공무원)",
+      "households": 474,
+      "approvedAt": "1994-11-09"
+    },
+    "41135100255543": {
+      "zone": "63",
+      "legalDong": "금곡동",
+      "jibun": "126",
+      "address": "경기도 성남분당구 금곡동 126",
+      "pnu": "4113511100101260000",
+      "complexName": "청솔마을(주공6단지영구임대)",
+      "households": 1250,
+      "approvedAt": "1994-08-19"
+    },
+    "41135100006354": {
+      "zone": "45",
+      "legalDong": "금곡동",
+      "jibun": "132",
+      "address": "경기도 성남분당구 금곡동 132",
+      "pnu": "4113511100101320000",
+      "complexName": "청솔마을(동아)",
+      "households": 204,
+      "approvedAt": "1995-02-25"
+    },
+    "41135100006359": {
+      "zone": "45",
+      "legalDong": "금곡동",
+      "jibun": "133",
+      "address": "경기도 성남분당구 금곡동 133",
+      "pnu": "4113511100101330000",
+      "complexName": "청솔마을(주공9단지)",
+      "households": 1020,
+      "approvedAt": "1995-09-21"
+    },
+    "41135100006353": {
+      "zone": "46",
+      "legalDong": "금곡동",
+      "jibun": "141",
+      "address": "경기도 성남분당구 금곡동 141",
+      "pnu": "4113511100101410000",
+      "complexName": "청솔마을(대원)",
+      "households": 820,
+      "approvedAt": "1994-05-27"
+    },
+    "41135100006356": {
+      "zone": "46",
+      "legalDong": "금곡동",
+      "jibun": "143",
+      "address": "경기도 성남분당구 금곡동 143",
+      "pnu": "4113511100101430000",
+      "complexName": "청솔마을(성원)",
+      "households": 454,
+      "approvedAt": "1994-08-06"
+    },
+    "41135100006358": {
+      "zone": "43",
+      "legalDong": "금곡동",
+      "jibun": "180",
+      "address": "경기도 성남분당구 금곡동 180",
+      "pnu": "4113511100101800000",
+      "complexName": "청솔마을(유천)",
+      "households": 624,
+      "approvedAt": "1995-11-04"
+    },
+    "41135100006360": {
+      "zone": "43",
+      "legalDong": "금곡동",
+      "jibun": "181",
+      "address": "경기도 성남분당구 금곡동 181",
+      "pnu": "4113511100101810000",
+      "complexName": "청솔마을(한라)",
+      "households": 768,
+      "approvedAt": "1995-12-02"
+    },
+    "41135200006371": {
+      "zone": "47",
+      "legalDong": "구미동",
+      "jibun": "12",
+      "address": "경기도 성남분당구 구미동 12",
+      "pnu": "4113511400100120000",
+      "complexName": "까치마을건영빌라5단지",
+      "households": 208,
+      "approvedAt": "1995-06-22"
+    },
+    "41135200050162": {
+      "zone": "47",
+      "legalDong": "구미동",
+      "jibun": "13",
+      "address": "경기도 성남분당구 구미동 13",
+      "pnu": "4113511400100130000",
+      "complexName": "까치마을건영빌라6단지",
+      "households": 256,
+      "approvedAt": "1995-06-23"
+    },
+    "41135200006372": {
+      "zone": "47",
+      "legalDong": "구미동",
+      "jibun": "20",
+      "address": "경기도 성남분당구 구미동 20",
+      "pnu": "4113511400100200000",
+      "complexName": "까치마을금성백조",
+      "households": 112,
+      "approvedAt": "1995-03-30"
+    },
+    "41135200050161": {
+      "zone": "47",
+      "legalDong": "구미동",
+      "jibun": "22",
+      "address": "경기도 성남분당구 구미동 22",
+      "pnu": "4113511400100220000",
+      "complexName": "까치마을건영빌라3단지",
+      "households": 76,
+      "approvedAt": "1995-06-07"
+    },
+    "41135100050507": {
+      "zone": "48",
+      "legalDong": "구미동",
+      "jibun": "63",
+      "address": "경기도 성남분당구 구미동 63",
+      "pnu": "4113511400100630000",
+      "complexName": "까치마을(4단지)(선경)",
+      "households": 550,
+      "approvedAt": "1995-07-28"
+    },
+    "41135100006366": {
+      "zone": "48",
+      "legalDong": "구미동",
+      "jibun": "63",
+      "address": "경기도 성남분당구 구미동 63",
+      "pnu": "4113511400100630000",
+      "complexName": "까치마을(4단지)(롯데)",
+      "households": 574,
+      "approvedAt": "1995-07-28"
+    },
+    "41135100006368": {
+      "zone": "48",
+      "legalDong": "구미동",
+      "jibun": "66",
+      "address": "경기도 성남분당구 구미동 66",
+      "pnu": "4113511400100660000",
+      "complexName": "까치마을(3단지)(신원)",
+      "households": 882,
+      "approvedAt": "1995-08-30"
+    },
+    "41135100050512": {
+      "zone": "49",
+      "legalDong": "구미동",
+      "jibun": "77",
+      "address": "경기도 성남분당구 구미동 77",
+      "pnu": "4113511400100770000",
+      "complexName": "까치마을(1단지)(대우롯데선경)",
+      "households": 976,
+      "approvedAt": "1995-11-25"
+    },
+    "41135100006370": {
+      "zone": "49",
+      "legalDong": "구미동",
+      "jibun": "88",
+      "address": "경기도 성남분당구 구미동 88",
+      "pnu": "4113511400100880000",
+      "complexName": "까치마을(2단지)(주공)",
+      "households": 768,
+      "approvedAt": "1995-04-24"
+    },
+    "41135100006410": {
+      "zone": "52",
+      "legalDong": "구미동",
+      "jibun": "110",
+      "address": "경기도 성남분당구 구미동 110",
+      "pnu": "4113511400101100000",
+      "complexName": "하얀마을(5단지)(주공)",
+      "households": 779,
+      "approvedAt": "1995-08-04"
+    },
+    "41135100255558": {
+      "zone": "64",
+      "legalDong": "구미동",
+      "jibun": "112",
+      "address": "경기도 성남분당구 구미동 112",
+      "pnu": "4113511400101120000",
+      "complexName": "하얀마을(6단지)(공공임대)",
+      "households": 1489,
+      "approvedAt": "1996-05-02"
+    },
+    "41135100006387": {
+      "zone": "54",
+      "legalDong": "구미동",
+      "jibun": "201",
+      "address": "경기도 성남분당구 구미동 201",
+      "pnu": "4113511400102010000",
+      "complexName": "무지개(3단지)(신한)",
+      "households": 482,
+      "approvedAt": "1996-02-05"
+    },
+    "41135100006381": {
+      "zone": "54",
+      "legalDong": "구미동",
+      "jibun": "201",
+      "address": "경기도 성남분당구 구미동 201",
+      "pnu": "4113511400102010000",
+      "complexName": "무지개(3단지)(건영)",
+      "households": 482,
+      "approvedAt": "1996-02-05"
+    },
+    "41135100006388": {
+      "zone": "55",
+      "legalDong": "구미동",
+      "jibun": "202",
+      "address": "경기도 성남분당구 구미동 202",
+      "pnu": "4113511400102020000",
+      "complexName": "무지개(2단지)(엘지)",
+      "households": 888,
+      "approvedAt": "1995-08-17"
+    },
+    "41135100006383": {
+      "zone": "55",
+      "legalDong": "구미동",
+      "jibun": "211",
+      "address": "경기도 성남분당구 구미동 211",
+      "pnu": "4113511400102110000",
+      "complexName": "무지개(1단지)(대림)",
+      "households": 778,
+      "approvedAt": "1995-07-07"
+    },
+    "41135100006390": {
+      "zone": "57",
+      "legalDong": "구미동",
+      "jibun": "212",
+      "address": "경기도 성남분당구 구미동 212",
+      "pnu": "4113511400102120000",
+      "complexName": "무지개(12단지)(주공뜨란체)",
+      "households": 905,
+      "approvedAt": "1995-07-07"
+    },
+    "41135100006382": {
+      "zone": "57",
+      "legalDong": "구미동",
+      "jibun": "213",
+      "address": "경기도 성남분당구 구미동 213",
+      "pnu": "4113511400102130000",
+      "complexName": "무지개(11단지)(금강센테리움)",
+      "households": 216,
+      "approvedAt": "1995-09-01"
+    },
+    "41135100006391": {
+      "zone": "56",
+      "legalDong": "구미동",
+      "jibun": "221",
+      "address": "경기도 성남분당구 구미동 221",
+      "pnu": "4113511400102210000",
+      "complexName": "무지개(5단지)(청구)",
+      "households": 932,
+      "approvedAt": "1995-07-01"
+    },
+    "41135100050166": {
+      "zone": "58",
+      "legalDong": "구미동",
+      "jibun": "222",
+      "address": "경기도 성남분당구 구미동 222",
+      "pnu": "4113511400102220000",
+      "complexName": "무지개(10단지)(건영)",
+      "households": 248,
+      "approvedAt": "1996-02-26"
+    },
+    "41135100006386": {
+      "zone": "58",
+      "legalDong": "구미동",
+      "jibun": "222",
+      "address": "경기도 성남분당구 구미동 222",
+      "pnu": "4113511400102220000",
+      "complexName": "무지개(10단지)(삼성)",
+      "households": 250,
+      "approvedAt": "1996-02-26"
+    },
+    "41135100050168": {
+      "zone": "59",
+      "legalDong": "구미동",
+      "jibun": "225",
+      "address": "경기도 성남분당구 구미동 225",
+      "pnu": "4113511400102250000",
+      "complexName": "무지개(6단지)(건영)",
+      "households": 208,
+      "approvedAt": "1995-08-31"
+    },
+    "41135100006384": {
+      "zone": "60",
+      "legalDong": "구미동",
+      "jibun": "240",
+      "address": "경기도 성남분당구 구미동 240",
+      "pnu": "4113511400102400000",
+      "complexName": "무지개(9단지)(동아)",
+      "households": 132,
+      "approvedAt": "1995-06-26"
+    },
+    "41135100006385": {
+      "zone": "59",
+      "legalDong": "구미동",
+      "jibun": "242",
+      "address": "경기도 성남분당구 구미동 242",
+      "pnu": "4113511400102420000",
+      "complexName": "무지개(7단지)(라이프)",
+      "households": 222,
+      "approvedAt": "1995-11-30"
+    },
+    "41135100006389": {
+      "zone": "60",
+      "legalDong": "구미동",
+      "jibun": "243",
+      "address": "경기도 성남분당구 구미동 243",
+      "pnu": "4113511400102430000",
+      "complexName": "무지개(8단지)(제일)",
+      "households": 172,
+      "approvedAt": "1995-07-27"
+    }
+  }
+}

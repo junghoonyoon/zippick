@@ -1,0 +1,1150 @@
+{
+  "checkedAt": "2026-12-18",
+  "indexUrl": "https://www.eum.go.kr/web/gs/gv/gvGosiList.jsp?zonenm=%C6%AF%BA%B0%C1%A4%BA%F1&listSize=100",
+  "zones": {
+    "평촌 A-17구역": {
+      "name": "평촌 A-17구역",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://m.anyang.go.kr/DATA/contents/main/gongyak/2-13.pdf#page=3"
+      },
+      "designation": {
+        "number": "경기도 안양시 고시 제2025-279호",
+        "date": "2025-12-30",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628545",
+        "title": "평촌신도시 특별정비예정구역(A-17) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+      },
+      "trustee": {
+        "number": "경기도 안양시 고시 제2026-75호",
+        "date": "2026-04-27",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634878",
+        "title": "평촌신도시 특별정비구역(A-17) 사업시행자 지정 고시"
+      },
+      "projectType": "reconstruction"
+    },
+    "평촌 A-18구역": {
+      "name": "평촌 A-18구역",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://m.anyang.go.kr/DATA/contents/main/gongyak/2-13.pdf#page=3"
+      },
+      "designation": {
+        "number": "경기도 안양시 고시 제2025-277호",
+        "date": "2025-12-30",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628544",
+        "title": "특별정비예정구역(A-18) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+      },
+      "trustee": {
+        "number": "경기도 안양시 고시 제2026-77호",
+        "date": "2026-04-27",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634888",
+        "title": "평촌신도시 특별정비구역(A-18) 사업시행자 지정 고시"
+      },
+      "projectType": "reconstruction"
+    },
+    "평촌 A-19구역": {
+      "name": "평촌 A-19구역",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://m.anyang.go.kr/DATA/contents/main/gongyak/2-13.pdf#page=3"
+      },
+      "designation": {
+        "number": "경기도 안양시 고시 제2026-180호",
+        "date": "2026-09-18",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=641456",
+        "title": "평촌신도시 특별정비예정구역(A-19) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+      },
+      "projectType": "reconstruction"
+    },
+    "산본 9-2구역": {
+      "name": "산본 9-2구역",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.molit.go.kr/USR/NEWS/dtl.jsp?id=95090410"
+      },
+      "designation": {
+        "number": "경기도 군포시 고시 제2025-167호",
+        "date": "2025-12-23",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=625924",
+        "title": "군포 산본 9-2구역 재건축사업 특별정비계획 결정 및  특별정비구역 지정 및 지형도면 고시"
+      },
+      "projectType": "reconstruction",
+      "trustee": {
+        "number": "경기도 군포시 고시 제2026-33호",
+        "date": "2026-03-19",
+        "url": "https://tongtong.lh.or.kr/nohu/aps/10156/api/aps/ancmntPbanc/download?atchFileDtlId=250&pstNo=64",
+        "title": "군포 산본 9-2구역 재건축사업 사업시행자(한국토지주택공사) 지정 고시"
+      }
+    },
+    "산본 11구역": {
+      "name": "산본 11구역",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.molit.go.kr/USR/NEWS/dtl.jsp?id=95090410"
+      },
+      "designation": {
+        "number": "경기도 군포시 고시 제2025-168호",
+        "date": "2025-12-23",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=625925",
+        "title": "군포 산본 11구역 재건축사업 특별정비계획 결정 및  특별정비구역 지정 및 지형도면 고시"
+      },
+      "projectType": "reconstruction",
+      "trustee": {
+        "number": "경기도 군포시 고시 제2026-36호",
+        "date": "2026-03-27",
+        "url": "https://tongtong.lh.or.kr/nohu/aps/10156/api/aps/ancmntPbanc/download?atchFileDtlId=249&pstNo=65",
+        "title": "군포 산본 11구역 재건축사업 사업시행자(한국토지주택공사) 지정 고시"
+      }
+    },
+    "중동 은하마을": {
+      "name": "중동 은하마을",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.bucheon.go.kr/site/homepage/menu/viewMenu?menuid=173002001004"
+      },
+      "designation": {
+        "number": "경기도 부천시 고시 제2026-107호",
+        "date": "2026-06-15",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=636087",
+        "title": "은하마을 노후계획도시 특별정비계획 결정 및 특별정비구역·선도지구 지정, 지형도면 고시"
+      },
+      "trustee": {
+        "number": "경기도 부천시 고시 제2026-144호",
+        "date": "2026-08-03",
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=643323",
+        "title": "은하마을 특별정비구역 사업시행자 지정 고시"
+      },
+      "projectType": "reconstruction"
+    },
+    "중동 반달마을A": {
+      "name": "중동 반달마을A",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.bucheon.go.kr/site/homepage/menu/viewMenu?menuid=173002001004"
+      }
+    },
+    "일산 후곡마을 7구역": {
+      "name": "일산 후곡마을 7구역",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20241127151711650&q_estnColumn1=All"
+      },
+      "hearing": {
+        "date": "2026-08-26",
+        "url": "https://www.goyangcouncil.go.kr/committee/C801/billview.do?uid=4837"
+      }
+    },
+    "일산 백송마을 1·2·3·5단지": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20241127151711650&q_estnColumn1=All"
+      },
+      "designation": {
+        "number": "고양시 고시 제2026-352호",
+        "date": "2026-12-18",
+        "url": "https://eminwon.goyang.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do?context=NTIS&homepage_pbs_yn=Y&jndinm=OfrNotAncmtEJB&method=selectOfrNotAncmt&methodnm=selectOfrNotAncmtRegst&subCheck=Y&not_ancmt_mgt_no=151847",
+        "title": "일산 노후계획도시 아파트21구역(백송마을1,2,3,5단지) 특별정비계획 결정, 특별정비구역(선도지구) 지정 및 지형도면고시"
+      },
+      "projectType": "reconstruction"
+    },
+    "일산 강촌마을 3·5·7·8단지": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20241127151711650&q_estnColumn1=All"
+      }
+    },
+    "일산 정발마을 2·3단지": {
+      "name": "일산 정발마을 2·3단지",
+      "pilot": {
+        "date": "2024-11-27",
+        "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20241127151711650&q_estnColumn1=All"
+      }
+    },
+    "일산 강촌·백마마을 16구역": {
+      "name": "일산 강촌·백마마을 16구역",
+      "hearing": {
+        "date": "2026-08-26",
+        "url": "https://www.goyangcouncil.go.kr/committee/C801/billview.do?uid=4838"
+      }
+    },
+    "인천 구월 B1구역": {
+      "name": "인천 구월 B1구역",
+      "pilot": {
+        "date": "2026-08-25",
+        "url": "https://www.incheon.go.kr/IC010205/view?repSeq=DOM_0000000015394292"
+      }
+    },
+    "인천 연수·선학 A7구역": {
+      "name": "인천 연수·선학 A7구역",
+      "pilot": {
+        "date": "2026-08-25",
+        "url": "https://www.incheon.go.kr/IC010205/view?repSeq=DOM_0000000015394292"
+      }
+    },
+    "인천 연수·선학 A12구역": {
+      "name": "인천 연수·선학 A12구역",
+      "pilot": {
+        "date": "2026-08-25",
+        "url": "https://www.incheon.go.kr/IC010205/view?repSeq=DOM_0000000015394292"
+      }
+    },
+    "인천 만수 A4구역": {
+      "name": "인천 만수 A4구역",
+      "pilot": {
+        "date": "2026-08-25",
+        "url": "https://www.incheon.go.kr/IC010205/view?repSeq=DOM_0000000015394292"
+      }
+    },
+    "인천 갈산·부평·부개 A3구역": {
+      "name": "인천 갈산·부평·부개 A3구역",
+      "pilot": {
+        "date": "2026-08-25",
+        "url": "https://www.incheon.go.kr/IC010205/view?repSeq=DOM_0000000015394292"
+      }
+    },
+    "인천 계산 A5구역": {
+      "name": "인천 계산 A5구역",
+      "pilot": {
+        "date": "2026-08-25",
+        "url": "https://www.incheon.go.kr/IC010205/view?repSeq=DOM_0000000015394292"
+      }
+    },
+    "부산 화명·금곡 12구역": {
+      "name": "부산 화명·금곡 12구역",
+      "pilot": {
+        "date": "2025-12-12",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148956408"
+      }
+    },
+    "부산 해운대 2구역": {
+      "name": "부산 해운대 2구역",
+      "pilot": {
+        "date": "2025-12-12",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148956408"
+      }
+    },
+    "대전 둔산 13구역": {
+      "name": "대전 둔산 13구역",
+      "pilot": {
+        "date": "2026-07-16",
+        "url": "https://www.daejeon.go.kr/its/ItsdjNormalboardView.do?boardGubun=itsdj02&boardSeq=3861&menuSeq=5942&pageIndex=1"
+      }
+    },
+    "대전 둔산 14구역": {
+      "name": "대전 둔산 14구역",
+      "pilot": {
+        "date": "2026-07-16",
+        "url": "https://www.daejeon.go.kr/its/ItsdjNormalboardView.do?boardGubun=itsdj02&boardSeq=3861&menuSeq=5942&pageIndex=1"
+      }
+    },
+    "대전 송촌 6구역": {
+      "name": "대전 송촌 6구역",
+      "pilot": {
+        "date": "2026-07-16",
+        "url": "https://www.daejeon.go.kr/its/ItsdjNormalboardView.do?boardGubun=itsdj02&boardSeq=3861&menuSeq=5942&pageIndex=1"
+      }
+    }
+  },
+  "members": {
+    "26320100004340": {
+      "name": "부산 화명·금곡 12구역",
+      "address": "부산광역시 북구 화명동 2288",
+      "pnu": "2632010200122880000",
+      "complexName": "코오롱하늘채2차",
+      "households": 1344,
+      "approvedAt": "2002-12-06"
+    },
+    "26320100004341": {
+      "name": "부산 화명·금곡 12구역",
+      "address": "부산광역시 북구 화명동 2290",
+      "pnu": "2632010200122900000",
+      "complexName": "코오롱하늘채1차",
+      "households": 1280,
+      "approvedAt": "2002-04-20"
+    },
+    "26350100004528": {
+      "name": "부산 해운대 2구역",
+      "address": "부산광역시 해운대구 좌동 1394",
+      "pnu": "2635010700113940000",
+      "complexName": "두산1차아파트",
+      "households": 1422,
+      "approvedAt": "1996-11-30"
+    },
+    "26350100004518": {
+      "name": "부산 해운대 2구역",
+      "address": "부산광역시 해운대구 좌동 1396",
+      "pnu": "2635010700113960000",
+      "complexName": "대림",
+      "households": 1424,
+      "approvedAt": "1996-12-13"
+    },
+    "26350100004539": {
+      "name": "부산 해운대 2구역",
+      "address": "부산광역시 해운대구 좌동 1398",
+      "pnu": "2635010700113980000",
+      "complexName": "엘지",
+      "households": 1848,
+      "approvedAt": "1996-10-29"
+    },
+    "28177100005513": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-3",
+      "pnu": "2817710600100130003",
+      "complexName": "동아(관교동아)",
+      "households": 390,
+      "approvedAt": "1990-10-12"
+    },
+    "28177100005514": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-6",
+      "pnu": "2817710600100130006",
+      "complexName": "삼환1(관교삼환나우빌)",
+      "households": 352,
+      "approvedAt": "1992-04-21"
+    },
+    "28177100005517": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-7",
+      "pnu": "2817710600100130007",
+      "complexName": "쌍용",
+      "households": 464,
+      "approvedAt": "1991-07-16"
+    },
+    "28177100005519": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-8",
+      "pnu": "2817710600100130008",
+      "complexName": "풍림",
+      "households": 300,
+      "approvedAt": "1991-02-01"
+    },
+    "28177100005515": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-9",
+      "pnu": "2817710600100130009",
+      "complexName": "성지",
+      "households": 420,
+      "approvedAt": "1991-08-12"
+    },
+    "28177100050171": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-10",
+      "pnu": "2817710600100130010",
+      "complexName": "삼환2(삼환관교2단지)",
+      "households": 410,
+      "approvedAt": "1991-11-28"
+    },
+    "28177100005512": {
+      "name": "인천 구월 B1구역",
+      "address": "인천광역시 미추홀구 관교동 13-11",
+      "pnu": "2817710600100130011",
+      "complexName": "동부(관교동부)",
+      "households": 420,
+      "approvedAt": "1991-09-19"
+    },
+    "28185100009603": {
+      "name": "인천 연수·선학 A12구역",
+      "address": "인천광역시 연수구 동춘동 917",
+      "pnu": "2818510500109170000",
+      "complexName": "롯데",
+      "households": 320,
+      "approvedAt": "1993-08-30"
+    },
+    "28185100009608": {
+      "name": "인천 연수·선학 A12구역",
+      "address": "인천광역시 연수구 동춘동 918",
+      "pnu": "2818510500109180000",
+      "complexName": "조흥",
+      "households": 97,
+      "approvedAt": "1997-02-20"
+    },
+    "28185100009612": {
+      "name": "인천 연수·선학 A12구역",
+      "address": "인천광역시 연수구 동춘동 922",
+      "pnu": "2818510500109220000",
+      "complexName": "풍림3",
+      "households": 440,
+      "approvedAt": "1993-12-17"
+    },
+    "28185100009617": {
+      "name": "인천 연수·선학 A7구역",
+      "address": "인천광역시 연수구 동춘동 928",
+      "pnu": "2818510500109280000",
+      "complexName": "현대1",
+      "households": 1040,
+      "approvedAt": "1993-01-21"
+    },
+    "28185100009611": {
+      "name": "인천 연수·선학 A7구역",
+      "address": "인천광역시 연수구 동춘동 929",
+      "pnu": "2818510500109290000",
+      "complexName": "풍림2",
+      "households": 1200,
+      "approvedAt": "1993-06-28"
+    },
+    "28185100009604": {
+      "name": "인천 연수·선학 A7구역",
+      "address": "인천광역시 연수구 동춘동 931",
+      "pnu": "2818510500109310000",
+      "complexName": "무지개마을",
+      "households": 1068,
+      "approvedAt": "1995-08-26"
+    },
+    "28185100009615": {
+      "name": "인천 연수·선학 A7구역",
+      "address": "인천광역시 연수구 동춘동 932",
+      "pnu": "2818510500109320000",
+      "complexName": "한양2",
+      "households": 1440,
+      "approvedAt": "1994-06-29"
+    },
+    "28200100009052": {
+      "name": "인천 만수 A4구역",
+      "address": "인천광역시 남동구 만수동 1036",
+      "pnu": "2820010300110360000",
+      "complexName": "진흥(1036)",
+      "households": 300,
+      "approvedAt": "1991-10-31"
+    },
+    "28200100009057": {
+      "name": "인천 만수 A4구역",
+      "address": "인천광역시 남동구 만수동 1037",
+      "pnu": "2820010300110370000",
+      "complexName": "현대",
+      "households": 560,
+      "approvedAt": "1992-10-08"
+    },
+    "28200100009030": {
+      "name": "인천 만수 A4구역",
+      "address": "인천광역시 남동구 만수동 1038",
+      "pnu": "2820010300110380000",
+      "complexName": "삼익세라믹",
+      "households": 256,
+      "approvedAt": "1992-08-31"
+    },
+    "28200100009018": {
+      "name": "인천 만수 A4구역",
+      "address": "인천광역시 남동구 만수동 1048",
+      "pnu": "2820010300110480000",
+      "complexName": "금호타운",
+      "households": 414,
+      "approvedAt": "1992-10-05"
+    },
+    "28237100005783": {
+      "name": "인천 갈산·부평·부개 A3구역",
+      "address": "인천광역시 부평구 부개동 477",
+      "pnu": "2823710700104770000",
+      "complexName": "욱일",
+      "households": 468,
+      "approvedAt": "1988-10-29"
+    },
+    "28237100005762": {
+      "name": "인천 갈산·부평·부개 A3구역",
+      "address": "인천광역시 부평구 부개동 477-1",
+      "pnu": "2823710700104770001",
+      "complexName": "대동",
+      "households": 708,
+      "approvedAt": "1988-10-29"
+    },
+    "28237100005765": {
+      "name": "인천 갈산·부평·부개 A3구역",
+      "address": "인천광역시 부평구 부개동 477-2",
+      "pnu": "2823710700104770002",
+      "complexName": "대진",
+      "households": 258,
+      "approvedAt": "1988-11-29"
+    },
+    "28237100005761": {
+      "name": "인천 갈산·부평·부개 A3구역",
+      "address": "인천광역시 부평구 부개동 477-3",
+      "pnu": "2823710700104770003",
+      "complexName": "뉴서울",
+      "households": 1140,
+      "approvedAt": "1989-09-19"
+    },
+    "28237100005767": {
+      "name": "인천 갈산·부평·부개 A3구역",
+      "address": "인천광역시 부평구 부개동 477-5",
+      "pnu": "2823710700104770005",
+      "complexName": "동아",
+      "households": 384,
+      "approvedAt": "1988-10-15"
+    },
+    "28245100009555": {
+      "name": "인천 계산 A5구역",
+      "address": "인천광역시 계양구 작전동 580",
+      "pnu": "2824510300105800000",
+      "complexName": "현대2-2차",
+      "households": 904,
+      "approvedAt": "1993-12-27"
+    },
+    "28245100009554": {
+      "name": "인천 계산 A5구역",
+      "address": "인천광역시 계양구 작전동 580",
+      "pnu": "2824510300105800000",
+      "complexName": "현대2-1차",
+      "households": 840,
+      "approvedAt": "1991-10-15"
+    },
+    "28245100009503": {
+      "name": "인천 계산 A5구역",
+      "address": "인천광역시 계양구 작전동 915-1",
+      "pnu": "2824510300109150001",
+      "complexName": "까치마을태화",
+      "households": 1004,
+      "approvedAt": "1997-11-14"
+    },
+    "28245100009504": {
+      "name": "인천 계산 A5구역",
+      "address": "인천광역시 계양구 작전동 915-1",
+      "pnu": "2824510300109150001",
+      "complexName": "까치마을한진",
+      "households": 670,
+      "approvedAt": "1997-11-14"
+    },
+    "30170100011629": {
+      "name": "대전 둔산 14구역",
+      "address": "대전광역시 서구 탄방동 834",
+      "pnu": "3017010600108340000",
+      "complexName": "한가람",
+      "households": 1380,
+      "approvedAt": "1991-11-30"
+    },
+    "30170100011626": {
+      "name": "대전 둔산 14구역",
+      "address": "대전광역시 서구 탄방동 835",
+      "pnu": "3017010600108350000",
+      "complexName": "공작한양",
+      "households": 1074,
+      "approvedAt": "1992-04-01"
+    },
+    "30170100011673": {
+      "name": "대전 둔산 13구역",
+      "address": "대전광역시 서구 둔산동 1509",
+      "pnu": "3017011200115090000",
+      "complexName": "크로바",
+      "households": 1632,
+      "approvedAt": "1992-12-07"
+    },
+    "30170100011668": {
+      "name": "대전 둔산 13구역",
+      "address": "대전광역시 서구 둔산동 1510",
+      "pnu": "3017011200115100000",
+      "complexName": "목련",
+      "households": 1166,
+      "approvedAt": "1993-05-19"
+    },
+    "30230100011743": {
+      "name": "대전 송촌 6구역",
+      "address": "대전광역시 대덕구 법동 190",
+      "pnu": "3023010800101900000",
+      "complexName": "삼익소월",
+      "households": 810,
+      "approvedAt": "1993-07-03"
+    },
+    "30230100011742": {
+      "name": "대전 송촌 6구역",
+      "address": "대전광역시 대덕구 법동 191-1",
+      "pnu": "3023010800101910001",
+      "complexName": "보람",
+      "households": 1735,
+      "approvedAt": "1995-05-19"
+    },
+    "41173100006703": {
+      "name": "평촌 A-17구역",
+      "address": "경기도 안양동안구 평촌동 932-2",
+      "pnu": "4117310300109320002",
+      "complexName": "꿈마을금호",
+      "households": 250,
+      "approvedAt": "1993-09-17"
+    },
+    "41173100006720": {
+      "name": "평촌 A-17구역",
+      "address": "경기도 안양동안구 평촌동 932-4",
+      "pnu": "4117310300109320004",
+      "complexName": "꿈마을한신",
+      "households": 566,
+      "approvedAt": "1993-08-28"
+    },
+    "41173100006704": {
+      "name": "평촌 A-17구역",
+      "address": "경기도 안양동안구 평촌동 932-6",
+      "pnu": "4117310300109320006",
+      "complexName": "꿈마을라이프",
+      "households": 548,
+      "approvedAt": "1992-09-17"
+    },
+    "41173100006724": {
+      "name": "평촌 A-17구역",
+      "address": "경기도 안양동안구 평촌동 932-7",
+      "pnu": "4117310300109320007",
+      "complexName": "꿈마을현대",
+      "households": 386,
+      "approvedAt": "1993-11-13"
+    },
+    "41173100006705": {
+      "name": "평촌 A-18구역",
+      "address": "경기도 안양동안구 평촌동 933",
+      "pnu": "4117310300109330000",
+      "complexName": "꿈마을우성",
+      "households": 422,
+      "approvedAt": "1993-11-09"
+    },
+    "41173100006702": {
+      "name": "평촌 A-18구역",
+      "address": "경기도 안양동안구 평촌동 933-6",
+      "pnu": "4117310300109330006",
+      "complexName": "꿈마을건영5차",
+      "households": 196,
+      "approvedAt": "1993-10-25"
+    },
+    "41173100006709": {
+      "name": "평촌 A-18구역",
+      "address": "경기도 안양동안구 평촌동 933-7",
+      "pnu": "4117310300109330007",
+      "complexName": "꿈마을동아",
+      "households": 372,
+      "approvedAt": "1994-04-29"
+    },
+    "41173100006701": {
+      "name": "평촌 A-18구역",
+      "address": "경기도 안양동안구 평촌동 933-7",
+      "pnu": "4117310300109330007",
+      "complexName": "꿈마을건영3차",
+      "households": 386,
+      "approvedAt": "1994-04-29"
+    },
+    "41173100006779": {
+      "name": "평촌 A-19구역",
+      "address": "경기도 안양동안구 호계동 1115",
+      "pnu": "4117310400111150000",
+      "complexName": "샘마을임광",
+      "households": 390,
+      "approvedAt": "1992-12-05"
+    },
+    "41173100006761": {
+      "name": "평촌 A-19구역",
+      "address": "경기도 안양동안구 호계동 1116",
+      "pnu": "4117310400111160000",
+      "complexName": "샘마을우방",
+      "households": 488,
+      "approvedAt": "1992-12-17"
+    },
+    "41173100006768": {
+      "name": "평촌 A-19구역",
+      "address": "경기도 안양동안구 호계동 1117",
+      "pnu": "4117310400111170000",
+      "complexName": "샘마을쌍용",
+      "households": 384,
+      "approvedAt": "1992-09-18"
+    },
+    "41173100006762": {
+      "name": "평촌 A-19구역",
+      "address": "경기도 안양동안구 호계동 1121",
+      "pnu": "4117310400111210000",
+      "complexName": "샘마을한양",
+      "households": 536,
+      "approvedAt": "1993-11-29"
+    },
+    "41173100006760": {
+      "name": "평촌 A-19구역",
+      "address": "경기도 안양동안구 호계동 1121",
+      "pnu": "4117310400111210000",
+      "complexName": "샘마을대우",
+      "households": 536,
+      "approvedAt": "1994-02-08"
+    },
+    "41192100007077": {
+      "name": "중동 은하마을",
+      "address": "경기도 부천원미구 중동 1036",
+      "pnu": "4119210800110360000",
+      "complexName": "은하마을(쌍용)",
+      "households": 270,
+      "approvedAt": "1994-02-16"
+    },
+    "41192100007079": {
+      "name": "중동 은하마을",
+      "address": "경기도 부천원미구 중동 1036",
+      "pnu": "4119210800110360000",
+      "complexName": "은하마을(효성)",
+      "households": 270,
+      "approvedAt": "1994-02-16"
+    },
+    "41192100007076": {
+      "name": "중동 은하마을",
+      "address": "경기도 부천원미구 중동 1037",
+      "pnu": "4119210800110370000",
+      "complexName": "은하마을(동부)",
+      "households": 322,
+      "approvedAt": "1993-04-30"
+    },
+    "41192100007075": {
+      "name": "중동 은하마을",
+      "address": "경기도 부천원미구 중동 1037",
+      "pnu": "4119210800110370000",
+      "complexName": "은하마을(대우)",
+      "households": 310,
+      "approvedAt": "1993-04-30"
+    },
+    "41192100050424": {
+      "name": "중동 은하마을",
+      "address": "경기도 부천원미구 중동 1038",
+      "pnu": "4119210800110380000",
+      "complexName": "은하마을(주공2)",
+      "households": 420,
+      "approvedAt": "1995-09-22"
+    },
+    "41192100007078": {
+      "name": "중동 은하마을",
+      "address": "경기도 부천원미구 중동 1039",
+      "pnu": "4119210800110390000",
+      "complexName": "은하마을(주공1)",
+      "households": 795,
+      "approvedAt": "1995-07-25"
+    },
+    "41192100007122": {
+      "name": "중동 반달마을A",
+      "address": "경기도 부천원미구 상동 395",
+      "pnu": "4119210900103950000",
+      "complexName": "반달마을(삼익)",
+      "households": 828,
+      "approvedAt": "1993-04-30"
+    },
+    "41192100007121": {
+      "name": "중동 반달마을A",
+      "address": "경기도 부천원미구 상동 397",
+      "pnu": "4119210900103970000",
+      "complexName": "반달마을(동아)",
+      "households": 915,
+      "approvedAt": "1993-03-30"
+    },
+    "41192100007119": {
+      "name": "중동 반달마을A",
+      "address": "경기도 부천원미구 상동 397",
+      "pnu": "4119210900103970000",
+      "complexName": "반달마을(건영)",
+      "households": 912,
+      "approvedAt": "1993-03-30"
+    },
+    "41192100007123": {
+      "name": "중동 반달마을A",
+      "address": "경기도 부천원미구 상동 397",
+      "pnu": "4119210900103970000",
+      "complexName": "반달마을(선경)",
+      "households": 915,
+      "approvedAt": "1993-03-30"
+    },
+    "41285100008015": {
+      "name": "일산 강촌·백마마을 16구역",
+      "address": "경기도 고양일산동구 마두동 739",
+      "pnu": "4128510500107390000",
+      "complexName": "백마마을2(극동)",
+      "households": 414,
+      "approvedAt": "1992-09-29"
+    },
+    "41285100008019": {
+      "name": "일산 강촌·백마마을 16구역",
+      "address": "경기도 고양일산동구 마두동 739",
+      "pnu": "4128510500107390000",
+      "complexName": "백마마을2(삼환)",
+      "households": 392,
+      "approvedAt": "1992-09-29"
+    },
+    "41285100008018": {
+      "name": "일산 강촌·백마마을 16구역",
+      "address": "경기도 고양일산동구 마두동 755",
+      "pnu": "4128510500107550000",
+      "complexName": "백마마을1(삼성)",
+      "households": 772,
+      "approvedAt": "1993-01-29"
+    },
+    "41285100008005": {
+      "name": "일산 강촌·백마마을 16구역",
+      "address": "경기도 고양일산동구 마두동 757",
+      "pnu": "4128510500107570000",
+      "complexName": "강촌마을1(동아)",
+      "households": 720,
+      "approvedAt": "1992-10-30"
+    },
+    "41285100008013": {
+      "name": "일산 강촌·백마마을 16구역",
+      "address": "경기도 고양일산동구 마두동 783",
+      "pnu": "4128510500107830000",
+      "complexName": "강촌마을2(한신)",
+      "households": 608,
+      "approvedAt": "1993-03-27"
+    },
+    "41285100008011": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 787",
+      "pnu": "4128510500107870000",
+      "complexName": "강촌마을3(진흥)",
+      "households": 208,
+      "approvedAt": "1992-10-30"
+    },
+    "41285100008009": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 787",
+      "pnu": "4128510500107870000",
+      "complexName": "강촌마을3(영남)",
+      "households": 204,
+      "approvedAt": "1992-10-30"
+    },
+    "41285100008007": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 787",
+      "pnu": "4128510500107870000",
+      "complexName": "강촌마을3(미도파)",
+      "households": 178,
+      "approvedAt": "1993-04-30"
+    },
+    "41285100008006": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 789",
+      "pnu": "4128510500107890000",
+      "complexName": "강촌마을5(라이프)",
+      "households": 1558,
+      "approvedAt": "1992-10-30"
+    },
+    "41285100008010": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 794",
+      "pnu": "4128510500107940000",
+      "complexName": "강촌마을8(우방)",
+      "households": 766,
+      "approvedAt": "1993-02-20"
+    },
+    "41285100008012": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 796",
+      "pnu": "4128510500107960000",
+      "complexName": "강촌마을7(코오롱)",
+      "households": 350,
+      "approvedAt": "1993-06-29"
+    },
+    "41285100008008": {
+      "name": "일산 강촌마을 3·5·7·8단지",
+      "address": "경기도 고양일산동구 마두동 796",
+      "pnu": "4128510500107960000",
+      "complexName": "강촌마을7(선경)",
+      "households": 352,
+      "approvedAt": "1993-06-29"
+    },
+    "41285200008025": {
+      "name": "일산 정발마을 2·3단지",
+      "address": "경기도 고양일산동구 마두동 859",
+      "pnu": "4128510500108590000",
+      "complexName": "정발마을2",
+      "households": 136,
+      "approvedAt": "1996-02-13"
+    },
+    "41285200008026": {
+      "name": "일산 정발마을 2·3단지",
+      "address": "경기도 고양일산동구 마두동 861",
+      "pnu": "4128510500108610000",
+      "complexName": "정발마을3",
+      "households": 126,
+      "approvedAt": "1996-04-03"
+    },
+    "41285100007997": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "address": "경기도 고양일산동구 백석동 1183",
+      "pnu": "4128510600111830000",
+      "complexName": "백송마을3(한신)",
+      "households": 436,
+      "approvedAt": "1992-09-29"
+    },
+    "41285100007993": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "address": "경기도 고양일산동구 백석동 1183",
+      "pnu": "4128510600111830000",
+      "complexName": "백송마을3(우성)",
+      "households": 426,
+      "approvedAt": "1992-09-29"
+    },
+    "41285100007986": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "address": "경기도 고양일산동구 백석동 1186",
+      "pnu": "4128510600111860000",
+      "complexName": "백송마을2(대림)",
+      "households": 862,
+      "approvedAt": "1993-03-29"
+    },
+    "41285100007990": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "address": "경기도 고양일산동구 백석동 1187",
+      "pnu": "4128510600111870000",
+      "complexName": "백송마을1(삼부)",
+      "households": 222,
+      "approvedAt": "1993-01-29"
+    },
+    "41285100007996": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "address": "경기도 고양일산동구 백석동 1190",
+      "pnu": "4128510600111900000",
+      "complexName": "백송마을5(풍림)",
+      "households": 393,
+      "approvedAt": "1992-08-29"
+    },
+    "41285100007991": {
+      "name": "일산 백송마을 1·2·3·5단지",
+      "address": "경기도 고양일산동구 백석동 1190",
+      "pnu": "4128510600111900000",
+      "complexName": "백송마을5(삼호)",
+      "households": 393,
+      "approvedAt": "1992-08-29"
+    },
+    "41287100007905": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1066",
+      "pnu": "4128710100110660000",
+      "complexName": "후곡마을(금호)",
+      "households": 376,
+      "approvedAt": "1995-04-25"
+    },
+    "41287100007923": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1066",
+      "pnu": "4128710100110660000",
+      "complexName": "후곡마을(한양)",
+      "households": 376,
+      "approvedAt": "1995-04-25"
+    },
+    "41287100007925": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1069",
+      "pnu": "4128710100110690000",
+      "complexName": "후곡마을(현대3)",
+      "households": 530,
+      "approvedAt": "1994-10-29"
+    },
+    "41287100007911": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1074",
+      "pnu": "4128710100110740000",
+      "complexName": "후곡마을(동아10)",
+      "households": 172,
+      "approvedAt": "1995-03-30"
+    },
+    "41287100007916": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1074",
+      "pnu": "4128710100110740000",
+      "complexName": "후곡마을(서안)",
+      "households": 172,
+      "approvedAt": "1995-03-30"
+    },
+    "41287100007918": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1074",
+      "pnu": "4128710100110740000",
+      "complexName": "후곡마을(임광)",
+      "households": 172,
+      "approvedAt": "1995-03-30"
+    },
+    "41287100050174": {
+      "name": "일산 후곡마을 7구역",
+      "address": "경기도 고양일산서구 일산동 1077",
+      "pnu": "4128710100110770000",
+      "complexName": "후곡마을(건영15)",
+      "households": 766,
+      "approvedAt": "1994-06-30"
+    },
+    "41410100007562": {
+      "name": "산본 11구역",
+      "address": "경기도 군포시 산본동 1052",
+      "pnu": "4141010400110520000",
+      "complexName": "주공11",
+      "households": 1400,
+      "approvedAt": "1991-08-25"
+    },
+    "41410100007550": {
+      "name": "산본 11구역",
+      "address": "경기도 군포시 산본동 1063",
+      "pnu": "4141010400110630000",
+      "complexName": "백합",
+      "households": 536,
+      "approvedAt": "1993-06-26"
+    },
+    "41410100007553": {
+      "name": "산본 11구역",
+      "address": "경기도 군포시 산본동 1092",
+      "pnu": "4141010400110920000",
+      "complexName": "삼성장미",
+      "households": 822,
+      "approvedAt": "1993-07-06"
+    },
+    "41410100007569": {
+      "name": "산본 9-2구역",
+      "address": "경기도 군포시 산본동 1119",
+      "pnu": "4141010400111190000",
+      "complexName": "한양백두",
+      "households": 930,
+      "approvedAt": "1994-09-14"
+    },
+    "41410100007548": {
+      "name": "산본 9-2구역",
+      "address": "경기도 군포시 산본동 1119-3",
+      "pnu": "4141010400111190003",
+      "complexName": "백두(극동)",
+      "households": 472,
+      "approvedAt": "1993-09-16"
+    },
+    "41410100007549": {
+      "name": "산본 9-2구역",
+      "address": "경기도 군포시 산본동 1119-4",
+      "pnu": "4141010400111190004",
+      "complexName": "백두(동성)",
+      "households": 460,
+      "approvedAt": "1993-03-27"
+    }
+  },
+  "noticeIndex": [
+    {
+      "number": "경기도 안양시 고시 제2026-180호",
+      "date": "2026-09-18",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645274",
+      "title": "평촌신도시 특별정비예정구역(A-19) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 안양시 고시 제2026-180호",
+      "date": "2026-09-18",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=641456",
+      "title": "평촌신도시 특별정비예정구역(A-19) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 부천시 고시 제2026-144호",
+      "date": "2026-08-03",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=643323",
+      "title": "은하마을 특별정비구역 사업시행자 지정 고시"
+    },
+    {
+      "number": "경기도 안양시 고시 제2026-118호",
+      "date": "2026-06-15",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=639256",
+      "title": "평촌신도시 특별정비구역(A-18) 특별정비계획 결정 변경(경미한사항) 고시"
+    },
+    {
+      "number": "경기도 부천시 고시 제2026-107호",
+      "date": "2026-06-15",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=636087",
+      "title": "은하마을 노후계획도시 특별정비계획 결정 및 특별정비구역·선도지구 지정, 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-100호",
+      "date": "2026-04-30",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634540",
+      "title": "분당 노후계획도시 6구역(목련마을1)·S3구역(목련마을5)  결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-101호",
+      "date": "2026-04-30",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634299",
+      "title": "분당 노후계획도시 31구역(샛별마을)·S4구역(분당동5) 결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-99호",
+      "date": "2026-04-30",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634037",
+      "title": "분당 노후계획도시 23구역(시범단지2)·S6구역(장안타운4)  결합 특별정비계획 결정 및 특별정비구역 지정, 지형도면 고시"
+    },
+    {
+      "number": "경기도 안양시 고시 제2026-77호",
+      "date": "2026-04-27",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634888",
+      "title": "평촌신도시 특별정비구역(A-18) 사업시행자 지정 고시"
+    },
+    {
+      "number": "경기도 안양시 고시 제2026-75호",
+      "date": "2026-04-27",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634878",
+      "title": "평촌신도시 특별정비구역(A-17) 사업시행자 지정 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-59호",
+      "date": "2026-03-13",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=631443",
+      "title": "분당 노후계획도시 23구역(시범단지2) 특별정비계획 결정 및 특별정비구역 지정(경미한 변경), 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-28호",
+      "date": "2026-01-27",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628794",
+      "title": "분당 노후계획도시 32구역(양지마을) 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-19호",
+      "date": "2026-01-19",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628791",
+      "title": "분당 노후계획도시 S3구역(목련마을5) 노후계획도시정비기본계획 변경, 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-17호",
+      "date": "2026-01-19",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628790",
+      "title": "분당 노후계획도시 6구역(목련마을1) 노후계획도시정비기본계획 변경, 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-22호",
+      "date": "2026-01-19",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628584",
+      "title": "분당 노후계획도시 S4구역(분당동5) 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-21호",
+      "date": "2026-01-19",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628582",
+      "title": "분당 노후계획도시 31구역(샛별마을) 노후계획도시정비기본계획 변경, 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-20호",
+      "date": "2026-01-19",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628576",
+      "title": "분당 노후계획도시 S6구역(장안타운4)  특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 성남시 고시 제2026-18호",
+      "date": "2026-01-19",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628575",
+      "title": "분당 노후계획도시 23구역(시범단지2) 노후계획도시정비기본계획 변경, 특별정비계획 결정, 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 안양시 고시 제2025-279호",
+      "date": "2025-12-30",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628545",
+      "title": "평촌신도시 특별정비예정구역(A-17) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 안양시 고시 제2025-277호",
+      "date": "2025-12-30",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628544",
+      "title": "특별정비예정구역(A-18) 특별정비계획 결정, 정비구역 지정 및 선도지구 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 군포시 고시 제2025-167호",
+      "date": "2025-12-23",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628256",
+      "title": "군포 산본 9-2구역 재건축사업 특별정비계획 결정 및 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 군포시 고시 제2025-168호",
+      "date": "2025-12-23",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628229",
+      "title": "군포 산본 11구역 재건축사업 특별정비계획 결정 및 특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 군포시 고시 제2025-168호",
+      "date": "2025-12-23",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=625925",
+      "title": "군포 산본 11구역 재건축사업 특별정비계획 결정 및  특별정비구역 지정 및 지형도면 고시"
+    },
+    {
+      "number": "경기도 군포시 고시 제2025-167호",
+      "date": "2025-12-23",
+      "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=625924",
+      "title": "군포 산본 9-2구역 재건축사업 특별정비계획 결정 및  특별정비구역 지정 및 지형도면 고시"
+    }
+  ]
+}

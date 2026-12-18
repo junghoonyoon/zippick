@@ -37,7 +37,7 @@ FACT_FILES = (
     "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json",
     "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json",
     "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json",
-    "regional_reconstruction_plans.json", "redevelopment_planning.json", "resident_proposals.json",
+    "regional_reconstruction_plans.json", "redevelopment_planning.json", "renewal_notices.json", "resident_proposals.json",
 )
 REQUIRED_FILES = FACT_FILES[:2]
 _LOCK = threading.RLock()
@@ -121,9 +121,16 @@ def data_revision():
     path = cache_path("price_data_revision.json")
     try:
         stat = path.stat()
-        return f"{stat.st_mtime_ns}:{stat.st_size}"
+        version = f"{stat.st_mtime_ns}:{stat.st_size}"
     except OSError:
-        return "initial"
+        version = "initial"
+    for name, label in (("renewal_notices.json", "notices"), ("resident_proposals.json", "proposals")):
+        try:
+            info = cache_path(name).stat()
+            version += f":{label}:{info.st_mtime_ns}:{info.st_size}"
+        except FileNotFoundError:
+            pass
+    return version
 
 
 def bump_data_revision():
@@ -162,7 +169,7 @@ def subscribe(callback):
 _MANIFEST_SCRIPT = r'''
 import json, pathlib, re, sys
 root = pathlib.Path(sys.argv[1]).resolve(strict=True)
-names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json", "regional_reconstruction_plans.json", "redevelopment_planning.json", "resident_proposals.json"]
+names = ["apartment_station_distances.json", "education_environment_records.json", "regional_price_index.json", "market_indicators.json", "regional_price_index_history.json", "building_register_records.json", "reconstruction_planning_records.json", "seoul_reconstruction_plans.json", "reconstruction_ordinance_verification.json", "price_data_revision.json", "building_register_crosschecks.json", "municipal_reconstruction_plans.json", "regional_reconstruction_plans.json", "redevelopment_planning.json", "renewal_notices.json", "resident_proposals.json"]
 paths = [root / name for name in names]
 paths += list((root / "molit_transactions").glob("*.json"))
 files = {}
@@ -335,7 +342,9 @@ def _validate_snapshot(directory, manifest, previous=None):
     # Reuse only unchanged hard links to the last fully validated snapshot.
     # All newly copied files still need full validation before publication.
     previous_manifest = persistent_json_store.read_json_object(previous / "source-manifest.json") if previous else {}
-    if previous and (previous / "resident_proposals.json").exists() and "resident_proposals.json" not in manifest:
+    if previous and (previous / 'renewal_notices.json').exists() and 'renewal_notices.json' not in manifest:
+        raise SharedDataError("공용 원본에서 기존 정비 고시 자료가 빠졌어요.")
+    if previous and (previous / 'resident_proposals.json').exists() and 'resident_proposals.json' not in manifest:
         raise SharedDataError("공용 원본에서 주민 추진안 자료가 빠졌어요.")
     for name, (size, _mtime) in manifest.items():
         path = directory / name
@@ -382,6 +391,12 @@ def _validate_snapshot(directory, manifest, previous=None):
                     raise SharedDataError("기존 주민 추진안 자료가 모두 빠졌어요.")
             except (ValueError, KeyError, TypeError, AttributeError):
                 raise SharedDataError("주민 추진안 자료 형식을 확인하지 못했어요.") from None
+        if name == "renewal_notices.json":
+            import renewal_notices
+            try:
+                renewal_notices.validate(value)
+            except (ValueError, KeyError, TypeError, AttributeError):
+                raise SharedDataError("공용 원본의 정비 고시 자료 형식을 확인하지 못했어요.") from None
         if name == "redevelopment_planning.json":
             from redevelopment_planning import validate_snapshot
             try:

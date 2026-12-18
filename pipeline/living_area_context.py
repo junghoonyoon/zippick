@@ -346,10 +346,15 @@ def describe(result, identity):
                      'caution':'확정되지 않은 착공·입주 날짜를 계산에 넣지 않아요.'})
     result['insights']=insights
     result['findings']=[i['title']+' '+i['fact'] for i in insights]
+    renewal_plan = result.get('renewalPlanArea') or {}
     result['categoryFacts']={
         'housing':{'label':'주거지 변화','status':'정비계획 확인' if housing else '추가 확인','detail':f'{len(housing)}개 사업의 단계·규모 확인' if housing else '확인된 정비사업 없음'},
         'transport':{'label':'교통 변화','status':'철도 자료 확인' if rail or routes else '추가 확인','detail':rail[0]['stageLabel'] if rail else route_insight['fact'] if route_insight else '현재 연결한 자료에서 새 교통계획을 확인하지 못했어요.'},
         'competitiveness':{'label':'단지 경쟁력','status':'신축 경쟁 검토' if planned else '추가 확인','detail':'공급 계획과 실제 입주는 달라요' if planned else '공급·수요 자료 미확보'}}
+    if renewal_plan.get('nearby'):
+        result['categoryFacts']['housing']['status'] = '특별정비계획 확인'
+        if not housing:
+            result['categoryFacts']['housing']['detail'] = renewal_plan['summary']
     near = lead if housing and lead.get('distanceMeters') is not None else None
     subject = identity.get('name') or '이 단지'
     housing_headline, housing_intro = housing_judgment(identity, lead) if housing else (None, None)
@@ -377,7 +382,7 @@ def describe(result, identity):
     return result
 
 
-VERDICT_POLICY_VERSION = 'living-area-verdict-v20'
+VERDICT_POLICY_VERSION = 'living-area-verdict-v21'
 VERDICT_LABELS = {'good':('좋아요', '좋아요.'), 'normal':('보통', '보통이에요.'),
                   'weak':('약해요', '약해요.'), 'pending':('판단 보류', '판단을 보류했어요.')}
 STAGE_MEANING = {'planning':'계획만 나온 초기 단계', 'designated':'구역 지정만 된 초기 단계',
@@ -706,6 +711,15 @@ def conclude(result, identity):
                       '확인된 계획의 실제 효과는 더 지켜봐야 해요')
             advice = ['가까운 사업의 진행 단계와 일정이 공식 자료로 확인되는지 살펴보세요.']
 
+    renewal_plan = result.get('renewalPlanArea') or {}
+    plan_headline = bool(renewal_plan.get('nearby') and verdict != 'good')
+    if renewal_plan.get('nearby'):
+        if plan_headline:
+            reason = renewal_plan['summary'].rstrip('.') + '. 생활환경이 달라질 시점은 사업마다 달라요'
+            advice = ['지도에서 각 구역의 진행 단계와 고시를 볼 수 있어요.']
+        if not housing_known:
+            plan.setdefault('missingReasons', {})['housing'] = '정비계획에 포함된 구역을 확인했어요. 점수를 계산하려면 사업별 공급 규모와 진행 단계가 더 필요해요.'
+
     if lead_meters is not None or rail_meters is not None:
         caveats.insert(0, '거리는 모두 직선 기준이에요. 실제 걸어가는 길과 달라요.')
     operating_stations = (plan.get('transportCoverage') or {}).get('nearbyOperatingStations', [])
@@ -717,16 +731,18 @@ def conclude(result, identity):
                        '이미 있는 교통이라 변화 점수에는 넣지 않았어요.')
     if verdict == 'good' and not direct:
         caveats.append('계획 점수는 실제로 누릴 이점이나 집값 상승을 뜻하지 않아요.')
-    if verdict == 'weak':
+    if verdict == 'weak' and not plan_headline:
         caveats.append("'약해요'는 지금 살기 나쁘다는 뜻이 아니에요. 앞으로 바뀔 거리가 적다는 뜻이에요.")
 
     news = regional_rail_news(result, identity, rail_component)
 
     label, sentence = VERDICT_LABELS[verdict]
-    headline = f'생활권 변화는 {sentence} {reason}.'
+    headline = reason + '.' if plan_headline else f'생활권 변화는 {sentence} {reason}.'
+    if plan_headline:
+        label = '특별정비계획 확인'
     intro = ' '.join(advice)
     cards, others_summary = key_projects(housing_component, projects)
-    result['briefing'] = {'verdict':verdict, 'label':label, 'reason':reason + '.',
+    result['briefing'] = {'verdict':verdict, 'label':label, 'reason':reason + '.', 'planHeadline':plan_headline,
                           'keyProjects':cards, 'otherProjectsSummary':others_summary,
                           'strengths':strengths, 'weaknesses':weaknesses, 'unknowns':unknowns, 'news':news,
                           'advice':advice, 'caveats':caveats}

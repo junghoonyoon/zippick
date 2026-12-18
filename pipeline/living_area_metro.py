@@ -18,6 +18,7 @@ import map_zone_stage
 import map_zone_context
 import living_area_rail_policy
 import project_official_links
+import renewal_notices
 import living_area_sources as sources
 from living_area_scoring_policy import STAGES
 from import_living_area_metro import stage, exact_point, OUT, GIS
@@ -207,7 +208,8 @@ def shared_station_center(identity, day):
     # Provider output must still be in the same province and district. Never
     # use keyword-only matches, which can identify a different complex.
     parts = str(record.get('matchedAddress') or '').split()
-    provinces = {'서울특별시': ('서울', '서울특별시'), '경기도': ('경기', '경기도')}
+    provinces = {'서울특별시': ('서울', '서울특별시'), '경기도': ('경기', '경기도'),
+                 '인천광역시': ('인천', '인천광역시')}
     if not parts or parts[0] not in provinces.get(identity['province'], ()):
         return None
     district = identity['district']
@@ -384,7 +386,8 @@ def spatial(center,projects,day, *, bbox=None, include_routes=True):
         stage_source=p if p and (p.get('stageLabel') or '') not in map_zone_stage.MISSING else row
         selected_stage=project_stage if stage_source is p else row['stage']
         nearest=transform(inverse,nearest_points(origin,geom)[1]);label=shape(row['geometry']).representative_point()
-        zones.append({**row, **project_official_links.for_boundary(row, p, day),
+        zones.append({**row, **(renewal_notices.for_boundary(row, day)
+                              or project_official_links.for_boundary(row, p, day)),
                       **({'developmentContext':development_contexts[row['id']]} if row['id'] in development_contexts else {}),
                       'projectId':p['id'] if p else 'boundary:'+row['id'],
                       'name':(row['name'] if row['businessNameConfirmed']
@@ -433,8 +436,254 @@ def spatial(center,projects,day, *, bbox=None, include_routes=True):
     return {'zones':zones,'routes':routes,'zoneCoverage':map_zone_policy.coverage()}
 
 
+BUNDANG_RADIUS_METERS = 2000
+PLAN_PARCELS = config.ROOT / 'data/renewal_plan_parcels.json'
+
+
+@lru_cache(maxsize=2)
+def _plan_parcels(modified):
+    return json.loads(PLAN_PARCELS.read_text()) if modified else {'members': {}}
+
+
+def plan_parcels():
+    return _plan_parcels(PLAN_PARCELS.stat().st_mtime_ns if PLAN_PARCELS.exists() else 0)
+
+
+def renewal_member_center(identity, day):
+    from apartment_development import BUNDANG_ZONES, REGIONAL_ZONES, _zone_snapshot
+    from apartment_identity import entity_parcel
+
+    if identity.get('aggregate') or identity.get('sectionIdentity'):
+        return None
+    key = str(identity.get('apartmentId'))
+    parcel = plan_parcels()['members'].get(key)
+    if not parcel or parcel['asOf'] > day.isoformat():
+        return None
+    address = ' '.join(str(identity.get(k) or '') for k in ('province', 'district', 'legalDong'))
+    address += ' ' + entity_parcel(identity)
+    for path in (BUNDANG_ZONES, REGIONAL_ZONES):
+        if not path.exists():
+            continue
+        member = _zone_snapshot(path, path.stat().st_mtime_ns)['members'].get(key, {})
+        if member.get('address') == address and member.get('pnu') == parcel['pnu']:
+            return {**{k: parcel[k] for k in ('latitude', 'longitude')},
+                    'coordinateBasis': 'member_parcel_reference'}
+    return None
+
+
+def _renewal_summary(nearby, counts):
+    if counts.get('designation') or counts.get('trustee'):
+        return '주변에 지정된 특별정비구역이 있어요.'
+    if counts.get('review'):
+        return '주변 정비계획이 심의를 통과했어요.'
+    if counts.get('pilot'):
+        return '주변에 정비를 먼저 추진할 선도지구가 있어요.'
+    return '주변에 특별정비예정구역이 있어요.' if nearby else ''
+
+
+def _plan_result(groups, membership, points, own_key, center, *, scope, label, checked_at, source_url):
+    from living_area import distance
+    for key, group in groups.items():
+        group['memberIds'] = [member_id for member_id, group_key in membership.items() if group_key == key]
+    located = {membership[key] for key in points}
+    nearest = {}
+    for member_id, point in points.items():
+        key = membership[member_id]
+        meters = distance(center, point) if center else None
+        if key == own_key or meters is None or meters > BUNDANG_RADIUS_METERS:
+            continue
+        if key not in nearest or meters < nearest[key][0]:
+            nearest[key] = (meters, point)
+    nearby = sorted(({**groups[key], **point, 'distanceMeters': round(meters)}
+                     for key, (meters, point) in nearest.items()), key=lambda row: (row['distanceMeters'], row['id']))
+    counts = dict.fromkeys(('planned', 'pilot', 'review', 'designation', 'trustee'), 0)
+    for row in nearby:
+        counts[row['stage']] += 1
+    if scope == 'bundang' and not counts['pilot']:
+        counts.pop('pilot')
+    own = (dict(groups[own_key], latitude=center['latitude'], longitude=center['longitude'],
+                distanceMeters=0, containsSubject=True) if center and own_key else groups.get(own_key))
+    return {'scope': scope, 'regionLabel': label, 'radiusMeters': BUNDANG_RADIUS_METERS,
+            'distanceBasis': '구성 단지 대표점까지 직선거리', 'ownZone': own, 'nearby': nearby,
+            'countsByStage': counts, 'summary': _renewal_summary(nearby, counts),
+            'sourceUrl': source_url, 'checkedAt': checked_at, 'locatedZoneCount': len(located),
+            'totalZoneCount': len(groups), 'locationAvailable': bool(center)}
+
+
+def regional_renewal_plan(identity, center, day):
+    from apartment_development import REGIONAL_ZONES
+    from living_area_context import read
+
+    data = read(REGIONAL_ZONES) if REGIONAL_ZONES.exists() else {'zones': {}, 'members': {}}
+    province = identity.get('province')
+    district = identity.get('district')
+    if not province or not district:
+        return None
+    groups, membership, points = {}, {}, {}
+    parcels = plan_parcels()['members']
+    notices = renewal_notices.read(renewal_notices.revision())
+    own_key = None
+    for key, member in data['members'].items():
+        if member['address'].split()[:2] != [province, district]:
+            continue
+        name = member['name']
+        _, _, dong, lot = member['address'].split()
+        if name not in groups:
+            base = dict(data['zones'][name], kind='regional', checkedAt=data['checkedAt'])
+            row = renewal_notices.enrich(dict(apartmentId=key, province=province,
+                district=district, legalDong=dong, jibun=lot), day, base, data=notices)
+            event = _plan_milestone(row, day)
+            if not event:
+                continue
+            stage, label, source = event
+            code = re.search(r'([A-Z]*-?\d+(?:-\d+)?)구역$', name)
+            groups[name] = dict(id='regional-plan:' + name, name=name, numbers=[code[1]] if code else [],
+                                stage=stage, stageLabel=label, sourceUrl=source['url'], sourceDate=source['date'])
+        membership[key] = name
+        if key in parcels and parcels[key]['pnu'] == member['pnu']:
+            points[key] = {k: parcels[key][k] for k in ('latitude', 'longitude')}
+        if key == str(identity.get('apartmentId')) and member['address'].split()[2:] == [
+                identity.get('legalDong'), str(identity.get('jibun'))]:
+            own_key = name
+    added_own = _add_linked_designations(groups, membership, points, identity, center, day, notices)
+    return (_plan_result(groups, membership, points, own_key or added_own, center, scope='regional', label=district,
+                         checked_at=max(data.get('checkedAt', ''), notices.get('publishedAt', '')[:10]),
+                         source_url=data.get('indexUrl', '')) if groups else None)
+
+
+def _plan_milestone(row, day):
+    for field, stage, label in (
+        ('withdrawal', 'planned', '특별정비구역 지정 해제'),
+        ('trustee', 'trustee', '사업시행자 지정'),
+        ('designation', 'designation', '특별정비구역 지정'),
+        ('review', 'review', '도시계획위원회 심의 통과'),
+        ('hearing', 'planned', '지정안 시의회 의견'),
+        ('pilot', 'pilot', '선도지구 선정'),
+    ):
+        event = row.get(field)
+        if isinstance(event, dict) and event['date'] <= day.isoformat():
+            return stage, label, event
+    return None
+
+
+def _add_linked_designations(groups, membership, points, identity, center, day, notices):
+    """Add newly linked notices with verified member identity and map position."""
+    own = None
+    parcels = plan_parcels()['members']
+    for key, member in notices['members'].items():
+        if key in membership or any(member[k] != identity.get(k) for k in ('province', 'district')):
+            continue
+        zone = renewal_notices.enrich(member, day, None, data=notices)
+        designation = (zone or {}).get('designation')
+        if not designation:
+            continue
+        token = 'notice-plan:' + designation['url']
+        match = re.search(r'([A-Z]?\d+(?:-\d+)?)\s*구역', designation['title'])
+        group = groups.setdefault(token, dict(id=token, name=designation['title'],
+                                     numbers=[match[1]] if match else [], markerLabel=member['name'],
+                                     memberParcels={},
+                                     stage='designation', stageLabel='특별정비구역 지정',
+                                     sourceUrl=designation['url'], sourceDate=designation['date']))
+        group['memberParcels'][key] = member.get('pnu')
+        membership[key] = token
+        parcel = parcels.get(key, {})
+        if parcel and parcel['pnu'] == member.get('pnu') and parcel['asOf'] <= day.isoformat():
+            points[key] = {field: parcel[field] for field in ('latitude', 'longitude')}
+        elif point := shared_station_center(member, day):
+            points[key] = point
+        if (key == str(identity.get('apartmentId')) and member['legalDong'] == identity.get('legalDong')
+                and member['jibun'] == str(identity.get('jibun'))):
+            own = token
+            if center:
+                points[key] = center
+    return own
+
+
+@lru_cache(maxsize=4)
+def _bundang_member_points(day, plan_modified, station_revision, audit_modified):
+    from apartment_development import BUNDANG_ZONES
+    from future_transformation import apartment_key
+    from living_area_context import read
+    from real_estate_search import _search_entities
+
+    members = read(BUNDANG_ZONES)['members']
+    points = {}
+    for entity in _search_entities():
+        apartment_id = apartment_key(entity)
+        member = members.get(apartment_id)
+        if not member or (entity.get('province'), entity.get('district'), entity.get('legalDong'),
+                          str(entity.get('jibun'))) != ('경기도', '성남분당구', member['legalDong'], member['jibun']):
+            continue
+        bound = {'apartmentId': apartment_id, 'province': entity['province'], 'district': entity['district'],
+                 'legalDong': member['legalDong'], 'jibun': member['jibun']}
+        point = audited_center(bound, day) or shared_station_center({**entity, **bound}, day)
+        if point:
+            points[apartment_id] = {k: point[k] for k in ('latitude', 'longitude')}
+    return points
+
+
+def bundang_renewal_plan(identity, center, day):
+    """Locate plan areas by verified member addresses, independently of benefit scores."""
+    from apartment_development import BUNDANG_ZONES
+    from kakao_station_distances import cache_revision
+    from living_area_context import read
+
+    if (identity.get('province'), identity.get('district')) != ('경기도', '성남분당구'):
+        return None
+    if not BUNDANG_ZONES.exists():
+        return None
+    data = read(BUNDANG_ZONES)
+    date = day.isoformat()
+    if date < data['plan']['date']:
+        return None
+
+    groups = {}
+    membership = {}
+    notices = renewal_notices.read(renewal_notices.revision())
+    zone_members = {}
+    for key, member in data['members'].items():
+        zone_members.setdefault(member['zone'], (key, member))
+    for number, row in data['zones'].items():
+        if number in zone_members:
+            key, member = zone_members[number]
+            row = renewal_notices.enrich(dict(apartmentId=key, province='경기도',
+                district='성남분당구', legalDong=member['legalDong'], jibun=member['jibun']),
+                day, dict(row, plan=data['plan'], checkedAt=data['checkedAt']), data=notices)
+        milestone = _plan_milestone(row, day)
+        stage, label, source = milestone or ('planned', '특별정비예정구역', data['plan'])
+        designation = row.get('designation')
+        # One designation notice can combine separately numbered areas.
+        key = designation['number'] if designation and designation['date'] <= date else number
+        group = groups.setdefault(key, {'id': 'bundang-plan:' + key, 'numbers': [], 'names': [],
+            'stage': stage, 'stageLabel': label, 'sourceUrl': source['url'], 'sourceDate': source['date']})
+        group['numbers'].append(number)
+        group['names'].append(row['name'])
+        membership[number] = key
+    for group in groups.values():
+        group['name'] = '·'.join(group.pop('names'))
+
+    member = data['members'].get(str(identity.get('apartmentId')))
+    own_key = (membership[member['zone']] if member and (member['legalDong'], member['jibun']) ==
+               (identity.get('legalDong'), str(identity.get('jibun'))) else None)
+    points = dict(_bundang_member_points(day, BUNDANG_ZONES.stat().st_mtime_ns, cache_revision(),
+                                        AUDITED_CENTER_PATH.stat().st_mtime_ns if AUDITED_CENTER_PATH.exists() else 0))
+    bound_members = {key: membership[member['zone']] for key, member in data['members'].items()}
+    added_own = _add_linked_designations(groups, bound_members, points, identity, center, day, notices)
+    return _plan_result(groups, bound_members, points, own_key or added_own, center, scope='bundang',
+                        label='분당', checked_at=max(data['checkedAt'], notices.get('publishedAt', '')[:10]),
+                        source_url=data['report'] + '#page=133')
+
+
 def attach(result,identity,day):
-    if not supported(identity) or not OUT.exists():return result
+    if not supported(identity) or not OUT.exists():
+        center = (result.get('center') or result.get('mapCenter') or center_for(identity, day)
+                  or renewal_member_center(identity, day) or shared_station_center(identity, day))
+        renewal_plan = bundang_renewal_plan(identity, center, day) or regional_renewal_plan(identity, center, day)
+        if renewal_plan:
+            result['renewalPlanArea'] = renewal_plan
+            if center:
+                result['mapCenter'] = dict(center)
+        return result
     bundle=catalog()
     checked=sources.date(bundle.get('checkedAt'))
     if not checked or not 0 <= (day-checked).days <= 120:return result
@@ -445,8 +694,12 @@ def attach(result,identity,day):
         result['metroCoverage'].update(railStationMapping=mapping.get('coverage',{}),
             railStationReferences=mapping.get('coverage',{}).get('locatedStations',0),
             railStationCheckedAt=mapping.get('checkedAt'))
-    center=result.get('center') or result.get('mapCenter') or center_for(identity,day)
+    center = (result.get('center') or result.get('mapCenter') or center_for(identity, day)
+              or renewal_member_center(identity, day))
     if center: result['mapCenter']=dict(center)
+    renewal_plan = bundang_renewal_plan(identity, center, day) or regional_renewal_plan(identity, center, day)
+    if renewal_plan:
+        result['renewalPlanArea'] = renewal_plan
     # More recent reviewed notices override broad catalogues by source ID / exact full lot.
     retired=set(spatial_index()[3]['excludedProjectIds'])
     for field in ('projects','referenceProjects'):
@@ -503,6 +756,8 @@ def attach(result,identity,day):
         if z['containsSubject']:continue # Do not count one's own redevelopment as a neighbouring benefit.
         if z['projectId'] in by_id:
             by_id[z['projectId']]['distanceMeters']=z['distanceMeters'];by_id[z['projectId']]['distanceLabel']='구역 경계까지 직선'
+            if z.get('officialDetailBasis') == 'matched_renewal_notice':
+                by_id[z['projectId']].update({k:v for k,v in z.items() if k.startswith('officialDetail')})
             continue
         if z['stage'] not in STAGES:continue
         kind=z.get('projectTypeLabel','')
@@ -571,6 +826,6 @@ def attach(result,identity,day):
         result['intro']='같은 지역의 공개 사업 목록은 아래에서 확인할 수 있어요. 단지 가까이 있는지 확인되지 않은 사업은 점수에 넣지 않아요.'
     result['snapshotId']=sources.digest({'previous':result['snapshotId'],'catalogue':bundle['projectsDigest'],
                                         'center':center,'projects':result['referenceProjects'],
-                                        'subjectZones':result['subjectZoneReferences'],
+                                        'subjectZones':result['subjectZoneReferences'], 'renewalPlanArea':renewal_plan,
                                         'transportRoutes':result['transportRoutes']})
     return result

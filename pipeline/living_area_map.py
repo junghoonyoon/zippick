@@ -103,6 +103,26 @@ def map_context(entity, analysis):
             for k in ('province','district','legalDong','jibun')):
         return result
     origin = transform(FORWARD, Point(lon, lat))
+    if analysis.get('renewalPlanArea'):
+        from shapely.ops import unary_union
+        plan = analysis['renewalPlanArea']
+        reference = metro.plan_parcels()
+        parsed_day = day.isoformat()
+        def with_parcels(group):
+            row = dict(group)
+            documented = row.pop('memberParcels', None)
+            parcels = {parcel['pnu']: parcel for key in group.get('memberIds', [])
+                       if (parcel := reference['members'].get(key)) and parcel['asOf'] <= parsed_day
+                       and (documented is None or documented.get(key) == parcel['pnu'])}
+            if parcels:
+                geometry = unary_union([shape(parcel['geometry']) for parcel in parcels.values()])
+                if geometry.is_valid and geometry.geom_type in ('Polygon', 'MultiPolygon'):
+                    row.update(geometry=mapping(geometry), parcelCount=len(parcels),
+                               geometryBasis='member_parcels', geometrySourceUrl=reference['sourceUrl'],
+                               positionLabel='구성 단지 필지 경계 · 전체 구역 경계와 다를 수 있어요')
+            return row
+        result['renewalPlanArea'] = {**plan, 'nearby': [with_parcels(group) for group in plan['nearby']],
+                                     'ownZone': with_parcels(plan['ownZone']) if plan.get('ownZone') else None}
     if analysis.get('metroCoverage') or (metro.supported(entity) and metro.catalog()):
         candidates = {p['id']:p for p in metro.catalog().get('projects', [])}
         # Use the same canonical projects as the viewport API. Cached display

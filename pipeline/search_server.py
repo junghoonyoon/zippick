@@ -34,6 +34,8 @@ import collect_reconstruction_ordinance
 import collect_reconstruction_planning
 import collect_seoul_reconstruction_plans
 import collect_resident_proposals
+import collect_renewal_notices
+import renewal_notices
 import resident_proposals
 import collect_building_register
 import redevelopment_occupancy
@@ -1187,6 +1189,12 @@ def _reconstruction_funding(row, entity, *, lookup_trade=False):
             _record_operation("externalDataFallbacks")
     price = price or reconstruction_funding.reference_price(entity, day=day)
     return reconstruction_funding.estimate(reconstruction, entity, price) if price else result
+
+
+def _zone_only_report(entity):
+    facts = apartment_development.attach({'apartmentId': entity['apartmentId']}, entity, datetime.date.today())
+    return {'report': {**entity, 'reportScope': 'renewal_only', 'displayRegion': entity['address'],
+                       'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}}
 
 
 def _renewal_only_report(entity, collection=None):
@@ -3936,6 +3944,7 @@ class Handler(BaseHTTPRequestHandler):
                 "budgetPrewarm": dict(BUDGET_PREWARM_STATE),
                 "sharedData": {**shared_data.status(), "dataRevision": shared_data.data_revision()},
                 "residentProposals": resident_proposals.status(),
+                "renewalNotices": renewal_notices.status(),
                 "operations": _operation_snapshot(),
             })
             return
@@ -3988,6 +3997,27 @@ class Handler(BaseHTTPRequestHandler):
         if future_match:
             apartment_id = unquote(future_match.group(1))
             entity = future_transformation.registry_entity(apartment_id)
+            if not entity:
+                registry_row = apartment_development.zone_only_entities().get(apartment_id)
+                if registry_row:
+                    if future_match.group(2) == 'future-transformation':
+                        self._json(_zone_only_report(registry_row)['report']['futureTransformation'])
+                    else:
+                        import living_area_metro as metro
+                        day = datetime.date.today()
+                        parcel = metro.plan_parcels()['members'].get(apartment_id, {})
+                        if parcel.get('pnu') == registry_row.get('pnu') and parcel.get('asOf', '') <= day.isoformat():
+                            center = {key: parcel[key] for key in ('latitude', 'longitude')}
+                        else:
+                            center = None
+                        plan = (metro.bundang_renewal_plan(registry_row, center, day)
+                                or metro.regional_renewal_plan(registry_row, center, day))
+                        self._json(living_area_map.map_context(registry_row, {
+                            'modelVersion': 'living-area-v2-beta', 'apartmentId': apartment_id,
+                            'asOfDate': day.isoformat(), 'mapCenter': center,
+                            'renewalPlanArea': plan,
+                        }))
+                    return
             if not entity:
                 self._json({"error": "선택한 단지를 찾지 못했어요."}, 404)
                 return
@@ -4116,6 +4146,7 @@ class Handler(BaseHTTPRequestHandler):
                     naver_complex.attach_links(suggestions)
                 except Exception:
                     pass
+            suggestions.extend(apartment_development.zone_suggestions(query, region))
             self._json({"suggestions": suggestions})
             return
         if parsed.path == "/api/apartment-areas":
@@ -4223,7 +4254,10 @@ class Handler(BaseHTTPRequestHandler):
             result = redevelopment_planning.with_planning(
                 snapshot if snapshot is not None else reconstruction_refresh.refresh(entity), entity)
             reconstruction_screening_jev.review_report(result)
-            self._json({"reconstructionConditions": result,
+            # The quick preview must use the same dated proof as the full report.
+            import reconstruction_ai
+            development = reconstruction_ai._development(entity, datetime.date.today())
+            self._json({"reconstructionConditions": result, "ownDevelopment": development,
                         "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity),
                         "sharedData": reconstruction_refresh.shared_data.status()})
             return
@@ -4242,6 +4276,17 @@ class Handler(BaseHTTPRequestHandler):
             area_label = params.get("area_label", [""])[0].strip()
             if len(name) < 2:
                 self._json({"error": "단지명을 확인해 주세요."}, 400)
+                return
+            zone_only = apartment_development.zone_only_entities().get(identities["apartmentId"])
+            if zone_only:
+                if (name != zone_only["name"] or (region and region != zone_only["region"])
+                        or (legal_dong and legal_dong != zone_only["legalDong"])
+                        or (jibun and jibun != zone_only["jibun"])
+                        or identities["kaptCode"] or identities["complexNo"]):
+                    self._json({"error": "공식 자료의 단지와 주소가 맞지 않아요."}, 404)
+                    return
+                self._json(_zone_only_report(zone_only) if parsed.path == "/api/apartment-report"
+                           else {"priceDataCollection": {"status": "unsupported_region"}})
                 return
             matched = None
             if any(identities.values()) or legal_dong or jibun:
@@ -4508,6 +4553,7 @@ def main():
     price_data_collection.subscribe(_transaction_data_changed)
     shared_data.start()
     collect_resident_proposals.start()
+    collect_renewal_notices.start()
     collect_seoul_reconstruction_plans.request()
     collect_reconstruction_ordinance.request()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
