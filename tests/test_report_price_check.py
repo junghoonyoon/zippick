@@ -283,7 +283,10 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (!zippickSectionRatingHtml(item, '가격 비교').includes('가격 비교 점수 3.0/5')) process.exit(67);
           const fairHtml = zippickPriceEvidenceHtml(item);
           // 해마다 비교 단지보다 얼마나 쌌는지와 지금을 한 차트로 보여준다. %p 표현은 쓰지 않는다.
-          if (!fairHtml.includes('zpr-price-years is-similar') || !fairHtml.includes('↓ 비교 단지보다 쌈') || !fairHtml.includes('실선 비교 단지 평균') || fairHtml.includes('주변 평균') || !fairHtml.includes('22년') || !fairHtml.includes('25년') || !fairHtml.includes('지금') || !fairHtml.includes('is-thin') || !fairHtml.includes('거래가 적은 해') || fairHtml.includes('%p') || fairHtml.includes('가까운 곳에 비교할 단지가 부족해 송파구로 넓혔어요.') || fairHtml.includes('최근 평균 가격 · 다른 단지와 비교') || !fairHtml.includes('계산 근거 보기')) process.exit(59);
+          if (!fairHtml.includes('zpr-price-years is-similar') || !fairHtml.includes('↓ 비교 단지보다 쌈') || fairHtml.includes('주변 평균') || !fairHtml.includes('22년') || !fairHtml.includes('25년') || !fairHtml.includes('지금') || !fairHtml.includes('is-thin') || !fairHtml.includes('거래가 적은 해') || fairHtml.includes('%p') || fairHtml.includes('가까운 곳에 비교할 단지가 부족해 송파구로 넓혔어요.') || fairHtml.includes('최근 평균 가격 · 다른 단지와 비교') || !fairHtml.includes('계산 근거 보기')) process.exit(59);
+          if (!fairHtml.includes('<span>실선 비교 단지 평균</span>') ||
+              !/class="zpr-price-years-usual"[^>]*>\\s*<span class="zpr-price-years-usual-key">\\s*<span>평소 <strong>12% 쌈<\\/strong><\\/span>\\s*<span>→ 지금 <strong>11% 쌈<\\/strong><\\/span>/.test(fairHtml) ||
+              !fairHtml.includes('평소 가격 차이 12% 쌈"')) process.exit(94);
           if (fairHtml.includes('zpr-buy-band-zone')) process.exit(75);
           const groupedVerdict = {peerPriceAssessment:fair, priceSource:'usual_gap', scores:{price:3}};
           const grouped = zippickPriceDetailHtml(item, groupedVerdict);
@@ -323,6 +326,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (zippickSectionRatingData(item, '가격 비교') !== null) process.exit(78);
           const simpleHtml = zippickPriceEvidenceHtml(item);
           if (!simpleHtml.includes('8%') || !simpleHtml.includes('zpr-price-years is-low is-peers') || !simpleHtml.includes('파크리오') || !simpleHtml.includes('잠실엘스') || simpleHtml.includes('zpr-price-years-usual') || !simpleHtml.includes('이 단지가 지금') || !simpleHtml.includes('자료 적음')) process.exit(79);
+          if (!simpleHtml.includes('<span>실선 가격이 같은 기준</span>') || simpleHtml.includes('zpr-price-years-usual-key')) process.exit(95);
           if (simpleHtml.includes('송파구로 넓혔어요') || simpleHtml.includes('세대수나 연식 차이가 큰 단지도 포함했어요') || simpleHtml.includes('같은 면적 가격으로 환산했어요')) process.exit(80);
           if (simpleHtml.includes('평소 가격 차이로 감안했어요') || simpleHtml.includes('NaN')) process.exit(81);
           // 세대수·연식 조건까지 넓히면 '비슷한'이라고 하지 않고 구 이름과 단지 수를 쓴다.
@@ -350,6 +354,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           item.priceComparison = {...item.priceComparison, peers:item.priceComparison.peers.slice(0, 1)};
           // 비교 단지 1곳이어도 평소 차이를 계산했으면 판정을 보여준다.
           if (zippickSectionRatingData(item, '가격 비교') === null) process.exit(73);
+          if (!zippickPriceEvidenceHtml(item).includes('<span>실선 비교 단지 가격</span>')) process.exit(96);
           delete item.priceComparison;
           if (zippickPriceAssessment(item).heading !== '비교할 단지 자료가 부족해 판단할 수 없어요') process.exit(48);
           item.latestDealPriceEok = 12;

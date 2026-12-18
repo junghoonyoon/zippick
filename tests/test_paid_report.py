@@ -247,8 +247,8 @@ const capped=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'
 assert.match(capped.insightHeadline,/^거주 여건은 좋아요[.]/);
 assert.doesNotMatch(capped.insightHeadline,/자료가 제한적/);
 assert.match(capped.purchaseAssessment.reason,/자료가 제한적/);
-assert.match(zippickDecisionHtml(item,capped),/<span class="zpr-price-evidence-badge">가격 비교 자료 제한<\/span>/);
-assert.match(zippickDecisionHtml(item,{...capped,limitedPrice:true,priceRatingCapped:false}),/가격 비교 자료 제한/);
+assert.match(zippickDecisionHtml(item,capped),/<span class="zpr-price-evidence-badge">가격을 비교할 자료가 적어요<\/span>/);
+assert.match(zippickDecisionHtml(item,{...capped,limitedPrice:true,priceRatingCapped:false}),/가격을 비교할 자료가 적어요/);
 assert.doesNotMatch(zippickDecisionHtml(item,{...capped,limitedPrice:false,priceRatingCapped:false}),/zpr-price-evidence-badge/);
 const sameComplex=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'same_complex',
   bandEvidence:{ready:true,position:'low'},scores:{...strongVerdict.scores,price:null}});

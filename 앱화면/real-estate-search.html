@@ -1489,12 +1489,17 @@
     .zpr-buy-band p b { color:#191f28; font-weight:850 }
     .zpr-buy-band mark { padding:0 1px; background:linear-gradient(transparent 58%, #ffef9e 58%); color:#191f28; font-weight:850 }
     .zpr-buy-band-limit { padding-top:1px; color:#6b7684 !important }
-    .zpr-price-years { --zpr-years-now:#1b64da; margin:16px 0 18px; color:#8b95a1; font-size:12px; font-weight:600 }
+    .zpr-price-years { --zpr-years-now:#1b64da; --zpr-years-usual:#4e5968; margin:16px 0 18px; color:#8b95a1; font-size:12px; font-weight:600 }
     .zpr-price-years.is-low { --zpr-years-now:#13795b }
     .zpr-price-years.is-high { --zpr-years-now:#c63c2f }
     .zpr-price-years-side { display:block; margin-bottom:4px }
     .zpr-price-years-plot, .zpr-price-years-labels { display:flex; gap:6px }
     .zpr-price-years-plot { position:relative }
+    .zpr-price-years-plot.has-usual {
+      --zpr-years-usual-key-width:106px; --zpr-years-usual-key-gap:6px;
+      --zpr-years-usual-gutter:calc(var(--zpr-years-usual-key-width) + var(--zpr-years-usual-key-gap));
+      padding-right:var(--zpr-years-usual-gutter);
+    }
     .zpr-price-years-labels { margin-top:8px }
     .zpr-price-years-labels span { flex:1 1 0; min-width:0; text-align:center; line-height:1.35; word-break:keep-all; overflow-wrap:anywhere }
     .zpr-price-years-labels .is-now { color:#191f28; font-weight:800 }
@@ -1502,7 +1507,18 @@
     .zpr-price-years.is-peers .zpr-price-years-foot { margin-top:9px }
     .zpr-price-years-zero, .zpr-price-years-usual { position:absolute; left:0; right:0; z-index:1 }
     .zpr-price-years-zero { border-top:2px solid #b0b8c1 }
-    .zpr-price-years-usual { border-top:1.5px dashed #8b95a1 }
+    .zpr-price-years-plot.has-usual .zpr-price-years-zero { right:var(--zpr-years-usual-gutter) }
+    .zpr-price-years-usual { display:flex; align-items:center; gap:var(--zpr-years-usual-key-gap); transform:translateY(-50%) }
+    .zpr-price-years-usual::before { content:""; flex:1; border-top:3px dashed var(--zpr-years-usual) }
+    .zpr-price-years-usual-key {
+      display:grid; gap:1px; box-sizing:border-box; flex:0 0 var(--zpr-years-usual-key-width); padding:4px 5px;
+      border-radius:6px; background:#eef1f4; color:var(--zpr-years-usual); font-size:12px; font-weight:650;
+      line-height:1.3; text-align:center; word-break:keep-all;
+    }
+    .zpr-price-years-usual-key strong { font-size:13px; font-weight:850; white-space:nowrap }
+    @media (max-width:360px) {
+      .zpr-price-years-plot.has-usual { --zpr-years-usual-key-width:78px; gap:4px }
+    }
     .zpr-price-years-col { position:relative; flex:1 1 0; min-width:0 }
     .zpr-price-years.is-single .zpr-price-years-col { flex:0 1 220px; margin:0 auto }
     .zpr-price-years-col i { position:absolute; left:18%; right:18%; border-radius:3px; background:#c5ccd4 }
@@ -1513,6 +1529,7 @@
     .zpr-price-years-col.is-now b { color:var(--zpr-years-now); font-weight:850 }
     .zpr-price-years-col.is-now > span { color:#191f28; font-weight:800 }
     .zpr-price-years-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; margin-top:28px; font-size:11.5px }
+    .zpr-price-years-legend { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 10px; margin-left:auto }
     .zpr-price-selection { margin:14px 0 8px; padding:12px 14px; border-radius:12px; background:#f7f8fa }
     .zpr-price-selection strong { display:block; color:#333d4b; font-size:13px; font-weight:800; line-height:1.5 }
     .zpr-price-selection p { margin:3px 0 0; color:#4e5968; font-size:13px; line-height:1.6 }
@@ -2075,14 +2092,13 @@
     .zpr-price-detail .zpr-buy-band-quality, .zpr-head .zpr-buy-band-quality { padding:0; background:none; color:#6b7684; font-size:12px; font-weight:700 }
     .zpr-price-detail .zpr-buy-band-conclusion, .zpr-head .zpr-buy-band-conclusion { border-left-color:#d1d6db; color:#333d4b; font-size:14px; font-weight:700 }
     .zpr-price-detail .zpr-buy-band .zpr-buy-band-meta, .zpr-head .zpr-buy-band .zpr-buy-band-meta { font-size:12px }
-    /* 리포트 첫 화면에서 단지 위치를 바로 가늠할 수 있게 넣는 작은 지도다.
-       본문보다 커 보이지 않도록 높이를 제한하되, 지도 이동과 확대·축소는 그대로 둔다. */
     .zpr-map { width:100%; margin:0 }
     .zpr-map + .zpr-head { margin-top:-24px }
     .zpr-map-canvas {
       position:relative; isolation:isolate; width:100%; height:238px; overflow:hidden;
       border:1px solid #e5e8eb; border-radius:14px; background:#f7f9fc;
     }
+    :where(.zippick-report > .zpr-map) > .zpr-map-canvas { height:304px }
     .zpr-map-canvas .leaflet-container { width:100%; height:100%; font:inherit }
     .zpr-map-expand {
       position:absolute; z-index:8; right:10px; bottom:10px; display:inline-flex; align-items:center; gap:5px;
@@ -2164,6 +2180,7 @@
       .zpr-summary strong { font-size:21px }
       .zpr-map + .zpr-head { margin-top:-18px }
       .zpr-map-canvas { height:214px; border-radius:12px }
+      :where(.zippick-report > .zpr-map) > .zpr-map-canvas { height:272px }
       .zpr-table { font-size:13px }
       .zpr-table th, .zpr-table td { padding:10px 8px }
       .zpr-reconstruction > h6 { font-size:19px }
@@ -4732,12 +4749,9 @@
     .condition-stage-results .budget-candidate.selected {
       margin:0; border-color:#e4e8ef; border-radius:20px; padding:24px 16px; background:#fff; box-shadow:none;
     }
-    .condition-stage-results .budget-candidate.is-analysis-pending {
-      background:#f5f7fa; border-color:#b7d5ff; cursor:default;
-    }
-    .condition-stage-results .budget-candidate.is-analysis-pending .budget-name,
-    .condition-stage-results .budget-candidate.is-analysis-pending .candidate-price-value { color:#4e5968 }
-    .budget-candidate.is-analysis-pending [data-budget-card-inert] { opacity:.55 }
+    .condition-stage-results .budget-candidate.is-analysis-pending { cursor:default }
+    .condition-stage-results .budget-candidate.is-analysis-pending > :not(.budget-candidate-actions, .result-info-sheet),
+    .condition-stage-results .budget-candidate.is-analysis-pending > .budget-candidate-actions > [data-budget-card-inert] { opacity:.48 }
     .condition-stage-results .candidate-top { gap:12px }
     .condition-stage-results .budget-name { color:#191f28; font-size:18px; font-weight:900; letter-spacing:0 }
     .condition-stage-results .budget-meta { margin-top:7px; color:#8b95a1; font-size:14px; line-height:1.5 }
@@ -20034,7 +20048,7 @@
         let priceEvidenceNote = "";
         if (singleTrade) priceEvidenceNote = "최근 거래 1건 기준";
         else if (hasPriceScore && verdict.priceSource === "same_complex") priceEvidenceNote = "같은 단지 거래만 비교";
-        else if (hasPriceScore && (verdict.limitedPrice || verdict.priceRatingCapped)) priceEvidenceNote = "가격 비교 자료 제한";
+        else if (hasPriceScore && (verdict.limitedPrice || verdict.priceRatingCapped)) priceEvidenceNote = "가격을 비교할 자료가 적어요";
         summary = `${priceEvidenceNote ? `<p class="zpr-head-price-evidence"><span class="zpr-price-evidence-badge">${esc(priceEvidenceNote)}</span></p>` : ""}
           <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}<li><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${developmentRating}</span></div>${jump("단지 변화")}${developmentPending ? "" : developmentComments}</li></ul>`;
       } else {
@@ -26789,12 +26803,22 @@
       const chartHeight = chartZero + chartDown * scale + (chartDown > 0 ? 22 : 2);
       const chartPosition = isSimple ? summaryGap < 0 ? "low" : summaryGap > 0 ? "high" : "similar" : assessment.position;
       const hasChart = columns.length && peers.length && (yearly.length || isSimple);
-      const chartDescription = isSimple ? `${comparisonPeriod} 이 단지의 가격 차이` : "비교 단지 평균 대비";
-      const verdictHtml = hasChart ? `<div class="zpr-price-years is-${chartPosition}${columns.length === 1 ? " is-single" : ""}${isSimple ? " is-peers" : ""}" role="img" aria-label="${esc(`${chartDescription} ${columns.map(column => `${column.label} ${gapWord(column.value)}`).join(", ")}`)}">
+      const hasUsualGap = Number.isFinite(usualGap);
+      const usualGapLabel = hasUsualGap ? gapWord(usualGap) : "";
+      const baselineLabel = isSimple ? "가격이 같은 기준" : peers.length > 1 ? "비교 단지 평균" : "비교 단지 가격";
+      const chartDescription = isSimple ? `${comparisonPeriod} 이 단지의 가격 차이 · ${baselineLabel}` : `${baselineLabel} 대비`;
+      const chartAccessibleLabel = [chartDescription, ...columns.map(column => `${column.label} ${gapWord(column.value)}`),
+        hasUsualGap ? `평소 가격 차이 ${usualGapLabel}` : ""].filter(Boolean).join(", ");
+      const verdictHtml = hasChart ? `<div class="zpr-price-years is-${chartPosition}${columns.length === 1 ? " is-single" : ""}${isSimple ? " is-peers" : ""}" role="img" aria-label="${esc(chartAccessibleLabel)}">
           ${chartUp > 0 ? '<span class="zpr-price-years-side">↑ 비교 단지보다 비쌈</span>' : ""}
-          <div class="zpr-price-years-plot" style="height:${chartHeight.toFixed(1)}px">
+          <div class="zpr-price-years-plot${hasUsualGap ? " has-usual" : ""}" style="height:${chartHeight.toFixed(1)}px">
             <i class="zpr-price-years-zero" style="top:${chartZero.toFixed(1)}px"></i>
-            ${Number.isFinite(usualGap) ? `<i class="zpr-price-years-usual" style="top:${(chartZero - usualGap * scale).toFixed(1)}px"></i>` : ""}
+            ${hasUsualGap ? `<div class="zpr-price-years-usual" style="top:${(chartZero - usualGap * scale).toFixed(1)}px">
+              <span class="zpr-price-years-usual-key">
+                <span>평소 <strong>${usualGapLabel}</strong></span>
+                <span>→ ${referencePast ? `${period}개월 참고` : "지금"} <strong>${gapWord(nowGap)}</strong></span>
+              </span>
+            </div>` : ""}
             ${columns.map(column => {
               const height = Math.max(Math.abs(column.value) * scale, 2);
               const barTop = column.value >= 0 ? chartZero - height : chartZero;
@@ -26807,7 +26831,13 @@
             }).join("")}
           </div>
           ${isSimple ? `<div class="zpr-price-years-labels">${columns.map(column => `<span${column.now ? ' class="is-now"' : ""}>${esc(column.label)}</span>`).join("")}</div>` : ""}
-          <div class="zpr-price-years-foot"><span>${chartDown > 0 ? "↓ 비교 단지보다 쌈" : ""}</span><span>${isSimple ? `실선 가격이 같은 기준 · ${comparisonPeriod}` : `실선 비교 단지${peers.length > 1 ? " 평균" : ""}${Number.isFinite(usualGap) ? " · 점선 평소" : ""}${columns.some(column => column.thin) ? " · 흐린 막대는 거래가 적은 해" : ""}`}</span></div>
+          <div class="zpr-price-years-foot">
+            ${chartDown > 0 ? "<span>↓ 비교 단지보다 쌈</span>" : ""}
+            <div class="zpr-price-years-legend">
+              <span>실선 ${baselineLabel}</span>
+              ${isSimple ? `<span>${comparisonPeriod}</span>` : columns.some(column => column.thin) ? "<span>흐린 막대는 거래가 적은 해</span>" : ""}
+            </div>
+          </div>
         </div>` : "";
       const buildingFacts = (dong, households, year, distance, tradeCount, isPeer = false, lastDate = "") => [
         dong,
