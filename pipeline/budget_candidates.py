@@ -903,7 +903,7 @@ def _apply_live_price(row, preferred_min_area=0):
     return _apply_live_band(row, live, comparison)
 
 
-def _apply_live_band(row, live, comparison=None):
+def _apply_live_band(row, live, comparison=None, *, include_jeonse=True):
     """Apply an already-fetched or cached MOLIT price-band payload."""
     if not live:
         if minimum:
@@ -979,7 +979,8 @@ def _apply_live_band(row, live, comparison=None):
         "priceIdentityVerified": True,
         "marketDataStatus": "verified",
     })
-    _apply_jeonse_ratio(row)
+    if include_jeonse:
+        _apply_jeonse_ratio(row)
     return _apply_recent_trade_estimate(row)
 
 
@@ -1232,7 +1233,7 @@ def _cached_live_band_for_seed(row, entity, min_area):
         return None
 
 
-def _apply_stored_live_price(row, preferred_min_area=0):
+def _apply_stored_live_price(row, preferred_min_area=0, *, include_jeonse=True):
     """Apply an already-materialized band without API or month-cache scans."""
     minimum = _float_value(preferred_min_area)
     entity = _price_lookup_entity(row)
@@ -1280,7 +1281,7 @@ def _apply_stored_live_price(row, preferred_min_area=0):
             )
         if extended:
             comparison = extended
-    return _apply_live_band(row, live, comparison)
+    return _apply_live_band(row, live, comparison, include_jeonse=include_jeonse)
 
 
 def _cached_budget_range_rows(
@@ -1416,7 +1417,7 @@ def _balanced_live_seed_rows(entries, limit):
     return selected
 
 
-def _fast_cached_seed_rows(entries, min_area, budget_eok, purpose, priority, commute, price_strategy, filtered=None):
+def _fast_cached_seed_rows(entries, min_area, budget_eok, purpose, priority, commute, price_strategy, filtered=None, *, preview_mode=False):
     """1차(빠른) 응답용: 네트워크 없이 로컬 캐시로만 시드 가격을 붙인다.
 
     가격이 확인된 시드는 즉시 가격 범위를 확인해 범위를 벗어난 단지가
@@ -1428,7 +1429,10 @@ def _fast_cached_seed_rows(entries, min_area, budget_eok, purpose, priority, com
         live = _cached_live_band_for_seed(row, entity, min_area)
         row["_storedPriceChecked"] = True
         if live:
-            _apply_live_band(row, live)
+            if preview_mode:
+                _apply_live_band(row, live, include_jeonse=False)
+            else:
+                _apply_live_band(row, live)
             _apply_fit(row, budget_eok)
             if _candidate_over_purchase_cap(row, budget_eok) or not _price_in_purchase_range(
                 _candidate_display_price(row), budget_eok
@@ -1451,6 +1455,7 @@ def _broad_region_live_seed_rows(
     commute,
     price_strategy,
     fast_mode=False,
+    preview_mode=False,
 ):
     """Use cached prices first, then keep a bounded, region-balanced lookup set."""
     seed_limit = max(1, config.BUDGET_BROAD_REGION_LIVE_SEED_LIMIT)
@@ -1463,6 +1468,7 @@ def _broad_region_live_seed_rows(
             priority,
             commute,
             price_strategy,
+            preview_mode=preview_mode,
         )
 
     # 광역 마스터 전체(경기도 약 7천 단지)의 파일 캐시를 모두 열면 1차
@@ -2560,6 +2566,7 @@ def _finalize_candidate_rows(
     verified_rows_callback=None,
     first_look_rows=None,
     defer_report_data=False,
+    preview_mode=False,
 ):
     """Attach the common display, signal, link and verdict result model."""
     if progress_callback:
@@ -2674,7 +2681,7 @@ def _finalize_candidate_rows(
         except Exception:
             pass
 
-    if rows:
+    if rows and not preview_mode:
         if progress_callback:
             progress_callback("location_score", processed=0, total=len(rows))
         location_scores.attach_scores(rows, _price_lookup_entity)
@@ -2970,6 +2977,7 @@ def budget_candidates(
     progress_callback=None,
     verified_result_callback=None,
     defer_report_data=False,
+    preview_mode=False,
 ):
     def progress(stage, *, processed=None, total=None):
         if not progress_callback:
@@ -3183,6 +3191,7 @@ def budget_candidates(
                 commute,
                 price_strategy,
                 fast_mode=fast_mode,
+                preview_mode=preview_mode,
             )
         elif fast_mode:
             # 1차 응답에서도 캐시로 가격을 붙여 98~103% 범위 밖 단지를 걸러낸다.
@@ -3195,6 +3204,7 @@ def budget_candidates(
                 commute,
                 price_strategy,
                 filtered=filtered,
+                preview_mode=preview_mode,
             )
         else:
             live_seed_rows = [row for row, _entity in live_seed_entries]
@@ -3336,7 +3346,7 @@ def budget_candidates(
         for row in rows:
             try:
                 if not row.get("_storedPriceChecked"):
-                    _apply_stored_live_price(row, preferred_min_area=min_area)
+                    _apply_stored_live_price(row, preferred_min_area=min_area, include_jeonse=not preview_mode)
                 _apply_fit(row, budget_eok)
                 row["_score"] = _candidate_score(
                     row,
@@ -3535,6 +3545,7 @@ def budget_candidates(
         progress_callback=progress,
         verified_rows_callback=emit_verified_result,
         defer_report_data=defer_report_data,
+        preview_mode=preview_mode,
         # `전체` 목록(서버 순서)과 지금 자금으로 검토 가능한 목록의 첫 페이지.
         first_look_rows=[
             *candidates[:FIRST_LOOK_FUTURE_ROW_LIMIT],

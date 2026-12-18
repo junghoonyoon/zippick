@@ -3048,8 +3048,54 @@ def _update_budget_job_verified_result(job_id, payload):
         }
 
 
+def _budget_preview_payload(candidate_arguments):
+    preview = budget_candidates.budget_candidates(
+        **{**candidate_arguments, "fast_mode": True, "defer_report_data": True, "preview_mode": True}
+    )
+    if preview.get("error"):
+        return None
+    verified_rows = [
+        row for row in preview.get("candidates", [])
+        if budget_candidates._has_verified_price(row)
+        and budget_candidates._price_in_purchase_range(
+            budget_candidates._candidate_display_price(row), preview.get("budgetEok") or 0
+        )
+    ]
+    if not verified_rows:
+        return None
+    preview["candidates"] = verified_rows
+    preview["policyExcludedCandidates"] = [
+        row for row in preview.get("policyExcludedCandidates", [])
+        if budget_candidates._has_verified_price(row)
+        and budget_candidates._price_in_purchase_range(
+            budget_candidates._candidate_display_price(row), preview.get("budgetEok") or 0
+        )
+    ]
+    preview.update({
+        "initialStage": False,
+        "preliminaryResult": True,
+        "verifiedResultReady": True,
+        "candidateScoreDataReady": False,
+        "enrichmentPending": True,
+        "enrichmentStage": "transaction_fetch",
+        "totalMatchedCount": len(verified_rows),
+    })
+    return preview
+
+
 def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
     try:
+        # A small locally priced list can be shown while the full calculation runs.
+        # Only the completed result is written to the normal result cache.
+        try:
+            preview = _budget_preview_payload(candidate_arguments)
+            if preview:
+                with BUDGET_JOBS_LOCK:
+                    job = BUDGET_JOBS.get(job_id)
+                    if job is not None and not job.get("done"):
+                        job["previewResult"] = preview
+        except Exception:
+            pass
         _update_budget_job_progress(job_id, "candidate_filter")
         progress_arguments = dict(candidate_arguments)
         progress_arguments["progress_callback"] = (
@@ -3146,11 +3192,11 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
                 "totalCount": progress.get("totalCount"),
                 "slow": bool(progress.get("slow")),
                 "elapsedSeconds": int(max(0, elapsed)),
-                "verifiedResultReady": bool(job.get("verifiedResult")),
+                "verifiedResultReady": bool(job.get("verifiedResult") or job.get("previewResult")),
             }
-            if include_verified and job.get("verifiedResult"):
+            if include_verified and (job.get("verifiedResult") or (include_verified != "full" and job.get("previewResult"))):
                 snapshot["verifiedResult"] = json.loads(json.dumps(
-                    job["verifiedResult"],
+                    job.get("verifiedResult") or job["previewResult"],
                     ensure_ascii=False,
                 ))
             return snapshot
@@ -3180,7 +3226,7 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
                 payload = json.loads(json.dumps(result, ensure_ascii=False))
                 payload.update({"done": True, "enrichmentPending": False})
                 return payload
-            available = job.get("verifiedResult") or job.get("initial") or {}
+            available = job.get("verifiedResult") or job.get("previewResult") or job.get("initial") or {}
             initial = json.loads(json.dumps(available, ensure_ascii=False))
             initial.update({
                 "enrichmentJobId": job_id,
@@ -4390,10 +4436,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/budget-candidates/progress":
             job_id = params.get("id", [""])[0].strip()
-            include_verified = (
-                params.get("include_verified", ["false"])[0].strip().lower()
-                in {"1", "true", "yes", "on"}
-            )
+            requested_verified = params.get("include_verified", ["false"])[0].strip().lower()
+            include_verified = "full" if requested_verified == "full" else requested_verified in {"1", "true", "yes", "on"}
             payload = _budget_job_snapshot(
                 job_id,
                 include_verified=include_verified,
