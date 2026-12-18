@@ -211,6 +211,14 @@ def test_manual_review_can_hold_or_exclude_a_news_match(tmp_path, monkeypatch, r
     assert (plan.get("status") if plan else None) == expected
 
 
+def test_status_surfaces_deep_survey_progress(tmp_path, monkeypatch):
+    monkeypatch.setattr(shared_data, "mode", lambda: "primary")
+    progress = {"status": "running", "total": 19694, "completed": 48, "unprocessed": 19646}
+    (tmp_path / "resident_proposal_deep_survey.json").write_text(
+        json.dumps({"summary": progress}), encoding="utf-8")
+    assert feed.status()["deepSurvey"] == progress
+
+
 
 def test_survey_resumes_and_links_only_the_matching_complex(monkeypatch, tmp_path):
     import resident_proposal_survey as survey

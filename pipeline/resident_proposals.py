@@ -106,6 +106,10 @@ def status():
         from resident_proposal_survey import status as survey_status
 
         result["survey"] = survey_status()
+        deep_survey = store.read_json_object(shared_data.cache_path("resident_proposal_deep_survey.json"))
+        result["deepSurvey"] = (deep_survey.get("summary") or
+                                {"status": (deep_survey.get("latest") or {}).get("status", "not_started"),
+                                 "total": 0, "completed": 0, "unprocessed": 0})
         run = store.read_json_object(shared_data.cache_path(RUN))
         result["lastRun"] = run
         if run.get("failed") or run.get("snapshotError"):
