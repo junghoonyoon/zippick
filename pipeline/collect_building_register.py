@@ -34,6 +34,9 @@ def request(entity):
         old = reconstruction._read(str(path), reconstruction._stamp(path))["records"].get(key) or {}
     except (OSError, ValueError, TypeError):
         return False
+    from renewal_source_refresh import cooldown
+    if cooldown(old) > time.time():
+        return False
     checked = reconstruction._date(old.get("checkedAt"))
     if checked and 0 <= (dt.date.today() - checked).days < 30 and old.get("status") in ("ok", "no_records") and not old.get("lastError"):
         return False
@@ -79,6 +82,10 @@ def save_record(key, entry):
             entry = {**previous, "lastError": {k: v for k, v in entry.items() if k != "snapshot"}}
         elif entry.get("status") == "no_records" and previous.get("snapshot", {}).get("records"):
             entry = {**previous, "lastError": {"status": "empty_after_success", "checkedAt": _now()}}
+        if failure := entry.get("lastError"):
+            failure["attempts"] = (previous.get("lastError") or {}).get("attempts", 0) + 1
+        elif entry.get("status") in ("connection_error", "access_denied"):
+            entry["attempts"] = previous.get("attempts", 0) + 1
         data["records"][key] = entry
         data["updatedAt"] = _now()
         store.write_json_atomically(path, data)

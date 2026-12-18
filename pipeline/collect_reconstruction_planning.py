@@ -239,6 +239,7 @@ def _save(entity, *, reference=None, error=None):
             entry.pop('lastError', None)
         elif error:
             entry['lastError'] = {'status': error.status, 'errorCode': error.code,
+                                  'attempts': (previous.get('lastError') or {}).get('attempts', 0) + 1,
                                   'checkedAt': dt.datetime.now(dt.timezone.utc).isoformat()}
         data['records'][key] = entry
         data['updatedAt'] = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -315,6 +316,9 @@ def request(entity):
     try:
         old = reconstruction._read(str(path), reconstruction._stamp(path))['records'].get(key) or {}
     except (ValueError, OSError, TypeError):
+        return False
+    from renewal_source_refresh import cooldown
+    if cooldown(old) > time.time():
         return False
     previous = old.get('parcelReference') or old.get('ordinanceReference') or {}
     old_id = old.get('identity') or {}

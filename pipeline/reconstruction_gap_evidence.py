@@ -241,6 +241,31 @@ def _catalogue_indexes(source_revision):
             {key: members for key, members in by_parcel.items() if len(members) > 1})
 
 
+def shared_scope_review(entity, snapshot, day):
+    """Explain why same-lot totals cannot be assigned to an individual complex."""
+    from apartment_reconstruction import parcel_pnu
+    pnu = parcel_pnu(entity)
+    if not pnu or not fresh(snapshot.get('fetchedAt'), day):
+        return None
+    members = _catalogue_indexes(stamp(CATALOGUE_PATH))[1].get(pnu, {})
+    if str(entity.get('apartmentId')) not in members or any(len(v) != 1 for v in members.values()):
+        return None
+    rows = [r for r in snapshot['records'] if str(r.get('regstrKindCd')) == '1'
+            and '공동주택' in str(r.get('mainPurpsCdNm')) and r.get('mgmBldrgstPk')
+            and all(str(r.get(k, '')).zfill(len(v)) == v for k, v in snapshot['parcel'].items())]
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    if not str(row.get('hhldCnt')).isdigit() or not int(row['hhldCnt']):
+        return None
+    total = sum(next(iter(v))[1] for v in members.values())
+    if not total:
+        return None
+    return dict(memberCount=len(members), catalogueHomes=total, registeredHomes=int(row['hhldCnt']),
+                status='scope_unverified' if total == int(row['hhldCnt']) else 'household_mismatch',
+                affectsScore=False)
+
+
 def _shared_catalogue(source_revision):
     return _catalogue_indexes(source_revision)[0]
 

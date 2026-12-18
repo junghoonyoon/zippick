@@ -4599,6 +4599,8 @@ def main():
     collect_renewal_notices.start()
     collect_seoul_reconstruction_plans.request()
     collect_reconstruction_ordinance.request()
+    import renewal_source_refresh
+    renewal_source_refresh.start()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
     # 준비되는 동안 단지별 시장 스냅샷 인덱스와 가격대를 미리 메모리에 올린다.
     _load_market_snapshots()

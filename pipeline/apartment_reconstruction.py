@@ -401,6 +401,8 @@ def _load_context(entity, result, *, source_confirmed=False):
                         for k in ('apartmentId', 'district', 'legalDong', 'jibun'))):
                 result['planningSourceStatus'] = 'identity_unverified'
             elif shared_context.get('lastError'):
+                result['planningRefreshError'] = {k: shared_context['lastError'].get(k)
+                                                  for k in ('status', 'errorCode', 'checkedAt')}
                 result['planningSourceStatus'] = ('stale' if shared_context.get('ordinanceReference')
                                                    or shared_context.get('parcelReference')
                                                    else shared_context['lastError'].get('status', 'connection_error'))
@@ -446,6 +448,13 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
     if result.get('planningSourceStatus') != 'identity_unverified':
         reference = _planning_reference(entity, context, day)
         if reference:
+            # A network failure does not invalidate an otherwise current,
+            # identity-checked reference within MAX_SOURCE_AGE_DAYS.
+            error = result.get('planningRefreshError') or {}
+            if (result.get('planningSourceStatus') == 'stale' and error.get('status') == 'connection_error'
+                    and error.get('errorCode') in ('network', '500', '502', '503', '504')
+                    and (source_confirmed or not shared_data.read_only() or shared_data.status().get('status') == 'ready')):
+                result['planningSourceStatus'] = 'last_good'
             result['planningReference'] = reference
             if result.get('planningSourceStatus') == 'stale':
                 result['planningReferenceStatus'] = 'stale'
@@ -482,6 +491,12 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
             result["errorCode"] = entry.get("errorCode")
             return result
         facts = profile(entity, entry, parcel_area=parcel_area)
+        if (facts.get('status') == 'identity_unverified' and not entry.get('lastError')
+                and entry['snapshot'].get('parcel') == parcel(entity)
+                and entry['snapshot'].get('recordType') == 'recap'):
+            from reconstruction_gap_evidence import shared_scope_review
+            if review := shared_scope_review(entity, entry['snapshot'], day):
+                result['sharedScopeReview'] = review
         if facts.get('scope') == 'whole_registered_site':
             try:
                 facts=building_register_crosscheck.apply(entity,facts,building_register_crosscheck.entry_for(entity),day=day)
@@ -501,14 +516,21 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
         if title_profile:
             facts = title_profile
             entry = {}
-    result.update(profile=facts, status=facts["status"])
+    result.update(profile=facts, status=facts["status"], registerSourceStatus=facts["status"])
     if reference and facts.get('scope')=='whole_registered_site':
         result['regionalPlan']=municipal_renewal_policy.regional_plan(entity,reference,day,building=facts)
     if facts["status"] not in ("ready", "partial"):
         result["reason"] = facts["reason"]
         return result
     collected = _date(facts.get("fetchedAt"))
-    if entry.get("lastError") or not collected or (day - collected).days not in range(MAX_SOURCE_AGE_DAYS + 1):
+    if entry.get('lastError'):
+        error = entry['lastError']
+        result['registerRefreshError'] = {k: error.get(k) for k in ('status', 'errorCode', 'checkedAt')}
+        if error.get('status') == 'connection_error' and error.get('errorCode') in ('connection_error', '500', '502', '503', '504'):
+            result['registerSourceStatus'] = 'last_good'
+    if ((entry.get('lastError') and result['registerSourceStatus'] != 'last_good')
+            or not collected or (day - collected).days not in range(MAX_SOURCE_AGE_DAYS + 1)):
+        result['registerSourceStatus'] = 'stale'
         result.update(status="stale", reason="최신 건축물대장을 확인하지 못해 마지막 정상 자료를 보여드려요. 리포트를 다시 열어 주세요.")
         return result
     far = facts.get("floorAreaRatio")
@@ -533,15 +555,21 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
             and basis.get("kind") in ("current_limit", "approved_plan") and basis.get("siteScopeVerified") is True
             and number(basis.get("landAreaSqm")) and facts.get("landAreaSqm")
             and number(basis.get("landAreaSqm")) == facts.get("landAreaSqm")):
+        if result.get('planningSourceStatus') == 'identity_unverified':
+            return result
         reference = _planning_reference(entity, context, day)
         stale_reference = _planning_reference(entity, context, day, allow_expired=True)
         if stale_reference and (not reference or result.get("planningSourceStatus") == "stale"):
-            result.update(status="stale", grade="unknown", planningReference=stale_reference,
-                          heading="마지막으로 확인한 조례 기준을 보여드려요",
-                          reason="건축 기준의 최신 자료를 확인하지 못했어요. 마지막 정상 자료를 표시해요.",
-                          limitation="현재도 같은 기준인지 확인하지 못했어요. 지구단위계획과 정비계획에 따라 실제 기준이 달라질 수 있어요.")
-            if stale_reference.get('kind') == 'ordinance_reference':
-                result['differencePp'] = round(number(stale_reference['floorAreaRatio']) - far, 2)
+            if not source_confirmed and shared_data.read_only() and shared_data.status().get('status') in ('stale', 'unavailable'):
+                result.update(status='stale', planningReferenceStatus='stale',
+                              reason='공용 원본 연결이 끊겨 마지막 정상 자료를 표시해요.')
+                return result
+            # Only the planning source is stale. Keep the last zoning for
+            # display, outside the fields that can enter a calculation.
+            result.pop("planningReference", None)
+            result.update(planningReferenceStatus="stale", lastPlanningReference=stale_reference,
+                          heading="현재 용적률은 확인했지만 최신 용도지역은 확인하지 못했어요",
+                          reason="마지막으로 확인한 용도지역은 참고로만 표시해요.")
             return result
         if reference:
             if reference.get('kind') == 'parcel_zoning':
@@ -563,7 +591,7 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
                           reason=f"대표 지번은 단지 주소로 쓰는 땅이에요. 이 땅의 용도지역(건축 기준을 정하는 땅의 종류)은 {reference['zoneName']}이에요. 조례 기준은 모든 조건을 반영한 값은 아니에요.",
                           limitation="실제 건축 기준은 단지 전체 땅의 범위, 지구단위계획(동네 건축 계획), 정비계획(재건축 계획), 공공기여(공공을 위한 시설·비용) 등에 따라 달라질 수 있어요. 세대수나 수익은 아직 알 수 없어요.")
         elif result.get("planningSourceStatus") == "connection_error":
-            result.update(status="connection_error", heading="건축 기준을 불러오지 못해 규모를 비교할 수 없어요",
+            result.update(heading="건축 기준을 불러오지 못해 규모를 비교할 수 없어요",
                           reason="건축 기준 원본 연결에 문제가 생겼어요. 잠시 뒤 리포트를 다시 열어 주세요.")
         elif result.get('planningSourceStatus') in ('access_denied', 'license_unverified', 'identity_unverified', 'no_records', 'invalid_source'):
             reasons = {'access_denied':'공식 자료 제공처에서 조회를 허용하지 않았어요. 잠시 뒤 다시 열어 주세요.',
@@ -572,7 +600,7 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
                        'no_records':'대표 지번의 용도지역 자료를 찾지 못했어요.',
                        'invalid_source':'공식 자료 형식을 확인하지 못했어요. 잠시 뒤 다시 열어 주세요.'}
             status = result['planningSourceStatus']
-            result.update(status=status, heading='건축 기준을 확인하지 못해 규모를 비교할 수 없어요', reason=reasons[status])
+            result.update(heading='건축 기준을 확인하지 못해 규모를 비교할 수 없어요', reason=reasons[status])
         return result
     result["planningReference"] = None
     result.pop('planningReferenceStatus', None)

@@ -53,17 +53,19 @@ def _primary(entity):
     ordinances.request()
     result = reconstruction.analyze(entity)
     waiting = []
+    has_current_register = (result.get('currentFloorAreaRatio') or {}).get('status') == 'confirmed'
+    rated = (result.get('statutoryAssessment') or {}).get('stars') is not None
     if pending:
         waiting.append("건축물대장")
     if pending_crosscheck:
         waiting.append("다른 공식 대장과의 대조")
-    if pending_parcel:
+    if pending_parcel and not (has_current_register or rated):
         waiting.append("대표 지번의 건축 기준")
     if pending_projects and (result.get("projectPlan") or {}).get("status") in ("not_collected", "connection_error"):
         waiting.append("서울시 정비계획")
     if pending_regional and (result.get("projectPlan") or {}).get("status") in ("not_collected", "connection_error", "stale"):
         waiting.append("지역 정비계획")
-    if waiting:
+    if waiting and not rated:
         result.update(status="loading", heading="공식 건축 자료를 불러오고 있어요",
                       reason=f"{'·'.join(waiting)}을 확인하고 있어요.", summary="")
     return result

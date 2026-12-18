@@ -23053,9 +23053,14 @@
     });
 
     function zippickReconstructionPlanningData(model) {
-      if (model.redevelopmentPlanning?.complexId === String(model.apartmentId || "")) return model.redevelopmentPlanning;
+      const previous = model.lastPlanningReference || (model.planningSourceStatus === "last_good" ? model.planningReference : null);
+      const sourceHistory = {
+        zoning: previous?.zoneName, date: previous?.checkedAt, failed:Boolean(model.planningRefreshError), sharedReview:model.sharedScopeReview,
+        registerDate:model.registerSourceStatus === "last_good" ? model.profile?.fetchedAt?.slice(0, 10) : null,
+      };
+      if (model.redevelopmentPlanning?.complexId === String(model.apartmentId || "")) return {...model.redevelopmentPlanning, sourceHistory};
       const assessment = model.statutoryAssessment;
-      return {complexId:String(model.apartmentId || ""), current:assessment?.zoningSource, planning:{
+      return {complexId:String(model.apartmentId || ""), sourceHistory, current:assessment?.zoningSource, planning:{
         status:"current_only", dataStatus:"not_collected", matchedAreas:[], sources:[], conditions:[],
         restrictions:[], conflicts:[], far:{base:null, permitted:null, upper:null, conditionalMax:null, approved:null}, farEvidence:{}}};
     }
@@ -23173,6 +23178,8 @@
       if (!data?.planning) return "";
       const {planning} = data;
       const current = data.current?.zoning ? data.current : regulatory.statutoryAssessment?.zoningSource;
+      const history = data.sourceHistory || {};
+      const sharedReview = history.sharedReview;
       const statusLabels = {
         current_only:"추가 계획 확인 필요", overlay_detected:"계획구역 중첩 확인 · 세부 조건 확인 필요",
         conditional_upgrade_verified:"재건축 시 용도지역 상향이 가능한 조건이 있어요", approved_plan_verified:"정비계획 확정",
@@ -23478,9 +23485,14 @@
         ${capText ? `<span class="zpr-planning-far-badge">${esc(capText)}</span>` : ""}
         ${planning.synthetic ? "<p>테스트용 예시 자료예요.</p>" : ""}
         ${freshness[planning.dataStatus] ? `<p>${esc(freshness[planning.dataStatus])}</p>` : ""}
+        ${sharedReview && !reference?.sharedSite && !rated ? `<p class="zpr-score-note">같은 지번의 ${format(sharedReview.memberCount)}개 단지는 모두 ${format(sharedReview.catalogueHomes)}세대예요. ${sharedReview.status === "household_mismatch"
+          ? "대장에는 " + format(sharedReview.registeredHomes) + "세대로 적혀 있어 범위가 달라요." : "대장과 세대수는 같지만 단지별 건물 범위는 확인되지 않았어요."}</p>` : ""}
+        ${history.registerDate ? `<p class="zpr-score-note">건축물대장 갱신에 실패해 ${esc(history.registerDate)}에 확인한 값을 사용했어요.</p>` : ""}
         <table class="zpr-table zpr-rebuild-summary" aria-label="재건축 주요 수치"><tbody>
-          ${row("현재 용도지역", esc(zoningWithShares || (reference?.sharedSite && reference?.referenceScenario && reference.zoning) || current?.zoning || "용도지역 확인 전"),
-            reference?.sharedSite && reference?.referenceScenario ? "공동 대지" : current?.scope === "representative_parcel" ? "대표 지번" : "")}
+          ${row(history.zoning && !current?.zoning && !zoningWithShares ? "마지막 확인 용도지역" : "현재 용도지역",
+            esc(zoningWithShares || (reference?.sharedSite && reference?.referenceScenario && reference.zoning) || current?.zoning || history.zoning || "용도지역 확인 전"),
+            history.date && history.zoning && (!current?.zoning || current.zoning === history.zoning) && !zoningWithShares
+              ? esc(history.date) + (history.failed ? " 확인 · 토지이음 갱신 실패" : " 확인 · 이전 자료") : reference?.sharedSite && reference?.referenceScenario ? "공동 대지" : current?.scope === "representative_parcel" ? "대표 지번" : "")}
           ${reference?.sharedSite ? row("건축물대장 적용 범위", esc(reference.sharedSite.name || "대표 필지 공동 건축물대장"),
             [`공동 대지 · ${format(reference.sharedSite.households)}세대`,
               reference.sharedSite.registeredHouseholds && reference.sharedSite.registeredHouseholds !== reference.sharedSite.households
@@ -23673,8 +23685,8 @@
       }
       const model = zippickReconstructionModel(item);
       if (!model || legacy.includes("data-zpr-planning")) return legacy;
-      const plan = model.redevelopmentPlanning?.complexId === String(model.apartmentId || "")
-        ? model.redevelopmentPlanning : model.statutoryAssessment ? zippickReconstructionPlanningData(model) : null;
+      const plan = model.redevelopmentPlanning?.complexId === String(model.apartmentId || "") || model.statutoryAssessment
+        ? zippickReconstructionPlanningData(model) : null;
       if (!plan) return legacy;
       const regulatory = model.aiReview?.regulatoryComparison || {};
       const proposal = model.residentProposal && !legacy.includes("zpr-resident-proposal") ? zippickResidentProposalHtml(item, model) : "";

@@ -131,10 +131,13 @@ def test_ordinance_wrong_identity_and_unofficial_district_plan_are_not_used():
 
 def test_expired_reference_keeps_last_good_facts_without_a_positive_summary():
     result = analyze(c=ordinance_context(checkedAt="2020-01-01"))
-    assert result["status"] == "stale"
-    assert result["planningReference"]["floorAreaRatio"] == 250
+    assert result["status"] == "basis_missing"
+    assert result["planningReferenceStatus"] == "stale"
+    assert result["lastPlanningReference"]["floorAreaRatio"] == 250
+    assert not result.get("planningReference")
+    assert result["currentFloorAreaRatio"]["value"] == 160
     assert result["summary"] == ""
-    assert "마지막" in result["heading"]
+    assert "마지막" in result["reason"]
 
 
 def test_verified_site_plan_takes_priority_over_ordinance_reference():
@@ -169,7 +172,9 @@ def test_shared_reference_and_source_revision_follow_the_primary_record(store):
 def test_broken_planning_source_is_not_reported_as_a_missing_plan(store):
     (store / r.PLANNING_FILE).write_text("{broken")
     result = r.analyze(ENTITY, entry(), day=DAY)
-    assert result["status"] == "connection_error"
+    assert result["planningSourceStatus"] == "connection_error"
+    assert result["status"] == "basis_missing"
+    assert result["currentFloorAreaRatio"]["value"] == 160
     assert "원본 연결" in result["reason"]
     assert result["profile"]["floorAreaRatio"] == 160
 
@@ -178,8 +183,11 @@ def test_failed_refresh_keeps_planning_facts_but_does_not_make_a_fresh_judgment(
     record = ordinance_context(); record["lastError"] = {"status": "connection_error"}
     (store / r.PLANNING_FILE).write_text(json.dumps({"records": {ENTITY["apartmentId"]: record}}, ensure_ascii=False))
     result = r.analyze(ENTITY, entry(), day=DAY)
-    assert result["status"] == "stale"
-    assert result["planningReference"]["floorAreaRatio"] == 250
+    assert result["status"] == "basis_missing"
+    assert result["planningReferenceStatus"] == "stale"
+    assert result["lastPlanningReference"]["floorAreaRatio"] == 250
+    assert not result.get("planningReference")
+    assert result["currentFloorAreaRatio"]["value"] == 160
     assert not result["summary"]
 
 
