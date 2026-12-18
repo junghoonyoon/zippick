@@ -24303,6 +24303,7 @@
         ["transport", "새 철도 가점", ["transport_improvement"], "예정역 출입구와 실제 이동시간 단축을 확인해요."]
       ];
       const stages = { planning:"계획", designated:"구역 지정", association:"조합 설립", approved:"사업 인가", disposal:"관리처분", construction:"착공", completed:"완료" };
+      const number = value => Number(value).toLocaleString("ko-KR");
       const housingScoreInputsHtml = component => {
         if (!["living-area-plan-v4-beta", "living-area-plan-v5-beta", "living-area-plan-v6-beta", "living-area-plan-v7-beta", "living-area-plan-v8-beta", "living-area-plan-v9-beta", "living-area-plan-v10-beta"].includes(plan?.version) || !Array.isArray(component?.inputs)) return "";
         return `<ul class="zpr-living-score-inputs" aria-label="점수에 반영한 정비사업">${component.inputs.map(project => {
@@ -24410,7 +24411,6 @@
         const railComponent = plan?.components?.transport || {};
         const housingValue = plan?.subScores?.housing;
         const railValue = plan?.subScores?.transport;
-        const number = value => Number(value).toLocaleString("ko-KR");
         const leadInput = (housingComponent.inputs || []).find(row => row.projectId === housingComponent.selectedProjectId);
         const renewalPlan = analysis.renewalPlanArea;
         const nearbyPlanZones = renewalPlan?.nearby || [];
