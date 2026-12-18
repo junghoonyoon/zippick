@@ -180,6 +180,13 @@ def run(*, wait=True):
                 time.sleep(300)
             continue
         if quota_wait:
+            if not errors:
+                with store.exclusive_file_lock(path):
+                    state = _load(path, {"version": 1, "completed": {}})
+                    state["latest"] = {"status": "waiting_daily_limit",
+                                       "lastCheckedAt": collector._now().isoformat()}
+                    state["summary"] = _summary(state, len(rows))
+                    store.write_json_atomically(path, state, indent=None)
             if not wait:
                 return status()
             time.sleep(300 if errors else 60)
