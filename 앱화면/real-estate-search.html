@@ -22211,15 +22211,20 @@
       if (!["reported","stale"].includes(plan.status) || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//i.test(plan.url || "")) return "";
       const targets = [];
       if (Number.isFinite(plan.targetFar) && plan.targetFar > 0) targets.push(`용적률 ${plan.targetFar}%`);
-      if (Number.isInteger(plan.targetHouseholds) && plan.targetHouseholds > 0)
+      const combinedScope = plan.scope === "combined_complex" && Number.isInteger(plan.currentHouseholds) &&
+        plan.currentHouseholds > 0 && Number.isInteger(plan.targetHouseholds) && plan.targetHouseholds > 0;
+      if (!combinedScope && Number.isInteger(plan.targetHouseholds) && plan.targetHouseholds > 0)
         targets.push(`총&nbsp;${plan.targetHouseholds.toLocaleString("ko-KR")}세대`);
       if (!targets.length && !plan.disclosedOnly) return "";
+      const proposalTitle = combinedScope
+        ? `전체 단지 기준 · ${plan.currentHouseholds.toLocaleString("ko-KR")}세대에서 ${plan.targetHouseholds.toLocaleString("ko-KR")}세대로`
+        : targets.length ? targets.join(" · ") : "주민 측 계획안이 보도됐어요";
       const note = plan.disclosedOnly ? "보도에서 목표 용적률과 세대수를 확인하기 어려워요."
         : plan.station ? "역세권 혜택을 전제로 한 목표예요. 특례 적용은 확인되지 않았어요."
         : "주민 측의 목표예요. 인가 여부는 확인되지 않았어요.";
       return `<aside class="zpr-resident-proposal" aria-label="재건축 주민 추진안">
         <small>주민 추진안</small>
-        <strong>${targets.length ? targets.join(" · ") : "주민 측 계획안이 보도됐어요"}</strong>
+        <strong>${proposalTitle}</strong>
         <p>${note}</p>
         <small>${plan.status === "stale" ? "최신 자료를 받지 못해 이전 보도를 보여드려요. " : ""}${esc(plan.date)} · <a href="${esc(plan.url)}" target="_blank" rel="noopener noreferrer">보도 원문 ↗</a></small>
       </aside>`;

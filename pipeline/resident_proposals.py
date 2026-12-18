@@ -35,6 +35,7 @@ def validate(data):
     for row in data["records"]:
         identity = row["identity"]
         far, homes = row.get("targetFar"), row.get("targetHouseholds")
+        scope, current_homes = row.get("scope"), row.get("currentHouseholds")
         no_figures = far is None and homes is None
         if (any(not isinstance(identity[f], str) or not identity[f].strip() for f in FIELDS)
                 or not identity["apartmentId"].isdecimal() or not valid_url(row["url"])
@@ -42,6 +43,10 @@ def validate(data):
                 or type(row.get("station", False)) is not bool
                 or (far is not None and (type(far) not in (int, float) or not 0 < far <= 1500))
                 or (homes is not None and (type(homes) is not int or not 0 < homes <= 100000))
+                or (scope is not None and scope != "combined_complex")
+                or (scope == "combined_complex" and
+                    (type(current_homes) is not int or not 0 < current_homes <= 100000 or homes is None))
+                or (scope is None and current_homes is not None)
                 or type(row.get("superseded", False)) is not bool
                 or row.get("disclosedOnly", False) is not (no_figures and not row.get("superseded"))
                 or (row.get("superseded") and not no_figures)):

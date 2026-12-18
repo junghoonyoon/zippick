@@ -147,12 +147,47 @@ def test_render_guard():
     const render = item => zippickResidentProposalHtml(item,m);
     const assert = require('node:assert');
     assert.match(render(m.identity),/주민 추진안.*340%.*1,658세대.*보도 원문/s);
+    m.residentProposal = {...m.residentProposal, scope:"combined_complex", currentHouseholds:2265, targetHouseholds:3329};
+    assert.match(render(m.identity),/전체 단지 기준 · 2,265세대에서 3,329세대로/);
     assert.equal(render({...m.identity,jibun:"22"}),"");
     assert.equal(render({...m.identity,apartmentId:"33"}),"");
     m.residentProposal.url = "javascript:alert(1)";
     assert.equal(render(m.identity),"");
     """
     subprocess.run(["node", "-e", script], check=True)
+
+
+def test_combined_complex_proposal_reaches_both_exact_report_identities(tmp_path, monkeypatch):
+    low = dict(ID, households=240)
+    high = dict(ID, apartmentId="900010", households=2025)
+    url = "https://example.org/news/combined-plan"
+    records = []
+    for entity in (low, high):
+        records.append({
+            "identity": {key: entity[key] for key in feed.FIELDS},
+            "date": DAY.isoformat(),
+            "url": url,
+            "targetHouseholds": 3329,
+            "scope": "combined_complex",
+            "currentHouseholds": 2265,
+        })
+    snapshot = {"version": 1, "records": records}
+    feed.validate(snapshot)
+    review_path = tmp_path / "review.json"
+    review_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    monkeypatch.setattr(feed, "REVIEWS", review_path)
+    monkeypatch.setattr(reconstruction_ai, "_development", lambda *_: {
+        "status": "not_found", "projects": [], "planningZones": {},
+    })
+    monkeypatch.setattr(shared_data, "status", lambda: {"status": "ready"})
+
+    for entity in (low, high):
+        identity = {key: entity[key] for key in feed.FIELDS}
+        plan = feed.for_apartment(entity, {"apartmentId": entity["apartmentId"], "identity": identity}, DAY)
+        assert plan["scope"] == "combined_complex"
+        assert plan["currentHouseholds"] == 2265
+        assert plan["targetHouseholds"] == 3329
+        assert plan["status"] == "reported"
 
 
 
