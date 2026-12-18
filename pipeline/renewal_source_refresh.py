@@ -36,6 +36,8 @@ def timestamp(value):
 
 def cooldown(record):
     error = record.get('lastError') or {}
+    if not isinstance(error, dict):
+        return timestamp(record.get('checkedAt')) + 7 * 86400
     if not error and record.get('status') in ('connection_error', 'access_denied'):
         error = record
     if not error:
@@ -90,7 +92,7 @@ def pick(targets, records, now, retry_first):
         total += 1
         retry = bool(cooldown(record))
         error = record.get('lastError') or record
-        transient = retry and error.get('errorCode') in TRANSIENT
+        transient = retry and isinstance(error, dict) and error.get('errorCode') in TRANSIENT
         candidate = (retry != retry_first, not transient, due, key)
         if best is None or candidate < best:
             best = candidate

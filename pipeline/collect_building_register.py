@@ -83,7 +83,7 @@ def save_record(key, entry):
         elif entry.get("status") == "no_records" and previous.get("snapshot", {}).get("records"):
             entry = {**previous, "lastError": {"status": "empty_after_success", "checkedAt": _now()}}
         if failure := entry.get("lastError"):
-            failure["attempts"] = (previous.get("lastError") or {}).get("attempts", 0) + 1
+            failure["attempts"] = (previous['lastError'].get('attempts', 0) if isinstance(previous.get('lastError'), dict) else 0) + 1
         elif entry.get("status") in ("connection_error", "access_denied"):
             entry["attempts"] = previous.get("attempts", 0) + 1
         data["records"][key] = entry

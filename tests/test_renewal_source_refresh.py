@@ -43,6 +43,9 @@ def test_stagger_retry_and_fair_queue():
     start = '2026-10-01T00:00:00+00:00'
     now = worker.timestamp(start)
     current = dict(checkedAt=start)
+    legacy = dict(checkedAt=start, lastError="access denied")
+    assert worker.pick(["old"], {"old": legacy}, now + 8 * 86400, True) == ("old", 1)
+    assert not r.transient_without_snapshot(legacy["lastError"])
     dates = {worker.due_time(str(i), current) for i in range(20)}
     assert min(dates) >= now + 24 * 86400 and max(dates) < now + 29 * 86400
     assert len(dates) > 1

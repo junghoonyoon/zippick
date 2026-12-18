@@ -401,11 +401,14 @@ def _load_context(entity, result, *, source_confirmed=False):
                         for k in ('apartmentId', 'district', 'legalDong', 'jibun'))):
                 result['planningSourceStatus'] = 'identity_unverified'
             elif shared_context.get('lastError'):
-                result['planningRefreshError'] = {k: shared_context['lastError'].get(k)
+                error = shared_context['lastError']
+                if not isinstance(error, dict):
+                    error = {'status': 'invalid_source'}
+                result['planningRefreshError'] = {k: error.get(k)
                                                   for k in ('status', 'errorCode', 'checkedAt')}
                 result['planningSourceStatus'] = ('stale' if shared_context.get('ordinanceReference')
                                                    or shared_context.get('parcelReference')
-                                                   else shared_context['lastError'].get('status', 'connection_error'))
+                                                   else error.get('status', 'connection_error'))
             elif not source_confirmed and shared_data.read_only() and shared_data.status().get('status') == 'stale':
                 result['planningSourceStatus'] = 'stale'
     except (OSError, ValueError, TypeError):
@@ -429,7 +432,7 @@ def empty_recap(entry, parcel, day):
 
 
 def transient_without_snapshot(entry):
-    return (entry.get("status") == "connection_error" and not entry.get("snapshot")
+    return (isinstance(entry, dict) and entry.get("status") == "connection_error" and not entry.get("snapshot")
             and entry.get("errorCode") in ("connection_error", "500", "502", "503", "504"))
 
 
@@ -554,6 +557,8 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
     collected = _date(facts.get("fetchedAt"))
     if entry.get('lastError'):
         error = entry['lastError']
+        if not isinstance(error, dict):
+            error = {'status': 'invalid_source'}
         result['registerRefreshError'] = {k: error.get(k) for k in ('status', 'errorCode', 'checkedAt')}
         if error.get('status') == 'connection_error' and error.get('errorCode') in ('connection_error', '500', '502', '503', '504'):
             result['registerSourceStatus'] = 'last_good'

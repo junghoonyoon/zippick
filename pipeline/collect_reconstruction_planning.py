@@ -239,7 +239,7 @@ def _save(entity, *, reference=None, error=None):
             entry.pop('lastError', None)
         elif error:
             entry['lastError'] = {'status': error.status, 'errorCode': error.code,
-                                  'attempts': (previous.get('lastError') or {}).get('attempts', 0) + 1,
+                                  'attempts': (previous['lastError'].get('attempts', 0) if isinstance(previous.get('lastError'), dict) else 0) + 1,
                                   'checkedAt': dt.datetime.now(dt.timezone.utc).isoformat()}
         data['records'][key] = entry
         data['updatedAt'] = dt.datetime.now(dt.timezone.utc).isoformat()
