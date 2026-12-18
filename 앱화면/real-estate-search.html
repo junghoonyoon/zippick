@@ -22215,7 +22215,7 @@
         plan.currentHouseholds > 0 && Number.isInteger(plan.targetHouseholds) && plan.targetHouseholds > 0;
       if (!combinedScope && Number.isInteger(plan.targetHouseholds) && plan.targetHouseholds > 0)
         targets.push(`총&nbsp;${plan.targetHouseholds.toLocaleString("ko-KR")}세대`);
-      if (!targets.length && !plan.disclosedOnly) return "";
+      if (!targets.length && !combinedScope && !plan.disclosedOnly) return "";
       const proposalTitle = combinedScope
         ? `전체 단지 기준 · ${plan.currentHouseholds.toLocaleString("ko-KR")}세대에서 ${plan.targetHouseholds.toLocaleString("ko-KR")}세대로`
         : targets.length ? targets.join(" · ") : "주민 측 계획안이 보도됐어요";

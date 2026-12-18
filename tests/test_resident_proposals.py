@@ -148,6 +148,7 @@ def test_render_guard():
     const assert = require('node:assert');
     assert.match(render(m.identity),/주민 추진안.*340%.*1,658세대.*보도 원문/s);
     m.residentProposal = {...m.residentProposal, scope:"combined_complex", currentHouseholds:2265, targetHouseholds:3329};
+    delete m.residentProposal.targetFar;
     assert.match(render(m.identity),/전체 단지 기준 · 2,265세대에서 3,329세대로/);
     assert.equal(render({...m.identity,jibun:"22"}),"");
     assert.equal(render({...m.identity,apartmentId:"33"}),"");
