@@ -51,6 +51,10 @@ def validate(data):
                 or row.get("disclosedOnly", False) is not (no_figures and not row.get("superseded"))
                 or (row.get("superseded") and not no_figures)):
             raise ValueError("invalid resident proposal")
+        if (row.get("reviewStatus") not in (None, "held", "excluded")
+                or (row.get("reviewReason") is not None
+                    and (not isinstance(row["reviewReason"], str) or not row["reviewReason"].strip()))):
+            raise ValueError("invalid resident proposal review")
 
 
 def validate_snapshot(data):
@@ -147,6 +151,10 @@ def for_apartment(entity, model, day):
         return None
     latest = max(r["date"] for r in rows)
     rows = [r for r in rows if r["date"] == latest]
+    if any(r.get("reviewStatus") == "excluded" for r in rows):
+        return None
+    if any(r.get("reviewStatus") == "held" for r in rows):
+        return dict(status="conflict", identity=subject, date=latest)
     if any(r.get("superseded") for r in rows):
         return None
     if any(len({r[f] for r in rows if f in r}) > 1 for f in ("targetFar", "targetHouseholds")):

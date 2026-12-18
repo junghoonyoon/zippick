@@ -9,7 +9,7 @@
 - 단지나 수치의 의미가 모호하면 검토 목록에 출처와 사유를 기록한다. 기존 OpenAI 또는 OpenRouter 설정을 사용할 수 있으면 GPT-6 Luna가 후보 요약을 읽는다. 모델이 실패해도 뉴스 검색은 계속된다.
 - 원본에는 단지 식별값, 날짜, 링크, 확인한 수치와 상태만 저장한다. `shared_data.cache_path("resident_proposals.json")`을 잠그고 이전 기록과 합쳐 검증한 뒤 교체한다. 인증 오류와 한도 초과 시 남은 호출을 중지한다.
 - 운영의 `/api/status`에서 `residentProposals.survey`의 완료 건수와 미처리 건수를 확인한다. 검토 목록은 공용 원본 서버에서 `PYTHONPATH=pipeline python -m resident_proposal_survey --reviews`로 확인한다.
-- `data/resident_proposal_reviews.json`은 사람이 원문을 대조한 보완 자료다. 같은 날 같은 수치라면 검토 자료를 우선한다. 공용 자료 미수집 상태에서도 표시할 수 있다.
+- `data/resident_proposal_reviews.json`은 사람이 원문을 대조한 보완 자료다. `reviewStatus: held`는 수치가 엇갈려 리포트에서 보류하고, `reviewStatus: excluded`는 주민안 근거가 없어 표시하지 않는다. 보류 이유도 함께 기록한다. 공용 자료 미수집 상태에서도 표시할 수 있다.
 
 ## 표시 기준
 

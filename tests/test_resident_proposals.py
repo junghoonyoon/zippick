@@ -191,6 +191,26 @@ def test_combined_complex_proposal_reaches_both_exact_report_identities(tmp_path
         assert plan["status"] == "reported"
 
 
+@pytest.mark.parametrize(("review_status", "expected"), [("held", "conflict"), ("excluded", None)])
+def test_manual_review_can_hold_or_exclude_a_news_match(tmp_path, monkeypatch, review_status, expected):
+    monkeypatch.setattr(reconstruction_ai, "_development", lambda *_: {
+        "status": "not_found", "projects": [], "planningZones": {},
+    })
+    monkeypatch.setattr(shared_data, "status", lambda: {"status": "ready"})
+    record = {
+        "identity": ID, "date": DAY.isoformat(), "url": "https://example.org/reviewed",
+        "targetHouseholds": 2000, "reviewStatus": review_status,
+        "reviewReason": "원문 대조 결과",
+    }
+    snapshot = {"version": 1, "status": "ready", "records": [record]}
+    feed.validate_snapshot(snapshot)
+    review_path = tmp_path / "review.json"
+    review_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    monkeypatch.setattr(feed, "REVIEWS", review_path)
+    plan = feed.for_apartment(ID, MODEL, DAY)
+    assert (plan.get("status") if plan else None) == expected
+
+
 
 def test_survey_resumes_and_links_only_the_matching_complex(monkeypatch, tmp_path):
     import resident_proposal_survey as survey

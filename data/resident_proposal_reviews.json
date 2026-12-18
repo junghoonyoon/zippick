@@ -56,5 +56,21 @@
       "scope": "combined_complex",
       "currentHouseholds": 2265
     }
+    ,{
+      "identity": {"apartmentId":"11710100002357","province":"서울특별시","district":"송파구","legalDong":"잠실동","jibun":"86"},
+      "date": "2026-03-31",
+      "url": "https://realty.chosun.com/site/data/html_dir/2026/03/31/2026033103810.html",
+      "targetFar": 250,
+      "reviewStatus": "held",
+      "reviewReason": "주민 추진위가 250~275%안과 340%안을 각각 주장해 한 안을 대표값으로 확정할 수 없음"
+    },
+    {
+      "identity": {"apartmentId":"11350100002557","province":"서울특별시","district":"노원구","legalDong":"하계동","jibun":"270"},
+      "date": "2026-11-16",
+      "url": "https://www.arunews.com/news/articleView.html?idxno=69598",
+      "targetHouseholds": 2000,
+      "reviewStatus": "excluded",
+      "reviewReason": "원문은 신속통합기획 자문 등 공식 절차를 다루며 주민 측이 제시한 안이라는 근거가 없음"
+    }
   ]
 }
