@@ -4,7 +4,6 @@ import datetime
 import hashlib
 import json
 import math
-import os
 import re
 import statistics
 import subprocess
@@ -20,6 +19,7 @@ import config
 import shared_data
 import process_runtime
 import persistent_json_store
+import transaction_history
 import apartment_identity
 import apartment_sections
 import apartment_search_names
@@ -243,18 +243,28 @@ def _write_cached_month(
     transaction_kind=TRANSACTION_KIND_APARTMENT,
 ):
     shared_data.require_writer()
-    TRANSACTION_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = _cache_path(lawd_cd, deal_ymd, transaction_kind)
-    tmp = path.with_suffix(f".{time.monotonic_ns()}.tmp")
-    tmp.write_text(json.dumps({
-        "fetchedAt": time.time(),
+    with persistent_json_store.exclusive_file_lock(path):
+        _publish_month_locked(lawd_cd, deal_ymd, items, transaction_kind)
+
+
+def _publish_month_locked(lawd_cd, deal_ymd, items, transaction_kind):
+    """Archive first, then publish only the verified response under fetch_month's lock."""
+    shared_data.require_writer()
+    path = _cache_path(lawd_cd, deal_ymd, transaction_kind)
+    fetched_at = time.time()
+    stamp = {}
+    if transaction_kind in (TRANSACTION_KIND_APARTMENT, TRANSACTION_KIND_PRESALE):
+        stamp["itemsSince"] = transaction_history.preserve(path, items) or fetched_at
+    persistent_json_store.write_json_atomically(path, {
+        "fetchedAt": fetched_at,
+        **stamp,
         "lawdCd": lawd_cd,
         "dealYmd": deal_ymd,
         "transactionKind": transaction_kind,
         "complete": True,
         "items": items,
-    }, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+    }, indent=None)
     # Every producer, including scheduled refreshes, advances the common version.
     shared_data.bump_data_revision()
 
@@ -638,8 +648,8 @@ def _fetch_month_singleflight(
         if received_count != total_count:
             raise OfficialTransactionError("incomplete_pages")
         if transaction_kind != TRANSACTION_KIND_RENT and (len(items) != total_count or any(
-                not item.get("apartment") or not item.get("dealDate")
-                or not item.get("exclusiveArea") or not item.get("dealAmountEok") for item in items)):
+                not transaction_history.valid_sale(item, transaction_kind, str(deal_ymd))
+                for item in items)):
             raise OfficialTransactionError("invalid_records")
     except requests.HTTPError as exc:
         status = getattr(exc.response, "status_code", None)
@@ -671,13 +681,13 @@ def _fetch_month_singleflight(
         if stale_cached is not None:
             return stale_cached
         raise
-    _mark_success(transaction_kind)
-    _write_cached_month(
+    _publish_month_locked(
         lawd_cd,
         deal_ymd,
         items,
         transaction_kind=transaction_kind,
     )
+    _mark_success(transaction_kind)
     with _MONTH_MEMORY_CACHE_LOCK:
         _MONTH_MEMORY_CACHE[_month_memory_key(transaction_kind, lawd_cd, deal_ymd)] = (time.time(), items)
     return items
@@ -1460,14 +1470,8 @@ def area_scope(area_label):
 
 def _is_market_transaction(item):
     """Exclude direct and cancelled deals from market-price calculations."""
-    if item.get("isCanceled"):
-        return False
-    if compact(item.get("dealType")) == compact("직거래"):
-        return False
-    # 해제 신고: 해제사유발생일이 있거나, 날짜 없이 해제여부(O)만 찍힌 건 모두 제외
-    if str(item.get("cancellationDate") or "").strip():
-        return False
-    return str(item.get("cancellationType") or "").strip().upper() != "O"
+    return (not transaction_history.cancelled(item)
+            and compact(item.get("dealType")) != compact("직거래"))
 
 
 def _transaction_recency_weight(item):
