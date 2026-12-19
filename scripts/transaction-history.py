@@ -104,6 +104,14 @@ def confirm(path, selected, evidence):
 def inspect(path, sequence, events, export, lookup=None):
     counts = Counter()
     missing = Counter()
+    latest = None
+
+    def filing(row):
+        # Report coexistence, not the identity of an individual contract.
+        # Older data may have no building number.
+        return tuple(row.get(k) for k in ("legalDong", "jibun", "apartment", "dealDate",
+                                          "exclusiveArea", "floor", "dealAmountManwon"))
+
     for (before, origin), (after, next_origin) in zip(sequence, sequence[1:]):
         if before["items"] == after["items"]:
             continue
@@ -123,6 +131,16 @@ def inspect(path, sequence, events, export, lookup=None):
                 if file.exists():
                     extra["review"] = json.loads(file.read_bytes())
                     status = "corrected"
+            if status == "source_missing":
+                if latest is None:
+                    latest = defaultdict(Counter)
+                    for row in sequence[-1][0]["items"]:
+                        latest[filing(row)]["cancelled" if history.cancelled(row) else "reported"] += 1
+                same = latest[filing(old)]
+                state = ("sameTermsReported" if same["reported"] else
+                         "onlyCancelled" if same["cancelled"] else "absentNow")
+                extra.update(latestState=state, currentOccurrences=same)
+                counts[state] += 1
             if status in ("source_missing", "added"):
                 key = json.dumps(old or new, sort_keys=True, ensure_ascii=False)
                 if status == "source_missing":

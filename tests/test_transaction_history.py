@@ -204,3 +204,21 @@ def test_deletion_and_reappearance_are_distinct_and_cancelled_rows_stay_out(sour
     counts = tool.inspect(source, seq, None, None)
     assert counts["source_missing"] == counts["reappeared"] == counts["cancelled"] == 1
     assert not any(sales._is_market_transaction(row) for row in read())
+
+
+def test_missing_occurrences_are_separate_from_latest_state(source):
+    old = trade()
+    cancelled = trade(cancellationType="O")
+    save([old, old, cancelled])
+    save([old, cancelled])
+
+    def latest():
+        seq = tool.versions(source, json.loads(source.read_bytes()), [], {})
+        return tool.inspect(source, seq, None, None)
+
+    assert latest()["sameTermsReported"] == 1
+    save([cancelled])
+    assert latest()["onlyCancelled"] == 2
+    save([])
+    assert latest()["absentNow"] == 2
+    assert not read()
