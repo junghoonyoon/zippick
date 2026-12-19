@@ -14,6 +14,7 @@ import math
 import os
 import re
 import statistics
+import threading
 from pathlib import Path
 
 import apartment_identity
@@ -21,11 +22,12 @@ import config
 import kakao_station_distances
 import molit_transactions
 import real_estate_search
+import shared_data
 
 
 SETTINGS_PATH = config.ROOT / "data" / "apartment_leader_settings.json"
 CACHE_DIR = config.CACHE_DIR / "apartment_leaders"
-IDENTITY_SCHEMA_VERSION = "canonical-apartment-identity-v2"
+IDENTITY_SCHEMA_VERSION = "canonical-apartment-identity-v4"
 AREA_BUCKETS = {
     "lt39": {"label": "39㎡ 미만", "low": None, "high": 39},
     "39-49": {"label": "39~49㎡", "low": 39, "high": 50},
@@ -51,7 +53,6 @@ CATEGORY_LABELS = {
 }
 MAX_REASON_COUNT = 4
 DEFAULT_LIMIT = 5
-LEADERSHIP_LIMIT = 10
 MAX_RESULT_LIMIT = 50
 DEFAULT_CATEGORY = "price"
 NATIONAL_AREA_BUCKET = "70-89"
@@ -264,13 +265,7 @@ def _valid_transaction(row):
         return False
     if area <= 0 or price <= 0:
         return False
-    if row.get("isCanceled"):
-        return False
-    if str(row.get("cancellationDate") or "").strip():
-        return False
-    if real_estate_search.compact(row.get("dealType")) == real_estate_search.compact("직거래"):
-        return False
-    return True
+    return molit_transactions._is_market_transaction(row)
 
 
 def _transactions_in_window(transactions, reference_month, months=12, bucket=DEFAULT_AREA_BUCKET):
@@ -530,11 +525,10 @@ def _prefetch_region_months(entities, lookback_months, cache_only):
     months = molit_transactions._deal_months(lookback_months)
     entities_by_kind = {}
     for entity in entities:
-        transaction_kind = molit_transactions.transaction_kind_for_apartment(
-            entity.get("name", ""),
-            entity.get("district", ""),
-        )
-        entities_by_kind.setdefault(transaction_kind, []).append(entity)
+        for transaction_kind in molit_transactions._transaction_kinds_for_apartment(
+            apartment_identity.lookup_name(entity), entity.get("district", ""), entity,
+        ):
+            entities_by_kind.setdefault(transaction_kind, []).append(entity)
     for transaction_kind, kind_entities in entities_by_kind.items():
         if not molit_transactions.enabled(transaction_kind):
             continue
@@ -554,21 +548,17 @@ def _load_transactions(entities, reference_month, cache_only):
     lookback_months = _lookback_months(reference_month)
     _prefetch_region_months(entities, lookback_months, cache_only)
     loader = molit_transactions.transactions_for_apartment_cached
-    if not cache_only and molit_transactions.enabled():
-        # 위에서 월 캐시를 지역 단위로 채웠으므로 개별 단지 조회도 캐시만 읽는다.
-        loader = molit_transactions.transactions_for_apartment_cached
     rows = []
     for entity in entities:
-        try:
-            transactions = loader(
-                apartment_identity.lookup_name(entity),
-                region=entity.get("district", ""),
-                area_label="",
-                lookback_months=lookback_months,
-                entity=entity,
-            )
-        except Exception:
-            transactions = []
+        # An exception must reach the API's error path. Caching a partial
+        # ranking would make a failed lookup look like a zero-trade complex.
+        transactions = loader(
+            apartment_identity.lookup_name(entity),
+            region=entity.get("district", ""),
+            area_label="",
+            lookback_months=lookback_months,
+            entity=entity,
+        )
         rows.append((entity, transactions))
     return rows
 
@@ -610,6 +600,8 @@ def _base_metrics(
         and start24 <= datetime.date.fromisoformat(str(row["dealDate"])[:10]) <= end24
     ]
     prices = [float(row["dealAmountManwon"]) for row in trades12]
+    recent = sorted(trades12, key=lambda trade: trade["dealDate"], reverse=True)[:2]
+    latest = recent[0] if recent else {}
     leader_actual_prices = [
         float(row["dealAmountManwon"])
         for row in leader_price_trades
@@ -651,7 +643,8 @@ def _base_metrics(
         if planned_move_in_label
         else (f"{completion_year}년 준공" if completion_year else None)
     )
-    cached_station = (station_lookup or kakao_station_distances.cached_station)(entity) or {}
+    shared_scope = entity.get("rankingScope")
+    cached_station = {} if shared_scope else (station_lookup or kakao_station_distances.cached_station)(entity) or {}
     station_distance = (
         entity.get("nearestStationDistance")
         if entity.get("nearestStationDistance") is not None
@@ -675,6 +668,7 @@ def _base_metrics(
         # Ranking keys are not registry ids. Detail, map and transaction APIs
         # must receive the same physical identity as direct apartment search.
         "leaderId": _entity_id(entity),
+        **({"transactionScope": shared_scope} if shared_scope else {}),
         "apartmentId": str(entity.get("apartmentId") or ""),
         "kaptCode": str(entity.get("kaptCode") or ""),
         "complexNo": str(entity.get("complexNo") or ""),
@@ -739,6 +733,12 @@ def _base_metrics(
         "leaderPriceConfidenceLabel": leader_price_confidence_label,
         "medianPricePerSquareMeter12m": round(statistics.median(ppsm), 1) if ppsm else None,
         "transactionCount12m": count,
+        "averagePrice12m": statistics.fmean(prices) if prices else None,
+        "latestDealPriceEok": float(latest["dealAmountManwon"]) / 10000 if latest else None,
+        "latestDealDate": latest.get("dealDate"),
+        "latestDealArea": latest.get("exclusiveArea"),
+        "latestDealFloor": latest.get("floor"),
+        "previousDealPriceEok": float(recent[1]["dealAmountManwon"]) / 10000 if len(recent) > 1 else None,
         "transactionTurnover12m": round(count / households * 100, 3) if households else None,
         "activeTransactionMonths12m": len(months),
         "activeTransactionMonthRatio12m": round(len(months) / 12 * 100, 1),
@@ -1115,6 +1115,35 @@ def _rank_category(metrics, category, limit):
     ]
 
 
+def _ranking_pairs(entity_transactions):
+    """Rank a reviewed joint filing once, separately from numbered sales."""
+    groups = {}
+    for entity, transactions in entity_transactions:
+        scope = molit_transactions.transaction_scope_for_entity(entity)
+        if not scope:
+            yield entity, transactions
+            continue
+        individual = []
+        for trade in transactions:
+            if not molit_transactions.is_shared_trade(scope, trade):
+                individual.append(trade)
+                continue
+            # A shared filing has no individual id, building, station or map pin.
+            key = scope["id"]
+            if key not in groups:
+                groups[key] = ({
+                    "name": scope["label"], "dedupeKey": key,
+                    "province": entity.get("province"), "district": entity.get("district"),
+                    "lawdCd": entity.get("lawdCd"), "legalDong": scope["legalDong"],
+                    "jibun": scope["jibun"],
+                    "rankingScope": molit_transactions._public_transaction_scope(scope),
+                }, [])
+            groups[key][1].append(trade)
+        yield entity, individual
+    for group, trades in groups.values():
+        yield group, molit_transactions._dedupe_transactions(trades)
+
+
 def calculate_rankings_from_pairs(
     sido,
     sigungu,
@@ -1138,7 +1167,7 @@ def calculate_rankings_from_pairs(
             area_bucket_value,
             station_lookup=station_lookup,
         )
-        for entity, transactions in entity_transactions
+        for entity, transactions in _ranking_pairs(entity_transactions)
     ]
     for row in metrics:
         row["areaBucket"] = area_bucket_value
@@ -1246,7 +1275,8 @@ def _cache_path(
         area_bucket_value,
         reference_month,
         kakao_station_distances.cache_revision(),
-        kakao_station_distances.shared_data.revision(),
+        shared_data.data_revision(),
+        molit_transactions.catalogue_revision(),
     ))
     digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
     return CACHE_DIR / f"{digest}.json"
@@ -1283,14 +1313,13 @@ def get_leaders(
             sigungu,
             area_bucket_value=area_bucket_value,
             reference_month=reference,
-            # 첫 화면의 기본 가격 순위가 먼저 캐시돼도 상승률 Top 10을
-            # 잘라내지 않도록 카테고리 전체를 최소 10위까지 보관한다.
-            limit=max(LEADERSHIP_LIMIT, int(limit or DEFAULT_LIMIT)),
+            # 같은 계산을 재사용해도 먼저 조회한 개수가 다음 응답을 자르지 않게 한다.
+            limit=MAX_RESULT_LIMIT,
             cache_only=cache_only,
         )
         if not cache_only:
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(f".{os.getpid()}.tmp")
+            temporary = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
             temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             temporary.replace(path)
     response = {key: value for key, value in payload.items() if key != "rankings"}

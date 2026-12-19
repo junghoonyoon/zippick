@@ -103,7 +103,8 @@ class ApartmentSearchSuggestionTest(unittest.TestCase):
         self.assertEqual(len(suggestions), 1)
         self.assertEqual(suggestions[0]["kaptCode"], "A10023348")
         self.assertEqual(suggestions[0]["legalDong"], "개포동")
-        self.assertEqual(suggestions[0]["jibun"], "189")
+        self.assertEqual(suggestions[0]["jibun"], "1284")
+        self.assertEqual(suggestions[0]["apartmentId"], "11680120444095")
 
     def test_xi_brand_typo_matches_jai_apartment_name(self):
         suggestions = real_estate_search.suggest_apartments("서울숲 리버뷰 ZI")

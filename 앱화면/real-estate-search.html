@@ -8247,14 +8247,13 @@
       }
     }
 
-    function leaderRankName(item) {
-      return String(item?.marketLeaderName || item?.apartmentName || "").trim();
-    }
-
     function leaderSameApartment(left, right) {
-      const leftName = compactText(leaderRankName(left));
-      const rightName = compactText(leaderRankName(right));
-      return Boolean(leftName && rightName && leftName === rightName);
+      // The display label may omit a phase number. The same ranking identity
+      // is used for both areas, including a separately ranked joint filing.
+      if (left?.leaderId && right?.leaderId) return left.leaderId === right.leaderId;
+      if (left?.apartmentId && right?.apartmentId) return left.apartmentId === right.apartmentId;
+      return ["sido", "sigungu", "legalDong", "jibun", "apartmentName"].every(key =>
+        Boolean(left?.[key]) && left[key] === right?.[key]);
     }
 
     function leaderRankInList(list, target) {
@@ -8472,7 +8471,8 @@
           : isValueRanking
             ? leaderPriceText(item.leaderPrice6m ?? item.leaderPrice12m)
             : leaderScoreText(item.score);
-      const displayName = item.marketLeaderName || item.apartmentName;
+      const displayName = /\(\d+\s*단지\)\s*$/.test(item.apartmentName || "")
+        ? item.apartmentName : item.marketLeaderName || item.apartmentName;
       const displayTitle = [displayName, `${areaTarget}㎡`].filter(Boolean).join(" · ");
       const meta = leaderMetaHtml(item);
       const region = payload.region?.sigungu
@@ -8538,7 +8538,6 @@
     }
 
     function leaderMapCandidate(item) {
-      const priceEok = Number(item.leaderPrice12m || 0) / 10000;
       const areaLabel = leaderAreaProfile(currentLeaderPayload?.areaBucket).label;
       return {
         ...item,
@@ -8548,9 +8547,9 @@
         apartmentId:item.apartmentId || "",
         displayAreaLabel:`${Number(item.rank || 0)}위 · ${areaLabel}`,
         areaLabel:`${Number(item.rank || 0)}위 · ${areaLabel}`,
-        latestDealPriceEok:priceEok,
-        recentMedianPriceEok:priceEok,
-        recent6AveragePriceEok:priceEok,
+        recentAveragePriceEok:item.averagePrice12m > 0 ? item.averagePrice12m / 10000 : null,
+        transactionCount:item.transactionCount12m,
+        leaderReferenceMonth:currentLeaderPayload?.referenceMonth,
         tradeLookbackMonths:12,
       };
     }
@@ -10633,6 +10632,9 @@
     }
 
     function candidatePriceContextParts(item) {
+      if (item.leaderReferenceMonth) {
+        return { direction:leaderReferenceLabel(item.leaderReferenceMonth) + " 기준", note:"" };
+      }
       const headline = candidateHeadlinePrice(item);
       const stats = recentQuarterStats(item);
       const usesQuarterAverage = stats && !stats.stale
@@ -28649,6 +28651,8 @@
     }
 
     function candidateDisplayName(item) {
+      // One external listing may cover multiple physically distinct sections.
+      if (item.name && ["shared_sections", "single_section"].includes(item.naverScope)) return item.name;
       return item.displayName || item.name || "";
     }
 

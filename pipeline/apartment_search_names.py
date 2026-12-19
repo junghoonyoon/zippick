@@ -47,6 +47,11 @@ HOGYE = {
 # https://www.data.go.kr/data/15106866/fileData.do
 # Explicit building ranges in the sale feed must also agree with buildingDong.
 BUILDINGS = {
+    # REB 동정보 2026-08-31, 15106866. The names overlap at 만석동 122.
+    "28140100005460": ("122", 624, "만석비치타운주공(106·108·110·111·113~115동)",
+                       (106, 108, 110, 111, 113, 114, 115), ""),
+    "28140100218616": ("122", 649, "만석비치타운(101~105·107·109·112동)",
+                       (101, 102, 103, 104, 105, 107, 109, 112), ""),
     # id: (parcel, households, display label, building numbers, sale name)
     "41281100007808": ("948", 502, "별빛마을9단지(벽산)", range(901, 907), "별빛마을9단지(901동에서906동)"),
     "41281100007811": ("948", 502, "별빛마을9단지(코오롱)", range(907, 913), "별빛마을9단지(907동에서912동)"),

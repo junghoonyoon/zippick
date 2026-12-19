@@ -140,3 +140,43 @@ assert.notEqual(wrong.approvedAt,'WRONG');
 '''
     result = subprocess.run(['node'], input='\n'.join(functions) + '\n' + script, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_cross_area_rank_and_map_do_not_borrow_another_phase_or_median():
+    html = (ROOT / '앱화면/real-estate-search.html').read_text()
+    functions = []
+    for name in ('leaderSameApartment', 'leaderRankInList', 'leaderAreaRankBadgeHtml', 'leaderMapCandidate'):
+        start = html.index('    function ' + name + '(')
+        functions.append(html[start:html.index('\n    }', start) + 6])
+    script = """
+const assert = require('node:assert/strict');
+const LEADER_RANK_LIMIT=20, esc=String, leaderAreaProfile=()=>({label:'59㎡'});
+const phase=n=>({leaderId:'leader'+n,apartmentId:'id'+n,marketLeaderName:'부영아파트',
+    apartmentName:'부영아파트('+n+'단지)',sido:'경기도',sigungu:'동두천시',legalDong:'가동',jibun:String(n)});
+const currentLeaderPayload={areaBucket:'50-69',category:'price',comparisonBaseItems:[phase(9),phase(1)]};
+assert.match(leaderAreaRankBadgeHtml({...phase(5),rank:9},currentLeaderPayload),/20위 밖/);
+assert.match(leaderAreaRankBadgeHtml({...phase(1),rank:10},currentLeaderPayload),/2위</);
+const marker=leaderMapCandidate({...phase(1),leaderPrice6m:199000,leaderPrice12m:199000,
+    latestDealPriceEok:18.84,averagePrice12m:193500,transactionCount12m:44});
+assert.equal(marker.latestDealPriceEok,18.84);
+assert.equal(marker.recentAveragePriceEok,19.35);
+assert.equal(marker.transactionCount,44);
+assert.equal(leaderMapCandidate({leaderPrice12m:199000}).recentAveragePriceEok,null);
+"""
+    subprocess.run(['node'], input='\n'.join(functions) + script, text=True, check=True)
+
+
+def test_shared_listing_label_does_not_hide_physical_sections():
+    html = (ROOT / '앱화면/real-estate-search.html').read_text()
+    start = html.index('    function candidateDisplayName(')
+    display = html[start:html.index('\n    }', start) + 6]
+    script = """
+const assert = require('node:assert/strict');
+const listing={displayName:'이문아이파크자이(3-1BL)', naverScope:'shared_sections'};
+for (const n of [1,2]) {
+  const name = '이문아이파크자이 '+n+'단지';
+  assert.equal(candidateDisplayName({...listing,name}), name);
+}
+assert.equal(candidateDisplayName({name:'검색명',displayName:'공식명'}), '공식명');
+"""
+    subprocess.run(['node'], input=display + script, text=True, check=True)

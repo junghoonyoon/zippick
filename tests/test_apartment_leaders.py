@@ -35,7 +35,15 @@ class ApartmentLeadersTest(unittest.TestCase):
         hwaseong = apartment_leaders.matching_entities("경기도", "화성시")
 
         self.assertTrue(hwaseong)
-        self.assertTrue(all(entity.get("lawdCd") == "41590" for entity in hwaseong))
+        for entity in hwaseong:
+            # The old register uses the city code. Current MOLIT rows use
+            # district codes, which must agree with their exact source ids.
+            source_id = entity.get("apartmentId", "")
+            if source_id.startswith("zippick:molit:"):
+                self.assertIn(entity["lawdCd"], molit_transactions.LAWD_CODE_SUCCESSORS["41590"])
+                self.assertEqual(entity["lawdCd"], source_id.split(":")[2])
+            else:
+                self.assertEqual(entity["lawdCd"], "41590")
 
     def test_mapo_leaders_include_rachel_presale_complex(self):
         mapo = apartment_leaders.matching_entities("서울특별시", "마포구")
