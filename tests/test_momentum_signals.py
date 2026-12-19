@@ -166,7 +166,7 @@ class MomentumSignalsTest(unittest.TestCase):
         self.assertEqual(chaser["leaderName"], "대장")
         self.assertEqual(chaser["leaderRegion"], "강동구")
         self.assertFalse(chaser["isRegionalLeader"])
-        self.assertEqual(chaser["leaderBasis"], "district_84m2_actual_price_v9")
+        self.assertEqual(chaser["leaderBasis"], "district_84m2_actual_price_v10")
         self.assertEqual(chaser["leaderFormulaVersion"], momentum_signals.LEADER_FORMULA_VERSION)
         self.assertEqual(chaser["leaderPricePoints"], 100)
         self.assertEqual(chaser["leaderLeadershipPoints"], 100)
@@ -247,7 +247,7 @@ class MomentumSignalsTest(unittest.TestCase):
         signals = candidates[0]["signals"]
         self.assertEqual(signals["leaderName"], "구전체대장")
         self.assertEqual(signals["leaderHouseholds"], 5000)
-        self.assertEqual(signals["leaderBasis"], "district_84m2_actual_price_v9")
+        self.assertEqual(signals["leaderBasis"], "district_84m2_actual_price_v10")
         self.assertFalse(signals["isRegionalLeader"])
         self.assertAlmostEqual(signals["leaderGapPct"], 25.0, delta=0.1)
 
@@ -366,7 +366,7 @@ class MomentumSignalsTest(unittest.TestCase):
         signals = candidates[0]["signals"]
         self.assertEqual(signals["leaderName"], "정자동후보")
         self.assertEqual(signals["leaderRegion"], "정자동")
-        self.assertEqual(signals["leaderBasis"], "locality_84m2_actual_price_v9")
+        self.assertEqual(signals["leaderBasis"], "locality_84m2_actual_price_v10")
         self.assertTrue(signals["isRegionalLeader"])
 
     def test_non_84m2_trade_is_not_adjusted_into_leader_price(self):
@@ -505,7 +505,7 @@ class MomentumSignalsTest(unittest.TestCase):
         self.assertEqual(signals["leaderRelativePct"], 10.0)
         self.assertEqual(signals["districtLeaderName"], "나동구대장")
         self.assertEqual(signals["districtLeaderRegion"], "테스트구")
-        self.assertEqual(signals["districtLeaderBasis"], "district_84m2_actual_price_v9")
+        self.assertEqual(signals["districtLeaderBasis"], "district_84m2_actual_price_v10")
         self.assertFalse(signals["isDistrictLeader"])
 
     def test_locality_leader_considers_all_eligible_complexes(self):

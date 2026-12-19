@@ -238,7 +238,7 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertIn('id="leaderReferenceCaption" hidden', html)
         self.assertIn('leaderReferenceCaption.textContent = "";', html)
         self.assertIn("leaderReferenceCaption.hidden = true;", html)
-        self.assertIn('${apartmentStatusBadgeHtml(item.status)}${leaderAreaRankBadgeHtml(item, payload)}</${headingTag}>', html)
+        self.assertIn('${apartmentStatusBadgeHtml(item.status)}${leaderAreaRankBadgeHtml(item, payload)}${leaderPriceFallbackBadgeHtml(item, payload, !view.isPriceLeader)}</${headingTag}>', html)
         self.assertIn('${apartmentStatusBadgeHtml(item.status)}</span>', html)
         self.assertLess(html.index('id="leaderReferenceCaption"'), html.index('id="leaderPageTitle"'))
         self.assertNotIn("areaProfile,", html)
@@ -267,8 +267,8 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertIn('class="leader-list-name">${esc(item.apartmentName)}</span>', html)
         self.assertIn('class="leader-list-location">${leaderMetaHtml(item)}</span>', html)
         self.assertIn("기준 거래 ${esc(item.rankingTransactionCount", html)
-        self.assertIn("거래가격 순위와 가격 신뢰도는 선택한 면적의 최근 6개월 정상 거래로 계산합니다.", html)
-        self.assertIn("item.leaderPrice6m ?? item.leaderPrice12m", html)
+        self.assertIn("6개월 거래가 2건 미만이면 최근 12개월 거래로 계산하고 <strong>거래 적음</strong>", html)
+        self.assertIn("item.leaderPrice ?? item.leaderPrice6m ?? item.leaderPrice12m", html)
         self.assertIn("function leaderMetaHtml(item)", html)
         self.assertIn('item.ageDisplayLabel', html)
         self.assertIn('`${Number(item.completionYear)}년 준공`', html)
@@ -476,6 +476,43 @@ class ApartmentLeadersTest(unittest.TestCase):
         self.assertEqual(price[0]["leaderPriceAdjustmentTargetArea"], 59.0)
         self.assertEqual(result["areaTarget"], 59.0)
         self.assertEqual(result["leaderPriceBasisLabel"], "최근 6개월 전용 59㎡ 실거래 중위가")
+
+    def test_price_window_is_per_complex_and_area_and_stops_at_twelve_months(self):
+        def pair(name, *rows):
+            return (dict(name=name, province="서울특별시", district="테스트구",
+                         legalDong="가동", dedupeKey=name), list(rows))
+
+        pairs = [
+            pair("기본", _trade("2026-06-01", 90000), _trade("2026-11-30", 110000),
+                 _trade("2026-05-31", 500000)),
+            pair("한건", _trade("2026-06-01", 90000), _trade("2025-12-01", 150000),
+                 _trade("2026-04-01", 80000, 59.99), _trade("2026-11-01", 70000, 59.01)),
+            pair("없음", _trade("2026-05-31", 130000), _trade("2026-01-01", 120000),
+                 _trade("2026-06-10", 999000, isCanceled=True)),
+            pair("제외", _trade("2026-06-10", 150000), _trade("2025-11-30", 100000),
+                 _trade("2026-12-01", 900000), _trade("2026-05-31", 900000, 85),
+                 _trade("2026-08-20", 900000, dealType="직거래")),
+        ]
+
+        def rank(bucket):
+            return apartment_leaders.calculate_rankings_from_pairs(
+                "서울특별시", "테스트구", pairs, bucket, "2026-11")
+
+        data = rank("70-89")
+        self.assertEqual(data["leaderPriceFallbackComplexCount"], 2)
+        rows = data["rankings"]["price"]
+        self.assertEqual([(r["apartmentName"], r["leaderPrice"], r["priceLookbackMonths"],
+                           r["leaderPriceFallback"], r["leaderPriceTransactionCount6m"],
+                           r["rankingTransactionCount"]) for r in rows],
+                         [("없음", 125000, 12, True, 0, 2), ("한건", 120000, 12, True, 1, 2),
+                          ("기본", 100000, 6, False, 2, 2)])
+        self.assertIsNone(rows[0]["leaderPrice6m"])
+        self.assertEqual(rows[1]["leaderPrice6m"], 90000)
+        self.assertEqual(rows[2]["leaderPrice12m"], 110000)
+        self.assertIn("최근 12개월 전용 84㎡", rows[0]["reasons"][0])
+        small = rank("50-69")["rankings"]["price"]
+        self.assertEqual([(r["leaderPrice"], r["leaderPriceFallback"]) for r in small],
+                         [(75000, True)])
 
     def test_price_ranking_uses_six_month_median_but_keeps_twelve_month_activity(self):
         entity = {

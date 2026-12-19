@@ -80,6 +80,7 @@ LEADER_AREA_MAX = LEADER_AREA_PROFILES[NATIONAL_AREA_BUCKET]["max"]
 LEADER_AREA_MIN_DEALS = 2
 LEADER_PRICE_AREA_EXPONENT = None
 LEADER_PRICE_LOOKBACK_MONTHS = 6
+LEADER_PRICE_FALLBACK_MONTHS = 12
 NATIONAL_AREA_LABEL = LEADER_AREA_PROFILES[NATIONAL_AREA_BUCKET]["label"]
 RANKABLE_PRESALE_STATUSES = frozenset(molit_transactions.PRESALE_STATUSES)
 RANKABLE_STATUSES = RANKABLE_PRESALE_STATUSES | {"", "사용승인", "준공"}
@@ -574,13 +575,13 @@ def _base_metrics(
     # 대장 페이지의 가격·상승률·거래량·신뢰도를 모두 선택 대표면적의
     # 실제 거래로 계산한다. 면적 환산은 하지 않는다.
     area_profile = _leader_area_profile(bucket)
-    trades12, _representative_area12 = _exact_area_trades(
+    trades12, representative_area12 = _exact_area_trades(
         transactions,
         reference_month,
-        12,
+        LEADER_PRICE_FALLBACK_MONTHS,
         bucket,
     )
-    leader_price_trades, leader_representative_area = _leader_price_trades(
+    trades6, representative_area6 = _leader_price_trades(
         transactions,
         reference_month,
         bucket,
@@ -602,17 +603,20 @@ def _base_metrics(
     prices = [float(row["dealAmountManwon"]) for row in trades12]
     recent = sorted(trades12, key=lambda trade: trade["dealDate"], reverse=True)[:2]
     latest = recent[0] if recent else {}
-    leader_actual_prices = [
-        float(row["dealAmountManwon"])
-        for row in leader_price_trades
-    ]
-    leader_prices = list(leader_actual_prices)
+    # Expand only this complex and area. Keep the two observed periods
+    # separate so a yearly median can never be reported as a six-month one.
+    fallback = len(trades6) < LEADER_AREA_MIN_DEALS <= len(trades12)
+    price_months = LEADER_PRICE_FALLBACK_MONTHS if fallback else LEADER_PRICE_LOOKBACK_MONTHS
+    leader_representative_area = representative_area12 if fallback else representative_area6
+    prices6 = [float(row["dealAmountManwon"]) for row in trades6]
+    median6 = round(statistics.median(prices6), 1) if prices6 else None
+    median12 = round(statistics.median(prices), 1) if prices else None
     ppsm = [_price_per_square_meter(row) for row in trades12]
     ppsm = [value for value in ppsm if value is not None]
     months = {_month_key(row.get("dealDate")) for row in trades12}
     households = int(entity.get("households") or 0)
     count = len(trades12)
-    leader_price_count = len(leader_price_trades)
+    leader_price_count = count if fallback else len(trades6)
     confidence_score, confidence_level, confidence_label, _weight = confidence_for_count(count)
     (
         leader_price_confidence_score,
@@ -701,33 +705,24 @@ def _base_metrics(
             or cached_station.get("stationDistanceSource")
         ),
         "stationDistanceUpdatedAt": cached_station.get("stationDistanceUpdatedAt"),
-        "medianPrice12m": round(statistics.median(prices), 1) if prices else None,
-        "leaderPrice6m": (
-            round(statistics.median(leader_prices), 1)
-            if leader_prices else None
-        ),
-        # 이전 클라이언트 호환용 별칭. 실제 계산 기간은 priceLookbackMonths를 따른다.
-        "leaderPrice12m": (
-            round(statistics.median(leader_prices), 1)
-            if leader_prices else None
-        ),
+        "medianPrice12m": median12,
+        "leaderPrice": median12 if fallback else median6,
+        "leaderPrice6m": median6,
+        "leaderPrice12m": median12,
+        "leaderPriceFallback": fallback,
+        "priceLookbackMonths": price_months,
         "leaderRepresentativeArea": (
             round(float(leader_representative_area), 2)
             if leader_representative_area is not None else None
         ),
-        "leaderRepresentativeMedianPrice6m": (
-            round(statistics.median(leader_actual_prices), 1)
-            if leader_actual_prices else None
-        ),
-        "leaderRepresentativeMedianPrice12m": (
-            round(statistics.median(leader_actual_prices), 1)
-            if leader_actual_prices else None
-        ),
+        "leaderRepresentativeMedianPrice6m": median6,
+        "leaderRepresentativeMedianPrice12m": median12,
         "leaderPriceAdjustmentTargetArea": area_profile["target"],
         "leaderPriceAdjustmentExponent": LEADER_PRICE_AREA_EXPONENT,
-        "leaderPriceBasisLabel": area_profile["label"],
-        "leaderPriceTransactionCount6m": leader_price_count,
-        "leaderPriceTransactionCount12m": leader_price_count,
+        "leaderPriceBasisLabel": area_profile["label"].replace("최근 6개월", f"최근 {price_months}개월"),
+        "leaderPriceTransactionCount": leader_price_count,
+        "leaderPriceTransactionCount6m": len(trades6),
+        "leaderPriceTransactionCount12m": count,
         "leaderPriceConfidenceScore": leader_price_confidence_score,
         "leaderPriceConfidenceLevel": leader_price_confidence_level,
         "leaderPriceConfidenceLabel": leader_price_confidence_label,
@@ -759,8 +754,8 @@ def _base_metrics(
         "brandScore": SETTINGS.get("brandScores", {}).get(str(entity.get("brand") or "")) or None,
         "_trades12": trades12,
         "_trades24": trades24,
-        "_leaderPriceTrades6": leader_price_trades,
-        "_leaderPriceTrades12": leader_price_trades,
+        "_leaderPriceTrades6": trades6,
+        "_leaderPriceTrades12": trades12,
     }
 
 
@@ -824,7 +819,7 @@ def _score_metrics(metrics, reference_month):
             district_leader_price,
             row["leaderPriceTransactionCount6m"],
         )
-        row["adjustedLeaderPrice12m"] = row["adjustedLeaderPrice6m"]
+        row["adjustedLeaderPrice12m"] = row["adjustedMedianPrice12m"]
         row["districtReturn6m"] = district_return6m
         row["districtReturn12m"] = district_return12m
         row["relativeReturn6m"] = (
@@ -844,7 +839,7 @@ def _score_metrics(metrics, reference_month):
         "adjustedMedianPricePerSquareMeter12m",
         "medianPricePerSquareMeterPercentile",
     )
-    _apply_percentile(metrics, "leaderPrice6m", "leaderPricePercentile")
+    _apply_percentile(metrics, "leaderPrice", "leaderPricePercentile")
     _apply_percentile(metrics, "return6m", "return6mPercentile")
     _apply_percentile(metrics, "return12m", "return12mPercentile")
     _apply_percentile(metrics, "transactionTurnover12m", "transactionTurnoverPercentile")
@@ -921,7 +916,7 @@ def _reason_candidates(row, category):
     reasons = []
     price_top = _top_percent(row.get("priceScore"))
     if price_top is not None:
-        leader_price = _format_eok(row.get("leaderPrice6m"))
+        leader_price = _format_eok(row.get("leaderPrice"))
         basis = row.get("leaderPriceBasisLabel") or AREA_BUCKETS[row["areaBucket"]]["label"]
         reasons.append((
             "price",
@@ -982,17 +977,17 @@ def _warnings(row, category=None):
         )
     count = int(
         (
-            row.get("leaderPriceTransactionCount6m")
+            row.get("leaderPriceTransactionCount")
             if category == "price"
             else row.get("transactionCount12m")
         )
         or 0
     )
     if count <= 1:
-        period = LEADER_PRICE_LOOKBACK_MONTHS if category == "price" else 12
+        period = row["priceLookbackMonths"] if category == "price" else 12
         warnings.append(f"최근 {period}개월 기준 거래가 1건 이하라 해당 순위에서 제외됩니다.")
     elif count < 5:
-        period = LEADER_PRICE_LOOKBACK_MONTHS if category == "price" else 12
+        period = row["priceLookbackMonths"] if category == "price" else 12
         warnings.append(f"최근 {period}개월 기준 거래가 {count}건으로 가격 신뢰도가 낮습니다.")
     if row.get("stationScore") is None:
         warnings.append("지하철 거리 데이터가 없어 역 접근성은 점수에서 제외했습니다.")
@@ -1018,7 +1013,7 @@ def _eligible(row, category):
     if row.get(CATEGORY_FIELDS[category]) is None:
         return False
     if category == "price":
-        return int(row.get("leaderPriceTransactionCount6m") or 0) >= 2
+        return int(row.get("leaderPriceTransactionCount") or 0) >= LEADER_AREA_MIN_DEALS
     if category == "new_build":
         return bool(row.get("isNewBuild") and count >= 1)
     if count < 2:
@@ -1048,12 +1043,12 @@ def _public_item(row, category, rank):
             else row.get(score_field)
         ),
         "rankingTransactionCount": (
-            row.get("leaderPriceTransactionCount6m")
+            row.get("leaderPriceTransactionCount")
             if category == "price"
             else row.get("transactionCount12m")
         ),
         "rankingTransactionCount12m": (
-            row.get("leaderPriceTransactionCount6m")
+            row.get("leaderPriceTransactionCount")
             if category == "price"
             else row.get("transactionCount12m")
         ),
@@ -1088,9 +1083,9 @@ def _rank_category(metrics, category, limit):
     rows = [row for row in metrics if _eligible(row, category)]
     if category == "price":
         rows.sort(key=lambda row: (
-            -float(row.get("leaderPrice6m") or 0),
+            -float(row.get("leaderPrice") or 0),
             -float(row.get("leaderPriceConfidenceScore") or 0),
-            -int(row.get("leaderPriceTransactionCount6m") or 0),
+            -int(row.get("leaderPriceTransactionCount") or 0),
             str(row.get("apartmentName") or ""),
         ))
     elif category == "leadership":
@@ -1185,11 +1180,11 @@ def calculate_rankings_from_pairs(
     eligible_complex_count = sum(1 for row in metrics if row["transactionCount12m"] >= 2)
     leader_price_trade_complex_count = sum(
         1 for row in metrics
-        if row["leaderPriceTransactionCount6m"] > 0
+        if row["leaderPriceTransactionCount12m"] > 0
     )
     leader_price_eligible_complex_count = sum(
         1 for row in metrics
-        if row["leaderPriceTransactionCount6m"] >= 2
+        if row["leaderPriceTransactionCount"] >= LEADER_AREA_MIN_DEALS
     )
     leadership_eligible_complex_count = sum(
         1 for row in metrics
@@ -1212,6 +1207,8 @@ def calculate_rankings_from_pairs(
         "calculationVersion": CALCULATION_VERSION,
         "lookbackMonths": 12,
         "priceLookbackMonths": LEADER_PRICE_LOOKBACK_MONTHS,
+        "priceFallbackLookbackMonths": LEADER_PRICE_FALLBACK_MONTHS,
+        "leaderPriceFallbackComplexCount": sum(row["leaderPriceFallback"] for row in metrics),
         "stationDistanceBasis": (
             "카카오 Local API 좌표 기준 직선거리"
             f"(반경 {config.KAKAO_STATION_RADIUS_METERS / 1000:g}km 미탐지 시 거리 하한 반영)"
@@ -1341,12 +1338,12 @@ def get_leaders(
         if not int(payload.get("leaderPriceTradeComplexCount") or 0):
             response["warnings"].insert(
                 0,
-                f"{payload.get('leaderPriceBasisLabel') or NATIONAL_AREA_LABEL}의 최근 거래가 없습니다.",
+                "수집된 자료에서 최근 12개월 동안 선택한 면적의 정상 거래를 찾지 못했어요.",
             )
         elif not int(payload.get("leaderPriceEligibleComplexCount") or 0):
             response["warnings"].insert(
                 0,
-                f"{payload.get('leaderPriceBasisLabel') or NATIONAL_AREA_LABEL} 거래가 단지별 2건 미만이라 대장을 선정하기 어렵습니다.",
+                "선택한 면적은 최근 12개월 동안 정상 거래가 2건 이상인 단지가 없습니다.",
             )
     elif category == "leadership" and not int(payload.get("leadershipEligibleComplexCount") or 0):
         response["warnings"].insert(

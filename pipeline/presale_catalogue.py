@@ -177,8 +177,8 @@ def refresh():
     import molit_transactions as sales
     import real_estate_search as search
     global _version, _months, _indexes
-    # Current month plus the six complete months used for default rankings.
-    months = sales._deal_months(7)
+    # Current month plus the twelve complete months used for default rankings.
+    months = sales._deal_months(13)
     with _lock:
         version = shared_data.data_revision(), months[0]
         if version == _version or search.APARTMENT_MASTER is not search._published_master:

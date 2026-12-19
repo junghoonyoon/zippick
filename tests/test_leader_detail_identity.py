@@ -145,7 +145,7 @@ assert.notEqual(wrong.approvedAt,'WRONG');
 def test_cross_area_rank_and_map_do_not_borrow_another_phase_or_median():
     html = (ROOT / '앱화면/real-estate-search.html').read_text()
     functions = []
-    for name in ('leaderSameApartment', 'leaderRankInList', 'leaderAreaRankBadgeHtml', 'leaderMapCandidate'):
+    for name in ('leaderSameApartment', 'leaderRankInList', 'leaderAreaRankBadgeHtml', 'leaderPriceFallbackBadgeHtml', 'leaderRankPresentation', 'leaderMapCandidate'):
         start = html.index('    function ' + name + '(')
         functions.append(html[start:html.index('\n    }', start) + 6])
     script = """
@@ -156,6 +156,15 @@ const phase=n=>({leaderId:'leader'+n,apartmentId:'id'+n,marketLeaderName:'부영
 const currentLeaderPayload={areaBucket:'50-69',category:'price',comparisonBaseItems:[phase(9),phase(1)]};
 assert.match(leaderAreaRankBadgeHtml({...phase(5),rank:9},currentLeaderPayload),/20위 밖/);
 assert.match(leaderAreaRankBadgeHtml({...phase(1),rank:10},currentLeaderPayload),/2위</);
+const leaderAreaText=String, leaderPriceText=String, leaderMetaHtml=()=>"";
+const fallback={...phase(1),rank:4,leaderPriceFallback:true,priceLookbackMonths:12,
+    leaderPrice:152750,leaderPrice6m:158000};
+assert.match(leaderPriceFallbackBadgeHtml(fallback,currentLeaderPayload), /거래 적음 · 12개월/);
+assert.equal(leaderPriceFallbackBadgeHtml(phase(1),currentLeaderPayload), "");
+assert.equal(leaderPriceFallbackBadgeHtml(fallback,{category:'leadership'}), "");
+const view=leaderRankPresentation(fallback,{...currentLeaderPayload,areaTarget:59});
+assert.equal(view.metric,"152750");
+assert.match(view.scoreTitle,/12개월 · 전용 59㎡/);
 const marker=leaderMapCandidate({...phase(1),leaderPrice6m:199000,leaderPrice12m:199000,
     latestDealPriceEok:18.84,averagePrice12m:193500,transactionCount12m:44});
 assert.equal(marker.latestDealPriceEok,18.84);

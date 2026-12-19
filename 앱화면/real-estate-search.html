@@ -5952,9 +5952,10 @@
       <details class="leader-method">
         <summary>어떻게 대장을 고르나요?</summary>
         <div class="leader-method-copy">
-          <p>거래가격 순위와 가격 신뢰도는 선택한 면적의 최근 6개월 정상 거래로 계산합니다.</p>
+          <p>선택한 면적의 최근 6개월 정상 거래로 가격 순위와 신뢰도를 계산해요. 가격은 거래 금액을 순서대로 놓았을 때의 가운데 값이에요.</p>
+          <p>6개월 거래가 2건 미만이면 최근 12개월 거래로 계산하고 <strong>거래 적음</strong>을 표시해요.</p>
           <p>거래 유동성과 상승률은 흐름이 끊기지 않도록 기존 12개월 이상 거래 자료를 함께 사용합니다.</p>
-          <p>다른 면적을 선택 면적 가격으로 환산하지 않으며, 기준 거래가 2건 미만인 단지는 기본 대장에서 제외합니다.</p>
+          <p>12개월에도 정상 거래가 2건 미만이면 가격 순위에서 제외해요. 다른 면적의 가격은 섞지 않아요.</p>
           <p>상승률 좋은순은 거래가 5건 이상이고 최근 6개월 상승률을 계산할 수 있는 단지만 상위 10개를 보여줍니다.</p>
           <p>수집되지 않은 값은 임의로 채우지 않고 점수에서 제외하며, 화면에 데이터 부족을 표시합니다.</p>
         </div>
@@ -8261,6 +8262,11 @@
       return index >= 0 ? index + 1 : null;
     }
 
+    function leaderPriceFallbackBadgeHtml(item, payload, showPeriod = true) {
+      if (!item?.leaderPriceFallback || !["price", "value"].includes(payload?.category)) return "";
+      return `<span class="leader-area-rank-badge leader-price-fallback" title="최근 6개월 정상 거래가 2건 미만이라 12개월 거래로 계산했어요">거래 적음${showPeriod ? " · 12개월" : ""}</span>`;
+    }
+
     function leaderAreaRankBadgeHtml(item, payload) {
       if (payload?.areaBucket !== "50-69" || payload?.category !== "price") return "";
       const baseItems = Array.isArray(payload?.comparisonBaseItems) ? payload.comparisonBaseItems : [];
@@ -8304,7 +8310,7 @@
 
     function leaderAdjustmentHtml(item) {
       const area = Number(item.leaderRepresentativeArea);
-      const actualPrice = Number(item.leaderRepresentativeMedianPrice6m ?? item.leaderRepresentativeMedianPrice12m);
+      const actualPrice = Number(item.leaderPrice ?? item.leaderRepresentativeMedianPrice6m ?? item.leaderRepresentativeMedianPrice12m);
       if (!Number.isFinite(area) || !Number.isFinite(actualPrice)) return "";
       const basis = String(item.leaderPriceBasisLabel || currentLeaderPayload?.leaderPriceBasisLabel || `${leaderAreaProfile().label} 실거래 중위가`);
       const basisTitle = basis.replace(/\s*중위가\s*$/, "");
@@ -8458,18 +8464,18 @@
       const isValueRanking = payload.category === "value";
       const areaTarget = leaderAreaText(payload.areaTarget || item.leaderPriceAdjustmentTargetArea || 84);
       const scoreTitle = isPriceLeader
-        ? `최근 6개월 · 전용 ${areaTarget}㎡`
+        ? `최근 ${item.priceLookbackMonths || 6}개월 · 전용 ${areaTarget}㎡`
         : isGrowthRanking
           ? "6개월 상승률"
           : isValueRanking
             ? `전용 ${areaTarget}㎡ 실거래`
             : `${payload.categoryLabel || ""} 점수`;
       const metric = isPriceLeader
-        ? leaderPriceText(item.leaderPrice6m ?? item.leaderPrice12m)
+        ? leaderPriceText(item.leaderPrice ?? item.leaderPrice6m ?? item.leaderPrice12m)
         : isGrowthRanking
           ? leaderGrowthText(item.return6m)
           : isValueRanking
-            ? leaderPriceText(item.leaderPrice6m ?? item.leaderPrice12m)
+            ? leaderPriceText(item.leaderPrice ?? item.leaderPrice6m ?? item.leaderPrice12m)
             : leaderScoreText(item.score);
       const displayName = /\(\d+\s*단지\)\s*$/.test(item.apartmentName || "")
         ? item.apartmentName : item.marketLeaderName || item.apartmentName;
@@ -8503,7 +8509,7 @@
         ${showTop ? `<${topTag} class="leader-winner-top"${topAttributes}>
           <div>
             <p class="leader-rank-label">${esc(view.rankLabel)}</p>
-            <${headingTag} class="leader-winner-name"><span>${esc(view.displayTitle)}</span>${apartmentStatusBadgeHtml(item.status)}${leaderAreaRankBadgeHtml(item, payload)}</${headingTag}>
+            <${headingTag} class="leader-winner-name"><span>${esc(view.displayTitle)}</span>${apartmentStatusBadgeHtml(item.status)}${leaderAreaRankBadgeHtml(item, payload)}${leaderPriceFallbackBadgeHtml(item, payload, !view.isPriceLeader)}</${headingTag}>
             <p class="leader-winner-sub">${view.meta}</p>
             ${leaderValueScoreHtml(item, payload)}
           </div>
@@ -8576,7 +8582,7 @@
           <div class="candidate-top">
             <div class="budget-main">
               <span class="leader-rank-label">${esc(view.rankLabel)}</span>
-              <span class="budget-name">${esc(view.displayTitle)}</span>
+              <span class="budget-name">${esc(view.displayTitle)}${leaderPriceFallbackBadgeHtml(item, currentLeaderPayload)}</span>
               <span class="budget-meta">${view.meta}</span>
             </div>
           </div>
@@ -8720,18 +8726,18 @@
           ${runners.map(item => {
             const expanded = expandedLeaderRanks.has(Number(item.rank));
             const metric = isPriceLeader
-              ? leaderPriceText(item.leaderPrice6m ?? item.leaderPrice12m)
+              ? leaderPriceText(item.leaderPrice ?? item.leaderPrice6m ?? item.leaderPrice12m)
               : isGrowthRanking
                 ? leaderGrowthText(item.return6m)
                 : isValueRanking
-                  ? leaderPriceText(item.leaderPrice6m ?? item.leaderPrice12m)
+                  ? leaderPriceText(item.leaderPrice ?? item.leaderPrice6m ?? item.leaderPrice12m)
                   : leaderScoreText(item.score);
             const areaLabel = leaderAreaProfile(payload.areaBucket).label;
             return `<div class="leader-list-row${expanded ? " is-expanded" : ""}">
               <button class="leader-list-item" id="leader-rank-toggle-${esc(item.rank)}" type="button" data-leader-expand-rank="${esc(item.rank)}" aria-expanded="${expanded}" aria-controls="leader-expanded-${esc(item.rank)}">
                 <span class="leader-list-rank">${esc(item.rank)}</span>
                 <span class="leader-list-copy">
-                  <span class="leader-list-name-row"><span class="leader-list-name">${esc(item.apartmentName)}</span>${apartmentStatusBadgeHtml(item.status)}${leaderAreaRankBadgeHtml(item, payload)}</span>
+                  <span class="leader-list-name-row"><span class="leader-list-name">${esc(item.apartmentName)}</span>${apartmentStatusBadgeHtml(item.status)}${leaderAreaRankBadgeHtml(item, payload)}${leaderPriceFallbackBadgeHtml(item, payload)}</span>
                   <span class="leader-list-location">${leaderMetaHtml(item)}</span>
                   <span class="leader-list-meta">${leaderValueScoreHtml(item, payload, { compact:true })}기준 거래 ${esc(item.rankingTransactionCount ?? item.rankingTransactionCount12m ?? item.transactionCount12m ?? 0)}건 · 신뢰도 ${esc(item.rankingConfidenceLabel || item.confidenceLabel || "")}</span>
                 </span>
@@ -10971,7 +10977,7 @@
           </svg>
         </summary>
         <div class="spark-leader-formula">
-          <strong>${esc(regionName)} 대장 · ${esc(leaderName)}</strong>
+          <strong>${esc(regionName)} 대장 · ${esc(leaderName)}</strong>${leaderPriceFallbackBadgeHtml(signals, {category:"price"}, false)}
           <p>${esc(regionName)}의 전용 84.00㎡ 이상 85.00㎡ 미만 실제 거래만으로 ${candidateCount ? `${esc(candidateCount)}개 단지` : "단지별로"} 비교했어요.</p>
           <dl class="spark-leader-score">
             ${Number.isFinite(representativeArea) && Number.isFinite(representativePrice) ? `<div><dt>실제 거래 중앙면적</dt><dd>전용 ${esc(leaderAreaText(representativeArea))}㎡ · ${esc(leaderPriceText(representativePrice))}</dd></div>` : ""}
@@ -10979,7 +10985,7 @@
             <div><dt>해당 면적형 거래</dt><dd>${annualDeals ? `${esc(annualDeals)}건` : "확인 중"}</dd></div>
           </dl>
           ${households ? `<p>${esc(households.toLocaleString("ko-KR"))}세대</p>` : ""}
-          <span class="spark-leader-note">59㎡·77㎡·104㎡ 등 다른 면적은 환산하지 않으며, 전용 84㎡ 거래가 2건 미만인 단지는 제외해요.</span>
+          <span class="spark-leader-note">59㎡·77㎡·104㎡ 등 다른 면적은 환산하지 않으며, 전용 84㎡ 정상 거래가 최근 6개월에 2건 미만이면 12개월까지 봐요. 12개월에도 2건 미만이면 제외해요.</span>
         </div>
       </details>`;
     }

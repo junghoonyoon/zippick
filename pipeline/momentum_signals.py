@@ -78,7 +78,7 @@ OUTLIER_LOCAL_WINDOW_MONTHS = 3
 _DISTRICT_BENCHMARK_LIMIT = 12
 _DISTRICT_BENCHMARK_MIN = 3
 _DISTRICT_MOMENTUM_CACHE = {}
-LEADER_FORMULA_VERSION = 9
+LEADER_FORMULA_VERSION = 10
 LEADER_MIN_HOUSEHOLDS = 300
 LEADER_MIN_ANNUAL_DEALS = 6
 LEADER_LIQUIDITY_FULL_DEALS = 20
@@ -1214,9 +1214,9 @@ def _absolute_leader_uncached(
     )
     details = {
         "basis": (
-            "locality_84m2_actual_price_v9"
+            "locality_84m2_actual_price_v10"
             if legal_dong_key
-            else "district_84m2_actual_price_v9"
+            else "district_84m2_actual_price_v10"
         ),
         "candidateCount": ranking_payload.get("complexCount"),
         "eligibleCandidateCount": ranking_payload.get(
@@ -1226,13 +1226,12 @@ def _absolute_leader_uncached(
         "score": winner.get("score"),
         "scoreCoverage": winner.get("priceScoreCoverage"),
         "breakdown": winner.get("scores") or {},
-        "annualDeals": winner.get("leaderPriceTransactionCount12m"),
-        "leaderPrice12m": winner.get("leaderPrice12m"),
+        "annualDeals": winner.get("rankingTransactionCount"),
+        "leaderPriceFallback": winner.get("leaderPriceFallback", False),
+        "leaderPrice12m": winner.get("leaderPrice"),
         "leaderPriceBasisLabel": winner.get("leaderPriceBasisLabel"),
         "leaderRepresentativeArea": winner.get("leaderRepresentativeArea"),
-        "leaderRepresentativeMedianPrice12m": winner.get(
-            "leaderRepresentativeMedianPrice12m"
-        ),
+        "leaderRepresentativeMedianPrice12m": winner.get("leaderPrice"),
         "leaderPriceAdjustmentTargetArea": winner.get(
             "leaderPriceAdjustmentTargetArea"
         ),
@@ -1318,7 +1317,7 @@ def _attach_cached_district_leaders(candidates):
         # 대장 차트 API까지 다시 요청하므로 목록 첫 화면이 불필요하게 느려진다.
         signals["sortLeaderName"] = leader_entity.get("name")
         signals["sortLeaderRegion"] = row.get("region", "")
-        signals["sortLeaderBasis"] = "district_84m2_actual_price_v9"
+        signals["sortLeaderBasis"] = "district_84m2_actual_price_v10"
         signals["leaderMomentumPct"] = leader_momentum
         signals["leaderRelativePct"] = (
             round(candidate_momentum - leader_momentum, 1)
@@ -1474,7 +1473,7 @@ def attach_signals(candidates, include_leader_context=True):
             leader_signals = leader.get("signals") or {}
             is_leader = bool(_row_name_keys(row).intersection(_entity_name_keys(leader_entity)))
             calculation = leader.get("calculation") or {}
-            leader_basis = calculation.get("basis") or "district_84m2_actual_price_v9"
+            leader_basis = calculation.get("basis") or "district_84m2_actual_price_v10"
             signals["leaderRegion"] = (
                 row.get("legalDong", "")
                 if leader_basis.startswith("locality_")
@@ -1499,6 +1498,7 @@ def attach_signals(candidates, include_leader_context=True):
             signals["leaderScalePoints"] = breakdown.get("household")
             signals["leaderScoreCoverage"] = calculation.get("scoreCoverage")
             signals["leaderAnnualDeals"] = calculation.get("annualDeals")
+            signals["leaderPriceFallback"] = calculation.get("leaderPriceFallback", False)
             signals["leaderPrice12m"] = calculation.get("leaderPrice12m")
             signals["leaderPriceBasisLabel"] = calculation.get(
                 "leaderPriceBasisLabel"
@@ -1542,7 +1542,7 @@ def attach_signals(candidates, include_leader_context=True):
             )
             signals["districtLeaderBasis"] = (
                 (district_leader.get("calculation") or {}).get("basis")
-                or "district_84m2_actual_price_v9"
+                or "district_84m2_actual_price_v10"
             )
             signals["isDistrictLeader"] = bool(
                 _row_name_keys(row).intersection(_entity_name_keys(district_leader_entity))

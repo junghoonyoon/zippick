@@ -26,7 +26,7 @@ import real_estate_search as search
 import shared_data
 
 REFERENCE = "2026-11"
-MONTHS = tuple(f"2026{n:02}" for n in range(6, 12))
+MONTHS = ("202512",) + tuple(f"2026{n:02}" for n in range(1, 12))
 BUCKETS = {84: "70-89", 59: "50-69"}
 REVIEW = ROOT / "tests" / "fixtures" / "leader_trade_review_202611.json"
 LIMIT = 20
@@ -50,7 +50,7 @@ def presale_review_keys():
 def target_area(item):
     """Check the source independently of the ranker's market/area filters."""
     when = str(item.get("dealDate") or "")[:10]
-    if not "2026-06-01" <= when <= "2026-11-30":
+    if not "2025-12-01" <= when <= "2026-11-30":
         return None
     date.fromisoformat(when)
     area = int(float(item["exclusiveArea"]))
@@ -71,7 +71,7 @@ def trade_key(code, kind, item, area):
 
 def read_source(root, codes, errors, trace):
     """Use even unrequested code/month files, e.g. a newly split district."""
-    for path in root.glob("*_2026*.json"):
+    for path in root.glob("*_20*.json"):
         if path.stem[-6:] in MONTHS and not path.name.startswith("rent_"):
             codes.add(path.stem[-12:-7])
     groups = defaultdict(dict)
@@ -250,25 +250,47 @@ class Trace:
 
 
 def rank_check(sido, district, pairs, ranking, area, errors):
-    payload = leaders.calculate_rankings_from_pairs(
-        sido, district, pairs, BUCKETS[area], REFERENCE, limit=LIMIT)
+    # Also inspect qualified rows below the API's display limit, using
+    # the same scored metrics without loading the region a second time.
+    rank_category = leaders._rank_category
+    ranked = []
+
+    def capture(metrics, category, limit):
+        if category == "price":
+            ranked.extend(rank_category(metrics, category, len(metrics)))
+        return rank_category(metrics, category, limit)
+
+    with patch.object(leaders, "_rank_category", capture):
+        payload = leaders.calculate_rankings_from_pairs(
+            sido, district, pairs, BUCKETS[area], REFERENCE, limit=LIMIT)
     expected = []
     for entity, rows in ranking:
-        prices = [row["dealAmountManwon"] for row in rows if target_area(row) == area]
-        if len(prices) >= 2:
-            expected.append([median(prices), len(prices), identity.lookup_name(entity),
-                             leaders._entity_id(entity), entity.get("apartmentId") or ""])
+        annual = [row for row in rows if target_area(row) == area]
+        recent = [row for row in annual if row["dealDate"] >= "2026-06-01"]
+        selected = recent if len(recent) >= 2 else annual
+        if len(selected) >= 2:
+            expected.append([median(row["dealAmountManwon"] for row in selected),
+                             len(selected), identity.lookup_name(entity), leaders._entity_id(entity),
+                             entity.get("apartmentId") or "", len(recent), len(annual),
+                             6 if len(recent) >= 2 else 12, len(recent) < 2])
     # Confidence increases monotonically with count, so the same tie break
     # follows from count and name without calling the production sorter.
     expected.sort(key=lambda row: (-row[0], -row[1], row[2]))
-    ranked = payload["rankings"]["price"]
-    actual = [[r["leaderPrice6m"], r["leaderPriceTransactionCount6m"], r["apartmentName"],
-               r["leaderId"], r["apartmentId"]] for r in ranked]
+    listed = payload["rankings"]["price"]
+    actual = [[r["leaderPrice"], r["rankingTransactionCount"], r["apartmentName"],
+               r["leaderId"], r["apartmentId"], r["leaderPriceTransactionCount6m"],
+               r["leaderPriceTransactionCount12m"], r["priceLookbackMonths"],
+               r["leaderPriceFallback"]] for r in ranked]
+    if (payload["leaderPriceFallbackComplexCount"] != sum(row[-1] for row in expected)
+            or any(f"최근 {r['priceLookbackMonths']}개월 전용 {area}㎡" not in r["leaderPriceBasisLabel"]
+                   for r in ranked)):
+        errors.append(["window", sido, district, area])
     count = payload["leaderPriceEligibleComplexCount"]
-    if (count != len(expected) or actual != expected[:LIMIT]
+    if (count != len(expected) or actual != expected or listed != ranked[:LIMIT]
             or [r["rank"] for r in ranked] != list(range(1, len(ranked) + 1))):
-        errors.append(["rank", sido, district, area, count, len(expected), actual, expected[:LIMIT]])
-    return {"eligible": count, "items": [row[:3] for row in actual]}
+        errors.append(["rank", sido, district, area, count, len(expected), actual, expected])
+    return {"eligible": count, "fallback": payload["leaderPriceFallbackComplexCount"],
+            "items": [row[:3] for row in actual[:LIMIT]]}
 
 
 def rental_index():

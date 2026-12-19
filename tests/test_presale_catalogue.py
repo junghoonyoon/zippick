@@ -136,3 +136,25 @@ def test_conflicting_identities_and_broken_month_do_not_replace_valid_snapshot(m
     shared_data.bump_data_revision()
     assert not sites.refresh()
     assert all(search.CATALOGUE_BY_ID[e["apartmentId"]] is e for e in entities)
+
+
+def test_presale_only_in_twelfth_complete_month_enters_then_returns_to_six(mirror):
+    month = sales._deal_months(13)[-1]
+    old = [trade(i, dealDate=f"{month[:4]}-{month[4:]}-{i:02}") for i in (1, 2)]
+    sales._write_cached_month("28237", month, old, "presale")
+    entity, = search.suggest_apartments(trade()["apartment"])
+    site = search.CATALOGUE_BY_ID[entity["apartmentId"]]
+
+    def winner():
+        reference = trade()["dealDate"][:7]
+        pairs = leaders._load_transactions([site], reference, cache_only=True)
+        return leaders.calculate_rankings_from_pairs(
+            "인천광역시", "부평구", pairs, "50-69", reference)["rankings"]["price"][0]
+
+    annual = winner()
+    assert annual["leaderPriceFallback"] and annual["leaderPrice"] == 60001.5
+    mirror([trade(3), trade(4)])
+    sites.refresh()
+    recent = winner()
+    assert not recent["leaderPriceFallback"] and recent["leaderPrice"] == 60003.5
+    assert recent["leaderPriceTransactionCount12m"] == 4

@@ -1933,7 +1933,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         presentation_body = presentation_match.group("body")
         self.assertIn('isValueRanking = payload.category === "value"', presentation_body)
         self.assertIn(
-            "leaderPriceText(item.leaderPrice6m ?? item.leaderPrice12m)",
+            "leaderPriceText(item.leaderPrice ?? item.leaderPrice6m ?? item.leaderPrice12m)",
             presentation_body,
         )
         self.assertIn("leaderValueScoreHtml(item, payload)", card_match.group("body"))
@@ -2226,7 +2226,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("leaderRepresentativeArea", html)
         self.assertIn("leaderRepresentativeMedianPrice12m", html)
         self.assertIn("실제 거래 중앙면적", html)
-        self.assertIn("기준 거래가 2건 미만인 단지는 기본 대장에서 제외", html)
+        self.assertIn("12개월에도 정상 거래가 2건 미만이면 가격 순위에서 제외", html)
         self.assertNotIn("실거래가 × (${esc(leaderAreaText(targetArea))} ÷ 실제면적)<sup>0.75</sup>", html)
         self.assertNotIn("최근 12개월 중위가", html)
         self.assertIn("전용 84㎡ 실거래", html)
@@ -2973,8 +2973,8 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("const LEADER_RANK_LIMIT = 20;", html)
         self.assertIn('const label = baseRank ? `84㎡에서는 ${baseRank}위` : `84㎡에서는 ${LEADER_RANK_LIMIT}위 밖`;', html)
         self.assertIn('class="leader-area-rank-badge"', html)
-        self.assertIn("${leaderAreaRankBadgeHtml(item, payload)}</${headingTag}>", html)
-        self.assertIn("${leaderAreaRankBadgeHtml(item, payload)}</span>", html)
+        self.assertIn("${leaderAreaRankBadgeHtml(item, payload)}${leaderPriceFallbackBadgeHtml(item, payload, !view.isPriceLeader)}</${headingTag}>", html)
+        self.assertIn("${leaderAreaRankBadgeHtml(item, payload)}${leaderPriceFallbackBadgeHtml(item, payload)}</span>", html)
         self.assertIn('leaderAreaComparison.innerHTML = "";', html)
         self.assertNotIn('`<strong class="leader-list-area">최근 6개월 · ${esc(areaLabel)} 실거래</strong> · `', html)
         self.assertNotIn("59㎡ 대장은 ${esc(currentName)}예요.", html)
