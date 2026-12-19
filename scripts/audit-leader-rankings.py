@@ -39,6 +39,14 @@ def review_keys():
     return keys
 
 
+def presale_review_keys():
+    path = REVIEW.with_name("leader_presale_review_202611.json")
+    keys = [tuple(k) for k in json.loads(path.read_text(encoding="utf-8"))]
+    if len(keys) != 29 or len(set(keys)) != 29 or any(k[1] != "presale" for k in keys):
+        raise ValueError("Expected 29 presale review keys")
+    return keys
+
+
 def target_area(item):
     """Check the source independently of the ranker's market/area filters."""
     when = str(item.get("dealDate") or "")[:10]
@@ -357,7 +365,14 @@ def audit():
     rentals = rental_index()
     groups = {group: assess(group, trades, trace, rentals) for group, trades in sorted(raw.items())}
     review = [groups.get(group) or assess(group, {}, trace, rentals) for group in keys]
-    summary = dict(regions=len(regions), cases=len(ranks),
+    presales = [groups.get(k) or assess(k, {}, trace, rentals) for k in presale_review_keys()]
+    for group in presales:
+        if group["status"] not in {"linked", "singleFeed", "alternateFeed"}:
+            errors.append(["presaleReview", group["key"], group["status"]])
+    for group in groups.values():
+        if group["duplicates"]:
+            errors.append(["duplicateAssignment", group["key"]])
+    summary = dict(presaleReview=Counter(g["status"] for g in presales), regions=len(regions), cases=len(ranks),
                    entities=sum("scope" not in info for info in trace.owners.values()),
                    jointFilings=sum("scope" in info for info in trace.owners.values()),
                    loaderDuplicates=sum(len(owners) > 1 for owners in trace.loader_matches.values()),
@@ -373,7 +388,7 @@ def audit():
                    missing=sum(len(g["missing"]) for g in groups.values()),
                    duplicateAssignments=sum(len(g["duplicates"]) for g in groups.values()))
     return dict(summary=summary, source=state, coverage=coverage, ranks=ranks, errors=errors,
-                noSource=trace.no_source, review=review, groups=list(groups.values()))
+                noSource=trace.no_source, review=review, presaleReview=presales, groups=list(groups.values()))
 
 
 if __name__ == "__main__":

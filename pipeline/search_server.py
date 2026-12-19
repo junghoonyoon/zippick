@@ -3883,6 +3883,8 @@ class Handler(BaseHTTPRequestHandler):
             _observe_source_revision()
         if not self._apply_rate_limit(parsed):
             return
+        if parsed.path.startswith("/api/apartment-"):
+            real_estate_search.presale_catalogue.refresh()
         if parsed.path == "/api/map-config":
             # Map credentials do not depend on the transaction caches.
             self._json({

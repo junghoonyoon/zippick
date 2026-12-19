@@ -14,7 +14,7 @@ import real_estate_search as search
 def test_project_ids_resolve_one_source_with_exact_name_and_address():
     projects = list(links.read_rows(links.PROJECTS))
     ids = {r["단지고유번호"] for r in projects}
-    assert len(ids) == len(projects) == 77
+    assert len(ids) == len(projects) == 85
     counts = Counter(e.get("apartmentId") for e in search.APARTMENT_MASTER)
     for row in projects:
         key = row["단지고유번호"]
@@ -24,8 +24,8 @@ def test_project_ids_resolve_one_source_with_exact_name_and_address():
         assert (entity["province"], entity["district"], entity["legalDong"], entity["jibun"]) == links.location(row)
         (source,) = sales.source_rows_for_entity(entity)
         assert source["단지고유번호"] == key
-        kind = "presale" if row["상태"] == "분양권" else "apartment"
-        trade = dict(apartment=row["거래명"], legalDong=row["법정동"], jibun=row["지번"], transactionKind=kind)
+        kind = "presale" if row["상태"] in sales.PRESALE_STATUSES else "apartment"
+        trade = dict(apartment=row["거래명"].split("|")[0], legalDong=row["법정동"], jibun=row["지번"], transactionKind=kind)
         assert sales._matches_transaction(source, trade, entity["name"]), key
         for change in (dict(jibun="99999"), dict(legalDong="가상동"), dict(apartment=row["거래명"]+"3차")):
             assert not sales._matches_transaction(source, {**trade, **change}, entity["name"])

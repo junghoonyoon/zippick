@@ -38,6 +38,7 @@ FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
 CANDIDATE_RESULT_SCHEMA_VERSION = 18
 _ENTITY_LOOKUP = None
+_ENTITY_LOOKUP_MASTER = None
 _PARCEL_LOOKUP = None
 GENERIC_APARTMENT_NAMES = {
     "현대", "삼성", "한신", "우성", "대우", "대림", "동아", "한양", "극동",
@@ -1564,14 +1565,15 @@ def _parcel_matches(dong_key, jibun_key, rebuild=False):
 
 
 def _find_entities(name, region="", legal_dong="", jibun=""):
-    global _ENTITY_LOOKUP
+    global _ENTITY_LOOKUP, _ENTITY_LOOKUP_MASTER
     key = real_estate_search.compact(name)
     if not key:
         return []
-    rebuild_parcels = _ENTITY_LOOKUP is None
-    if _ENTITY_LOOKUP is None:
+    master = real_estate_search.APARTMENT_MASTER
+    rebuild_parcels = _ENTITY_LOOKUP is None or _ENTITY_LOOKUP_MASTER is not master
+    if rebuild_parcels:
         lookup = {}
-        for entity in real_estate_search.APARTMENT_MASTER:
+        for entity in master:
             rank = (
                 _float_value(entity.get("households")),
                 bool(entity.get("district")),
@@ -1583,6 +1585,7 @@ def _find_entities(name, region="", legal_dong="", jibun=""):
             alias_key: [value[1] for value in sorted(values, key=lambda value: value[0], reverse=True)]
             for alias_key, values in lookup.items()
         }
+        _ENTITY_LOOKUP_MASTER = master
     matches = _ENTITY_LOOKUP.get(key) or []
     if legal_dong and jibun:
         # 거래 원본의 짧은 이름과 단지 원장의 정식 이름이 달라도, 법정동과

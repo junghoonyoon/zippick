@@ -16,6 +16,7 @@ import catalogue_approvals
 import apartment_identity
 import apartment_search_names
 import leader_trade_links
+import presale_catalogue
 
 if str(config.PARENT_PIPELINE_DIR) not in sys.path:
     sys.path.append(str(config.PARENT_PIPELINE_DIR))
@@ -787,6 +788,16 @@ CATALOGUE_BY_ID = {row["apartmentId"]: row for row in APARTMENT_MASTER
                    if row.get("apartmentId") and not row.get("aggregate")}
 leader_trade_links.attach_reviewed_points(CATALOGUE_BY_ID)
 APARTMENT_RANK_MASTER = MANUAL_APARTMENT_MASTER
+_registered_master = _published_master = APARTMENT_MASTER
+
+
+def publish_presales(master):
+    global APARTMENT_MASTER, CATALOGUE_BY_ID, _published_master
+    CATALOGUE_BY_ID = {e["apartmentId"]: e for e in master
+                       if e.get("apartmentId") and not e.get("aggregate")}
+    APARTMENT_MASTER = _published_master = master
+    _POPULAR_ALIAS_INDEX_CACHE.clear()
+    _AMBIGUOUS_APARTMENT_NAME_CACHE.clear()
 
 
 def _region_search_entities():
@@ -1015,6 +1026,7 @@ def suggest_apartments(query, limit=20, region=""):
         return []
     rows = []
     import naver_complex
+    presale_catalogue.refresh()
     verified = naver_complex.verified_search_names()
     has_phase = bool(apartment_identity.phase_numbers(query))
     for order, entity in enumerate(APARTMENT_MASTER):

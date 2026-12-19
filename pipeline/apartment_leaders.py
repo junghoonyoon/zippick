@@ -27,7 +27,7 @@ import shared_data
 
 SETTINGS_PATH = config.ROOT / "data" / "apartment_leader_settings.json"
 CACHE_DIR = config.CACHE_DIR / "apartment_leaders"
-IDENTITY_SCHEMA_VERSION = "canonical-apartment-identity-v4"
+IDENTITY_SCHEMA_VERSION = "canonical-apartment-identity-v5"
 AREA_BUCKETS = {
     "lt39": {"label": "39㎡ 미만", "low": None, "high": 39},
     "39-49": {"label": "39~49㎡", "low": 39, "high": 50},
@@ -477,6 +477,7 @@ def _region_matches(value, target):
 
 
 def matching_entities(sido, sigungu):
+    real_estate_search.presale_catalogue.refresh()
     rows = []
     seen = set()
     for entity in real_estate_search.APARTMENT_MASTER:
@@ -546,7 +547,6 @@ def _prefetch_region_months(entities, lookback_months, cache_only):
 
 def _load_transactions(entities, reference_month, cache_only):
     lookback_months = _lookback_months(reference_month)
-    _prefetch_region_months(entities, lookback_months, cache_only)
     loader = molit_transactions.transactions_for_apartment_cached
     rows = []
     for entity in entities:
@@ -1250,7 +1250,13 @@ def calculate_rankings(
     cache_only=False,
 ):
     reference = _parse_reference_month(reference_month).strftime("%Y-%m")
+    master = real_estate_search.APARTMENT_MASTER
     entities = matching_entities(sido, sigungu)
+    _prefetch_region_months(entities, _lookback_months(reference), cache_only)
+    if not cache_only:
+        real_estate_search.presale_catalogue.refresh()
+        if master is not real_estate_search.APARTMENT_MASTER:
+            entities = matching_entities(sido, sigungu)
     return calculate_rankings_from_pairs(
         sido,
         sigungu,
@@ -1295,6 +1301,7 @@ def get_leaders(
     if category not in CATEGORY_FIELDS:
         raise ValueError("지원하지 않는 대장 카테고리입니다.")
     reference = _parse_reference_month(reference_month).strftime("%Y-%m")
+    real_estate_search.presale_catalogue.refresh()
     path = _cache_path(
         sido,
         sigungu,
@@ -1317,7 +1324,7 @@ def get_leaders(
             limit=MAX_RESULT_LIMIT,
             cache_only=cache_only,
         )
-        if not cache_only:
+        if not cache_only and real_estate_search.presale_catalogue.ready():
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
             temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")

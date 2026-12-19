@@ -42,7 +42,7 @@ SETTLED_MONTH_CACHE_TTL_SECONDS = config.MOLIT_SETTLED_MONTH_CACHE_TTL_SECONDS
 SETTLED_MONTH_RECENT_WINDOW_MONTHS = config.MOLIT_MONTH_CACHE_RECENT_WINDOW_MONTHS
 PRICE_BAND_CACHE_TTL_SECONDS = 60 * 60 * 12
 PRICE_BAND_EMPTY_CACHE_TTL_SECONDS = 30
-PRICE_BAND_CACHE_SCHEMA_VERSION = 22
+PRICE_BAND_CACHE_SCHEMA_VERSION = 23
 RECENT_LOOKBACK_MONTHS = config.MOLIT_TRANSACTION_LOOKBACK_MONTHS
 # 화성시는 2026-02-01 일반구 신설로 기존 41590에서 네 코드로 분리됐다.
 # 2025년 단지 마스터와 최근 12개월 거래를 함께 쓰므로 신·구 코드를 모두 읽는다.
@@ -1361,6 +1361,13 @@ def source_rows_for_entity(entity, region=""):
     entity = entity or {}
     name = str(entity.get("name") or "").strip()
     region = region or entity.get("district") or entity.get("city") or ""
+    uid = str(entity.get("apartmentId") or "")
+    if uid.startswith("zippick:presale:"):
+        official = real_estate_search.CATALOGUE_BY_ID.get(uid)
+        if not official or not official.get("presaleName"):
+            return []
+        row = real_estate_search.presale_catalogue.source_row(official)
+        return [row] if _matches_region(row, region) and _row_matches_entity(row, entity) else []
     all_rows, exact_index = _source_row_index()
     search_names = [name, *_entity_alias_values(entity)]
     search_keys = []
@@ -1768,7 +1775,7 @@ def _matches_transaction(row, item, name, allow_relocated=False, transaction_law
     )
     if verified_name:
         return True
-    if str(row.get("단지고유번호") or "").startswith("zippick:molit:"):
+    if str(row.get("단지고유번호") or "").startswith(("zippick:molit:", "zippick:presale:")):
         return False
     if row_jibun.endswith("가-"):
         # Temporary lots recur across unrelated projects and phases.
