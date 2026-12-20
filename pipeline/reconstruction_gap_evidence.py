@@ -41,6 +41,15 @@ def _read(revision):
     return {}
 
 
+def reference_only_review(entity):
+    """Keep audited display-only ratios out of preliminary ratings after a zoning refresh."""
+    from redevelopment_planning import identity
+
+    review = _read(stamp(PATH)).get("referenceOnlyReview") or {}
+    site = (review.get("sites") or {}).get(str(entity.get("apartmentId") or ""))
+    return bool(site and identity(entity) == site)
+
+
 @lru_cache(maxsize=2)
 def _shared_inputs(source_revision):
     if not source_revision:

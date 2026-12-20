@@ -254,6 +254,11 @@ def evaluate(model, assessment, entity, day):
     if use_current and current is None and target and target["low"] == target["high"]:
         from renewal_title_evidence import lookup
         current = lookup(entity, model, assessment, day)
+    if (current or {}).get("displayOnly"):
+        from reconstruction_gap_evidence import reference_only_review
+
+        if reference_only_review(entity):
+            current = None
     source = next(iter(official.get("sources", [])), None)
     result = {"current": current, "target": target, "affectsOverallScore": False,
               "source": {"url": source["url"], "label": source.get("noticeNumber") or source.get("title") or "공식 고시"}

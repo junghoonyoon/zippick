@@ -62,6 +62,30 @@ def test_changdong_industrial_site_is_not_a_residential_approval():
     assert advisory.lookup(e, DAY) is None
 
 
+def test_audited_reference_only_site_does_not_gain_stars_when_zoning_is_confirmed():
+    entity = {"apartmentId": "11500120008576", "province": "서울특별시", "district": "강서구",
+              "legalDong": "내발산동", "jibun": "735", "name": "청솔샤르망아파트", "households": 46}
+    model, _ = sample()
+    model["identity"] = identity(entity)
+    evidence = model["currentFloorAreaRatio"]["displayEvidence"]
+    evidence.update(value=245.55, sourceLabel="서울시 건축물 정보",
+                    sourceUrl="https://openab.seoul.go.kr/build/detail.do?mgmBldrgstPk=101716744")
+    assessment = {"status": "insufficient", "reasonCode": "verified_current_far_missing",
+                  "zones": [SECOND], "scope": "representative_parcel"}
+
+    review = screening.evaluate(model, assessment, entity, DAY)
+
+    assert evidence["value"] == 245.55
+    assert review["target"]["low"] == review["target"]["high"] == 250
+    assert review["kind"] == "threshold"
+    assert "verdict" not in review and not review["affectsOverallScore"]
+
+    other = dict(entity, jibun="736")
+    model["identity"] = identity(other)
+    unreviewed = screening.evaluate(model, assessment, other, DAY)
+    assert unreviewed["verdict"]["referencePoints"] == 1
+
+
 @pytest.mark.parametrize("change", [
     {"sourceUrl": "https://kbland.kr.example.org/c/1236"}, {"kind": "planned"},
     {"asOf": "2025-12-10"}, {"asOf": "2027-12-01"}, {"value": float("nan")},
