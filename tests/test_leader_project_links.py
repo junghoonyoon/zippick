@@ -14,7 +14,7 @@ import real_estate_search as search
 def test_project_ids_resolve_one_source_with_exact_name_and_address():
     projects = list(links.read_rows(links.PROJECTS))
     ids = {r["단지고유번호"] for r in projects}
-    assert len(ids) == len(projects) == 85
+    assert len(ids) == len(projects) == 87
     counts = Counter(e.get("apartmentId") for e in search.APARTMENT_MASTER)
     for row in projects:
         key = row["단지고유번호"]
@@ -70,3 +70,24 @@ def test_verified_coordinates_need_matching_id_dong_and_parcel(monkeypatch):
         other = {k: v for k, v in {**base, **wrong}.items() if k not in ("latitude", "longitude")}
         links.attach_reviewed_points({key: other})
         assert "latitude" not in other
+
+
+def test_current_filing_names_use_only_the_reviewed_id_lot_and_feed():
+    for uid, name, dong, lot in (
+        ("41135120423964", "힐스테이트판교엘포레4단지", "대장동", "634"),
+        ("41135120427893", "힐스테이트판교엘포레6단지", "대장동", "595"),
+        ("41590120374118", "동탄역자이", "영천동", "892"),
+        ("41480120457746", "산내마을5단지디에트르센트럴", "목동동", "916"),
+        ("zippick:molit:11620:65447cc20aa8e563", "서울대벤처타운역푸르지오", "신림동", "1748"),
+        ("zippick:molit:41463:3d4a143ff5cdfd70", "동백호수공원두산위브더제니스", "동백동", "478-10"),
+    ):
+        entity = search.CATALOGUE_BY_ID[uid]
+        source, = sales.source_rows_for_entity(entity)
+        alias, = [r for r in source["transactionAliases"]
+                  if r["transactionAddressCorrection"]["transactionKind"] == "apartment"]
+        assert alias["단지고유번호"] == uid
+        trade = dict(apartment=name, legalDong=dong, jibun=lot, transactionKind="apartment")
+        assert sales._matches_transaction(alias, trade, entity["name"]), uid
+        for change in (dict(jibun="694"), dict(legalDong="다른동"), dict(transactionKind="presale"),
+                       dict(apartment=name + "2차")):
+            assert not sales._matches_transaction(alias, {**trade, **change}, entity["name"])

@@ -73,7 +73,12 @@ def expand_source_rows(rows):
             if entry.get("transactionKind"):
                 # A presale filing address is not another physical parcel.
                 # Keep it out of map and register identity resolution.
-                if row.get("거래명") and entry.get("transactionName"):
+                if entry.get("transactionName") and (
+                        row.get("거래명") or (
+                            entry.get("transactionKind") == "apartment"
+                            and entry.get("name") == row.get("대표단지명")
+                            and entry["transactionJibun"] == entry["sourceJibun"]
+                        )):
                     alias["거래명"] = entry["transactionName"]
                 aliases.append(alias)
             else:

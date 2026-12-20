@@ -332,6 +332,97 @@
       "verifiedAt": "2026-12-20",
       "source": "LH 청약플러스 불로동 AA21블록 및 국토교통부 분양권 과거 신고 주소.",
       "sourceUrl": "https://apis.data.go.kr/1613000/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade"
+    },
+    {
+      "apartmentId": "41135120423964",
+      "name": "힐스테이트 판교 엘포레 A4BL",
+      "lawdCd": "41135",
+      "legalDong": "대장동",
+      "sourceJibun": "634",
+      "transactionJibun": "634",
+      "transactionName": "힐스테이트판교엘포레4단지",
+      "transactionKind": "apartment",
+      "verifiedAt": "2026-12-20",
+      "source": "4113511600106340000 · 국토부 2024-02 이후 동일 필지 4단지",
+      "sourceUrl": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
+    },
+    {
+      "apartmentId": "41135120427893",
+      "name": "힐스테이트 판교 엘포레 A6BL",
+      "lawdCd": "41135",
+      "legalDong": "대장동",
+      "sourceJibun": "595",
+      "transactionJibun": "595",
+      "transactionName": "힐스테이트판교엘포레6단지",
+      "transactionKind": "apartment",
+      "verifiedAt": "2026-12-20",
+      "source": "4113511600105950000 · 국토부 2024-04 이후 동일 필지 6단지",
+      "sourceUrl": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
+    },
+    {
+      "apartmentId": "41590120374118",
+      "name": "동탄파크자이",
+      "lawdCd": "41590",
+      "legalDong": "영천동",
+      "sourceJibun": "892",
+      "transactionJibun": "892",
+      "transactionName": "동탄역자이",
+      "transactionKind": "apartment",
+      "verifiedAt": "2026-12-20",
+      "source": "한국부동산원 4159013100108920000 · 국토부 동탄구 41597 영천동 892 매매 2026-04~06",
+      "sourceUrl": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
+    },
+    {
+      "apartmentId": "41480120457746",
+      "name": "파주운정신도시디에트르센트럴",
+      "lawdCd": "41480",
+      "legalDong": "목동동",
+      "sourceJibun": "916",
+      "transactionJibun": "916",
+      "transactionName": "산내마을5단지디에트르센트럴",
+      "transactionKind": "apartment",
+      "verifiedAt": "2026-12-20",
+      "source": "한국부동산원 4148011700109160000 · 국토부 목동동 916 매매 2026-12",
+      "sourceUrl": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
+    },
+    {
+      "apartmentId": "41480120457746",
+      "name": "파주운정신도시디에트르센트럴",
+      "lawdCd": "41480",
+      "legalDong": "목동동",
+      "sourceJibun": "916",
+      "transactionJibun": "916",
+      "transactionName": "산내마을5단지디에트르센트럴",
+      "transactionKind": "presale",
+      "verifiedAt": "2026-12-20",
+      "source": "한국부동산원 4148011700109160000 · 국토부 목동동 916 분양권 2025-11",
+      "sourceUrl": "https://apis.data.go.kr/1613000/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade"
+    },
+    {
+      "apartmentId": "zippick:molit:11620:65447cc20aa8e563",
+      "name": "서울대벤처타운역푸르지오",
+      "lawdCd": "11620",
+      "legalDong": "신림동",
+      "sourceJibun": "316-55",
+      "transactionJibun": "1748",
+      "transactionName": "서울대벤처타운역푸르지오",
+      "transactionKind": "apartment",
+      "verifiedAt": "2026-12-20",
+      "source": "사용승인일 2025-04-30 · A10020658 · 신림동 1748 매매",
+      "sourceUrl": "https://kbland.kr/se/c/1037917"
+    },
+    {
+      "apartmentId": "zippick:molit:41463:3d4a143ff5cdfd70",
+      "name": "동백호수공원두산위브더제니스",
+      "lawdCd": "41463",
+      "legalDong": "동백동",
+      "sourceJibun": "696",
+      "transactionJibun": "478-10",
+      "transactionName": "동백호수공원두산위브더제니스",
+      "transactionKind": "apartment",
+      "verifiedAt": "2026-12-20",
+      "source": "입주자모집공고 2022000596 동백동 478-10 · 국토부 동백동 696 동일 단지. 694 제외",
+      "sourceUrl": "https://daddy-review.co.kr/pblanc_doc/2022000596.pdf#page=7"
     }
   ]
 }
