@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
+from xml.etree.ElementTree import ParseError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import persistent_json_store as store
@@ -93,6 +95,9 @@ def confirm(path, selected, evidence):
                 if status != "correction_candidate" or selected != event_id(
                         path.name, before["fetchedAt"], old, new):
                     continue
+                state = history.correction_state(old, new, current["items"])
+                if state["latestState"] != "current":
+                    raise ValueError("replacement is no longer unique and active")
                 target = history.folder(path) / (selected + ".review")
                 if target.exists():
                     raise ValueError("correction already confirmed")
@@ -127,6 +132,8 @@ def inspect(path, sequence, events, export, lookup=None):
                                           if old.get(field) != new.get(field)]
                 key = event_id(path.name, before["fetchedAt"], old, new)
                 extra["eventId"] = key
+                extra.update(history.correction_state(old, new, sequence[-1][0]["items"]))
+                counts["correction_" + extra["latestState"]] += 1
                 file = history.folder(path) / (key + ".review")
                 if file.exists():
                     extra["review"] = json.loads(file.read_bytes())
@@ -212,6 +219,50 @@ def restore(root):
     print(json.dumps(dict(start=start, end=now(), counts=counts)))
 
 
+def verify_months(names):
+    """Stream receipts so an interrupted official recheck can resume by filename."""
+    shared_data.require_writer()
+    if not isinstance(names, list) or not names or not all(
+            isinstance(n, str) and history.MONTH.fullmatch(n) for n in names):
+        raise ValueError("expected a list of sale month filenames")
+    import molit_transactions as sales
+    import requests
+
+    started = now()
+    names = list(dict.fromkeys(names))
+    counts = Counter()
+    for i, name in enumerate(names):
+        if i:
+            time.sleep(0.4)
+        stop = False
+        for attempt in range(2):
+            try:
+                changed = sales.verify_sale_month(name)
+                result = "updated" if changed else "unchanged"
+                break
+            except sales.OfficialTransactionError as exc:
+                result = "error_" + exc.code
+                stop = exc.code not in ("changing_total", "incomplete_pages", "invalid_records")
+                break
+            except requests.RequestException as exc:
+                code = getattr(getattr(exc, "response", None), "status_code", None)
+                result = "error_" + str(code or type(exc).__name__)
+                stop = code in (401, 403, 429)
+                if stop or attempt:
+                    break
+                time.sleep(2)
+            except (OSError, ValueError, ParseError) as exc:
+                result = "error_" + type(exc).__name__
+                break
+        counts[result] += 1
+        print(json.dumps(dict(file=name, status=result, checkedAt=now())), flush=True)
+        if stop:
+            break
+    print(json.dumps(dict(start=started, end=now(), files=len(names), counts=counts,
+                          pending=len(names)-sum(counts.values()))))
+    return int(counts["updated"] + counts["unchanged"] != len(names))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
@@ -220,6 +271,7 @@ def main():
     scan.add_argument("--export")
     scan.add_argument("--events")
     commands.add_parser("import")
+    commands.add_parser("verify-months")
     review = commands.add_parser("confirm")
     review.add_argument("month")
     review.add_argument("event_id")
@@ -229,6 +281,8 @@ def main():
     show.add_argument("--name", default="")
     args = parser.parse_args()
     root = shared_data.cache_path("molit_transactions").resolve(strict=True)
+    if args.cmd == "verify-months":
+        return verify_months(json.load(sys.stdin))
     if args.cmd == "import":
         return restore(root)
     if args.cmd == "audit":

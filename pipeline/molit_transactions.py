@@ -572,6 +572,72 @@ def _official_api_xml(endpoint, params, timeout):
         return completed.stdout.decode("utf-8")
 
 
+def _download_month(lawd_cd, deal_ymd, transaction_kind):
+    """Only return a complete official response. No local or stale fallback."""
+    endpoint = (
+        PRESALE_ENDPOINT
+        if transaction_kind == TRANSACTION_KIND_PRESALE
+        else RENT_ENDPOINT
+        if transaction_kind == TRANSACTION_KIND_RENT
+        else APARTMENT_ENDPOINT
+    )
+    request_params = {
+        "serviceKey": _service_key(transaction_kind),
+        "LAWD_CD": lawd_cd,
+        "DEAL_YMD": deal_ymd,
+        "numOfRows": 1000,
+        "pageNo": 1,
+    }
+    response_text = _official_api_xml(
+        endpoint,
+        request_params,
+        config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
+    )
+    items = _parse_items(response_text, transaction_kind)
+    total_count = _parse_total_count(response_text)
+    received_count = len(ET.fromstring(response_text).findall(".//item"))
+    page_count = max(1, math.ceil(total_count / request_params["numOfRows"]))
+    for page_number in range(2, page_count + 1):
+        page_response_text = _official_api_xml(
+            endpoint,
+            {**request_params, "pageNo": page_number},
+            config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
+        )
+        items.extend(_parse_items(page_response_text, transaction_kind))
+        if _parse_total_count(page_response_text) != total_count:
+            raise OfficialTransactionError("changing_total")
+        received_count += len(ET.fromstring(page_response_text).findall(".//item"))
+    if received_count != total_count:
+        raise OfficialTransactionError("incomplete_pages")
+    if transaction_kind != TRANSACTION_KIND_RENT and (len(items) != total_count or any(
+            not transaction_history.valid_sale(item, transaction_kind, str(deal_ymd))
+            for item in items)):
+        raise OfficialTransactionError("invalid_records")
+    return items
+
+
+def verify_sale_month(filename):
+    """Recheck an existing primary sale file once, without trusting a cached result."""
+    shared_data.require_writer()
+    match = transaction_history.MONTH.fullmatch(filename)
+    if not match:
+        raise ValueError("invalid sale filename")
+    prefix, code, month = match.groups()
+    kind = TRANSACTION_KIND_PRESALE if prefix else TRANSACTION_KIND_APARTMENT
+    path = _cache_path(code, month, kind)
+    if not enabled(kind):
+        raise OfficialTransactionError("unavailable")
+    with persistent_json_store.exclusive_file_lock(path):
+        current = json.loads(path.read_bytes())
+        transaction_history.validate(filename, current)
+        rows = _download_month(code, month, kind)
+        # Don't invalidate live rankings or modify dates for unchanged months.
+        if current["items"] != rows:
+            _publish_month_locked(code, month, rows, kind)
+            return True
+        return False
+
+
 def _fetch_month_singleflight(
     lawd_cd,
     deal_ymd,
@@ -612,45 +678,7 @@ def _fetch_month_singleflight(
             or "공공데이터키가 설정되어 있지 않아요."
         )
     try:
-        endpoint = (
-            PRESALE_ENDPOINT
-            if transaction_kind == TRANSACTION_KIND_PRESALE
-            else RENT_ENDPOINT
-            if transaction_kind == TRANSACTION_KIND_RENT
-            else APARTMENT_ENDPOINT
-        )
-        request_params = {
-                "serviceKey": _service_key(transaction_kind),
-                "LAWD_CD": lawd_cd,
-                "DEAL_YMD": deal_ymd,
-                "numOfRows": 1000,
-                "pageNo": 1,
-        }
-        response_text = _official_api_xml(
-            endpoint,
-            request_params,
-            config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
-        )
-        items = _parse_items(response_text, transaction_kind)
-        total_count = _parse_total_count(response_text)
-        received_count = len(ET.fromstring(response_text).findall(".//item"))
-        page_count = max(1, math.ceil(total_count / request_params["numOfRows"]))
-        for page_number in range(2, page_count + 1):
-            page_response_text = _official_api_xml(
-                endpoint,
-                {**request_params, "pageNo": page_number},
-                config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
-            )
-            items.extend(_parse_items(page_response_text, transaction_kind))
-            if _parse_total_count(page_response_text) != total_count:
-                raise OfficialTransactionError("changing_total")
-            received_count += len(ET.fromstring(page_response_text).findall(".//item"))
-        if received_count != total_count:
-            raise OfficialTransactionError("incomplete_pages")
-        if transaction_kind != TRANSACTION_KIND_RENT and (len(items) != total_count or any(
-                not transaction_history.valid_sale(item, transaction_kind, str(deal_ymd))
-                for item in items)):
-            raise OfficialTransactionError("invalid_records")
+        items = _download_month(lawd_cd, deal_ymd, transaction_kind)
     except requests.HTTPError as exc:
         status = getattr(exc.response, "status_code", None)
         if status in {401, 403, 429}:

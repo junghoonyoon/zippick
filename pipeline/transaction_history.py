@@ -220,3 +220,45 @@ def changes(before, after):
     for new in added:
         if _filing(new) not in matched:
             yield "added", None, new
+
+
+def correction_state(before, after, current):
+    """Check the exact two reported versions, never guess an alternative price.
+
+    A new building number may supplement a previously blank field. A known
+    number is binding, including when the number itself changed. Metadata
+    already present in a filing must agree with the latest normal response.
+    """
+    fields = ("apartment", "legalDong", "jibun", "dealDate", "exclusiveArea",
+              "floor", "dealAmountManwon", "dealType", "estateAgentRegion")
+
+    def matches(version, item):
+        if any(str(version.get(k) or "").strip() != str(item.get(k) or "").strip()
+               for k in fields):
+            return False
+        building = version.get("buildingDong")
+        return not building or building == item.get("buildingDong")
+
+    old, active, revoked = [], [], []
+    for row in current:
+        if cancelled(row):
+            if matches(after, row):
+                revoked.append(row)
+            continue
+        if matches(after, row):
+            active.append(row)
+        elif matches(before, row):
+            old.append(row)
+
+    if len(active) > 1 or (active and old):
+        state = "ambiguous"
+    elif active:
+        state = "current"
+    elif revoked:
+        state = "cancelled"
+    elif old:
+        state = "original_only"
+    else:
+        state = "not_current"
+    return dict(latestState=state, activeBefore=len(old), activeAfter=len(active),
+                cancelledAfter=len(revoked))

@@ -222,3 +222,53 @@ def test_missing_occurrences_are_separate_from_latest_state(source):
     save([])
     assert latest()["absentNow"] == 2
     assert not read()
+
+
+def test_check_correction_uses_latest_complete_version_only(source):
+    before = trade()
+    after = trade(dealAmountManwon=201000, dealAmountEok=20.1)
+    for rows, state in [
+        ([after], "current"), ([dict(after, buildingDong="101")], "current"),
+        ([], "not_current"), ([dict(after, floor="17")], "not_current"),
+        ([dict(after, cancellationType="O")], "cancelled"),
+        ([before], "original_only"), ([before, after], "ambiguous"),
+        ([after, after], "ambiguous"),
+    ]:
+        assert history.correction_state(before, after, rows)["latestState"] == state
+    save([before])
+    save([after])
+    snap, = history.folder(source).glob("*.json.gz")
+    key = tool.event_id(source.name, history.read_snapshot(snap)["fetchedAt"], before, after)
+    save([])
+    with pytest.raises(ValueError, match="no longer"):
+        tool.confirm(source, key, "review")
+    assert read() == [] and not list(history.folder(source).glob("*.review"))
+
+
+def test_official_recheck_no_stale_fallback_and_no_added_history_rows(source, monkeypatch):
+    save([trade()])
+    assert read() == [trade()]
+    monkeypatch.setattr(sales, "_official_api_xml", Mock(return_value=api_response(1)))
+    with pytest.raises(sales.OfficialTransactionError):
+        sales.verify_sale_month(source.name)
+    assert read() == [trade()]
+    download = Mock(return_value=api_response(0))
+    monkeypatch.setattr(sales, "_official_api_xml", download)
+    assert tool.verify_months([source.name, source.name]) == 0
+    assert download.call_count == 1
+    assert read() == [] and events(source) == [("source_missing", trade(), None)]
+    assert not sales.verify_sale_month(source.name)
+    assert len(events(source)) == 1
+    monkeypatch.setenv("ZIPPICK_DATA_MODE", "replica")
+    with pytest.raises(shared_data.SharedDataError):
+        sales.verify_sale_month(source.name)
+
+
+def test_verification_stops_on_quota_and_keeps_original(source, monkeypatch):
+    save([trade()])
+    failed = Mock(side_effect=sales.OfficialTransactionError("22"))
+    monkeypatch.setattr(sales, "_official_api_xml", failed)
+    assert tool.verify_months([source.name, "11230_202601.json"]) == 1
+    assert failed.call_count == 1 and read() == [trade()]
+    with pytest.raises(ValueError):
+        tool.verify_months(["../"+source.name])
