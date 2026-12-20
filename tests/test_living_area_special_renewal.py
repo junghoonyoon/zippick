@@ -11,6 +11,27 @@ import living_area_plan_rating as policy
 DAY = dt.date(2026, 12, 18)
 
 
+def test_bundang_pilot_notice_preserves_later_milestones_for_neighbors(monkeypatch):
+    data = json.loads(dev.BUNDANG_ZONES.read_text())
+    key, member = next((key, m) for key, m in data['members'].items() if m['zone'] == '31')
+    neighbor = dict(apartmentId=key, province='경기도', district='성남분당구',
+                    legalDong=member['legalDong'], jibun=member['jibun'])
+    hansol = dict(apartmentId='41135100006261', province='경기도', district='성남분당구',
+                  legalDong='정자동', jibun='102')
+    point = dict(latitude=37.368, longitude=127.118)
+    notice = dict(data['pilot'], kind='pilot', method='zone')
+    feed = dict(status='ready', publishedAt=DAY.isoformat(), members={key: neighbor}, byId={key: [notice]})
+    monkeypatch.setattr(metro.renewal_notices, 'read', lambda stamp: feed)
+    monkeypatch.setattr(metro, '_bundang_member_points', lambda *args: {key: point})
+    plan = metro.bundang_renewal_plan(hansol, point, DAY)
+    assert plan['ownZone']['numbers'] == ['37']
+    assert len(plan['nearby']) == 1
+    project = plan['nearby'][0]
+    assert set(project['numbers']) == {'31', 'S4'}
+    assert project['stage'] == 'trustee'
+    assert project['sourceUrl'] == data['zones']['31']['trustee']['url']
+
+
 def test_hansol_nearby_counts_joint_notice_once_and_excludes_own(monkeypatch):
     identity = dict(apartmentId='41135100006261', province='경기도', district='성남분당구',
                     legalDong='정자동', jibun='102')

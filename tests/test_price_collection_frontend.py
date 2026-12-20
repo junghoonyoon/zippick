@@ -51,6 +51,22 @@ const getJson=async url=>{
 ''')
 
 
+def test_report_retries_living_area_failure_even_when_price_revision_is_unchanged():
+    run(r'''
+let calls=0;
+const priceDataCollection={status:'ready',sourceRevision:'same'};
+const getJson=async url=>url.startsWith('/api/apartment-price-source') ? {priceDataCollection}
+ : {report:{priceDataCollection,futureTransformation:{status:++calls===1?'error':'ready'}}};
+(async()=>{
+ const load=()=>fetchAptReport('한솔주공4단지','성남분당구',{apartmentId:'41135100006261',areaLabel:'35'});
+ assert.equal((await load()).report.futureTransformation.status,'error');
+ assert.equal((await load()).report.futureTransformation.status,'ready');
+ await load();
+ assert.equal(calls,2);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+''')
+
+
 def test_failed_collection_is_not_cached_and_can_be_retried():
     run(r'''
 let reportCalls=0, failed=true;

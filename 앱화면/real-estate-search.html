@@ -7363,7 +7363,9 @@
     }
 
     function budgetPayloadUsesCurrentCandidateSchema(data) {
-      return Number(data?.candidateResultSchemaVersion || 0) >= CANDIDATE_RESULT_SCHEMA_VERSION && !data.resultLimited;
+      return Number(data?.candidateResultSchemaVersion || 0) >= CANDIDATE_RESULT_SCHEMA_VERSION && !data.resultLimited
+        && ![data.candidates, data.allCandidates, data.policyExcludedCandidates].some(rows =>
+          Array.isArray(rows) && rows.some(row => row?.futureTransformation?.status === "error"));
     }
 
     function budgetPayloadUsesCurrentLocationScoreFormula(data) {
@@ -20027,6 +20029,7 @@
           "주변 생활권 변화":item?.futureTransformation?.renewalPlanArea?.summary || (lifestyle.state === "scored"
             ? `주거·교통 계획에 따른 생활권 변화는 ${lifestyle.points >= 4 ? "큰 편이에요" : lifestyle.points >= 3 ? "보통 수준이에요" : "작은 편이에요"}`
               : item?.futureTransformation?.status === "pending" ? "주거·교통 계획을 확인하고 있어요"
+            : item?.futureTransformation?.identityIssue ? item.futureTransformation.headline
             : lifestyle.state === "error" ? "생활권 변화 자료를 불러오지 못했어요"
             : lifestyle.state === "partial" ? "일부 항목만 확인돼 전체 변화를 판단하기 어려워요"
             : lifestyle.scoreText === "최신 자료 확인 필요" ? "최근 계획이 반영됐는지 확인이 필요해요"
@@ -24063,6 +24066,9 @@
           scoreText:"불러오기 실패",
           state:"error",
         };
+      }
+      if (analysis?.identityIssue) {
+        return {points:0, title:analysis.headline, scoreText:"단지 확인 필요", state:"missing"};
       }
       const score = zippickLifestyleChangeRatingData(item);
       if (Number.isFinite(score)) {
@@ -32376,7 +32382,9 @@
       aptReportCache.set(cacheKey, pending);
       try {
         const data = await pending;
-        aptReportCache.set(cacheKey, data);
+        // A price revision cannot tell us whether a failed living-area lookup recovered.
+        if (data?.report?.futureTransformation?.status === "error") aptReportCache.delete(cacheKey);
+        else aptReportCache.set(cacheKey, data);
         return data;
       } catch (error) {
         // 일시 실패를 영구 캐시하지 않아 상세 보기나 재검색에서 복구할 수 있게 한다.

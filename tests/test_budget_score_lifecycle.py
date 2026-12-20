@@ -38,6 +38,10 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
             enrichmentPending:false,candidateScoreDataReady:true,candidates:[{stale:false}]};
           const saved={currentPurchasePower:{budgetEok:9.2},currentBudgetData:complete};
           assert.equal(budgetStateNeedsRefresh(saved),false);
+          const failed={futureTransformation:{status:'error'}};
+          for (const field of ['candidates','allCandidates']) {
+            assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,[field]:[failed]}}),true);
+          }
           for (const flags of [{enrichmentPending:true},{initialStage:true},{resultLimited:true},
                               {candidateScoreDataReady:false,enrichmentStage:'score_error'},
                               {candidateScoreDataReady:false,enrichmentStage:'timeout'}]) {

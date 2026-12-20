@@ -694,6 +694,9 @@ def bundang_renewal_plan(identity, center, day):
     for key, member in data['members'].items():
         zone_members.setdefault(member['zone'], (key, member))
     for number, row in data['zones'].items():
+        # Bundang stores membership as a flag and the dated notice once for all pilot zones.
+        if row.get('pilot') is True:
+            row = dict(row, pilot=data['pilot'])
         if number in zone_members:
             key, member = zone_members[number]
             row = renewal_notices.enrich(dict(apartmentId=key, province='경기도',
