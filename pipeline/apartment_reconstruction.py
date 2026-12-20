@@ -137,12 +137,13 @@ def _stamp(path):
 
 
 def revision(*, include_ai=True):
+    import naver_complex_details
     import resident_proposals
     import special_renewal_scenario
     import renewal_notices
     import reconstruction_statutory
     import current_floor_area_ratio
-    sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
+    sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), _stamp(Path(naver_complex_details.__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
@@ -777,9 +778,12 @@ def feasibility(model):
 
 def analyze(entity, entry=None, context=None, *, day=None, _source_confirmed=False):
     import current_floor_area_ratio
+    import naver_complex_details
 
     proof = _current_confirmation(entity) if entry is None and context is None else None
     result = _conditions(entity, entry, context, day=day, source_confirmed=_source_confirmed or bool(proof))
+    if details := naver_complex_details.for_entity(entity):
+        result["naverComplexDetails"] = details
     result['currentFloorAreaRatio'] = current_floor_area_ratio.resolve(entity, result, day or dt.date.today())
     relief_context = context if context is not None else _load_context(entity, {'apartmentId': result['apartmentId']}, source_confirmed=_source_confirmed or bool(proof))
     result['reliefReview'] = reconstruction_relief.review(entity, result, relief_context, day=day)

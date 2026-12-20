@@ -1026,10 +1026,19 @@ def suggest_apartments(query, limit=20, region=""):
         return []
     rows = []
     import naver_complex
-    presale_catalogue.refresh()
-    verified = naver_complex.verified_search_names()
+    import naver_complex_details
     has_phase = bool(apartment_identity.phase_numbers(query))
-    for order, entity in enumerate(APARTMENT_MASTER):
+    reviewed = CATALOGUE_BY_ID.get(naver_complex_details.reviewed_id(query))
+    if reviewed:
+        if region and not apartment_identity.region_matches(region, reviewed):
+            return []
+        candidates = [reviewed]
+        verified = {}
+    else:
+        presale_catalogue.refresh()
+        candidates = APARTMENT_MASTER
+        verified = naver_complex.verified_search_names()
+    for order, entity in enumerate(candidates):
         if entity.get("aggregate") or (region and not apartment_identity.region_matches(region, entity)):
             continue
         display = entity.get("displayName") or entity["name"]
@@ -1096,6 +1105,8 @@ def suggest_apartments(query, limit=20, region=""):
                 virtual["aliases"] = [alias]
                 rows.append((base_best, 0, order, virtual))
             continue
+        if base_best is None and entity is reviewed:
+            base_best = 0
         if base_best is None:
             for alias in [
                 variant
@@ -1260,6 +1271,10 @@ def suggest_entities(query, limit=12):
     key = compact(query)
     if not key:
         return []
+    import naver_complex_details
+
+    if naver_complex_details.reviewed_id(query):
+        return [dict(row, matched=query) for row in suggest_apartments(query, limit)]
     suggestions = []
     covered = set()
     split_query = _split_region_apartment_query(query)

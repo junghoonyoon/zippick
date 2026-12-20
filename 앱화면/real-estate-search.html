@@ -13705,8 +13705,9 @@
 
     function reportDensityHtml(item) {
       const model = zippickReconstructionModel(item);
-      if (!model || model.status === "loading") return "";
+      if (!model || (model.status === "loading" && !model.naverComplexDetails)) return "";
       const far = zippickCurrentFarDisplay(model);
+      if (far.naver) return `<span class="report-density"><span>용적률 ${far.text}</span> · <span>건폐율 ${far.naver.buildingCoverageRatio}%</span></span>`;
       const reg = model.aiReview?.regulatoryComparison || {};
       const shared = model.statutoryAssessment?.sharedSite;
       const ref = shared && reg.coverageReference?.scope !== "shared_member" ? null : reg.coverageReference;
@@ -21969,6 +21970,16 @@
     function zippickCurrentFarDisplay(model) {
       const fact = model?.currentFloorAreaRatio;
       const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
+      const naver = model?.naverComplexDetails;
+      if (/^https:\/\/fin\.land\.naver\.com\/complexes\/\d+$/.test(naver?.sourceUrl || "")
+          && Number.isFinite(naver.floorAreaRatio) && naver.floorAreaRatio > 0
+          && Number.isFinite(naver.buildingCoverageRatio) && naver.buildingCoverageRatio > 0
+          && naver.buildingCoverageRatio <= 100) {
+        const source = ` <small><a href="${esc(naver.sourceUrl)}" target="_blank" rel="noopener noreferrer">네이버 부동산 단지정보 ↗</a></small>`;
+        const text = `${format(naver.floorAreaRatio)}%`;
+        return {label:"현재 용적률", value:naver.floorAreaRatio, text, source, note:"",
+          summary:`현재 용적률은 ${text}예요 (네이버 부동산)`, naver};
+      }
       if (fact?.status === "confirmed" && Number.isFinite(fact.value) && fact.value > 0) {
         const label = ({official_project_area:"재건축 검토 구역의 기존 용적률",
           shared_registered_site:"공동 대지 용적률"})[fact.scope] || "현재 용적률";
@@ -22301,7 +22312,8 @@
       if (!model) return "";
       const own = zippickOwnDevelopmentModel(item);
       const supply = model.reconstructionSupply;
-      const officialCurrentFar = model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null;
+      const officialCurrentFar = model.currentFloorAreaRatio || model.naverComplexDetails ? zippickCurrentFarDisplay(model) : null;
+      const naverDetails = officialCurrentFar?.naver;
       const projectMetric = (label, value, note = "") => `<tr><th scope="row">${label}</th><td><strong>${value}</strong>${note}</td></tr>`;
       const reconstructionSupplyHtml = (compact = false) => {
         if (!Number.isInteger(supply?.plannedHouseholds) || supply.plannedHouseholds <= 0) return "";
@@ -22386,7 +22398,8 @@
         const densityRef = regulatory.coverageReference?.kind === "reference" ? regulatory.coverageReference : null;
         const sharedCoverage = model.statutoryAssessment?.sharedSite?.buildingCoverage;
         const current = {...regulatory.observed};
-        if (Number.isFinite(sharedCoverage)) current.buildingCoverageRatio = sharedCoverage;
+        if (naverDetails) current.buildingCoverageRatio = naverDetails.buildingCoverageRatio;
+        else if (Number.isFinite(sharedCoverage)) current.buildingCoverageRatio = sharedCoverage;
         else if (densityRef) current.buildingCoverageRatio = densityRef.value;
         const densityMetrics = [["floorAreaRatio", "현재 용적률"], ["buildingCoverageRatio", "건폐율"]]
           .filter(([field]) => field === "floorAreaRatio" && officialCurrentFar || numberText(current[field]));
@@ -22396,6 +22409,8 @@
               return `<div><dt>${officialCurrentFar.label}</dt><dd><strong>${officialCurrentFar.text}</strong>${officialCurrentFar.source}</dd></div>`;
             }
             const value = numberText(current[field]);
+            if (naverDetails && field === "buildingCoverageRatio")
+              return `<div><dt>건폐율</dt><dd><strong>${esc(value)}%</strong></dd></div>`;
             if (Number.isFinite(sharedCoverage) && field === "buildingCoverageRatio")
               return `<div><dt>공동 대지 건폐율</dt><dd><strong>${esc(value)}%</strong>${model.statutoryAssessment.sharedSite.coverageEvidence?.kind === "reference" ? " <small>참고값</small>" : ""}</dd></div>`;
             if (densityRef && field === "buildingCoverageRatio") return `<div><dt>${densityRef.scope === "shared_member" ? "해당 단지 건폐율" : "건폐율"}</dt><dd><strong>${esc(value)}%</strong> <small>참고값</small></dd></div>`;
@@ -22474,7 +22489,9 @@
             projectMetric("주거동 최고 층수", numberText(floor?.value) ? `${numberText(floor.value)}층` : "층수 확인 전", floorNote),
             projectMetric("수직증축 검토 한도", Number.isInteger(maxAddedFloors)
               ? `최대 ${maxAddedFloors}층` : "적용 한도 확인 전", Number.isInteger(maxAddedFloors) ? labelNote("법령 기준") : ""),
-            projectMetric("현재 건폐율", numberText(coverageProof?.value) ? `${numberText(coverageProof.value)}%` : "건축물대장 수치 확인 전", coverageNote),
+            projectMetric("현재 건폐율", naverDetails ? `${naverDetails.buildingCoverageRatio}%`
+              : numberText(coverageProof?.value) ? `${numberText(coverageProof.value)}%` : "건축물대장 수치 확인 전",
+            naverDetails ? (includeCurrentFar ? "" : officialCurrentFar.source) : coverageNote),
             ...(includeCurrentFar ? [officialCurrentFar ? projectMetric(officialCurrentFar.label, officialCurrentFar.text, officialCurrentFar.source)
               : projectMetric("현재 용적률", numberText(current.floorAreaRatio)
               ? `${numberText(current.floorAreaRatio)}%` : "건축물대장 수치 확인 전", ratioEvidence.floorAreaRatio?.estimated ? labelNote("추정") : "")] : []),
@@ -22556,14 +22573,14 @@
             </figcaption></figure>`;
         };
         const showDiagrams = !connectionPending && !connectionFailed && (potential || showRemodelingChart);
-        const coverage = numberText(coverageProof?.value);
+        const coverage = numberText(naverDetails?.buildingCoverageRatio ?? coverageProof?.value);
         const horizontalScore = potential?.horizontalScore;
         const horizontalConclusion = horizontalScore <= 2 ? "높아 옆으로 넓힐 여건이 좋지 않아요"
           : horizontalScore >= 4 ? "낮아 옆으로 넓힐 여건이 좋아요" : "로, 옆으로 넓힐 여건은 보통이에요";
-        const coverageLabel = coverageProof?.kind === "reference" ? "건폐율 참고값이" : coverageProof?.estimated ? "건폐율 추정치가" : "건폐율이";
+        const coverageLabel = naverDetails ? "건폐율이" : coverageProof?.kind === "reference" ? "건폐율 참고값이" : coverageProof?.estimated ? "건폐율 추정치가" : "건폐율이";
         const horizontalDescription = coverage && Number.isInteger(horizontalScore)
           ? `${coverageLabel} ${coverage}%${horizontalScore === 3 ? "" : "로 "}${horizontalConclusion}.`
-          : coverage ? `현재 ${coverageProof.estimated ? "건폐율 추정치는" : "건폐율은"} ${coverage}%예요.`
+          : coverage ? `현재 ${!naverDetails && coverageProof?.estimated ? "건폐율 추정치는" : "건폐율은"} ${coverage}%예요.`
           : "건폐율을 확인해야 옆으로 넓힐 여건을 평가할 수 있어요.";
         const verticalLimit = `최고 ${floors}층 건물 위에 최대 ${maxAddedFloors}층을 더하는 방안`;
         const verticalDescription = showRemodelingChart
@@ -22890,7 +22907,7 @@
       const isRemodeling = own?.status === "confirmed" && own.rating?.projectType === "remodeling";
       const assessed = ["assessed", "conditional"].includes(assessment?.status);
       const facts = officialCurrentFar ? {...model.profile,
-        floorAreaRatio:model.currentFloorAreaRatio.scope === "whole_registered_site" ? officialCurrentFar.value : null,
+        floorAreaRatio:model.currentFloorAreaRatio?.scope === "whole_registered_site" ? model.currentFloorAreaRatio.value : null,
         floorAreaRatioReference:null} : model.profile || {};
       const numeric = value => Number.isFinite(Number(value)) && Number(value) > 0;
       const percent = value => numeric(value) ? `${Number(value).toLocaleString("ko-KR", {maximumFractionDigits:2})}%` : "자료 없음";
@@ -22999,7 +23016,8 @@
         addRow("대표 지번 조례 용적률", percent(reference.floorAreaRatio), "단지 전체 적용 미확인");
         if (model.differencePp != null && Number.isFinite(Number(model.differencePp))) addRow("조례 기준과 단순 차이", formatGap(model.differencePp), "추가 건축 가능 면적은 아니에요");
       }
-      if (facts.scope) addRow("건폐율", factPercent("buildingCoverageRatio"), facts.fieldSources?.buildingCoverageRatio?.kind === "registered_attribute_confirmation" ? "공식 대장에 기재된 대지 점유 비율" : "건물의 대지 점유 비율");
+      if (naverDetails) addRow("건폐율", `${naverDetails.buildingCoverageRatio}%`, "");
+      else if (facts.scope) addRow("건폐율", factPercent("buildingCoverageRatio"), facts.fieldSources?.buildingCoverageRatio?.kind === "registered_attribute_confirmation" ? "공식 대장에 기재된 대지 점유 비율" : "건물의 대지 점유 비율");
       if (facts.scope && numeric(facts.households)) addRow("단지 규모", `${Number(facts.households).toLocaleString("ko-KR")}세대`, facts.householdScopeDiffers ? "건축물대장 기준이며 목록의 세대수와 달라요. 이름·주소·대지면적을 대조해 연결했어요." : "현재 건축물대장 세대수");
       if (facts.scope && numeric(facts.landAreaSqm)) addRow("대지면적", `${Number(facts.landAreaSqm).toLocaleString("ko-KR")}㎡`, (facts.fieldIssues || []).some(issue => issue.code === "area_ratio_mismatch" && !["verified_title", "confirmed_registered_ratio", "verified_site_parcels"].includes(issue.resolution)) && !facts.crosscheck?.verifiedFields?.includes("landAreaSqm") ? "원본 수치 충돌 · 평가 제외" : "단지 전체 토지 규모");
       else if (facts.scope && facts.areaIntegrity?.status === "unresolved") addRow("대지면적", "수치 충돌 · 계산 제외", "대장 기재 비율과 면적이 맞지 않아 면적을 쓰는 계산은 제외했어요.");
@@ -23219,6 +23237,9 @@
       if (!data?.planning) return "";
       const {planning} = data;
       const current = data.current?.zoning ? data.current : regulatory.statutoryAssessment?.zoningSource;
+      const naver = officialCurrentFar?.naver;
+      const naverMap = /^https:\/\/fin\.land\.naver\.com\/map\?cadastral=true&center=[\w-]+&zoom=17$/.test(naver?.mapUrl || "")
+        ? ` <small><a href="${esc(naver.mapUrl)}" target="_blank" rel="noopener noreferrer">네이버 지적편집도 ↗</a></small>` : "";
       const history = data.sourceHistory || {};
       const sharedReview = history.sharedReview;
       const statusLabels = {
@@ -23373,7 +23394,8 @@
       const projectComparison = assessment?.scope === "project_only";
       const comparisonLabel = specialStandard ? "특별정비 기준 용적률" : projectComparison ? "사업시행 인가 용적률"
         : referenceBased ? referenceLabel : `${farLabels[assessment?.basis] || "계획"} 용적률`;
-      const comparisonBase = projectComparison ? "기존 단지 용적률" : "현재 용적률";
+      const comparisonBase = projectComparison ? "기존 단지 용적률"
+        : naver && Number.isFinite(currentFar) && currentFar !== naver.floorAreaRatio ? "별점에 쓴 건축물대장 용적률" : "현재 용적률";
       const reason = rated && [currentFar, targetFar, difference].every(Number.isFinite)
         ? difference === 0
           ? `${comparisonBase}과 ${comparisonLabel}이 모두 ${format(targetFar)}%예요.`
@@ -23406,7 +23428,9 @@
           : "";
       const screeningBasis = screeningDecision
         ? `${screeningDecision} 현재 용적률 ${format(screeningVerdict.currentFar)}%, 비교 기준 ${format(screeningVerdict.targetFar)}%를 적용했어요.` : "";
-      const screeningDetail = screening?.detail || (screening && statutory?.officialReference ? scoreReviewReason : "");
+      const screeningDetail = naver && screening?.outcome === "current_missing"
+        ? "네이버 단지정보의 용적률을 표시했어요. 별점은 같은 땅 범위의 공식 용적률을 확인해야 매길 수 있어요."
+        : screening?.detail || (screening && statutory?.officialReference ? scoreReviewReason : "");
       const screeningFacts = screening ? [
         screening.current ? `${screening.current.label} ${rangeText(screening.current, "%")}` : "",
         screening.target ? `${screening.target.label} ${rangeText(screening.target, "%")}` : "",
@@ -23431,6 +23455,8 @@
       const densityRows = [["floorAreaRatio", "현재 용적률"], ["buildingCoverageRatio", "건폐율"]]
         .map(([field, label]) => field === "floorAreaRatio" && officialCurrentFar
           ? row(officialCurrentFar.label, officialCurrentFar.text + officialCurrentFar.source, officialCurrentFar.note)
+          : field === "buildingCoverageRatio" && naver
+          ? row(label, `${format(naver.buildingCoverageRatio)}%`)
           : field === "floorAreaRatio" && assessment?.currentFarSource
           ? row(projectComparison ? "기존 용적률" : label, `${format(currentFar)}%`,
             assessment.currentFarSource.sourceLabel || "건축물대장의 대지·연면적으로 계산")
@@ -23476,7 +23502,9 @@
         && candidateRating.stars >= 1 && candidateRating.stars <= 5 && Object.hasOwn(labels, candidateRating.scope)
         ? candidateRating : null;
       const [refBasis, refLabel, refNote] = ref ? labels[ref.scope] : [];
-      const chartCurrent = rated ? currentFar : ref?.currentFar ?? screeningVerdict?.currentFar;
+      const naverChart = naver && rated && !projectComparison && !reference?.sharedSite
+        && comparisonBase === "별점에 쓴 건축물대장 용적률";
+      const chartCurrent = rated ? (naverChart ? naver.floorAreaRatio : currentFar) : ref?.currentFar ?? screeningVerdict?.currentFar;
       const chartTarget = rated ? targetFar : ref?.targetFar ?? screeningVerdict?.targetFar;
       const chartPoints = rated ? stars : ref?.stars ?? screeningVerdict?.referencePoints;
       const basis = refBasis || (screening?.preliminary ? "예비평가" : rated ? ({conditionalMax:"조건부 기준",
@@ -23493,11 +23521,11 @@
       const referenceScenario = !rated && screening?.kind === "comparison" && !mixedRange;
       const headroom = rated || referenceScenario || ref ? zippickFarHeadroomCard({
         current:chartCurrent, target:chartTarget,
-        currentLabel:refLabel || (rated ? comparisonBase : screening.current.label),
+        currentLabel:refLabel || (rated ? (naverChart ? "현재 용적률 · 네이버" : comparisonBase) : screening.current.label),
         targetLabel:ref ? "특별정비 기준 용적률" : rated ? comparisonLabel : screening.target.label,
         referenceBasis:refBasis,
-        coverage:ref ? null : coverageRef?.kind === "reference" ? coverageRef.value : reference?.sharedSite ? reference.sharedSite.buildingCoverage : observed.buildingCoverageRatio,
-        coverageNote:coverageRef?.scope === "shared_member" ? "해당 단지 참고값" : coverageRef?.kind === "reference" ? "참고값" : reference?.sharedSite?.coverageEvidence?.kind === "reference" ? "공동 대지 참고값" : reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
+        coverage:ref ? null : naver ? naver.buildingCoverageRatio : coverageRef?.kind === "reference" ? coverageRef.value : reference?.sharedSite ? reference.sharedSite.buildingCoverage : observed.buildingCoverageRatio,
+        coverageNote:naver ? "네이버 부동산" : coverageRef?.scope === "shared_member" ? "해당 단지 참고값" : coverageRef?.kind === "reference" ? "참고값" : reference?.sharedSite?.coverageEvidence?.kind === "reference" ? "공동 대지 참고값" : reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
       const threshold = screening?.target;
@@ -23553,9 +23581,10 @@
         ${history.registerDate ? `<p class="zpr-score-note">건축물대장 갱신에 실패해 ${esc(history.registerDate)}에 확인한 값을 사용했어요.</p>` : ""}
         <table class="zpr-table zpr-rebuild-summary" aria-label="재건축 주요 수치"><tbody>
           ${row(history.zoning && !current?.zoning && !zoningWithShares ? "마지막 확인 용도지역" : "현재 용도지역",
-            esc(zoningWithShares || (reference?.sharedSite && reference?.referenceScenario && reference.zoning) || current?.zoning || history.zoning || "용도지역 확인 전"),
+            esc(zoningWithShares || (reference?.sharedSite && reference?.referenceScenario && reference.zoning) || current?.zoning || naver?.zoneName || history.zoning || "용도지역 확인 전")
+              + naverMap,
             history.date && history.zoning && (!current?.zoning || current.zoning === history.zoning) && !zoningWithShares
-              ? esc(history.date) + (history.failed ? " 확인 · 토지이음 갱신 실패" : " 확인 · 이전 자료") : reference?.sharedSite && reference?.referenceScenario ? "공동 대지" : current?.scope === "representative_parcel" ? "대표 지번" : "")}
+              ? esc(history.date) + (history.failed ? " 확인 · 토지이음 갱신 실패" : " 확인 · 이전 자료") : reference?.sharedSite && reference?.referenceScenario ? "공동 대지" : current?.scope === "representative_parcel" || (!current?.zoning && naver) ? "대표 지번" : "")}
           ${reference?.sharedSite ? row("건축물대장 적용 범위", esc(reference.sharedSite.name || "대표 필지 공동 건축물대장"),
             [`공동 대지 · ${format(reference.sharedSite.households)}세대`,
               reference.sharedSite.registeredHouseholds && reference.sharedSite.registeredHouseholds !== reference.sharedSite.households
@@ -23757,7 +23786,7 @@
       const proposal = model.residentProposal && !legacy.includes("zpr-resident-proposal") ? zippickResidentProposalHtml(item, model) : "";
       const planning = zippickPlanningHtml(plan, {...regulatory,
         statutoryAssessment:regulatory.statutoryAssessment || model.statutoryAssessment}, "", zippickDevelopmentRatingView(item),
-        false, model.currentFloorAreaRatio ? zippickCurrentFarDisplay(model) : null, model.specialRenewalScenario) + proposal;
+        false, model.currentFloorAreaRatio || model.naverComplexDetails ? zippickCurrentFarDisplay(model) : null, model.specialRenewalScenario) + proposal;
       if (legacy) {
         const section = legacy.includes("data-zpr-reconstruction-section") ? legacy
           : legacy.replace(/^<section(?=\s|>)/, "<section data-zpr-reconstruction-section");
