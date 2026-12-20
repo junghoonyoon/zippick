@@ -21996,8 +21996,9 @@
           })[evidence.scope] || "용적률";
           const text = (approximate ? "약 " : "") + format(evidence.value) + "%";
           const tag = planned ? "계획값" : approximate ? "추정값" : "참고값";
+          const chartValue = planned ? null : evidence.value;
           if (["호갱노노", "KB부동산", "부동산지인"].includes(evidence.sourceLabel)) {
-            return {label, text:text + " · " + tag, source:"", note:evidence.scopeNote,
+            return {label, chartValue, tag, text:text + " · " + tag, source:"", note:evidence.scopeNote,
               summary:label + " " + text + " (" + tag + ")"};
           }
           const urls = Array.isArray(evidence.sourceUrls) ? evidence.sourceUrls : [evidence.sourceUrl];
@@ -22005,7 +22006,7 @@
             '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
             esc(index ? "근거 " + (index + 1) : evidence.sourceLabel) + ' ↗</a>').join(" · ");
           const source = " <small>" + links + " · " + esc(evidence.asOf) + " 기준</small>";
-          return {label, text:text + " · " + tag, source, note:evidence.scopeNote,
+          return {label, chartValue, tag, text:text + " · " + tag, source, note:evidence.scopeNote,
             summary:label + " " + text + " (" + evidence.sourceLabel + " " + tag + ")"};
         }
       }
@@ -23076,7 +23077,7 @@
         restrictions:[], conflicts:[], far:{base:null, permitted:null, upper:null, conditionalMax:null, approved:null}, farEvidence:{}}};
     }
 
-    function zippickFarBuildings(current, target, simulated = false) {
+    function zippickFarBuildings(current, target, simulated = false, reference = null) {
       const fmt = value => value.toLocaleString("ko-KR", {maximumFractionDigits:3});
       const scale = 125 / Math.max(current, target);
       const h1 = current * scale, h2 = target * scale;
@@ -23086,17 +23087,22 @@
       const gap = diff < 0 ? `기준 초과 ${fmt(-diff)}%p` : `용적률 차이 ${diff > 0 ? "+" : ""}${fmt(diff)}%p`;
       const lines = (x, height) => Array.from({length:Math.floor((height - 1) / 10)}, (_, i) =>
         `<path d="M${x} ${160 - (i + 1) * 10}h80" stroke="white" stroke-width="1.4"/>`).join("");
+      const currentName = reference?.currentLabel || (simulated ? "가정한 현재" : "현재");
+      const comparisonName = reference?.targetLabel || targetName;
+      const description = reference
+        ? `${currentName} ${fmt(current)}%, ${comparisonName} ${fmt(target)}%, 참고용`
+        : `현재 용적률 ${fmt(current)}%, 비교 기준 ${fmt(target)}%, 차이 ${diff < 0 ? "−" : diff > 0 ? "+" : ""}${fmt(Math.abs(diff))}%p`;
       const change = diff === 0 ? "지금과 같아요." : `<strong>약 ${rate}% ${diff > 0 ? "늘어요" : "줄어요"}.</strong>`;
-      return `<p class="zpr-far-explanation">용적률 ${fmt(target)}%로 재건축하면 같은 대지에서 용적률 산정 연면적이 ${change}</p>
-        <p class="zpr-far-caption">${simulated ? "가정 시나리오 · " : ""}${gap}</p>
-        <svg class="zpr-far-buildings" viewBox="0 0 340 190" role="img" aria-label="현재 용적률 ${fmt(current)}%, 비교 기준 ${fmt(target)}%, 차이 ${diff < 0 ? "−" : diff > 0 ? "+" : ""}${fmt(Math.abs(diff))}%p">
+      return `${reference ? "" : `<p class="zpr-far-explanation">용적률 ${fmt(target)}%로 재건축하면 같은 대지에서 용적률 산정 연면적이 ${change}</p>
+        <p class="zpr-far-caption">${simulated ? "가정 시나리오 · " : ""}${gap}</p>`}
+        <svg class="zpr-far-buildings" viewBox="0 0 340 190" role="img" aria-label="${esc(description)}">
           <g fill="#94A3B8"><rect x="45" y="${160-h1}" width="80" height="${h1}"/><rect x="215" y="${160-h2}" width="80" height="${h2}"/></g>
-          ${diff > 0 ? `<rect class="zpr-far-delta" x="215" y="${160-h2}" width="80" height="${h2-h1}" fill="#4D84C4"/>` : ""}
-          ${diff < 0 ? `<rect class="zpr-far-excess" x="215" y="${160-h1}" width="80" height="${h1-h2}" fill="#fff0ee" stroke="#DC7373" stroke-dasharray="4 3"/>` : ""}
+          ${!reference && diff > 0 ? `<rect class="zpr-far-delta" x="215" y="${160-h2}" width="80" height="${h2-h1}" fill="#4D84C4"/>` : ""}
+          ${!reference && diff < 0 ? `<rect class="zpr-far-excess" x="215" y="${160-h1}" width="80" height="${h1-h2}" fill="#fff0ee" stroke="#DC7373" stroke-dasharray="4 3"/>` : ""}
           ${lines(45,h1)}${lines(215,h2)}
-          <path d="M25 161h120m50 0h120 M153 98h32m-7 -6 7 6-7 6" fill="none" stroke="#8492a6"/>
-          <g text-anchor="middle" fill="#27364b" font-weight="700" font-size="15"><text x="85" y="${152-h1}">${fmt(current)}%</text><text x="255" y="${152-Math.max(h1,h2)}">${fmt(target)}%</text></g>
-          <g text-anchor="middle" fill="#465469" font-size="12"><text x="85" y="180">${simulated ? "가정한 현재" : "현재"}</text><text x="255" y="180">${targetName}</text></g>
+          <path d="M25 161h120m50 0h120${reference ? "" : " M153 98h32m-7 -6 7 6-7 6"}" fill="none" stroke="#8492a6"/>
+          <g text-anchor="middle" fill="#27364b" font-weight="700" font-size="15"><text x="85" y="${152-h1}">${fmt(current)}%</text><text x="255" y="${152-(reference ? h2 : Math.max(h1,h2))}">${fmt(target)}%</text></g>
+          <g text-anchor="middle" fill="#465469" font-size="12"><text x="85" y="180">${esc(currentName)}</text><text x="255" y="180">${esc(comparisonName)}</text></g>
         </svg>`;
     }
 
@@ -23470,17 +23476,33 @@
         coverageNote:coverageRef?.scope === "shared_member" ? "해당 단지 참고값" : coverageRef?.kind === "reference" ? "참고값" : reference?.sharedSite?.coverageEvidence?.kind === "reference" ? "공동 대지 참고값" : reference?.sharedSite ? "공동 대지" : regulatory.ratioEvidence?.buildingCoverageRatio?.estimated ? "추정" : "",
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
+      const threshold = screening?.target;
+      const referenceChart = !headroom && screening?.kind === "threshold" && screening.outcome === "current_missing"
+        && screening.affectsOverallScore === false && Number.isFinite(officialCurrentFar?.chartValue)
+        && Number.isFinite(threshold?.low) && threshold.low > 0 && threshold.low === threshold.high
+        && !planning.synthetic && planning.status !== "conflict" && !conflicts.length
+        && !["stale","unavailable"].includes(planning.dataStatus)
+        ? `<div data-zpr-far-reference>
+          ${zippickFarBuildings(officialCurrentFar.chartValue, threshold.low, false, {
+            currentLabel:officialCurrentFar.label + " " + officialCurrentFar.tag,
+            targetLabel:threshold.basis === "verified_plan_reference" ? "계획 기준 참고값"
+              : statutory?.scope === "representative_parcel" ? "대표 필지 상한 참고값" : "용도지역 상한 참고값",
+          })}
+          <p class="zpr-score-note">두 값이 같은 범위에 적용되는지 확인이 필요해요.</p>
+        </div>` : "";
+      const missingRatingLabel = referenceChart ? "별점 보류" : screening ? screeningLabel
+        : awaitingPlan || scoreReviewReason ? "검토 필요" : "별점 보류";
       const scenarioNotes = (ref ? `<p class="zpr-score-note" data-zpr-rating-scope="${ref.scope}">${esc(refNote)} 종합점수에는 넣지 않아요.</p>` : "") + (screening?.preliminary
         ? `<p class="zpr-score-note" data-zpr-preliminary>연면적 증가 여력 예비평가예요. ${esc(screening.useRestriction || "실제 허용 규모와 사업 수익성은 확정되지 않았어요.")}</p>` : "") + supplyPreview;
       const rating = headroom ? {metric:"용적률 여력", points:chartPoints, basis} : null;
       if (combined && !paired && rating) renewalSummary.rating = rating;
       const insight = `
-        ${rated || headroom ? "" : `<span class="zpr-section-rating is-missing"><span>재건축 사업성</span> <span>${screening ? screeningLabel : awaitingPlan || scoreReviewReason ? "검토 필요" : "별점 보류"}</span></span>`}
+        ${rated || headroom ? "" : `<span class="zpr-section-rating is-missing"><span>재건축 사업성</span> <span>${missingRatingLabel}</span></span>`}
         <div class="zpr-planning-insight">
-          ${headroom ? "" : `<h5 class="zpr-site-heading">${esc(headline)}</h5>`}
-          ${screeningFacts ? `<p>${esc(screeningFacts)}</p>` : ""}
+          ${headroom ? "" : `<h5 class="zpr-site-heading">${referenceChart ? "용적률 참고값" : esc(headline)}</h5>`}
+          ${screeningFacts && !referenceChart ? `<p>${esc(screeningFacts)}</p>` : ""}
           ${screeningGrowth ? `<p>${esc(`연면적 변화 범위는 ${screeningGrowth}예요. ${headroom ? screeningDecision : screeningBasis}`.trim())}</p>` : ""}
-          ${screeningDetail ? `<p>${esc(screeningDetail)}</p>` : ""}
+          ${screeningDetail && !referenceChart ? `<p>${esc(screeningDetail)}</p>` : ""}
           ${!screening && (awaitingPlan || scoreReviewReason)
             ? `<p>${esc(awaitingPlan ? reviewReason : scoreReviewReason)}</p>` : ""}
           ${awaitingPlan && planning.parcelLookupAddress && !planning.synthetic ? `<p>
@@ -23492,6 +23514,7 @@
         ${!rated && parcelReviewNotes[planning.spatialReviewReason]
           ? `<p class="zpr-planning-scope-note">${esc(parcelReviewNotes[planning.spatialReviewReason])}</p>` : ""}
         ${!headroom ? insight : ""}
+        ${!combined ? referenceChart : ""}
         ${scenarioHtml}
         ${capText ? `<span class="zpr-planning-far-badge">${esc(capText)}</span>` : ""}
         ${planning.synthetic ? "<p>테스트용 예시 자료예요.</p>" : ""}
@@ -23601,7 +23624,9 @@
           <header><h5>${esc(renewalSummary.text.replace(/[.。]+$/, "") + ".")}</h5></header>
           ${renewalSummary.timeline}
           ${headroom || (economics ? `<p class="zpr-score-note">특별정비 기준 용적률 <strong>${format(estimate.facts.standardFar)}%</strong> ${estimate.draft ? "공람안 " : ""}가정 · ${estimate.districtOnly ? "구역 전체만 계산했어요." : "단지 별점은 자료가 부족해요."}</p>`
-            : '<p class="zpr-score-note">용적률 여력 · 자료 확인 필요</p>')}
+            : referenceChart ? '<p class="zpr-score-note">용적률 참고값 · 재건축 별점 보류</p>'
+              : '<p class="zpr-score-note">용적률 여력 · 자료 확인 필요</p>')}
+          ${referenceChart}
           ${scenarioNotes}
           <details class="zpr-details"><summary>용적률 근거 보기</summary>${details}</details>
         </article>` : headroom + scenarioNotes + details}

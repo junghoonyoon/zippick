@@ -283,6 +283,10 @@ def test_report_html_keeps_current_and_legacy_view_and_escapes_source_text(manif
     html = (ROOT / "앱화면/real-estate-search.html").read_text()
     function = re.search(r"    function zippickReconstructionPlanningData\(.*?(?=    function refreshZippickReconstructionSection)",
                          html, re.S).group()
+    current_far_functions = "\n".join(
+        re.search(r"    function " + name + r"\(.*?(?=    function )", html, re.S).group()
+        for name in ("zippickCurrentFarDisplay", "zippickReconstructionSourceIsOfficial")
+    )
     add_upper(manifest)
     manifest["areas"][0]["name"] = "<b>검증용 구역</b>"
     planning_data = assess(manifest)
@@ -295,7 +299,7 @@ const esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<"
 const zippickDevelopmentHtml = () => '<section class="zpr-section">기존 정보</section>';
 const zippickReconstructionModel = item => item.reconstructionConditions;
 const zippickDevelopmentRatingView = () => null;
-''' + function + "\nconst data=" + json.dumps(planning_data, ensure_ascii=False) + r''';
+''' + current_far_functions + function + "\nconst data=" + json.dumps(planning_data, ensure_ascii=False) + r''';
 assert.equal(zippickDevelopmentWithPlanningHtml({}), zippickDevelopmentHtml());
 const rendered = zippickDevelopmentWithPlanningHtml({reconstructionConditions: {
     apartmentId: data.complexId, redevelopmentPlanning: data,
@@ -417,6 +421,40 @@ assert.match(standaloneHtml, /기존 정보.*재건축 사업성.*비교 기준.
 assert.match(standaloneHtml, /대표 필지 용도지역의 법령상 최대 300%/);
 assert.doesNotMatch(standaloneHtml, /data-zpr-business-rated|NaN/);
 assert.equal(zippickDevelopmentWithPlanningHtml(standalone, standaloneHtml), standaloneHtml);
+
+const threshold = standalone.reconstructionConditions.statutoryAssessment.preliminaryReview;
+Object.assign(threshold, {outcome:"current_missing", affectsOverallScore:false});
+threshold.target.basis = "designated_zone_reference";
+standalone.reconstructionConditions.statutoryAssessment.scope = "representative_parcel";
+standalone.reconstructionConditions.status = "reference_partial";
+const display = {value:344.09, kind:"reference", affectsScore:false, scope:"different_households",
+    sourceLabel:"세대수가 다른 대장", sourceUrl:"https://www.data.go.kr/data/15134735/openapi.do",
+    asOf:"2026-12-18", scopeNote:"대장은 1,992세대, 단지 목록은 1,424세대예요."};
+const currentFar = {status:"unconfirmed", displayEvidence:display};
+standalone.reconstructionConditions.currentFloorAreaRatio = currentFar;
+const unscoredChart = zippickDevelopmentWithPlanningHtml(standalone);
+assert.match(unscoredChart, /별점 보류.*data-zpr-far-reference.*344\.09%.*300%/s);
+assert.match(unscoredChart, /대장 용적률 참고값.*대표 필지 상한 참고값/s);
+assert.match(unscoredChart, /대장은 1,992세대, 단지 목록은 1,424세대/);
+assert.doesNotMatch(unscoredChart, /data-zpr-far-points|data-zpr-business-rated|data-far-model|기준 초과|연면적이 .*줄어요/);
+const combinedReference = zippickPlanningHtml(
+    zippickReconstructionPlanningData(standalone.reconstructionConditions),
+    {statutoryAssessment:standalone.reconstructionConditions.statutoryAssessment}, "",
+    {text:"재건축 검토 중", timeline:""}, false, zippickCurrentFarDisplay(standalone.reconstructionConditions)
+);
+assert.match(combinedReference, /data-zpr-far-reference.*<summary>용적률 근거 보기/s);
+assert.equal((combinedReference.match(/data-zpr-far-reference/g) || []).length, 1);
+assert.doesNotMatch(combinedReference, /data-zpr-far-points|data-zpr-business-rated/);
+for (const kind of ["planned", "reference", "estimated"]) {
+    for (const status of ["reference_partial", "stale", "connection_error"]) {
+        const model = {...standalone.reconstructionConditions, status,
+            currentFloorAreaRatio:{...currentFar, displayEvidence:{...display, kind}}};
+        assert.equal(zippickDevelopmentWithPlanningHtml({reconstructionConditions:model})
+            .includes("data-zpr-far-reference"), kind !== "planned" && status === "reference_partial");
+    }
+}
+threshold.target.high = 400;
+assert.doesNotMatch(zippickDevelopmentWithPlanningHtml(standalone), /data-zpr-far-reference/);
 const syntheticFallback = {...plainSite, planning:{...plainSite.planning,dataStatus:"not_collected"}};
 assert.doesNotMatch(zippickPlanningHtml(syntheticFallback, {statutoryAssessment:sharedRated}),
     /계획구역 자료가 아직 연결되지|공식 고시 및 적용 조건|사업 확정 용적률/);
