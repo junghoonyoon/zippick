@@ -23106,6 +23106,30 @@
         </svg>`;
     }
 
+    function zippickFarReferenceRange(current, threshold) {
+      const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:3}) + "%";
+      const columns = [
+        [62, current.chartValue, "현재 " + current.tag, "#94a3b8"],
+        [170, threshold.low, "기준 하한", "#7094c1"],
+        [278, threshold.high, "기준 상한", "#7094c1"],
+      ];
+      const scale = 125 / Math.max(current.chartValue, threshold.high);
+      const label = `${current.label} ${current.tag} ${format(current.chartValue)}, ${threshold.label} ${format(threshold.low)}~${format(threshold.high)}`;
+      return `<p class="zpr-score-note"><strong>${esc(threshold.label)}</strong></p>
+        <svg class="zpr-far-buildings" viewBox="0 0 340 190" role="img" aria-label="${esc(label)}">
+          ${columns.map(([x, value, name, color]) => {
+            const height = value * scale;
+            const y = 160 - height;
+            return `<g text-anchor="middle">
+              <rect x="${x - 31}" y="${y}" width="62" height="${height}" fill="${color}"/>
+              <text x="${x}" y="${y - 8}" fill="#27364b" font-size="15" font-weight="700">${format(value)}</text>
+              <text x="${x}" y="180" fill="#465469" font-size="12">${esc(name)}</text>
+            </g>`;
+          }).join("")}
+          <path d="M20 161h300" fill="none" stroke="#8492a6"/>
+        </svg>`;
+    }
+
     function zippickFarHeadroomCard({current, target, targetLabel, currentLabel, coverage, coverageNote, referenceScenario, points, embedded, referenceBasis}) {
       if (![current, target].every(value => Number.isFinite(value) && value > 0)) return "";
       const bands = [
@@ -23477,18 +23501,23 @@
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
       const threshold = screening?.target;
+      const singleThreshold = threshold?.low === threshold?.high;
+      const rangeThreshold = threshold?.low < threshold?.high
+        && ["hypothetical_residential_zones", "unmatched_area_scenario"].includes(threshold.basis);
       const referenceChart = !headroom && screening?.kind === "threshold" && screening.outcome === "current_missing"
         && screening.affectsOverallScore === false && Number.isFinite(officialCurrentFar?.chartValue)
-        && Number.isFinite(threshold?.low) && threshold.low > 0 && threshold.low === threshold.high
-        && !planning.synthetic && planning.status !== "conflict" && !conflicts.length
-        && !["stale","unavailable"].includes(planning.dataStatus)
-        ? `<div data-zpr-far-reference>
-          ${zippickFarBuildings(officialCurrentFar.chartValue, threshold.low, false, {
-            currentLabel:officialCurrentFar.label + " " + officialCurrentFar.tag,
-            targetLabel:threshold.basis === "verified_plan_reference" ? "계획 기준 참고값"
-              : statutory?.scope === "representative_parcel" ? "대표 필지 상한 참고값" : "용도지역 상한 참고값",
-          })}
-          <p class="zpr-score-note">두 값이 같은 범위에 적용되는지 확인이 필요해요.</p>
+        && Number.isFinite(threshold?.low) && threshold.low > 0 && Number.isFinite(threshold.high)
+        && (singleThreshold || rangeThreshold) && !planning.synthetic && planning.status !== "conflict"
+        && !conflicts.length && !["stale","unavailable"].includes(planning.dataStatus)
+        ? `<div data-zpr-far-reference${rangeThreshold ? " data-zpr-far-reference-range" : ""}>
+          ${rangeThreshold ? zippickFarReferenceRange(officialCurrentFar, threshold)
+            : zippickFarBuildings(officialCurrentFar.chartValue, threshold.low, false, {
+                currentLabel:officialCurrentFar.label + " " + officialCurrentFar.tag,
+                targetLabel:threshold.basis === "verified_plan_reference" ? "계획 기준 참고값"
+                  : statutory?.scope === "representative_parcel" ? "대표 필지 상한 참고값" : "용도지역 상한 참고값",
+              })}
+          <p class="zpr-score-note">${rangeThreshold ? "이 단지에 실제로 적용될 기준은 확인이 필요해요."
+            : "두 값이 같은 범위에 적용되는지 확인이 필요해요."}</p>
         </div>` : "";
       const missingRatingLabel = referenceChart ? "별점 보류" : screening ? screeningLabel
         : awaitingPlan || scoreReviewReason ? "검토 필요" : "별점 보류";

@@ -455,6 +455,22 @@ for (const kind of ["planned", "reference", "estimated"]) {
 }
 threshold.target.high = 400;
 assert.doesNotMatch(zippickDevelopmentWithPlanningHtml(standalone), /data-zpr-far-reference/);
+for (const [basis, label, low, high] of [
+    ["hypothetical_residential_zones", "1~3종 일반주거지역 가정", 200, 300],
+    ["unmatched_area_scenario", "용도지역별 상한 합산 참고 범위", 298.88, 299.96],
+]) {
+    threshold.target = {basis, label, low, high};
+    const rangeHtml = zippickDevelopmentWithPlanningHtml(standalone);
+    const rangeChart = rangeHtml.match(/<div data-zpr-far-reference data-zpr-far-reference-range>[\s\S]*?<\/div>/)[0];
+    assert.ok(rangeChart.includes(label));
+    assert.ok(rangeChart.includes(`${low}%~${high}%`));
+    assert.ok(rangeChart.includes("344.09%"));
+    assert.match(rangeChart, /기준 하한.*기준 상한/s);
+    assert.match(rangeHtml, /별점 보류/);
+    assert.doesNotMatch(rangeHtml, /data-zpr-far-points|data-zpr-business-rated|data-far-model|기준 초과/);
+}
+standalone.reconstructionConditions.currentFloorAreaRatio = {status:"unconfirmed"};
+assert.doesNotMatch(zippickDevelopmentWithPlanningHtml(standalone), /data-zpr-far-reference/);
 const syntheticFallback = {...plainSite, planning:{...plainSite.planning,dataStatus:"not_collected"}};
 assert.doesNotMatch(zippickPlanningHtml(syntheticFallback, {statutoryAssessment:sharedRated}),
     /계획구역 자료가 아직 연결되지|공식 고시 및 적용 조건|사업 확정 용적률/);
