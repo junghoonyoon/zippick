@@ -21962,13 +21962,14 @@
       const fact = model?.currentFloorAreaRatio;
       const format = value => value.toLocaleString("ko-KR", {maximumFractionDigits:2});
       const naver = model?.naverComplexDetails;
+      let naverDisplay = null;
       if (/^https:\/\/fin\.land\.naver\.com\/complexes\/\d+$/.test(naver?.sourceUrl || "")
           && Number.isFinite(naver.floorAreaRatio) && naver.floorAreaRatio > 0
           && Number.isFinite(naver.buildingCoverageRatio) && naver.buildingCoverageRatio > 0
           && naver.buildingCoverageRatio <= 100) {
         const source = ` <small><a href="${esc(naver.sourceUrl)}" target="_blank" rel="noopener noreferrer">네이버 부동산 단지정보 ↗</a></small>`;
         const text = `${format(naver.floorAreaRatio)}%`;
-        return {label:"현재 용적률", value:naver.floorAreaRatio, text, source, note:"",
+        naverDisplay = {label:"현재 용적률", value:naver.floorAreaRatio, text, source, note:"",
           summary:`현재 용적률은 ${text}예요 (네이버 부동산)`, naver};
       }
       if (fact?.status === "confirmed" && Number.isFinite(fact.value) && fact.value > 0) {
@@ -21976,7 +21977,7 @@
           shared_registered_site:"공동 대지 용적률"})[fact.scope] || "현재 용적률";
         const source = zippickReconstructionSourceIsOfficial(fact.sourceUrl, true)
           ? ` <small><a href="${esc(fact.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(fact.sourceLabel)} ↗</a>${fact.asOf ? ` · ${esc(fact.asOf)} 기준` : ""}</small>` : "";
-        return {label, value:fact.value, text:`${format(fact.value)}%`, source,
+        return naverDisplay || {label, value:fact.value, text:`${format(fact.value)}%`, source,
           note:fact.scopeNote || fact.sourceLabel};
       }
       const evidence = fact?.displayEvidence;
@@ -21999,21 +22000,19 @@
           const text = (approximate ? "약 " : "") + format(evidence.value) + "%";
           const tag = planned ? "계획값" : approximate ? "추정값" : "참고값";
           const chartValue = planned ? null : evidence.value;
-          if (["호갱노노", "KB부동산", "부동산지인"].includes(evidence.sourceLabel)) {
-            return {label, chartValue, tag, text:text + " · " + tag, source:"", note:evidence.scopeNote,
-              summary:label + " " + text + " (" + tag + ")"};
-          }
+          const privateSource = ["호갱노노", "KB부동산", "부동산지인"].includes(evidence.sourceLabel);
           const urls = Array.isArray(evidence.sourceUrls) ? evidence.sourceUrls : [evidence.sourceUrl];
           const links = urls.filter(valid).map((url, index) =>
             '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
             esc(index ? "근거 " + (index + 1) : evidence.sourceLabel) + ' ↗</a>').join(" · ");
-          const source = " <small>" + links + " · " + esc(evidence.asOf) + " 기준</small>";
-          return {label, chartValue, tag, text:text + " · " + tag, source, note:evidence.scopeNote,
-            summary:label + " " + text + " (" + evidence.sourceLabel + " " + tag + ")"};
+          const source = privateSource ? "" : " <small>" + links + " · " + esc(evidence.asOf) + " 기준</small>";
+          const display = {label, chartValue, tag, text:text + " · " + tag, source, note:evidence.scopeNote,
+            summary:label + " " + text + " (" + (privateSource ? "" : evidence.sourceLabel + " ") + tag + ")"};
+          return naverDisplay ? {...naverDisplay, chartReference:display} : display;
         }
       }
       const pending = model?.status === "loading" || fact?.status === "loading";
-      return {label:"현재 용적률", text:pending ? "확인 중" : "용적률 확인 안 됨", source:"", note:""};
+      return naverDisplay || {label:"현재 용적률", text:pending ? "확인 중" : "용적률 확인 안 됨", source:"", note:""};
     }
 
     function zippickReportFloorAreaRatioText(item) {
@@ -23520,23 +23519,25 @@
         referenceScenario, points:chartPoints, embedded:combined || paired,
       }) : "";
       const threshold = screening?.target;
+      const referenceCurrent = officialCurrentFar?.chartReference || officialCurrentFar;
       const singleThreshold = threshold?.low === threshold?.high;
       const rangeThreshold = threshold?.low < threshold?.high
         && ["hypothetical_residential_zones", "unmatched_area_scenario"].includes(threshold.basis);
       const referenceChart = !headroom && screening?.kind === "threshold" && screening.outcome === "current_missing"
-        && screening.affectsOverallScore === false && Number.isFinite(officialCurrentFar?.chartValue)
+        && screening.affectsOverallScore === false && Number.isFinite(referenceCurrent?.chartValue)
         && Number.isFinite(threshold?.low) && threshold.low > 0 && Number.isFinite(threshold.high)
         && (singleThreshold || rangeThreshold) && !planning.synthetic && planning.status !== "conflict"
         && !conflicts.length && !["stale","unavailable"].includes(planning.dataStatus)
         ? `<div data-zpr-far-reference${rangeThreshold ? " data-zpr-far-reference-range" : ""}>
-          ${rangeThreshold ? zippickFarReferenceRange(officialCurrentFar, threshold)
-            : zippickFarBuildings(officialCurrentFar.chartValue, threshold.low, false, {
-                currentLabel:officialCurrentFar.label + " " + officialCurrentFar.tag,
+          ${rangeThreshold ? zippickFarReferenceRange(referenceCurrent, threshold)
+            : zippickFarBuildings(referenceCurrent.chartValue, threshold.low, false, {
+                currentLabel:referenceCurrent.label + " " + referenceCurrent.tag,
                 targetLabel:threshold.basis === "verified_plan_reference" ? "계획 기준 참고값"
                   : statutory?.scope === "representative_parcel" ? "대표 필지 상한 참고값" : "용도지역 상한 참고값",
               })}
           <p class="zpr-score-note">${rangeThreshold ? "이 단지에 실제로 적용될 기준은 확인이 필요해요."
             : "두 값이 같은 범위에 적용되는지 확인이 필요해요."}</p>
+          ${officialCurrentFar?.chartReference?.source ? `<p class="zpr-score-note">${referenceCurrent.source} ${esc(referenceCurrent.note)}</p>` : ""}
         </div>` : "";
       const missingRatingLabel = referenceChart ? "별점 보류" : screening ? screeningLabel
         : awaitingPlan || scoreReviewReason ? "검토 필요" : "별점 보류";
