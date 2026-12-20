@@ -190,7 +190,7 @@ class MomentumSignalsTest(unittest.TestCase):
         scopes = []
         scopes_lock = threading.Lock()
 
-        def absolute_leader(region, candidates, legal_dong=""):
+        def absolute_leader(region, candidates, legal_dong="", *, province=""):
             with scopes_lock:
                 scopes.append((region, legal_dong))
                 if len(scopes) == 2:

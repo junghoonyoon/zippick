@@ -6741,7 +6741,7 @@
     let areaDisplayUnit = "sqm";
     // 점수 공식 버전. pipeline/momentum_signals.py의 SCORE_FORMULA_VERSION과 맞춘다.
     // 브라우저 캐시에 구버전 공식으로 계산된 결과가 남아 재사용되는 것을 막는다.
-    const SIGNAL_FORMULA_VERSION = 22;
+    const SIGNAL_FORMULA_VERSION = 23;
     const MARKET_INSIGHT_TIMEOUT_MS = 12000;
     // 가격 조회는 거래·면적·자금 계산을 함께 수행하므로 보조 분석보다 오래 걸릴 수 있다.
     const APARTMENT_PRICE_TIMEOUT_MS = 60000;
@@ -10170,6 +10170,9 @@
         item.region || item.displayRegion || "",
         item.legalDong || "",
         item.jibun || "",
+        item.apartmentId || "",
+        item.kaptCode || "",
+        item.complexNo || "",
         area,
         "details",
       ].join("|");
@@ -10280,8 +10283,9 @@
     }
 
     function refreshRoneEstimatePanel(item, budgetEok) {
-      const card = [...budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-name]")]
-        .find(element => element.dataset.candidateName === item.name);
+      const key = candidateIdentityKey(item);
+      const card = [...budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-key]")]
+        .find(element => element.dataset.candidateKey === key);
       const slot = card?.querySelector("[data-rone-estimate]");
       if (slot) slot.innerHTML = roneEstimatePanelHtml(item, budgetEok);
     }
@@ -10302,6 +10306,9 @@
         });
         if (item.legalDong) params.set("legal_dong", item.legalDong);
         if (item.jibun) params.set("jibun", item.jibun);
+        if (item.apartmentId) params.set("apartment_id", item.apartmentId);
+        if (item.kaptCode) params.set("kapt_code", item.kaptCode);
+        if (item.complexNo) params.set("complex_no", item.complexNo);
         if (requestedArea) params.set("area", requestedArea);
         let payload;
         try {
@@ -10339,34 +10346,35 @@
 
     function candidateLeaderEstimateItem(item) {
       const signals = item.signals || {};
-      const leaderName = String(signals.leaderName || "").trim();
-      if (!leaderName || signals.isRegionalLeader || leaderName === candidateDisplayName(item)) return null;
-      return {
-        name:leaderName,
-        displayName:leaderName,
-        region:signals.leaderRegion || item.region || item.displayRegion || "",
+      const region = item.province && item.district ? `${item.province} ${item.district}`
+        : item.region || item.displayRegion || signals.leaderRegion || "";
+      const target = {
+        name:String(signals.leaderName || "").trim(),
+        region,
         legalDong:signals.leaderLegalDong || "",
         jibun:signals.leaderJibun || "",
+        apartmentId:signals.leaderApartmentId || "",
+        kaptCode:signals.leaderKaptCode || "",
+        complexNo:signals.leaderComplexNo || "",
       };
+      return !target.name || signals.isRegionalLeader || sameCandidateIdentity(target, item) ? null : target;
     }
 
-    function candidateDistrictLeaderEstimateItem(item) {
+    function candidateDistrictLeaderEstimateItem(item, excludeLocal = true) {
       const signals = item.signals || {};
-      const leaderName = String(signals.districtLeaderName || "").trim();
-      const localityLeaderName = String(signals.leaderName || "").trim();
-      if (
-        !leaderName
-        || signals.isDistrictLeader
-        || leaderName === localityLeaderName
-        || leaderName === candidateDisplayName(item)
-      ) return null;
-      return {
-        name:leaderName,
-        displayName:leaderName,
-        region:signals.districtLeaderRegion || item.region || item.displayRegion || "",
+      const region = item.province && item.district ? `${item.province} ${item.district}`
+        : item.region || item.displayRegion || signals.districtLeaderRegion || "";
+      const target = {
+        name:String(signals.districtLeaderName || "").trim(),
+        region,
         legalDong:signals.districtLeaderLegalDong || "",
         jibun:signals.districtLeaderJibun || "",
+        apartmentId:signals.districtLeaderApartmentId || "",
+        kaptCode:signals.districtLeaderKaptCode || "",
+        complexNo:signals.districtLeaderComplexNo || "",
       };
+      return !target.name || signals.isDistrictLeader || sameCandidateIdentity(target, item)
+        || (excludeLocal && sameCandidateIdentity(target, candidateLeaderEstimateItem(item))) ? null : target;
     }
 
     function usableComparableEstimate(payload) {
@@ -10375,36 +10383,19 @@
     }
 
     async function requestComparableEstimate(target) {
+      const key = roneEstimateKey(target);
       let lastError = null;
-      const variants = [];
-      const seen = new Set();
-      const addVariant = variant => {
-        const normalized = {
-          ...target,
-          legalDong:String(variant.legalDong || "").trim(),
-          jibun:String(variant.jibun || "").trim(),
-        };
-        const key = roneEstimateKey(normalized);
-        if (seen.has(key)) return;
-        seen.add(key);
-        variants.push(normalized);
-      };
-      addVariant(target);
-      if (target?.jibun) addVariant({ ...target, jibun:"" });
-      if (target?.legalDong || target?.jibun) addVariant({ ...target, legalDong:"", jibun:"" });
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        for (const variant of variants) {
-          try {
-            const cached = roneEstimateCache.get(roneEstimateKey(variant));
-            const result = cached || await requestRoneEstimate(variant);
-            if (!usableComparableEstimate(result?.payload)) {
-              roneEstimateCache.delete(roneEstimateKey(variant));
-              throw new Error("비교 단지 실거래가 비어 있어요.");
-            }
-            return result;
-          } catch (error) {
-            lastError = error;
+        try {
+          const result = roneEstimateCache.get(key) || await requestRoneEstimate(target);
+          if (!usableComparableEstimate(result?.payload)) {
+            roneEstimateCache.delete(key);
+            throw new Error("비교 단지 실거래가 비어 있어요.");
           }
+          return result;
+        } catch (error) {
+          if (error?.httpStatus === 409) throw error;
+          lastError = error;
         }
       }
       throw lastError || new Error("비교 단지 실거래를 불러오지 못했어요.");
@@ -10415,7 +10406,8 @@
     }
 
     function leaderContextKey(item) {
-      return [item.name || "", item.region || "", item.legalDong || "", item.jibun || ""].join("\u001f");
+      return [item.name || "", item.region || item.displayRegion || "", item.legalDong || "",
+        parcelIdentityKey(item.jibun, item.legalDong), item.apartmentId || "", item.kaptCode || "", item.complexNo || ""].join("\u001f");
     }
 
     async function requestLeaderContext(item) {
@@ -10430,6 +10422,9 @@
       });
       if (item.legalDong) params.set("legal_dong", item.legalDong);
       if (item.jibun) params.set("jibun", item.jibun);
+      if (item.apartmentId) params.set("apartment_id", item.apartmentId);
+      if (item.kaptCode) params.set("kapt_code", item.kaptCode);
+      if (item.complexNo) params.set("complex_no", item.complexNo);
       const pending = getJson(`/api/apartment-leader-context?${params.toString()}`, {
         signal:controller.signal,
       }).then(payload => {
@@ -10863,28 +10858,16 @@
       const counts = complexMonthly.counts;
       const trades = complexMonthly.trades;
       const baseIndexes = regionalIndexValues(payload, periods);
-      const leaderName = String(item.signals?.leaderName || "").trim();
-      const distinctLeader = Boolean(
-        leaderName
-        && !item.signals?.isRegionalLeader
-        && leaderName !== candidateDisplayName(item)
-        && usableComparableEstimate(item.leaderRoneEstimate),
-      );
-      const leaderMonthly = distinctLeader
+      const leaderTarget = candidateLeaderEstimateItem(item);
+      const districtLeaderTarget = candidateDistrictLeaderEstimateItem(item, false);
+      const leaderName = leaderTarget?.name || "";
+      const districtLeaderName = districtLeaderTarget?.name || "";
+      const leaderMonthly = leaderTarget && usableComparableEstimate(item.leaderRoneEstimate)
         ? sparklineMonthlyTransactions(item.leaderRoneEstimate, periods)
         : null;
-      const districtLeaderName = String(item.signals?.districtLeaderName || "").trim();
-      const districtLeaderSharesLocality = Boolean(
-        districtLeaderName && leaderName && districtLeaderName === leaderName
-      );
-      const distinctDistrictLeader = Boolean(
-        districtLeaderName
-        && !item.signals?.isDistrictLeader
-        && !districtLeaderSharesLocality
-        && districtLeaderName !== candidateDisplayName(item)
+      const districtLeaderSharesLocality = sameCandidateIdentity(leaderTarget, districtLeaderTarget);
+      const districtLeaderMonthly = !districtLeaderSharesLocality && districtLeaderTarget
         && usableComparableEstimate(item.districtLeaderRoneEstimate)
-      );
-      const districtLeaderMonthly = distinctDistrictLeader
         ? sparklineMonthlyTransactions(item.districtLeaderRoneEstimate, periods)
         : null;
       let commonAnchor = baseIndexes.findIndex((value, index) =>
@@ -10942,10 +10925,12 @@
         leaderName:leader ? leaderName : "",
         leaderLegalDong:leader ? String(item.signals?.leaderLegalDong || "") : "",
         leaderJibun:leader ? String(item.signals?.leaderJibun || "") : "",
+        leaderTarget:leader ? leaderTarget : null,
         districtLeader,
         districtLeaderName:districtLeader ? districtLeaderName : "",
         districtLeaderLegalDong:districtLeader ? String(item.signals?.districtLeaderLegalDong || "") : "",
         districtLeaderJibun:districtLeader ? String(item.signals?.districtLeaderJibun || "") : "",
+        districtLeaderTarget:districtLeader ? districtLeaderTarget : null,
         districtLeaderSharesLocality,
         comparisonNotices,
         comparisonPending:Boolean(item.leaderComparisonPending),
@@ -11455,10 +11440,10 @@
         </div>
         ${series.region ? `<span class="spark-legend-item" aria-label="${esc(`${summary.regionLabel} ${sparklineTrendRateText(summary.regionValue)}`)}"><i class="spark-dot spark-region" aria-hidden="true"></i>${esc(summary.regionLabel)} ${sparkLegendRateHtml(summary.regionValue)}</span>` : ""}
         ${!item.signals?.isRegionalLeader && series.leader ? `<div class="spark-leader-group">
-          <button class="spark-legend-item spark-leader-search" type="button" data-leader-search-name="${esc(series.leaderName)}" data-leader-search-region="${esc(leaderSearchRegion)}" data-leader-search-legal-dong="${esc(series.leaderLegalDong || "")}" data-leader-search-jibun="${esc(series.leaderJibun || "")}" aria-label="${esc(`${series.leaderName} ${sharedLeaderRegionName} 대장 검색, ${sparklineTrendRateText(summary.leaderValue)}`)}"><i class="spark-dot spark-leader" aria-hidden="true"></i>${esc(series.leaderName)} · ${esc(sharedLeaderRegionName)} 대장 ${sparkLegendRateHtml(summary.leaderValue)}</button>
+          <button class="spark-legend-item spark-leader-search" type="button" data-leader-search-name="${esc(series.leaderName)}" data-leader-search-region="${esc(series.leaderTarget?.region || leaderSearchRegion)}" data-leader-search-legal-dong="${esc(series.leaderLegalDong || "")}" data-leader-search-jibun="${esc(series.leaderJibun || "")}" data-leader-search-apartment-id="${esc(series.leaderTarget?.apartmentId || "")}" data-leader-search-kapt-code="${esc(series.leaderTarget?.kaptCode || "")}" data-leader-search-complex-no="${esc(series.leaderTarget?.complexNo || "")}" aria-label="${esc(`${series.leaderName} ${sharedLeaderRegionName} 대장 검색, ${sparklineTrendRateText(summary.leaderValue)}`)}"><i class="spark-dot spark-leader" aria-hidden="true"></i>${esc(series.leaderName)} · ${esc(sharedLeaderRegionName)} 대장 ${sparkLegendRateHtml(summary.leaderValue)}</button>
           ${leaderFormula}
         </div>` : (selfLeaderRegionName ? "" : leaderFormula)}
-        ${item.signals?.isDistrictLeader ? "" : series.districtLeader ? `<button class="spark-legend-item spark-leader-search" type="button" data-leader-search-name="${esc(series.districtLeaderName)}" data-leader-search-region="${esc(districtLeaderRegionName)}" data-leader-search-legal-dong="${esc(series.districtLeaderLegalDong || "")}" data-leader-search-jibun="${esc(series.districtLeaderJibun || "")}" aria-label="${esc(`${series.districtLeaderName} ${districtLeaderRegionName} 대장 검색, ${sparklineTrendRateText(summary.districtLeaderValue)}`)}"><i class="spark-dot spark-district-leader" aria-hidden="true"></i>${esc(series.districtLeaderName)} · ${esc(districtLeaderRegionName)} 대장 ${sparkLegendRateHtml(summary.districtLeaderValue)}</button>` : ""}
+        ${item.signals?.isDistrictLeader ? "" : series.districtLeader ? `<button class="spark-legend-item spark-leader-search" type="button" data-leader-search-name="${esc(series.districtLeaderName)}" data-leader-search-region="${esc(series.districtLeaderTarget?.region || districtLeaderRegionName)}" data-leader-search-legal-dong="${esc(series.districtLeaderLegalDong || "")}" data-leader-search-jibun="${esc(series.districtLeaderJibun || "")}" data-leader-search-apartment-id="${esc(series.districtLeaderTarget?.apartmentId || "")}" data-leader-search-kapt-code="${esc(series.districtLeaderTarget?.kaptCode || "")}" data-leader-search-complex-no="${esc(series.districtLeaderTarget?.complexNo || "")}" aria-label="${esc(`${series.districtLeaderName} ${districtLeaderRegionName} 대장 검색, ${sparklineTrendRateText(summary.districtLeaderValue)}`)}"><i class="spark-dot spark-district-leader" aria-hidden="true"></i>${esc(series.districtLeaderName)} · ${esc(districtLeaderRegionName)} 대장 ${sparkLegendRateHtml(summary.districtLeaderValue)}</button>` : ""}
       </div>`;
     }
 
@@ -14157,10 +14142,12 @@
     function sameCandidateIdentity(left, right) {
       if (!left?.name || !right?.name) return false;
       let sameId = false;
+      let hasId = false;
       for (const field of ["apartmentId", "kaptCode", "complexNo"]) {
         const a = String(left[field] || "").trim(), b = String(right[field] || "").trim();
         if (a && b && a !== b) return false;
         if (a && b) sameId = true;
+        if (a || b) hasId = true;
       }
       const leftDong = compactText(left.legalDong || left.dong || "");
       const rightDong = compactText(right.legalDong || right.dong || "");
@@ -14169,10 +14156,14 @@
       const rightJibun = parcelIdentityKey(right.jibun, right.legalDong || right.dong);
       if (leftJibun && rightJibun && leftJibun !== rightJibun) return false;
       const regionKey = value => compactText(String(value || "").replace(/특별자치도|특별자치시|특별시|광역시|[시도](?=\s|$)/g, ""));
+      const leftProvince = regionKey(left.province || left.sido);
+      const rightProvince = regionKey(right.province || right.sido);
+      if (leftProvince && rightProvince && leftProvince !== rightProvince) return false;
       const leftRegion = regionKey(left.region || left.displayRegion || left.address);
       const rightRegion = regionKey(right.region || right.displayRegion || right.address);
       if (leftRegion && rightRegion && !leftRegion.includes(rightRegion) && !rightRegion.includes(leftRegion)) return false;
       if (sameId) return true;
+      if (hasId || Boolean(leftJibun) !== Boolean(rightJibun)) return false;
       const leftName = compactText(candidateDisplayName(left));
       const rightName = compactText(candidateDisplayName(right));
       return Boolean(leftName && leftName === rightName && leftRegion && rightRegion
@@ -18277,7 +18268,7 @@
         return `<section class="signal-peer-section" aria-label="${esc(peerRegion)} 비교 후보">
           <h4 class="signal-peer-title">이 단지와 조건이 비슷한 ${esc(peerRegion)} 단지</h4>
           <p class="signal-peer-description">면적 차이 15㎡ 이내, 가격 차이 15% 이내인 후보부터 보여드려요.</p>
-          <div class="signal-peer-list">${item.peers.map(peer => `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || "")}" data-apt-peer-households="${esc(peer.households || "")}" aria-label="${esc(peer.name)} 단지 검색 결과 보기">
+          <div class="signal-peer-list">${item.peers.map(peer => `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || "")}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-address="${esc(peer.address || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-apartment-id="${esc(peer.apartmentId || "")}" data-apt-peer-kapt-code="${esc(peer.kaptCode || "")}" data-apt-peer-complex-no="${esc(peer.complexNo || "")}" data-apt-peer-preferred-area="${esc(peer.latestDealExclusiveArea || "")}" data-apt-peer-households="${esc(peer.households || "")}" aria-label="${esc(peer.name)} 단지 검색 결과 보기">
             <span class="signal-peer-name">${esc(peer.name)}</span>
             <span class="signal-peer-score">${esc(peer.score)}점 · ${esc(signalTierLabel(peer.score))}</span>
             <span class="signal-peer-meta">${peer.households ? `${esc(Number(peer.households).toLocaleString())}세대` : "세대수 확인 필요"}${Number.isFinite(Number(peer.momentumPct)) ? ` · 최근 6개월 ${esc(marketRateText(peer.momentumPct))}` : ""}</span>
@@ -18372,7 +18363,7 @@
               ? `<span class="apt-rival-rate ${recent3Tone}">${esc(marketRateText(recent3))}</span>`
               : "자료 부족";
             const householdText = peer.households ? `${esc(Number(peer.households).toLocaleString())}세대` : "세대수 확인 필요";
-            return `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || peerRegion)}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-households="${esc(peer.households || "")}" data-apt-peer-preferred-area="${esc(peer.latestDealExclusiveArea || "")}" aria-label="${esc(peer.name)} 검색 결과 보기">
+            return `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || peerRegion)}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-address="${esc(peer.address || "")}" data-apt-peer-apartment-id="${esc(peer.apartmentId || "")}" data-apt-peer-kapt-code="${esc(peer.kaptCode || "")}" data-apt-peer-complex-no="${esc(peer.complexNo || "")}" data-apt-peer-households="${esc(peer.households || "")}" data-apt-peer-preferred-area="${esc(peer.latestDealExclusiveArea || "")}" aria-label="${esc(peer.name)} 검색 결과 보기">
               <span class="apt-rival-title-block">
                 <span class="apt-rival-name-row"><span class="signal-peer-name">${esc(peer.name)}</span>${latestAreaText ? `<span class="apt-rival-area">· ${latestAreaText}</span>` : ""}</span>
                 <span class="apt-rival-meta">${householdText}</span>
@@ -32229,7 +32220,7 @@
       const preferredArea = String(peer?.dataset?.aptPeerPreferredArea || "").trim();
       const targetName = compactText(name);
       const targetRegion = compactText(region);
-      const match = currentAptSearchRivalItems.find(item => {
+      const matches = currentAptSearchRivalItems.filter(item => {
         if (compactText(candidateDisplayName(item)) !== targetName) return false;
         if (apartmentId && String(item.apartmentId || "") !== apartmentId) return false;
         if (kaptCode && String(item.kaptCode || "") !== kaptCode) return false;
@@ -32240,6 +32231,7 @@
         const itemRegion = compactText([item.region, item.displayRegion, item.address, item.legalDong].filter(Boolean).join(" "));
         return !itemRegion || itemRegion.includes(targetRegion) || targetRegion.includes(itemRegion);
       });
+      const match = matches.length === 1 ? matches[0] : null;
       return {
         ...(match || {}),
         name,
@@ -32258,8 +32250,9 @@
 
     function candidateMapEntryForApartment(target = {}) {
       const targetKey = candidateIdentityKey(target);
-      const exact = candidateMapEntries.find(entry => candidateIdentityKey(entry.item) === targetKey);
-      if (exact) return exact;
+      const exact = candidateMapEntries.filter(entry => candidateIdentityKey(entry.item) === targetKey
+        && sameCandidateIdentity(entry.item, target));
+      if (exact.length) return exact.length === 1 ? exact[0] : null;
       const matches = candidateMapEntries.filter(entry => sameCandidateIdentity(entry.item, target));
       return matches.length === 1 ? matches[0] : null;
     }
@@ -32346,6 +32339,8 @@
         legalDong:String(trigger?.dataset?.leaderSearchLegalDong || trigger?.dataset?.leaderDetailLegalDong || "").trim(),
         jibun:String(trigger?.dataset?.leaderSearchJibun || trigger?.dataset?.leaderDetailJibun || "").trim(),
         apartmentId:String(trigger?.dataset?.leaderSearchApartmentId || trigger?.dataset?.leaderDetailApartmentId || "").trim(),
+        kaptCode:String(trigger?.dataset?.leaderSearchKaptCode || trigger?.dataset?.leaderDetailKaptCode || "").trim(),
+        complexNo:String(trigger?.dataset?.leaderSearchComplexNo || trigger?.dataset?.leaderDetailComplexNo || "").trim(),
       };
       const name = target.name;
       if (!name) return;

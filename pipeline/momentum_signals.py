@@ -31,6 +31,7 @@ import re
 import statistics
 from concurrent.futures import ThreadPoolExecutor
 
+import apartment_identity
 import apartment_leaders
 import config
 import kakao_station_distances
@@ -45,7 +46,8 @@ MIN_TOTAL_DEALS = config.SIGNAL_MIN_TOTAL_DEALS
 # 대장 산정식 자체는 별도 버전으로 관리한다.
 # v21은 리포트에 실제 비교 기간을 제공한다. 점수 가중치는 v20과 같다.
 # v22는 분리 단지 카드에서도 검토 완료 통합 거래의 분양권 이력을 복구한다.
-SCORE_FORMULA_VERSION = 22
+# v23은 동명 단지의 대장 표시와 비교 차트 식별을 고친다.
+SCORE_FORMULA_VERSION = 23
 
 # 결측 항목의 중립값. '정보 없음'을 0점(최악)으로 처리하면 비교군이 없는
 # 구의 단지가 구조적으로 불리해지므로, 모르는 항목은 평균 수준으로 간주한다.
@@ -120,7 +122,7 @@ _COMPONENT_LABELS = {
 MAX_LATEST_DEAL_AGE_DAYS = 120
 PRESALE_MAX_LATEST_DEAL_AGE_DAYS = 240
 _DISTRICT_LEADER_INDEX = None
-_DISTRICT_LEADER_CANDIDATE_LIMIT = 20
+_DISTRICT_LEADER_INDEX_MASTER = None
 _LEADER_SCOPE_INDEX = None
 _SIGNAL_EXECUTOR = ThreadPoolExecutor(
     max_workers=config.MOMENTUM_SIGNAL_MAX_WORKERS,
@@ -653,12 +655,13 @@ def _district_leader_index():
     검색 결과에 포함된 단지만 비교하면 조건에 따라 대장이 바뀌므로,
     한국부동산원 단지 마스터 전체를 기준으로 후보군을 한 번만 만든다.
     """
-    global _DISTRICT_LEADER_INDEX
-    if _DISTRICT_LEADER_INDEX is not None:
+    global _DISTRICT_LEADER_INDEX, _DISTRICT_LEADER_INDEX_MASTER
+    master = real_estate_search.APARTMENT_MASTER
+    if _DISTRICT_LEADER_INDEX is not None and _DISTRICT_LEADER_INDEX_MASTER is master:
         return _DISTRICT_LEADER_INDEX
 
     grouped = {}
-    for entity in real_estate_search.APARTMENT_MASTER:
+    for entity in master:
         region_key = real_estate_search.compact(entity.get("district"))
         households = int(entity.get("households") or 0)
         if (
@@ -673,9 +676,10 @@ def _district_leader_index():
         region_key: sorted(
             entities,
             key=lambda entity: (-(int(entity.get("households") or 0)), entity.get("name") or ""),
-        )[:_DISTRICT_LEADER_CANDIDATE_LIMIT]
+        )
         for region_key, entities in grouped.items()
     }
+    _DISTRICT_LEADER_INDEX_MASTER = master
     return _DISTRICT_LEADER_INDEX
 
 
@@ -700,16 +704,24 @@ def _district_region_key(region):
     return region_key
 
 
-def _district_entity_signals(region):
+def _one_district_province(entities, region, province=""):
+    scope = " ".join(filter(None, (province, region)))
+    matches = [entity for entity in entities if apartment_identity.region_matches(scope, entity)]
+    provinces = {entity.get("province") or "" for entity in matches}
+    return matches if len(provinces) == 1 else []
+
+
+def _district_entity_signals(region, province=""):
     """구 세대수 상위 고정 단지군(최대 12곳)의 (entity, signals) 목록. 프로세스 캐시."""
     region_key = _district_region_key(region)
     if not region_key:
         return []
-    cache_key = (region_key, shared_data.data_revision())
+    cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.data_revision())
     if cache_key in _DISTRICT_ENTITY_SIGNALS_CACHE:
         return _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key]
     pairs = []
-    for entity in _district_leader_index().get(region_key, [])[:_DISTRICT_BENCHMARK_LIMIT]:
+    entities = _one_district_province(_district_leader_index().get(region_key, []), region, province)
+    for entity in entities[:_DISTRICT_BENCHMARK_LIMIT]:
         try:
             signals = raw_signals(
                 entity.get("name", ""),
@@ -723,27 +735,18 @@ def _district_entity_signals(region):
     return pairs
 
 
-def _district_peer_entity_signals(region, target_households=0, candidate_limit=40):
+def _district_peer_entity_signals(region, target_households=0, candidate_limit=40, *, province=""):
     """라이벌 전용 비교군. 같은 구 전체에서 세대수가 가까운 단지를 먼저 본다."""
     region_key = _district_region_key(region)
     target = int(target_households or 0)
     if not region_key or target <= 0:
-        return _district_entity_signals(region)
-    cache_key = (region_key, target, shared_data.data_revision())
+        return _district_entity_signals(region, province)
+    cache_key = (province, region, target, candidate_limit, id(real_estate_search.APARTMENT_MASTER),
+                 shared_data.data_revision())
     if cache_key in _DISTRICT_PEER_ENTITY_SIGNALS_CACHE:
         return _DISTRICT_PEER_ENTITY_SIGNALS_CACHE[cache_key]
 
-    entities = []
-    for entity in real_estate_search.APARTMENT_MASTER:
-        households = int(entity.get("households") or 0)
-        if (
-            real_estate_search.compact(entity.get("district")) != region_key
-            or households <= 0
-            or entity.get("aggregate")
-            or entity.get("status")
-        ):
-            continue
-        entities.append(entity)
+    entities = _one_district_province(_district_leader_index().get(region_key, []), region, province)
     entities = sorted(
         entities,
         key=lambda entity: (
@@ -767,7 +770,7 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
     return pairs
 
 
-def _district_benchmark(region):
+def _district_benchmark(region, province=""):
     """구 세대수 상위 고정 단지군의 momentumPct 중앙값.
 
     검색 조건에 따라 비교군이 바뀌면 같은 단지의 점수가 요청마다 달라지므로,
@@ -777,12 +780,12 @@ def _district_benchmark(region):
     region_key = _district_region_key(region)
     if not region_key:
         return {"momentumPct": None, "count": 0}
-    cache_key = (region_key, shared_data.data_revision())
+    cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.data_revision())
     if cache_key in _DISTRICT_MOMENTUM_CACHE:
         return _DISTRICT_MOMENTUM_CACHE[cache_key]
     momentums = [
         signals["momentumPct"]
-        for _entity, signals in _district_entity_signals(region)
+        for _entity, signals in _district_entity_signals(region, province)
         if signals.get("status") == "ok" and signals.get("momentumPct") is not None
     ]
     benchmark = {
@@ -854,13 +857,15 @@ def district_peer_reports(
     target_price_eok=0,
     area_label="",
     target_legal_dong="",
+    *,
+    province="",
 ):
     """가격대와 세대수가 비슷한 구 대표 단지의 점수 요약."""
     name_key = real_estate_search.compact(name)
     household_limit = _peer_household_limit(target_households)
     price_limit = _peer_price_limit(target_price_eok)
     peers = []
-    source_pairs = _district_peer_entity_signals(region, target_households)
+    source_pairs = _district_peer_entity_signals(region, target_households, province=province)
     def collect_peers(relaxed=False):
         collected = []
         for entity, signals in source_pairs:
@@ -895,6 +900,7 @@ def district_peer_reports(
                 "name": entity.get("name", ""),
                 "region": region,
                 "displayRegion": entity.get("district") or region,
+                "province": entity.get("province") or "",
                 "address": entity.get("address") or "",
                 "apartmentId": entity.get("apartmentId") or "",
                 "kaptCode": entity.get("kaptCode") or "",
@@ -962,26 +968,25 @@ def district_index_source_candidates(region, exclude_name="", limit=8):
     공통 매매가격지수를 결합할 수 있도록, 점수 산정 가능 여부와 무관하게
     단지 마스터의 고정 후보군을 반환한다.
     """
-    region_key = real_estate_search.compact(region)
-    if not region_key:
+    requested_region = real_estate_search.compact(region)
+    if not requested_region:
         return []
     index = _district_leader_index()
-    if region_key not in index:
-        matches = [
-            key for key in index
-            if key and (key in region_key or region_key in key)
-        ]
-        if matches:
-            region_key = max(matches, key=len)
+    region_key = max((key for key in index if key in requested_region), key=len, default="")
+    province, _, _ = requested_region.partition(region_key) if region_key else ("", "", "")
+    entities = index.get(region_key, [])
+    if len({entity.get("province") or "" for entity in entities}) == 1 and entities and not entities[0].get("province"):
+        # Legacy catalogue rows without province can identify only a unique district.
+        province = ""
     excluded_key = real_estate_search.compact(exclude_name)
     rows = []
-    for entity in index.get(region_key, []):
+    for entity in _one_district_province(entities, "", province):
         name = str(entity.get("name") or "").strip()
         if not name or real_estate_search.compact(name) == excluded_key:
             continue
         rows.append({
             "name": name,
-            "region": str(entity.get("district") or region).strip(),
+            "region": " ".join(filter(None, (entity.get("province"), entity.get("district")))) or region,
             "households": int(entity.get("households") or 0),
         })
         if len(rows) >= max(1, int(limit or 1)):
@@ -1003,6 +1008,15 @@ def _row_name_keys(row):
         for value in (row.get("name"), row.get("displayName"), row.get("searchQuery"))
         if real_estate_search.compact(value)
     }
+
+
+def _same_leader_apartment(row, entity):
+    if apartment_identity.conflicts(row, entity):
+        return False
+    return any(row.get(field) and str(row[field]) == str(entity.get(field) or "")
+               for field in apartment_identity.ID_FIELDS) or bool(
+        _row_name_keys(row).intersection(_entity_name_keys(entity))
+    )
 
 
 def _leader_scope_index():
@@ -1107,6 +1121,8 @@ def _absolute_leader(
     region,
     candidates,
     legal_dong="",
+    *,
+    province="",
 ):
     """전용 84.x㎡ 실제 거래 중위가로 지역 또는 법정동 1위를 반환한다.
 
@@ -1118,6 +1134,7 @@ def _absolute_leader(
         real_estate_search.compact(region),
         real_estate_search.compact(legal_dong),
         datetime.date.today().isoformat(),
+        province,
         # 단지 마스터가 교체되면(재적재·테스트) 캐시도 새 항목을 쓴다.
         id(real_estate_search.APARTMENT_MASTER),
         shared_data.data_revision(),
@@ -1125,7 +1142,7 @@ def _absolute_leader(
     with _ABSOLUTE_LEADER_CACHE_LOCK:
         if cache_key in _ABSOLUTE_LEADER_CACHE:
             return _ABSOLUTE_LEADER_CACHE[cache_key]
-    result = _absolute_leader_uncached(region, legal_dong)
+    result = _absolute_leader_uncached(region, legal_dong, province=province)
     with _ABSOLUTE_LEADER_CACHE_LOCK:
         if len(_ABSOLUTE_LEADER_CACHE) >= _ABSOLUTE_LEADER_CACHE_MAX:
             # 오늘 날짜가 아닌 항목부터 비운다. 크기 상한을 넘지 않게 유지한다.
@@ -1141,6 +1158,8 @@ def _absolute_leader(
 def _absolute_leader_uncached(
     region,
     legal_dong="",
+    *,
+    province="",
 ):
     region_key = real_estate_search.compact(region)
     legal_dong_key = real_estate_search.compact(legal_dong)
@@ -1158,6 +1177,7 @@ def _absolute_leader_uncached(
         ):
             continue
         entities.append(entity)
+    entities = _one_district_province(entities, region, province)
     if not entities:
         return None, None, None
 
@@ -1248,7 +1268,7 @@ def _absolute_leader_uncached(
     return winner_entity, winner_signals, details
 
 
-def _cached_district_leader(region):
+def _cached_district_leader(region, province=""):
     """이미 받은 지역 거래만으로 구 대장 한 곳의 흐름을 가볍게 계산한다."""
     region_key = real_estate_search.compact(region)
     entities = [
@@ -1257,6 +1277,7 @@ def _cached_district_leader(region):
         and not entity.get("status")
         and real_estate_search.compact(entity.get("district")) == region_key
     ]
+    entities = _one_district_province(entities, region, province)
     if not entities:
         return None
     sido = str(entities[0].get("province") or "").strip()
@@ -1296,17 +1317,21 @@ def _cached_district_leader(region):
     return leader_entity, leader_signals
 
 
+def _row_district_scope(row):
+    return row.get("region") or "", row.get("province") or ""
+
+
 def _attach_cached_district_leaders(candidates):
     """전체 단지를 다시 조회하지 않고 예산 후보에 구 대장 비교값을 붙인다."""
-    regions = sorted({row.get("region", "") for row in candidates if row.get("region")})
+    scopes = sorted({_row_district_scope(row) for row in candidates if row.get("region")})
     contexts = dict(
         _SCOPE_EXECUTOR.map(
-            lambda region: (region, _cached_district_leader(region)),
-            regions,
+            lambda scope: (scope, _cached_district_leader(*scope)),
+            scopes,
         )
-    ) if regions else {}
+    ) if scopes else {}
     for row in candidates:
-        context = contexts.get(row.get("region", ""))
+        context = contexts.get(_row_district_scope(row))
         if not context:
             continue
         leader_entity, leader_signals = context
@@ -1324,9 +1349,7 @@ def _attach_cached_district_leaders(candidates):
             if candidate_momentum is not None and leader_momentum is not None
             else None
         )
-        signals["isRegionalLeader"] = bool(
-            _row_name_keys(row).intersection(_entity_name_keys(leader_entity))
-        )
+        signals["isRegionalLeader"] = _same_leader_apartment(row, leader_entity)
         row["signals"] = signals
 
 
@@ -1368,14 +1391,10 @@ def attach_signals(candidates, include_leader_context=True):
     # 검색 결과에 잡힌 후보군을 쓰면 검색 조건이 바뀔 때마다 같은 단지의
     # 점수가 달라져 재현성이 깨지므로, 고정 기준을 우선 사용하고
     # 표본이 부족한 구에서만 검색 후보군 중앙값으로 폴백한다.
-    district_scopes = sorted({
-        row.get("region", "")
-        for row in candidates
-        if row.get("region")
-    })
+    district_scopes = sorted({_row_district_scope(row) for row in candidates if row.get("region")})
 
-    def _benchmark_item(region):
-        return region, _district_benchmark(region)
+    def _benchmark_item(scope):
+        return scope, _district_benchmark(*scope)
 
     benchmark_by_region = dict(
         _SCOPE_EXECUTOR.map(_benchmark_item, district_scopes)
@@ -1386,7 +1405,7 @@ def attach_signals(candidates, include_leader_context=True):
         if signals.get("status") != "ok" or signals.get("momentumPct") is None:
             continue
         benchmark = benchmark_by_region.get(
-            row.get("region", ""),
+            _row_district_scope(row),
             {"momentumPct": None, "count": 0},
         )
         if benchmark["momentumPct"] is not None:
@@ -1399,7 +1418,7 @@ def attach_signals(candidates, include_leader_context=True):
             (other.get("signals") or {}).get("momentumPct")
             for other in candidates
             if other is not row
-            and other.get("region", "") == row.get("region", "")
+            and _row_district_scope(other) == _row_district_scope(row)
             and (other.get("signals") or {}).get("status") == "ok"
             and (other.get("signals") or {}).get("momentumPct") is not None
         ]
@@ -1414,25 +1433,20 @@ def attach_signals(candidates, include_leader_context=True):
     # 실제 거래 중위가가 가장 높은 단지를 사용한다.
     leaders = {}
     locality_scopes = sorted({
-        (
-            row.get("region", ""),
-            row.get("legalDong", ""),
-        )
+        (*_row_district_scope(row), row.get("legalDong") or "")
         for row in candidates
         if row.get("region")
     }) if include_leader_context else []
     # 동 대장과 구 대장은 서로 의존하지 않는다. 두 범위를 한 번에 같은
     # 작업 풀에 넣어 차트 선택 후 대장 확정 시간을 합이 아닌 최댓값으로 줄인다.
     leader_scopes = sorted(set(locality_scopes).union(
-        (region, "") for region in district_scopes
+        (*scope, "") for scope in district_scopes
     )) if include_leader_context else []
 
     def _leader_scope_item(scope):
-        region, legal_dong = scope
+        region, province, legal_dong = scope
         entity, signals, calculation = _absolute_leader(
-            region,
-            candidates,
-            legal_dong=legal_dong,
+            region, candidates, legal_dong=legal_dong, province=province,
         )
         return scope, entity, signals, calculation
 
@@ -1452,26 +1466,24 @@ def attach_signals(candidates, include_leader_context=True):
         if scope in leaders
     }
     district_leaders = {
-        region: leaders[(region, "")]
-        for region in district_scopes
-        if (region, "") in leaders
+        scope: leaders[(*scope, "")]
+        for scope in district_scopes
+        if (*scope, "") in leaders
     } if include_leader_context else {}
 
     for row in candidates:
         signals = row.get("signals") or {}
         signals["scoreFormulaVersion"] = SCORE_FORMULA_VERSION
-        leader = locality_leaders.get((
-            row.get("region", ""),
-            row.get("legalDong", ""),
-        ))
-        district_leader = district_leaders.get(row.get("region", ""))
+        scope = _row_district_scope(row)
+        leader = locality_leaders.get((*scope, row.get("legalDong") or ""))
+        district_leader = district_leaders.get(scope)
         # 후보 단지의 거래 표본이 부족하거나 오래됐어도 지역 대장 자체는
         # 변하지 않는다. 점수 산정 가능 여부와 대장 비교 메타데이터를
         # 분리해 모든 후보 차트가 대장 시계열을 요청할 수 있게 한다.
         if leader is not None:
             leader_entity = leader["entity"]
             leader_signals = leader.get("signals") or {}
-            is_leader = bool(_row_name_keys(row).intersection(_entity_name_keys(leader_entity)))
+            is_leader = _same_leader_apartment(row, leader_entity)
             calculation = leader.get("calculation") or {}
             leader_basis = calculation.get("basis") or "district_84m2_actual_price_v10"
             signals["leaderRegion"] = (
@@ -1482,6 +1494,9 @@ def attach_signals(candidates, include_leader_context=True):
             signals["leaderName"] = leader_entity.get("name")
             signals["leaderLegalDong"] = leader_entity.get("legalDong") or ""
             signals["leaderJibun"] = leader_entity.get("jibun") or ""
+            signals["leaderApartmentId"] = leader_entity.get("apartmentId") or ""
+            signals["leaderKaptCode"] = leader_entity.get("kaptCode") or ""
+            signals["leaderComplexNo"] = leader_entity.get("complexNo") or ""
             signals["leaderHouseholds"] = int(leader_entity.get("households") or 0)
             breakdown = calculation.get("breakdown") or {}
             signals["leaderBasis"] = leader_basis
@@ -1537,6 +1552,9 @@ def attach_signals(candidates, include_leader_context=True):
             signals["districtLeaderRegion"] = row.get("region", "")
             signals["districtLeaderLegalDong"] = district_leader_entity.get("legalDong") or ""
             signals["districtLeaderJibun"] = district_leader_entity.get("jibun") or ""
+            signals["districtLeaderApartmentId"] = district_leader_entity.get("apartmentId") or ""
+            signals["districtLeaderKaptCode"] = district_leader_entity.get("kaptCode") or ""
+            signals["districtLeaderComplexNo"] = district_leader_entity.get("complexNo") or ""
             signals["districtLeaderHouseholds"] = int(
                 district_leader_entity.get("households") or 0
             )
@@ -1544,9 +1562,7 @@ def attach_signals(candidates, include_leader_context=True):
                 (district_leader.get("calculation") or {}).get("basis")
                 or "district_84m2_actual_price_v10"
             )
-            signals["isDistrictLeader"] = bool(
-                _row_name_keys(row).intersection(_entity_name_keys(district_leader_entity))
-            )
+            signals["isDistrictLeader"] = _same_leader_apartment(row, district_leader_entity)
         if (
             signals.get("status") == "ok"
             and leader is not None
@@ -1654,7 +1670,7 @@ def attach_cached_signals(candidates, only_missing=True):
             (other.get("signals") or {}).get("momentumPct")
             for other in candidates
             if other is not row
-            and other.get("region", "") == row.get("region", "")
+            and _row_district_scope(other) == _row_district_scope(row)
             and (other.get("signals") or {}).get("status") == "ok"
             and (other.get("signals") or {}).get("momentumPct") is not None
         ]

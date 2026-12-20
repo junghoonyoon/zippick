@@ -118,6 +118,16 @@ assert.notEqual(candidateIdentityKey({...a,apartmentId:'A',complexNo:'1'}),candi
 let candidateMapEntries = [{item:a},{item:b}];
 assert.equal(candidateMapEntryForApartment(base),null);
 assert.equal(candidateMapEntryForApartment({...base,jibun:'001-011'}).item,a);
+candidateMapEntries = [{item:a}];
+assert.equal(candidateMapEntryForApartment({...base,apartmentId:'other-identified-site'}),null);
+assert.equal(candidateMapEntryForApartment(base),null);
+candidateMapEntries = [{item:a},{item:{...a}}];
+assert.equal(candidateMapEntryForApartment(a),null);
+const district = {name:'현대',region:'중구',legalDong:'중앙동',jibun:'1'};
+const seoul = {...district,province:'서울특별시'}, busan = {...district,province:'부산광역시'};
+candidateMapEntries = [{item:busan}];
+assert.equal(sameCandidateIdentity(seoul,busan),false);
+assert.equal(candidateMapEntryForApartment(seoul),null);
 const currentAptSearchItems = [{...a,areaLabel:'전용 59㎡'}];
 const button = {dataset:{candidateMapKey:'stale-before-area-selection'},closest:() => ({dataset:{aptCardIndex:'0'}})};
 assert.equal(aptSearchMapSelectionKey(button),candidateIdentityKey(currentAptSearchItems[0]));
@@ -178,3 +188,160 @@ def test_known_name_cannot_switch_to_another_known_complex_at_supplied_address()
         with mock.patch.object(jev, 'choose_apartment_identity') as choose:
             assert budget.resolve_apartment_identity('원베일리', '서초구', '반포동', '18-1')['entity'] is None
             choose.assert_not_called()
+
+
+def test_leader_context_cache_and_signals_keep_same_named_complexes_separate(monkeypatch):
+    import search_server
+    import momentum_signals
+
+    first = {**BASE, "name": "현대", "jibun": "1-11", "apartmentId": "11110100000001"}
+    second = {**first, "jibun": "11-1", "apartmentId": "11110100000002"}
+    monkeypatch.setattr(search, "APARTMENT_MASTER", [first, second])
+    monkeypatch.setattr(budget, "_ENTITY_LOOKUP", None)
+    monkeypatch.setattr(search_server, "APARTMENT_LEADER_CONTEXT_CACHE", {})
+    seen = []
+
+    def attach(rows, **kwargs):
+        seen.append(rows[0]["apartmentId"])
+        rows[0]["signals"] = {"leaderName": "현대", "leaderApartmentId": second["apartmentId"]}
+
+    monkeypatch.setattr(momentum_signals, "attach_signals", attach)
+    for entity in (first, second):
+        payload, status = search_server._apartment_leader_context(
+            entity["name"], entity["district"], legal_dong=entity["legalDong"],
+            identities={"apartmentId": entity["apartmentId"]},
+        )
+        assert status == 200
+        assert (payload["apartmentId"], payload["jibun"]) == (entity["apartmentId"], entity["jibun"])
+    for dong, parcel in ((first["legalDong"], second["jibun"]), ("다른동", first["jibun"])):
+        payload, status = search_server._apartment_leader_context(
+            first["name"], first["district"], legal_dong=dong, jibun=parcel,
+            identities={"apartmentId": first["apartmentId"]},
+        )
+        assert status == 404 and "signals" not in payload
+    assert seen == [first["apartmentId"], second["apartmentId"]]
+    assert not momentum_signals._same_leader_apartment(first, second)
+    assert momentum_signals._same_leader_apartment({**first, "name": "공식 명칭"}, first)
+
+    from threading import Thread
+    from urllib.error import HTTPError
+    from urllib.parse import urlencode
+    from urllib.request import urlopen
+
+    server = search_server.SearchServer(("127.0.0.1", 0), search_server.Handler)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_address[1]}/api/apartment-leader-context?"
+        query = {"name": first["name"], "region": first["district"], "legal_dong": first["legalDong"],
+                 "jibun": first["jibun"], "apartment_id": first["apartmentId"]}
+        with urlopen(url + urlencode(query), timeout=5) as response:
+            assert response.status == 200
+            assert json.load(response)["apartmentId"] == first["apartmentId"]
+        with pytest.raises(HTTPError) as error:
+            urlopen(url + urlencode({**query, "jibun": second["jibun"]}), timeout=5)
+        assert error.value.code == 404
+        assert "signals" not in json.load(error.value)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node required")
+def test_chart_retry_and_navigation_preserve_the_other_same_named_complex():
+    html = (ROOT / "앱화면/real-estate-search.html").read_text()
+    names = [
+        "parcelIdentityKey", "sameCandidateIdentity", "candidateIdentityKey", "leaderContextKey",
+        "roneEstimateKey", "candidateLeaderEstimateItem", "candidateDistrictLeaderEstimateItem",
+        "usableComparableEstimate", "requestComparableEstimate", "refreshRoneEstimatePanel",
+        "aptPeerSelectedItem",
+    ]
+    functions = "\n".join(re.search(r"    (?:async )?function " + name + r"\(.*?\n    \}", html, re.S).group()
+                          for name in names)
+    script = r'''
+const assert = require("node:assert/strict");
+const compactText = v => String(v || "").replace(/[^0-9A-Za-z가-힣]/g, "").toLowerCase();
+const candidateDisplayName = item => item.name;
+const common = {name:"현대", region:"서울 노원구", legalDong:"하계동"};
+const item = {...common,apartmentId:"A",jibun:"1-11",areaLabel:"59.4㎡",signals:{
+  leaderName:"현대",leaderLegalDong:"하계동",leaderJibun:"11-1",leaderApartmentId:"B",
+  districtLeaderName:"현대",districtLeaderLegalDong:"하계동",districtLeaderJibun:"11-2",districtLeaderApartmentId:"C",
+}};
+const donor = {...common,apartmentId:"B",jibun:"11-1",areaLabel:"84.22㎡"};
+const currentAptSearchRivalItems = [item,donor];
+const legacyPeer = {dataset:{aptPeerName:"현대",aptPeerRegion:common.region}};
+assert.equal(aptPeerSelectedItem(legacyPeer).apartmentId,"");
+const selectedPeer = {dataset:{...legacyPeer.dataset,aptPeerApartmentId:"B",
+  aptPeerLegalDong:common.legalDong,aptPeerJibun:donor.jibun,aptPeerPreferredArea:"84.22"}};
+assert.equal(aptPeerSelectedItem(selectedPeer).apartmentId,"B");
+assert.equal(aptPeerSelectedItem(selectedPeer).jibun,"11-1");
+assert.equal(aptPeerSelectedItem(selectedPeer).preferredArea,"84.22");
+const roneEstimateCache = new Map();
+const attempts = [];
+let ambiguous = false;
+const requestRoneEstimate = async target => {
+  attempts.push({...target});
+  if (ambiguous) throw Object.assign(new Error("단지 식별 실패"), {httpStatus:409});
+  if (attempts.length === 1) return {payload:{adjustedTransactions:[]}};
+  return {payload:{adjustedTransactions:[{price:10000}]}};
+};
+const roneEstimatePanelHtml = selected => selected.apartmentId;
+const slots = [{innerHTML:""}, {innerHTML:""}];
+const budgetResultEl = {querySelectorAll: () => [item,donor].map((row,index) => ({
+  dataset:{candidateName:row.name,candidateKey:candidateIdentityKey(row)},querySelector:() => slots[index],
+}))};
+(async () => {
+  const leader = candidateLeaderEstimateItem(item);
+  const district = candidateDistrictLeaderEstimateItem(item);
+  assert.deepEqual([leader.apartmentId,district.apartmentId], ["B","C"]);
+  assert.notEqual(leaderContextKey(item), leaderContextKey({...item,apartmentId:"different"}));
+  assert.notEqual(roneEstimateKey(item), roneEstimateKey({...item,apartmentId:"different"}));
+  await requestComparableEstimate(leader);
+  assert.deepEqual(attempts, [leader, leader]);
+  ambiguous = true;
+  await assert.rejects(() => requestComparableEstimate(district), error => error.httpStatus === 409);
+  assert.deepEqual(attempts, [leader, leader, district]);
+  refreshRoneEstimatePanel(donor, 24);
+  assert.deepEqual(slots.map(slot => slot.innerHTML), ["","B"]);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+'''
+    subprocess.run(["node"], input=functions + "\n" + script, text=True, check=True)
+
+
+def test_chart_leaders_and_rival_candidates_never_cross_same_named_districts(monkeypatch):
+    import momentum_signals as signals
+
+    seoul = {**BASE, "region": "중구", "district": "중구", "legalDong": "신당동",
+             "jibun": "22", "households": 500, "apartmentId": "11140100000001"}
+    incheon = {**seoul, "province": "인천광역시", "legalDong": "신흥동", "jibun": "55",
+               "households": 800, "apartmentId": "28110100000001"}
+    monkeypatch.setattr(search, "APARTMENT_MASTER", [incheon, seoul])
+    monkeypatch.setattr(signals, "_DISTRICT_LEADER_INDEX", None)
+    monkeypatch.setattr(signals, "_DISTRICT_PEER_ENTITY_SIGNALS_CACHE", {})
+    monkeypatch.setattr(signals, "_DISTRICT_ENTITY_SIGNALS_CACHE", {})
+    monkeypatch.setattr(signals, "_ABSOLUTE_LEADER_CACHE", {})
+    monkeypatch.setattr(signals.molit_transactions, "transactions_for_apartment", lambda *args, **kwargs: [])
+    monkeypatch.setattr(signals.kakao_station_distances, "cached_station_lookup", lambda: {})
+    monkeypatch.setattr(signals, "raw_signals", lambda *args, **kwargs: {"status": "ok", "momentumPct": 2})
+
+    visited = []
+
+    def rank(province, district, pairs, **kwargs):
+        assert district == "중구"
+        assert len(pairs) == 1 and pairs[0][0]["province"] == province
+        visited.append(province)
+        return {"rankings": {signals.apartment_leaders.DEFAULT_CATEGORY: [
+            {"leaderId": signals.apartment_leaders._entity_id(pairs[0][0])}
+        ]}}
+
+    monkeypatch.setattr(signals.apartment_leaders, "calculate_rankings_from_pairs", rank)
+    for target in (seoul, incheon, seoul):
+        assert signals._absolute_leader("중구", [], province=target["province"])[0] == target
+        assert [r for r, _ in signals._district_peer_entity_signals("중구", 550, province=target["province"])] == [target]
+        assert [r for r, _ in signals._district_entity_signals(f'{target["province"]} 중구')] == [target]
+        assert [r["region"] for r in signals.district_index_source_candidates(f'{target["province"]} 중구')] == [
+            f'{target["province"]} 중구'
+        ]
+    assert visited == ["서울특별시", "인천광역시"]
+    assert signals._absolute_leader("중구", []) == (None, None, None)
+    assert signals._district_peer_entity_signals("중구", 550) == []

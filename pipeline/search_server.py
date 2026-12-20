@@ -1093,13 +1093,15 @@ def _cached_budget_payload(cache_key):
     return payload
 
 
-def _apartment_leader_context(name, region, legal_dong="", jibun=""):
+def _apartment_leader_context(name, region, legal_dong="", jibun="", *, identities=None):
     """차트에 필요한 동·구 대장 메타데이터만 지연 계산한다."""
+    identities = identities or {}
     identity = (
         str(name or "").strip(),
         str(region or "").strip(),
         str(legal_dong or "").strip(),
         str(jibun or "").strip(),
+        tuple(identities.get(field) or "" for field in apartment_identity.ID_FIELDS),
         momentum_signals.LEADER_FORMULA_VERSION,
     )
     with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
@@ -1116,22 +1118,18 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
         if cached:
             return json.loads(json.dumps(cached, ensure_ascii=False)), 200
 
-        entity = budget_candidates._price_lookup_entity({
-            "name": name,
-            "region": region,
-            "legalDong": legal_dong,
-            "jibun": jibun,
-        })
-        if entity is None:
-            try:
-                entity = budget_candidates._find_entity(name, region)
-            except Exception:
-                entity = None
-        entity = entity or {}
+        resolution = budget_candidates.resolve_apartment_identity(
+            name, region, legal_dong, jibun, identities=identities, allow_semantic=False,
+        )
+        entity = resolution.get("entity")
+        if not entity or entity.get("aggregate"):
+            return {"error": "대장 비교에 쓸 단지를 정확히 찾지 못했어요."}, 404
         district = str(entity.get("district") or region or "").strip()
         row = {
+            **{field: entity.get(field) or "" for field in apartment_identity.ID_FIELDS},
             "name": str(entity.get("name") or name or "").strip(),
             "region": district,
+            "province": entity.get("province") or "",
             "legalDong": str(entity.get("legalDong") or legal_dong or "").strip(),
             "jibun": str(entity.get("jibun") or jibun or "").strip(),
             "households": int(entity.get("households") or 0),
@@ -1159,6 +1157,7 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
         if not leader_ready and not district_leader_ready:
             return {"error": "동·구 대장단지를 선정하지 못했어요. 다시 시도해 주세요."}, 503
         payload = {
+            **{field: row[field] for field in apartment_identity.ID_FIELDS},
             "name": row["name"],
             "region": row["region"],
             "legalDong": row["legalDong"],
@@ -1406,6 +1405,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
                 target_price_eok=target_price_eok or row.get("latestDealPriceEok") or 0,
                 area_label=area_label or row.get("displayAreaLabel") or "",
                 target_legal_dong=row.get("legalDong") or "",
+                province=row.get("province") or "",
             )
         except Exception:
             row["peers"] = []
@@ -1969,7 +1969,7 @@ def _regional_index_for_apartment(name, region, months):
         limit=8,
     )
     normalized_region = candidates[0].get("region") if candidates else region
-    cache_key = (real_estate_search.compact(normalized_region), lookback_months)
+    cache_key = (real_estate_search.compact(region), lookback_months)
     with REGIONAL_INDEX_CACHE_LOCK:
         cached = REGIONAL_INDEX_CACHE.get(cache_key)
     if cached:
@@ -2262,8 +2262,9 @@ def _molit_affordability_estimate(name, region, area, months, entity=None):
         if row.get("dealDate") and float(row.get("dealAmountEok") or 0) > 0
     ]
     try:
+        regional_scope = " ".join(filter(None, ((entity or {}).get("province"), (entity or {}).get("district"))))
         regional_index = _regional_index_for_apartment(
-            name, selected_region or region, selected_lookback_months,
+            name, regional_scope or selected_region or region, selected_lookback_months,
         )
     except Exception:
         # A comparison-index outage must not discard verified apartment prices.
@@ -2534,7 +2535,8 @@ def _apartment_affordability(arguments):
                 )
             if not isinstance(exact_payload.get("index"), dict):
                 try:
-                    regional_index = _regional_index_for_apartment(name, region, months)
+                    regional_scope = " ".join(filter(None, (market_entity.get("province"), market_entity.get("district"))))
+                    regional_index = _regional_index_for_apartment(name, regional_scope or region, months)
                 except Exception:
                     regional_index = None
                 if regional_index:
@@ -4267,6 +4269,11 @@ class Handler(BaseHTTPRequestHandler):
                 region,
                 legal_dong=legal_dong,
                 jibun=jibun,
+                identities={
+                    "apartmentId": params.get("apartment_id", [""])[0].strip(),
+                    "kaptCode": params.get("kapt_code", [""])[0].strip(),
+                    "complexNo": params.get("complex_no", [""])[0].strip(),
+                },
             )
             self._json(payload, status)
             return

@@ -2138,7 +2138,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('class="spark-leader-group"', legend_body)
         self.assertIn('class="spark-legend-item spark-leader-search"', legend_body)
         self.assertIn('data-leader-search-name="${esc(series.leaderName)}"', legend_body)
-        self.assertIn('data-leader-search-region="${esc(leaderSearchRegion)}"', legend_body)
+        self.assertIn('data-leader-search-region="${esc(series.leaderTarget?.region || leaderSearchRegion)}"', legend_body)
         self.assertIn('aria-label="${esc(`${series.leaderName} ${sharedLeaderRegionName} 대장 검색, ${sparklineTrendRateText(summary.leaderValue)}`)}"', legend_body)
         self.assertIn("leaderFormulaHtml(item, leaderRegionName)", html)
         self.assertIn("series.districtLeaderSharesLocality", html)
@@ -2747,7 +2747,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             re.DOTALL,
         )
         district_match = re.search(
-            r"function candidateDistrictLeaderEstimateItem\(item\) \{(?P<body>.*?)"
+            r"function candidateDistrictLeaderEstimateItem\(item, excludeLocal = true\) \{(?P<body>.*?)"
             r"\n    async function requestComparableEstimate",
             html,
             re.DOTALL,
@@ -3159,7 +3159,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("currentAptSearchRivalItems = nextItems;", html)
         self.assertIn("void renderCandidateMap(aptSearchMapRows());", html)
         self.assertIn("function aptPeerSelectedItem(peer)", html)
-        self.assertIn("const match = currentAptSearchRivalItems.find(item =>", html)
+        self.assertIn("const match = matches.length === 1 ? matches[0] : null;", html)
         self.assertIn("const legalDong = String(peer?.dataset?.aptPeerLegalDong || \"\").trim();", html)
         self.assertIn("const jibun = String(peer?.dataset?.aptPeerJibun || \"\").trim();", html)
         self.assertIn("const preferredArea = String(peer?.dataset?.aptPeerPreferredArea || \"\").trim();", html)
@@ -4231,8 +4231,8 @@ const getBudgetProgress = async () => {
         self.assertIsNotNone(retry_match)
         self.assertIsNotNone(series_match)
         self.assertIn("attempt < 2", retry_match.group("body"))
-        self.assertIn("addVariant({ ...target, jibun:\"\" });", retry_match.group("body"))
-        self.assertIn("addVariant({ ...target, legalDong:\"\", jibun:\"\" });", retry_match.group("body"))
+        self.assertIn("requestRoneEstimate(target)", retry_match.group("body"))
+        self.assertNotIn("addVariant", retry_match.group("body"))
         self.assertIn("scheduleLeaderComparisonRetry", html)
         self.assertIn("LEADER_COMPARISON_RETRY_DELAYS_MS", html)
         self.assertIn("comparisonNotices", series_match.group("body"))

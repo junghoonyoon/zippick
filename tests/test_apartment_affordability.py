@@ -619,8 +619,8 @@ class ApartmentAffordabilityTest(unittest.TestCase):
             {},
         ), mock.patch.object(
             search_server.budget_candidates,
-            "_price_lookup_entity",
-            return_value=entity,
+            "resolve_apartment_identity",
+            return_value={"entity": entity},
         ), mock.patch.object(
             search_server.momentum_signals,
             "attach_signals",
@@ -672,8 +672,8 @@ class ApartmentAffordabilityTest(unittest.TestCase):
             {},
         ), mock.patch.object(
             search_server.budget_candidates,
-            "_price_lookup_entity",
-            return_value=entity,
+            "resolve_apartment_identity",
+            return_value={"entity": entity},
         ), mock.patch.object(
             search_server.momentum_signals,
             "attach_signals",
