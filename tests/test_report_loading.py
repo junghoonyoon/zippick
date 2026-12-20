@@ -253,6 +253,27 @@ const fetchAptReport=async()=>{if(cached)return cached;calls++;return cached={re
 """)
 
 
+def test_reopening_failed_living_area_updates_the_same_card_on_unchanged_price_revision():
+    run_js(CORE, HARNESS + r"""
+let calls=0;
+const fetchAptReport=async()=>{
+ const data=response('한솔주공4단지',35);
+ data.report.priceDataCollection={sourceRevision:'same'};
+ data.report.futureTransformation=++calls===1 ? {status:'error'} : {status:'insufficient_data',planRating:{status:'ready',score:3.5}};
+ return data;
+};
+(async()=>{
+ const item=candidate('한솔주공4단지',35);
+ await ensureZippickReportPeers(item);
+ assert.equal(item.futureTransformation.status,'error');
+ await ensureZippickReportPeers(item);
+ assert.equal(item.futureTransformation.planRating.score,3.5);
+ assert.equal(calls,2);
+ assert.equal(budgetCandidateReportReady(item),true);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+""")
+
+
 def test_restored_loading_state_without_a_live_promise_retries():
     run_js(CORE, HARNESS + r"""
 let calls=0;

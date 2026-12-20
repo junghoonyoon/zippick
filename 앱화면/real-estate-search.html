@@ -27066,6 +27066,11 @@
         if (zippickReportAreaKey(item) === areaKey) onUpdate();
         return;
       }
+      // 생활권 조회가 실패한 카드는 실거래 원본이 같아도 다시 받아야 한다.
+      if (item.futureTransformation?.status === "error") {
+        item.reportPeerResolvedKey = "";
+        item.reportPeerAreaKey = "";
+      }
       // 성공한 동일 단지·평형 요청은 자료 부족도 완료로 취급한다.
       // 준비해 둔 리포트를 클릭할 때 다시 요청하거나 판단을 바꾸지 않는다.
       if (item.reportPeerState === "ready" && item.reportPeerResolvedKey === areaKey) {
@@ -28533,7 +28538,7 @@
       const downloads = () => sheet.querySelectorAll("[data-candidate-detail-download]");
       downloads().forEach(button => { button.disabled = true; });
       const slot = sheet.querySelector("[data-signal-report]");
-      if (slot) slot.innerHTML = budgetCandidateReportReady(item) ? candidateZippickReportHtml(item) : zippickReportLoadStateHtml(item, "loading");
+      if (slot) slot.innerHTML = budgetCandidateReportReady(item) && item.futureTransformation?.status !== "error" ? candidateZippickReportHtml(item) : zippickReportLoadStateHtml(item, "loading");
       const finishPreview = startZippickDevelopmentPreview(item, slot, current);
       await ensureZippickReportPeers(item);
       if (!current()) return;
