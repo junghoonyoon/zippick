@@ -2,7 +2,6 @@
 """카카오 Local API로 아파트별 가장 가까운 지하철역 거리를 수집한다."""
 import argparse
 import datetime
-import difflib
 import hashlib
 import json
 import math
@@ -14,6 +13,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import requests
 
+import apartment_identity
 import config
 import shared_data
 import molit_transactions
@@ -96,14 +96,18 @@ def entity_address(entity):
     address = " ".join(str(entity.get("address") or "").split())
     province = str(entity.get("province") or "").strip()
     district = str(entity.get("district") or "").strip()
-    if address:
-        prefix = " ".join(part for part in (province, district) if part)
-        return address if not prefix or address.startswith(province) else f"{prefix} {address}"
     legal_dong = str(entity.get("legalDong") or "").strip()
     jibun = str(entity.get("jibun") or "").strip()
     if jibun and legal_dong and jibun.startswith(legal_dong):
         legal_dong = ""
-    return " ".join(part for part in (province, district, legal_dong, jibun) if part)
+    parcel_address = " ".join(part for part in (province, district, legal_dong, jibun) if part)
+    if not address:
+        return parcel_address
+    if not _address_parts(address)[0]:
+        address = " ".join(part for part in (province, district, address) if part)
+    if not _address_parts(address)[3] and _address_parts(parcel_address)[3]:
+        return parcel_address
+    return address
 
 
 def _empty_cache():
@@ -240,6 +244,81 @@ def _valid_coordinates(latitude, longitude):
     return latitude, longitude
 
 
+_PROVINCE_NAMES = {
+    alias: short
+    for short, full in (
+        ("서울", "서울특별시"), ("부산", "부산광역시"), ("대구", "대구광역시"),
+        ("인천", "인천광역시"), ("광주", "광주광역시"), ("대전", "대전광역시"),
+        ("울산", "울산광역시"), ("세종", "세종특별자치시"), ("경기", "경기도"),
+        ("강원", "강원특별자치도"), ("충북", "충청북도"), ("충남", "충청남도"),
+        ("전북", "전북특별자치도"), ("전남", "전라남도"), ("경북", "경상북도"),
+        ("경남", "경상남도"), ("제주", "제주특별자치도"),
+    )
+    for alias in (short, full, short + "시", short + "도")
+}
+_PROVINCE_NAMES["전라북도"] = "전북"
+_DISTRICT_CITY_PREFIX = re.compile(r"^(수원|성남|안양|안산|고양|용인|부천|화성|청주|전주|천안|포항|창원)(?=.{1,4}구$)")
+
+
+def _address_parts(value):
+    text = apartment_identity.text(value)
+    text = re.sub(r"[‐‑‒–—−]", "-", text)
+    pieces = text.split()
+    province = _PROVINCE_NAMES[pieces.pop(0)] if pieces and pieces[0] in _PROVINCE_NAMES else ""
+    districts = []
+    while pieces and pieces[0].endswith(("시", "군", "구")):
+        district = pieces.pop(0)
+        city = _DISTRICT_CITY_PREFIX.match(district)
+        if city:
+            districts.extend((city[1] + "시", district[len(city[1]):]))
+        else:
+            districts.append(district)
+    detail = "".join(pieces)
+    detail = re.sub(r"(?:번지)?(?:일원|일대)$", "", detail)
+    match = re.fullmatch(r"(.+?(?:로|길|동|가|리|읍|면))((?:산)?\d+(?:-\d+)?)(?:번지)?", detail)
+    return province, tuple(districts), match[1] if match else "", apartment_identity.parcel_key(match[2]) if match else ""
+
+
+def _same_address_area(expected, returned):
+    return bool(expected[0] and expected[0] == returned[0]
+                and (expected[1] or expected[0] == "세종")
+                and returned[1][:len(expected[1])] == expected[1])
+
+
+def _exact_address_match(expected, returned):
+    return bool(expected[3] and expected[2:] == returned[2:] and _same_address_area(expected, returned))
+
+
+def _same_legal_dong(address, legal_dong):
+    dong = apartment_identity.text(legal_dong).replace(" ", "")
+    return bool(dong and (address[2] == dong or (dong.endswith("리") and address[2].endswith(dong))))
+
+
+def _cached_point_matches_address(record, address, entity):
+    expected = _address_parts(address)
+    matched = _address_parts(record.get("matchedAddress"))
+    parcel = _address_parts(record.get("matchedParcelAddress"))
+    if _exact_address_match(expected, parcel) or _exact_address_match(expected, matched):
+        return True
+    if record.get("coordinateMatchType") == "apartment_keyword":
+        return bool(not expected[3] and parcel[3] and _same_address_area(expected, parcel)
+                    and _same_legal_dong(parcel, entity.get("legalDong")))
+    # Older Kakao rows kept only a road-address alias for the requested parcel.
+    return bool(not record.get("matchedParcelAddress") and expected[3] and matched[3]
+                and _same_address_area(expected, matched)
+                and not expected[2].endswith(("로", "길")) and matched[2].endswith(("로", "길")))
+
+
+def _read_geocode_cache(entity, address):
+    cached = _load_cache()["geocodes"].get(_coordinate_key(address))
+    if not isinstance(cached, dict) or cached.get("address") != address:
+        return None
+    if (cached.get("coordinateMatchType") == "apartment_keyword"
+            and cached.get("entityKey") != entity_id(entity)):
+        return None
+    return cached if _cached_point_matches_address(cached, address, entity) else None
+
+
 def _coordinates_for_entity(entity, address):
     direct = _valid_coordinates(entity.get("latitude"), entity.get("longitude"))
     if direct:
@@ -247,16 +326,18 @@ def _coordinates_for_entity(entity, address):
                 "coordinateMatchType": "entity"}
     key = _coordinate_key(address)
     with _GEOCODE_LOCKS[int(key[:4], 16) % len(_GEOCODE_LOCKS)]:
-        cached = _load_cache()["geocodes"].get(key)
-        if isinstance(cached, dict) and cached.get("address") == address:
+        cached = _read_geocode_cache(entity, address)
+        if cached:
             coordinates = _valid_coordinates(cached.get("latitude"), cached.get("longitude"))
             if coordinates:
                 return {"latitude": coordinates[0], "longitude": coordinates[1],
-                        "matchedAddress": cached.get("matchedAddress") or address,
-                        "coordinateMatchType": "address_cache"}
+                        "matchedAddress": cached["matchedAddress"],
+                        **({"matchedParcelAddress": cached["matchedParcelAddress"]} if cached.get("matchedParcelAddress") else {}),
+                        "coordinateMatchType": cached.get("coordinateMatchType") or "address_cache"}
         coordinates = geocode_address(address) or geocode_apartment_keyword(entity)
         if coordinates:
-            _queue_cache_update("geocodes", key, {"address": address, **coordinates})
+            scoped = {"entityKey": entity_id(entity)} if coordinates.get("coordinateMatchType") == "apartment_keyword" else {}
+            _queue_cache_update("geocodes", key, {"address": address, **scoped, **coordinates})
             _save_if_not_batching()
         return coordinates
 
@@ -282,7 +363,13 @@ def _record_for_entity(entity, records):
                 and legacy.get("address") == entity_address(entity)
                 and legacy.get("address")):
             record = legacy
-    return dict(record) if isinstance(record, dict) else None
+    if not isinstance(record, dict):
+        return None
+    if (_valid_coordinates(record.get("latitude"), record.get("longitude"))
+            and record.get("coordinateMatchType") != "entity"
+            and not _cached_point_matches_address(record, entity_address(entity), entity)):
+        return None
+    return dict(record)
 
 
 def cached_station(entity):
@@ -328,8 +415,8 @@ def cached_coordinates(entity):
     if coordinates:
         return {"latitude": coordinates[0], "longitude": coordinates[1]}
     address = entity_address(entity)
-    cached = _load_cache()["geocodes"].get(_coordinate_key(address)) or {}
-    if address and cached.get("address") == address:
+    cached = _read_geocode_cache(entity, address)
+    if cached:
         coordinates = _valid_coordinates(cached.get("latitude"), cached.get("longitude"))
         if coordinates:
             return {"latitude": coordinates[0], "longitude": coordinates[1]}
@@ -420,137 +507,91 @@ def _request_json(path, params):
 
 
 def geocode_address(address):
-    payload = _request_json("search/address.json", {"query": address, "size": 1})
-    documents = payload.get("documents") or []
-    if not documents:
+    expected = _address_parts(address)
+    if not expected[0] or not expected[3]:
         return None
-    document = documents[0]
-    try:
-        longitude = float(document["x"])
-        latitude = float(document["y"])
-    except (KeyError, TypeError, ValueError):
+    if shared_data.read_only():
+        cached = _read_geocode_cache({}, address) or {}
+        point = _valid_coordinates(cached.get("latitude"), cached.get("longitude"))
+        if not point:
+            raise shared_data.SharedDataError("운영 원본에 확인된 주소 좌표가 없어요.")
+        return {
+            "latitude": point[0], "longitude": point[1],
+            "matchedAddress": cached["matchedAddress"],
+            "matchedParcelAddress": cached.get("matchedParcelAddress") or "",
+        }
+    payload = _request_json("search/address.json", {"query": address, "size": 10})
+    if (payload.get("meta") or {}).get("is_end") is False:
         return None
-    road_address = document.get("road_address") or {}
-    return {
-        "latitude": latitude,
-        "longitude": longitude,
-        "matchedAddress": (
-            road_address.get("address_name")
-            or document.get("address_name")
-            or address
-        ),
-    }
+    points = {}
+    for document in payload.get("documents") or []:
+        if document.get("address_type") in ("REGION", "ROAD"):
+            continue
+        parcel = (document.get("address") or {}).get("address_name") or ""
+        road = (document.get("road_address") or {}).get("address_name") or ""
+        matched = document.get("address_name") or ""
+        if not any(_exact_address_match(expected, _address_parts(value)) for value in (matched, parcel, road)):
+            continue
+        point = _valid_coordinates(document.get("y"), document.get("x"))
+        if point:
+            points[point] = {
+                "latitude": point[0], "longitude": point[1],
+                "matchedAddress": road or matched or parcel,
+                "matchedParcelAddress": parcel,
+            }
+    return next(iter(points.values())) if len(points) == 1 else None
+
+
+def _apartment_place_name(value):
+    return real_estate_search.compact(value).removesuffix("아파트")
 
 
 def geocode_apartment_keyword(entity):
-    """Resolve block-lot and stale jibun addresses by the apartment place name."""
-    query_parts = []
-    seen = set()
-    for value in (
-        entity.get("province"),
-        entity.get("city"),
-        entity.get("district"),
-        entity.get("legalDong"),
-        entity.get("name"),
-    ):
-        value = " ".join(str(value or "").split())
-        key = real_estate_search.compact(value)
-        if value and key not in seen:
-            seen.add(key)
-            query_parts.append(value)
+    """Resolve a block-lot using a unique exact complex name in the same legal-dong."""
     apartment_name = str(entity.get("name") or "").strip()
-    if not apartment_name:
+    legal_dong = str(entity.get("legalDong") or "").strip()
+    if not apartment_name or not legal_dong:
         return None
-    region_parts = []
-    seen_region = set()
-    for value in (entity.get("province"), entity.get("city"), entity.get("district")):
-        value = " ".join(str(value or "").split())
-        key = real_estate_search.compact(value)
-        if value and key not in seen_region:
-            seen_region.add(key)
-            region_parts.append(value)
-    queries = [
-        " ".join(query_parts),
-        " ".join([*region_parts, apartment_name]),
-    ]
-    normalized_block_name = re.sub(
-        r"\bA?(\d+)BL\b",
-        r"\1단지",
-        apartment_name,
-        flags=re.IGNORECASE,
-    )
-    if normalized_block_name != apartment_name:
-        queries.extend((
-            " ".join([*query_parts[:-1], normalized_block_name]),
-            " ".join([*region_parts, normalized_block_name]),
-        ))
-    queries = list(dict.fromkeys(query for query in queries if query))
-    documents = []
-    seen_places = set()
-    for query in queries:
-        payload = _request_json("search/keyword.json", {"query": query, "size": 15})
+    expected = _address_parts(entity_address(entity))
+    if not expected[0] or (not expected[3] and not re.search(r"(?:BL|블록)", entity_address(entity), re.I)):
+        return None
+    names = {_apartment_place_name(name) for name in
+             (apartment_name, entity.get("displayName"), *(entity.get("aliases") or ()))
+             if name and not apartment_identity.phase_conflicts(apartment_name, name)}
+    block_name = re.sub(r"\bA?(\d+)BL\b", r"\1단지", apartment_name, flags=re.IGNORECASE)
+    names.add(_apartment_place_name(block_name))
+    query_prefix = " ".join(dict.fromkeys(
+        str(part).strip() for part in (entity.get("province"), entity.get("district"), legal_dong) if part
+    ))
+    points = {}
+    for name in dict.fromkeys((apartment_name, block_name)):
+        payload = _request_json("search/keyword.json", {"query": f"{query_prefix} {name}", "size": 15})
+        if (payload.get("meta") or {}).get("is_end") is False:
+            return None
         for document in payload.get("documents") or []:
-            place_id = str(document.get("id") or "") or "|".join((
-                str(document.get("place_name") or ""),
-                str(document.get("x") or ""),
-                str(document.get("y") or ""),
-            ))
-            if place_id not in seen_places:
-                seen_places.add(place_id)
-                documents.append(document)
-    name_key = real_estate_search.compact(apartment_name)
-    legal_dong_key = real_estate_search.compact(entity.get("legalDong"))
-    jibun_numbers = set(
-        part for part in re.findall(r"\d+(?:-\d+)?", str(entity.get("jibun") or ""))
-        if part
-    )
-    candidates = []
-    for order, document in enumerate(documents):
-        category = str(document.get("category_name") or "")
-        if not any(
-            label in category
-            for label in ("아파트", "도시형생활주택", "빌라,주택")
-        ):
-            continue
-        place_name = str(document.get("place_name") or "")
-        place_key = real_estate_search.compact(place_name)
-        address_name = str(document.get("address_name") or "")
-        address_key = real_estate_search.compact(address_name)
-        normalized_place = place_key.replace("아파트", "")
-        normalized_name = real_estate_search.compact(normalized_block_name).replace("아파트", "")
-        score = 0
-        if normalized_place == normalized_name:
-            score += 1000
-        elif (
-            len(normalized_name) >= 4
-            and (normalized_name in normalized_place or normalized_place in normalized_name)
-        ):
-            score += 600
-        elif difflib.SequenceMatcher(None, normalized_name, normalized_place).ratio() >= 0.68:
-            score += 600
-        if legal_dong_key and legal_dong_key in address_key:
-            score += 150
-        address_numbers = set(re.findall(r"\d+(?:-\d+)?", address_name))
-        if jibun_numbers and jibun_numbers & address_numbers:
-            score += 400
-        try:
-            longitude = float(document["x"])
-            latitude = float(document["y"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if score < 500:
-            continue
-        candidates.append((score, -order, {
-            "latitude": latitude,
-            "longitude": longitude,
-            "matchedAddress": (
-                document.get("road_address_name")
-                or address_name
-                or apartment_name
-            ),
-            "coordinateMatchType": "apartment_keyword",
-        }))
-    return max(candidates, default=(None, None, None), key=lambda item: item[:2])[2]
+            place = document.get("place_name")
+            if _apartment_place_name(place) not in names or apartment_identity.phase_conflicts(block_name, place):
+                continue
+            category = document.get("category_name") or ""
+            if not any(label in category for label in ("아파트", "도시형생활주택", "빌라,주택")):
+                continue
+            parcel = document.get("address_name") or ""
+            matched = _address_parts(parcel)
+            if not (matched[3] and _same_address_area(expected, matched)):
+                continue
+            if expected[3]:
+                if not _exact_address_match(expected, matched):
+                    continue
+            elif not _same_legal_dong(matched, legal_dong):
+                continue
+            point = _valid_coordinates(document.get("y"), document.get("x"))
+            if point:
+                points[point] = {
+                    "latitude": point[0], "longitude": point[1],
+                    "matchedAddress": document.get("road_address_name") or parcel,
+                    "matchedParcelAddress": parcel, "coordinateMatchType": "apartment_keyword",
+                }
+    return next(iter(points.values())) if len(points) == 1 else None
 
 
 def nearest_subway_station(longitude, latitude):

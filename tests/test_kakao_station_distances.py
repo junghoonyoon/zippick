@@ -65,6 +65,63 @@ class KakaoStationDistancesTest(unittest.TestCase):
             "서울특별시 성동구 성수동1가 721",
         )
 
+    def test_geocode_requires_a_unique_exact_parcel_or_road_address(self):
+        district_center = {
+            "address_type": "REGION", "address_name": "서울 성동구 성수동1가",
+            "x": "127.04", "y": "37.54",
+        }
+        neighbor = {
+            "address_type": "REGION_ADDR", "address_name": "서울 성동구 성수동1가 722",
+            "x": "127.05", "y": "37.55",
+        }
+        correct = {
+            "address_type": "REGION_ADDR",
+            "address_name": "서울 성동구 성수동1가 721",
+            "address": {"address_name": "서울 성동구 성수동1가 721"},
+            "road_address": {"address_name": "서울 성동구 서울숲길 25"},
+            "x": "127.043", "y": "37.544",
+        }
+        with mock.patch.object(kakao_station_distances, "_request_json") as request:
+            self.assertIsNone(kakao_station_distances.geocode_address(district_center["address_name"]))
+            request.assert_not_called()
+            request.return_value = {"documents": [district_center, neighbor, correct]}
+            point = kakao_station_distances.geocode_address(self.entity["address"])
+            self.assertEqual((point["latitude"], point["longitude"]), (37.544, 127.043))
+            self.assertEqual(point["matchedParcelAddress"], correct["address_name"])
+            self.assertEqual(kakao_station_distances.geocode_address(correct["road_address"]["address_name"]), point)
+            request.return_value = {"documents": [district_center, neighbor]}
+            self.assertIsNone(kakao_station_distances.geocode_address(self.entity["address"]))
+            request.return_value = {"documents": [correct, dict(correct, y="37.545")]}
+            self.assertIsNone(kakao_station_distances.geocode_address(self.entity["address"]))
+
+    def test_old_neighborhood_center_never_supplies_map_point_or_station(self):
+        entity = dict(self.entity, address="서울특별시 성동구 성수동1가")
+        self.assertEqual(kakao_station_distances.entity_address(entity), self.entity["address"])
+        old_point = {
+            "address": self.entity["address"], "apartmentName": entity["name"], "status": "ok",
+            "matchedAddress": "서울 성동구 성수동1가", "latitude": 37.54, "longitude": 127.04,
+            "nearestStationName": "잘못 연결된 역", "nearestStationDistance": 200,
+        }
+        kakao_station_distances._merge_records({kakao_station_distances.entity_id(entity): old_point})
+        kakao_station_distances._load_cache()["geocodes"][
+            kakao_station_distances._coordinate_key(self.entity["address"])
+        ] = old_point
+        self.assertIsNone(kakao_station_distances.cached_station(entity))
+        self.assertIsNone(kakao_station_distances.cached_coordinates(entity))
+
+    def test_keyword_result_cannot_transfer_between_apartments_sharing_a_block_address(self):
+        first = dict(self.entity, jibun="BL-1", address="서울특별시 성동구 성수동1가 BL-1")
+        second = dict(first, name="다른아파트")
+        coordinates = {
+            "latitude": 37.544, "longitude": 127.043,
+            "matchedAddress": "서울 성동구 서울숲길 25",
+            "matchedParcelAddress": self.entity["address"], "coordinateMatchType": "apartment_keyword",
+        }
+        with mock.patch.object(kakao_station_distances, "geocode_apartment_keyword", return_value=coordinates):
+            kakao_station_distances._coordinates_for_entity(first, first["address"])
+        self.assertIsNotNone(kakao_station_distances.cached_coordinates(first))
+        self.assertIsNone(kakao_station_distances.cached_coordinates(second))
+
     def test_enrich_entity_combines_geocode_and_nearest_station(self):
         responses = [
             {
@@ -109,6 +166,10 @@ class KakaoStationDistancesTest(unittest.TestCase):
         entity = dict(
             self.entity,
             name="테스트 센트럴자이",
+            province="경기도",
+            district="성남분당구",
+            legalDong="대장동",
+            jibun="BL-1",
             address="경기도 성남분당구 대장동 BL-1",
         )
         with mock.patch.object(
@@ -141,7 +202,7 @@ class KakaoStationDistancesTest(unittest.TestCase):
         self.assertEqual(record["coordinateMatchType"], "apartment_keyword")
 
     def test_no_station_within_radius_is_cached_as_a_distance_lower_bound(self):
-        coordinates = {"latitude": 37.0, "longitude": 127.0, "matchedAddress": "주소"}
+        coordinates = {"latitude": 37.0, "longitude": 127.0, "matchedAddress": self.entity["address"]}
         with mock.patch.object(
             kakao_station_distances,
             "geocode_address",
@@ -166,6 +227,7 @@ class KakaoStationDistancesTest(unittest.TestCase):
             "apartmentId": kakao_station_distances.entity_id(self.entity),
             "apartmentName": "테스트아파트",
             "address": self.entity["address"],
+            "matchedAddress": "서울 성동구 성수동1가 721",
             "status": "ok",
             "source": kakao_station_distances.SOURCE_NAME,
             "fetchedAt": "2026-07-20T00:00:00+00:00",

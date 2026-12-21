@@ -1626,6 +1626,7 @@ def _apartment_station_route(arguments):
         legal_dong,
         jibun,
         identities=identities,
+        allow_semantic=False,
     )
     entity = resolution.get("entity")
     if not entity and resolution.get("status") != "ambiguous":
@@ -3966,6 +3967,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 coordinates = kakao_station_distances.geocode_address(address)
+            except shared_data.SharedDataError as exc:
+                self._json({"found": False, "error": str(exc)}, 503)
+                return
             except kakao_station_distances.KakaoLocalError:
                 _record_operation("externalDataFallbacks")
                 self._json({"found": False, "error": "주소를 지도 좌표로 바꾸지 못했어요."}, 502)

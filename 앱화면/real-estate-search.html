@@ -14655,14 +14655,34 @@
 
     function candidateMapAddress(item) {
       const explicit = String(item.mapAddress || item.address || "").trim();
-      if (explicit) return explicit;
-      return [
-        item.sido || item.province || "",
-        item.city || "",
-        item.sigungu || item.region || item.displayRegion || "",
-        item.legalDong || item.dong || "",
-        item.jibun || "",
-      ].map(value => String(value || "").trim()).filter(Boolean).join(" ");
+      const province = String(item.sido || item.province || "").trim();
+      const region = String(item.sigungu || item.region || item.displayRegion || "").trim();
+      const parcel = [
+        region.startsWith(province + " ") || region === province ? "" : province,
+        item.city && !region.includes(item.city) ? item.city : "",
+        region, item.legalDong || item.dong || "", item.jibun || "",
+      ].filter(Boolean).join(" ");
+      return mapDetailedAddressKey(explicit) ? explicit : parcel || explicit;
+    }
+
+    function mapDetailedAddressKey(address) {
+      const [province, ...rest] = String(address || "").normalize("NFKC").trim().split(/\s+/);
+      const aliases = { 충청북:"충북", 충청남:"충남", 전라북:"전북", 전라남:"전남", 경상북:"경북", 경상남:"경남" };
+      const short = province.replace(/(?:특별자치[시도]|특별시|광역시|[시도])$/, "");
+      const area = aliases[short] || short;
+      if (!/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)$/.test(area)) return "";
+      const detail = rest.join("").replace(/[‐‑‒–—−]/g, "-").replace(/(?:번지)?(?:일원|일대)$/, "");
+      const match = detail.match(/^(.+?(?:로|길|동|가|리|읍|면))((?:산)?\d+(?:-\d+)?)(?:번지)?$/);
+      if (!match) return "";
+      const place = match[1].replace(/^(수원|성남|안양|안산|고양|용인|부천|화성|청주|전주|천안|포항|창원)(?!시)(?=[가-힣]{1,4}구)/, "$1시");
+      return [area, place, parcelIdentityKey(match[2])].join("|");
+    }
+
+    function validMapCoordinates(latitude, longitude) {
+      const lat = Number(latitude), lng = Number(longitude);
+      return lat >= 33 && lat <= 39 && lng >= 124 && lng <= 132
+        ? { latitude:lat, longitude:lng }
+        : null;
     }
 
     function candidateMapLocationKey(item, address = candidateMapAddress(item)) {
@@ -14677,15 +14697,13 @@
     }
 
     function candidateMapCacheKey(item, address = candidateMapAddress(item)) {
-      return `realEstateSearch.mapGeocode.v3:${candidateMapLocationKey(item, address)}`;
+      return `realEstateSearch.mapGeocode.v4:${candidateMapLocationKey(item, address)}`;
     }
 
     function cachedCandidateCoordinates(item, address = candidateMapAddress(item)) {
       try {
         const value = JSON.parse(localStorage.getItem(candidateMapCacheKey(item, address)) || "null");
-        const latitude = Number(value?.latitude);
-        const longitude = Number(value?.longitude);
-        return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+        return validMapCoordinates(value?.latitude, value?.longitude);
       } catch (_) {
         return null;
       }
@@ -15048,7 +15066,7 @@
                       callback([], "ZERO_RESULT");
                       return;
                     }
-                    callback([{ x:coordinates.longitude, y:coordinates.latitude }], "OK");
+                    callback([{ ...coordinates, x:coordinates.longitude, y:coordinates.latitude }], "OK");
                   })
                   .catch(() => callback([], "ERROR"));
               }
@@ -15062,22 +15080,35 @@
       const direct = candidateCoordinates(item);
       if (direct) return Promise.resolve({ item, ...direct });
       const address = candidateMapAddress(item);
-      if (!address) return candidateStationRouteCoordinates(item);
+      const expected = mapDetailedAddressKey(address);
+      const fallback = () => candidateStationRouteCoordinates(item);
+      if (!expected) return fallback();
       const cached = cachedCandidateCoordinates(item, address);
       if (cached) return Promise.resolve({ item, ...cached });
       return new Promise(resolve => {
-        geocoder.addressSearch(address, (results, status) => {
-          if (status !== kakao.maps.services.Status.OK || !results?.length) {
-            candidateStationRouteCoordinates(item).then(resolve);
-            return;
-          }
-          const coordinates = {
-            latitude:Number(results[0].y),
-            longitude:Number(results[0].x),
-          };
-          cacheCandidateCoordinates(item, address, coordinates);
-          resolve({ item, ...coordinates });
-        });
+        const timer = setTimeout(() => resolve(fallback()), 5000);
+        try {
+          geocoder.addressSearch(address, (results, status) => {
+            clearTimeout(timer);
+            if (status !== kakao.maps.services.Status.OK) return resolve(fallback());
+            const matches = new Map();
+            for (const result of results || []) {
+              if (["REGION", "ROAD"].includes(result.address_type)) continue;
+              const addresses = [result.address_name, result.address?.address_name,
+                result.road_address?.address_name, result.matchedAddress, result.matchedParcelAddress];
+              if (!addresses.some(value => mapDetailedAddressKey(value) === expected)) continue;
+              const point = validMapCoordinates(result.y, result.x);
+              if (point) matches.set([point.latitude, point.longitude].join("|"), point);
+            }
+            if (matches.size !== 1) return resolve(fallback());
+            const coordinates = matches.values().next().value;
+            cacheCandidateCoordinates(item, address, coordinates);
+            resolve({ item, ...coordinates });
+          }, { analyze_type:"exact" });
+        } catch (_) {
+          clearTimeout(timer);
+          resolve(fallback());
+        }
       });
     }
 
@@ -16128,15 +16159,18 @@
     }
 
     async function candidateStationRoutePayload(item) {
-      const cacheKey = candidateIdentityKey(item);
+      const cacheKey = candidateStationRouteRequestUrl(item);
       if (candidateStationRoutePayloadCache.has(cacheKey)) {
         return candidateStationRoutePayloadCache.get(cacheKey);
       }
-      const response = await fetch(candidateStationRouteRequestUrl(item));
+      const response = await fetch(cacheKey, { signal:AbortSignal.timeout(8000) });
       const payload = await response.json();
       if (!response.ok || payload?.state !== "ready") {
         throw new Error(payload?.error || "가까운 전철역을 찾지 못했어요.");
       }
+      if (["apartmentId", "kaptCode", "complexNo"].some(field =>
+        item?.[field] && String(item[field]) !== String(payload.apartment?.[field] || "")
+      )) throw new Error("선택한 단지와 위치 자료가 달라요.");
       candidateStationRoutePayloadCache.set(cacheKey, payload);
       return payload;
     }
@@ -16144,12 +16178,10 @@
     async function candidateStationRouteCoordinates(item) {
       try {
         const payload = await candidateStationRoutePayload(item);
-        const latitude = Number(payload?.apartment?.latitude);
-        const longitude = Number(payload?.apartment?.longitude);
-        if (![latitude, longitude].every(Number.isFinite)) return null;
-        item.latitude = latitude;
-        item.longitude = longitude;
-        return { item, latitude, longitude };
+        const coordinates = validMapCoordinates(payload?.apartment?.latitude, payload?.apartment?.longitude);
+        if (!coordinates) return null;
+        Object.assign(item, coordinates);
+        return { item, ...coordinates };
       } catch (_) {
         return null;
       }
@@ -20811,17 +20843,14 @@
       const direct = candidateCoordinates(item);
       if (direct) return direct;
       const address = candidateMapAddress(item);
-      if (!address) return null;
+      if (!mapDetailedAddressKey(address)) return null;
       const cached = cachedCandidateCoordinates(item, address);
       if (cached) return cached;
       const payload = await getJson(`/api/map-geocode?address=${encodeURIComponent(address)}`);
-      const coordinates = payload?.coordinates;
-      const latitude = Number(coordinates?.latitude);
-      const longitude = Number(coordinates?.longitude);
-      if (!payload?.found || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-      const resolved = { latitude, longitude };
-      cacheCandidateCoordinates(item, address, resolved);
-      return resolved;
+      const coordinates = validMapCoordinates(payload?.coordinates?.latitude, payload?.coordinates?.longitude);
+      if (!payload?.found || !coordinates) return null;
+      cacheCandidateCoordinates(item, address, coordinates);
+      return coordinates;
     }
 
     function applyZippickDevelopmentInsight(item, insight) {

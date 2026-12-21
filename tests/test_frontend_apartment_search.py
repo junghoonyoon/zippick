@@ -2901,6 +2901,36 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("leaderSearchJibun", navigation_body)
         self.assertIn("leaderSearchApartmentId", navigation_body)
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for map behavior checks")
+    def test_map_uses_only_the_requested_detail_address(self):
+        self.run_ui_functions(
+            ["parcelIdentityKey", "mapDetailedAddressKey", "validMapCoordinates", "geocodeCandidate"],
+            """
+            const assert = require('node:assert/strict');
+            const candidateCoordinates = () => null;
+            const candidateMapAddress = item => item.address;
+            const cachedCandidateCoordinates = () => null;
+            let cachedCount = 0;
+            const cacheCandidateCoordinates = () => cachedCount++;
+            const candidateStationRouteCoordinates = async () => null;
+            const kakao = { maps:{ services:{ Status:{ OK:"OK" } } } };
+            const coarse = {address_name:"서울 서초구 반포동", address_type:"REGION",
+              y:"37.50514467674", x:"127.013359062646"};
+            const wrong = {address_name:"서울 서초구 반포동 120", y:"37.5", x:"127.01"};
+            const exact = {address_name:"서울 서초구 반포동 12", y:"37.5", x:"127.02"};
+            const geocoder = rows => ({addressSearch(address, callback) { callback(rows, "OK"); }});
+            const selected = {address:"서울특별시 서초구 반포동 0012"};
+            (async () => {
+              const located = await geocodeCandidate(geocoder([coarse, wrong, exact]), kakao, selected);
+              assert.equal(located.longitude, 127.02);
+              assert.equal(await geocodeCandidate(geocoder([coarse, wrong]), kakao, selected), null);
+              assert.equal(await geocodeCandidate(geocoder([exact, {...exact, y:"37.51"}]), kakao, selected), null);
+              assert.equal(await geocodeCandidate(geocoder([coarse]), kakao, {address:coarse.address_name}), null);
+              assert.equal(cachedCount, 1);
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+            """,
+        )
+
     def test_map_geocode_cache_uses_complex_identity_not_only_address(self):
         html = APP_HTML.read_text(encoding="utf-8")
         cache_match = re.search(
@@ -2922,7 +2952,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("item.name || item.apartmentName", cache_body)
         self.assertIn("item.legalDong || item.dong", cache_body)
         self.assertIn("item.jibun", cache_body)
-        self.assertIn("realEstateSearch.mapGeocode.v3", html)
+        self.assertIn("realEstateSearch.mapGeocode.v4", html)
         identity_match = re.search(
             r"function candidateIdentityKey\b(?P<body>.*?)"
             r"\n    function candidatePeerArea",
