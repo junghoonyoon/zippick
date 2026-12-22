@@ -590,3 +590,28 @@ def test_whole_shared_site_references_do_not_apply_to_a_member_or_wrong_parcel()
              "sourceUrl": REGISTER_URL, "buildingFootprintSqm": 17084.88}
     assert evidence.reviewed_shared_coverage(joint, day)["value"] == 16.68
     assert evidence.reviewed_shared_coverage({**joint, "parcelCount": 1}, day) is None
+
+
+def test_registered_block_references_bind_to_their_own_numbered_complex(monkeypatch, tmp_path):
+    import site_far_evidence
+    from redevelopment_planning import identity
+
+    monkeypatch.setattr(shared_data, "cache_path", lambda name: tmp_path / name)
+    archive = site_far_evidence._read(site_far_evidence.PATH, site_far_evidence.stamp(site_far_evidence.PATH))
+    ids = ("41285120457797", "41285120457798")
+    rows = {row["identity"]["apartmentId"]: row for row in archive.values() if row["identity"]["apartmentId"] in ids}
+    assert rows[ids[0]]["proof"]["pk"] != rows[ids[1]]["proof"]["pk"]
+    assert "고풍로 161" in rows[ids[0]]["proof"]["roadAddress"]
+    assert "고풍로 109" in rows[ids[1]]["proof"]["roadAddress"]
+
+    for own_id, other_id in (ids, ids[::-1]):
+        row = rows[own_id]
+        entity = row["identity"]
+        model = {"identity": identity(entity), "status": "identity_unverified"}
+        day = dt.date.fromisoformat(row["checked"])
+        value = site_far_evidence.lookup(entity, model, "identity_unverified", day)
+        assert value and value["value"] == 239.99 and value["affectsScore"] is False
+        assert evidence.reference_only_review(entity)
+
+        changed = {**entity, "apartmentId": other_id}
+        assert site_far_evidence.lookup(changed, {**model, "identity": identity(changed)}, "identity_unverified", day) is None

@@ -45,8 +45,6 @@
       "41590120164353": [200, 300]
     },
     "sites": {
-      "41480120452842": {"apartmentId": "41480120452842", "province": "경기도", "district": "파주시", "legalDong": "다율동", "jibun": "가-"},
-      "41590120429461": {"apartmentId": "41590120429461", "province": "경기도", "district": "화성시", "legalDong": "오산동", "jibun": "BL-7"},
       "11140120136219": {"apartmentId": "11140120136219", "province": "서울특별시", "district": "중구", "legalDong": "필동1가", "jibun": "51-11"},
       "11230120029602": {"apartmentId": "11230120029602", "province": "서울특별시", "district": "동대문구", "legalDong": "청량리동", "jibun": "949"},
       "11380120129947": {"apartmentId": "11380120129947", "province": "서울특별시", "district": "은평구", "legalDong": "진관동", "jibun": "135"},
@@ -60,7 +58,9 @@
       "28185120385060": {"apartmentId": "28185120385060", "province": "인천광역시", "district": "연수구", "legalDong": "동춘동", "jibun": "가-"},
       "28185120385061": {"apartmentId": "28185120385061", "province": "인천광역시", "district": "연수구", "legalDong": "동춘동", "jibun": "가-"},
       "28185120387319": {"apartmentId": "28185120387319", "province": "인천광역시", "district": "연수구", "legalDong": "동춘동", "jibun": "가-"},
+      "28260120441292": {"apartmentId": "28260120441292", "province": "인천광역시", "district": "서구", "legalDong": "가정동", "jibun": "가-"},
       "28260120441539": {"apartmentId": "28260120441539", "province": "인천광역시", "district": "서구", "legalDong": "가정동", "jibun": "가-"},
+      "28260120444196": {"apartmentId": "28260120444196", "province": "인천광역시", "district": "서구", "legalDong": "가정동", "jibun": "가-"},
       "28260120446838": {"apartmentId": "28260120446838", "province": "인천광역시", "district": "서구", "legalDong": "백석동", "jibun": "가-"},
       "28260120446839": {"apartmentId": "28260120446839", "province": "인천광역시", "district": "서구", "legalDong": "백석동", "jibun": "가-"},
       "41113120446718": {"apartmentId": "41113120446718", "province": "경기도", "district": "수원권선구", "legalDong": "당수동", "jibun": "가-"},
@@ -70,9 +70,13 @@
       "41220120429487": {"apartmentId": "41220120429487", "province": "경기도", "district": "평택시", "legalDong": "합정동", "jibun": "가-"},
       "41220120433795": {"apartmentId": "41220120433795", "province": "경기도", "district": "평택시", "legalDong": "지제동", "jibun": "가-"},
       "41220120446607": {"apartmentId": "41220120446607", "province": "경기도", "district": "평택시", "legalDong": "동삭동", "jibun": "가-"},
+      "41220120457938": {"apartmentId": "41220120457938", "province": "경기도", "district": "평택시", "legalDong": "화양리", "jibun": "화양리 가-"},
       "41285120414767": {"apartmentId": "41285120414767", "province": "경기도", "district": "고양일산동구", "legalDong": "식사동", "jibun": "가-"},
+      "41285120432633": {"apartmentId": "41285120432633", "province": "경기도", "district": "고양일산동구", "legalDong": "식사동", "jibun": "가-"},
       "41285120450271": {"apartmentId": "41285120450271", "province": "경기도", "district": "고양일산동구", "legalDong": "장항동", "jibun": "가-4"},
       "41285120450272": {"apartmentId": "41285120450272", "province": "경기도", "district": "고양일산동구", "legalDong": "장항동", "jibun": "가-5"},
+      "41285120457797": {"apartmentId": "41285120457797", "province": "경기도", "district": "고양일산동구", "legalDong": "풍동", "jibun": "가-"},
+      "41285120457798": {"apartmentId": "41285120457798", "province": "경기도", "district": "고양일산동구", "legalDong": "풍동", "jibun": "가-"},
       "41360100008799": {"apartmentId": "41360100008799", "province": "경기도", "district": "남양주시", "legalDong": "양지리", "jibun": "양지리 111-2"},
       "41360100053058": {"apartmentId": "41360100053058", "province": "경기도", "district": "남양주시", "legalDong": "오남리", "jibun": "오남리 315-1"},
       "41461100254891": {"apartmentId": "41461100254891", "province": "경기도", "district": "용인처인구", "legalDong": "양지리", "jibun": "양지리 594-3"},
@@ -83,10 +87,19 @@
       "41465120374527": {"apartmentId": "41465120374527", "province": "경기도", "district": "용인수지구", "legalDong": "동천동", "jibun": "가-"},
       "41465120388809": {"apartmentId": "41465120388809", "province": "경기도", "district": "용인수지구", "legalDong": "동천동", "jibun": "BL-"},
       "41465120432505": {"apartmentId": "41465120432505", "province": "경기도", "district": "용인수지구", "legalDong": "동천동", "jibun": "가-"},
+      "41480120452842": {"apartmentId": "41480120452842", "province": "경기도", "district": "파주시", "legalDong": "다율동", "jibun": "가-"},
       "41570120400705": {"apartmentId": "41570120400705", "province": "경기도", "district": "김포시", "legalDong": "신곡리", "jibun": "신곡리 가-"},
       "41570120414718": {"apartmentId": "41570120414718", "province": "경기도", "district": "김포시", "legalDong": "태리", "jibun": "태리 가-"},
       "41570120451411": {"apartmentId": "41570120451411", "province": "경기도", "district": "김포시", "legalDong": "신곡리", "jibun": "신곡리 가-"},
-      "41590120164353": {"apartmentId": "41590120164353", "province": "경기도", "district": "화성시", "legalDong": "능동", "jibun": "1066-8"}
+      "41590120164353": {"apartmentId": "41590120164353", "province": "경기도", "district": "화성시", "legalDong": "능동", "jibun": "1066-8"},
+      "41590120429461": {"apartmentId": "41590120429461", "province": "경기도", "district": "화성시", "legalDong": "오산동", "jibun": "BL-7"},
+      "zippick:molit:28177:3c82c88e8125ea44": {"apartmentId": "zippick:molit:28177:3c82c88e8125ea44", "province": "인천광역시", "district": "미추홀구", "legalDong": "숭의동", "jibun": "가-"},
+      "zippick:molit:28290:14fdcac986d2ea5d": {"apartmentId": "zippick:molit:28290:14fdcac986d2ea5d", "province": "인천광역시", "district": "서구", "legalDong": "불로동", "jibun": "가-"},
+      "zippick:molit:28290:78c9041aa6029d17": {"apartmentId": "zippick:molit:28290:78c9041aa6029d17", "province": "인천광역시", "district": "서구", "legalDong": "마전동", "jibun": "가-"},
+      "zippick:molit:41220:345886af59df7890": {"apartmentId": "zippick:molit:41220:345886af59df7890", "province": "경기도", "district": "평택시", "legalDong": "현덕면 화양리", "jibun": "BL-9-2BL"},
+      "zippick:molit:41220:7ba563a83b9ae57c": {"apartmentId": "zippick:molit:41220:7ba563a83b9ae57c", "province": "경기도", "district": "평택시", "legalDong": "현덕면 화양리", "jibun": "가-"},
+      "zippick:molit:41220:8b299e1bb27cb9d9": {"apartmentId": "zippick:molit:41220:8b299e1bb27cb9d9", "province": "경기도", "district": "평택시", "legalDong": "현덕면 화양리", "jibun": "가-"},
+      "zippick:molit:41220:a78728b24eb5846e": {"apartmentId": "zippick:molit:41220:a78728b24eb5846e", "province": "경기도", "district": "평택시", "legalDong": "현덕면 운정리", "jibun": "BL-6-2BL"}
     }
   },
   "sites": {
