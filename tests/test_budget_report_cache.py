@@ -153,3 +153,35 @@ def test_budget_report_bundle_does_not_prepare_chart_series(monkeypatch):
     server._update_budget_job_verified_result("job", payload)
     assert chart_calls == []
     assert server.BUDGET_JOBS["job"]["verifiedResult"]["verifiedResultReady"] is True
+
+
+def test_recent_building_never_crosses_trade_parcel_or_refresh(monkeypatch):
+    monkeypatch.setattr(cache, "_RECENT", OrderedDict())
+    version = ["current"]
+    monkeypatch.setattr(shared_data, "data_revision", lambda: version[0])
+    monkeypatch.setattr(cache.apartment_reconstruction, "revision", lambda: "v1")
+    trade = dict(apartmentId="1", legalDong="동", jibun="1", latestDealDate="2026-06-01",
+                 latestDealExclusiveArea=59.7, latestDealPriceEok=9.0, priceIdentityVerified=True)
+    report = {**trade, "reconstructionConditions": {"status":"ready"}, "cash":9}
+    cache.remember_building(report, "current", "v1")
+    assert "cash" not in cache.recent_building(trade)
+    for field, value in dict(apartmentId="2", jibun="2", latestDealExclusiveArea=84.9, latestDealPriceEok=9.1).items():
+        assert cache.recent_building({**trade,field:value}) is None
+    version[0] = "new"
+    assert cache.recent_building(trade) is None
+
+
+def test_indexed_neighbors_keep_cross_border_and_unknown_location(monkeypatch):
+    import report_price_comparison as peers
+    target = dict(district="갑구",legalDong="동",jibun="1",households=800,approvedAt="2000",
+                  latitude=37.51999,longitude=127.01999)
+    across = {**target, "district":"을구", "latitude":37.52001, "longitude":127.02001}
+    missing = {**target, "jibun":"3", "latitude":None,"longitude":None}
+    far = {**target, "jibun":"4", "latitude":36.5}
+    monkeypatch.setattr(peers.kakao_station_distances, "_load_cache", lambda:{"records":{},"geocodes":{}})
+    master = [target,across,missing,far]
+    monkeypatch.setattr(peers.real_estate_search, "APARTMENT_MASTER", master)
+    expected = peers._candidates(target,peers.PEER_TIERS[0])
+    assert [r for r,distance in expected] == [missing,across]
+    monkeypatch.setattr(peers.real_estate_search, "APARTMENT_MASTER", master + [far]*210)
+    assert peers._candidates(target,peers.PEER_TIERS[0]) == expected

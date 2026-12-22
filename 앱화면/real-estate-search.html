@@ -6751,7 +6751,7 @@
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
     const CANDIDATE_RESULT_SCHEMA_VERSION = 18;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
-    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v36.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
+    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v37.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
       Object.keys(localStorage)
@@ -7054,11 +7054,12 @@
       // 이전 화면 상태도 화면에 표시한 구매력과 다른 후보를 되살리면 안 된다.
       if (!budgetPayloadUsesCurrentCandidateSchema(data)) return true;
       if (displayedBudget > 0 && Math.abs(displayedBudget - candidateBudget) > .01) return true;
-      return !budgetResultsReady(data) || budgetRowsForAnalysis(data).some(locationScoreNeedsRefresh);
+      return !budgetResultsReady(data) || budgetRowsForAnalysis(data).some(row => (!data.pagedReports || row.budgetReportPrepared) && locationScoreNeedsRefresh(row));
     }
 
     function locationScoreRefreshPayload(item) {
       return {
+        fromBudgetReport:item?.budgetReportRequired === true,
         apartmentId:item?.apartmentId || "",
         kaptCode:item?.kaptCode || "",
         complexNo:item?.complexNo || "",
@@ -7412,8 +7413,8 @@
     function writeBudgetBrowserCache(key, data) {
       if (!key || !data.reportRevision || data.browserCacheHit || !budgetResultsReady(data)
           || data.livePriceError || !budgetPayloadSupportsNearbyRegions(data)
-          || budgetRowsForAnalysis(data).some(row => row.priceDataCollection?.sourceRevision !== data.reportRevision
-            || ["stale","connection_error","loading"].includes(row.reconstructionConditions?.status))) return;
+          || budgetRowsForAnalysis(data).some(row => (!data.pagedReports || row.budgetReportPrepared) && (row.priceDataCollection?.sourceRevision !== data.reportRevision
+            || ["stale","connection_error","loading"].includes(row.reconstructionConditions?.status)))) return;
       try {
         completedBudgetSnapshot = {key, revision:data.reportRevision, version:data.budgetVersion, at:Date.now(),
           json:JSON.stringify(compactBudgetResult(data))};
@@ -16663,6 +16664,13 @@
     function setCandidateViewMode(mode, options = {}) {
       const nextMode = mode === "map" ? "map" : "list";
       const openingMap = nextMode === "map";
+      if (openingMap && currentBudgetData?.pagedReports && candidateMapOrigin === "budget") {
+        const pending = pendingBudgetRows(currentBudgetData.mapCandidates || []);
+        if (pending.length) {
+          void prepareBudgetPage(currentBudgetData, pending, {openMap:options});
+          return;
+        }
+      }
       if (openingMap && candidateViewMode !== "map") {
         candidateMapReturnScrollY = window.scrollY;
         candidateMapTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -17040,7 +17048,13 @@
     }
 
     function sortCandidateRows(rows, sortKey, budgetEok) {
-      if (sortKey === "recommended") return shortlistCandidateRows(rows, budgetEok);
+      if (sortKey === "recommended") {
+        // Keep the order of the complete, scored search stable as each page opens.
+        if (rows.every(row => Number.isInteger(row.budgetListRank))) {
+          return [...rows].sort((a, b) => a.budgetListRank - b.budgetListRank);
+        }
+        return shortlistCandidateRows(rows, budgetEok);
+      }
       const latestComparablePrice = row => {
         const price = Number(
           row.latestDealPriceEok ||
@@ -30069,11 +30083,56 @@
       </div>`;
     }
 
+    function pendingBudgetRows(rows) {
+      return rows.filter(row => !row.budgetReportPrepared || !budgetCandidateReportReady(row));
+    }
+
+    async function prepareBudgetPage(data, pending, options = {}) {
+      if (budgetSearchController || currentBudgetData !== data) return;
+      const controller = new AbortController();
+      budgetSearchController = controller;
+      const scroll = window.scrollY;
+      const more = options.loadMore && budgetResultEl.querySelector("[data-candidate-load-more]");
+      if (more) {
+        more.disabled = true;
+        more.innerHTML = spinnerHtml("small") + " 다음 단지 리포트를 준비하고 있어요";
+      } else {
+        conditionAnalysisPanel.innerHTML = budgetEnrichmentHtml("final_rank") + '<button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>';
+        setConditionStage("analysis", false);
+      }
+      const current = () => budgetSearchController === controller && currentBudgetData === data;
+      try {
+        await prepareBudgetCardsForReveal(data, controller, pending);
+        if (!current() || controller.signal.aborted) return;
+        if (pendingBudgetRows(pending).length) throw new Error("incomplete page");
+        budgetSearchController = null;
+        if (options.openMap) {
+          setConditionStage("results", false);
+          setCandidateViewMode("map", options.openMap);
+        } else {
+          renderBudgetCandidates(data, options);
+          if (more) window.scrollTo(0, scroll);
+          if (options.focusKey) focusBudgetCandidateResult(options.focusKey);
+        }
+        saveRefreshPageState();
+      } catch (error) {
+        if (!current()) return;
+        if (more) {
+          candidateVisibleCount = data.visibleCandidates.length;
+          more.disabled = false;
+          more.textContent = "다음 단지를 불러오지 못했어요. 다시 시도";
+        } else if (controller.signal.aborted) {
+          if (conditionStage === "analysis") setConditionStage("results", false);
+        } else {
+          conditionAnalysisPanel.innerHTML = `<div class="empty"><p role="status">${esc(error?.error || "리포트를 불러오지 못했어요. 다시 검색해 주세요.")}</p>${budgetSearchRetryHtml()}</div>`;
+        }
+      } finally {
+        if (budgetSearchController === controller) budgetSearchController = null;
+      }
+    }
+
     function renderBudgetCandidates(data, options = {}) {
       if (!budgetResultsReady(data)) return;
-      document.body.classList.remove("candidate-sort-sheet-open");
-      removeCandidateMapPortal();
-      resetCandidateMap();
       const scoreDataReady = data.candidateScoreDataReady !== false;
       const activeSort = !scoreDataReady && ["recommended", "location_score", "flow_best", "region_strong"].includes(budgetSort)
         ? "budget_near" : budgetSort;
@@ -30104,6 +30163,16 @@
         allSortedRows.length,
       );
       const rows = allSortedRows.slice(0, candidateVisibleCount);
+      if (data.pagedReports) {
+        const pending = pendingBudgetRows(candidateViewMode === "map" ? allSortedRows : rows);
+        if (pending.length) {
+          void prepareBudgetPage(data, pending, options);
+          return;
+        }
+      }
+      document.body.classList.remove("candidate-sort-sheet-open");
+      removeCandidateMapPortal();
+      resetCandidateMap();
       const resultCount = filteredRows.length;
       const policyExcludedCount = excludedRows.length
         ? Number(data.policyExcludedCount || excludedRows.length)
@@ -30232,7 +30301,7 @@
           candidateVisibleCount,
           Math.ceil((targetIndex + 1) / CANDIDATE_PAGE_SIZE) * CANDIDATE_PAGE_SIZE,
         );
-        renderBudgetCandidates(currentBudgetData, { preserveSelection:true });
+        renderBudgetCandidates(currentBudgetData, { preserveSelection:true, focusKey:targetKey });
         targetCard = budgetResultEl.querySelector(`.budget-candidate[data-candidate-key="${CSS.escape(targetKey)}"]`);
       }
       if (!targetCard) return false;
@@ -30273,18 +30342,30 @@
       ])].filter(row => candidateHasVerifiedSelectedArea(row) && candidateWithinBudgetRange(row, data.budgetEok));
     }
 
+    function initializeBudgetPages(data) {
+      if (data.pagedReports || !data.allMatches || candidateViewMode === "map") return;
+      const rows = budgetRowsForAnalysis(data);
+      if (rows.length <= CANDIDATE_PAGE_SIZE) return;
+      const ranked = shortlistCandidateRows(rows, data.budgetEok);
+      if (ranked.length !== rows.length) return;
+      ranked.forEach((row, index) => { row.budgetListRank = index; });
+      data.pagedReports = true;
+    }
+
     function budgetResultsReady(data) {
       return data?.budgetReportsPrepared === true && !data.enrichmentPending && !data.initialStage
         && data.candidateScoreDataReady !== false && !data.error
         // 차트는 사용자가 요청하는 별도 조회다. 차트 조회 중이거나 실패해도
         // 이미 준비된 후보 점수와 리포트는 표시할 수 있다.
-        && budgetRowsForAnalysis(data).every(row => row.budgetReportPrepared && budgetCandidateReportReady(row));
+        && budgetRowsForAnalysis(data).every(row => (data.pagedReports && row.budgetListRank >= CANDIDATE_PAGE_SIZE)
+          || (row.budgetReportPrepared && budgetCandidateReportReady(row)));
     }
 
-    async function prepareBudgetCardsForReveal(data, controller) {
+    async function prepareBudgetCardsForReveal(data, controller, requested = null) {
       const { signal } = controller;
       const isCurrent = () => !signal.aborted && budgetSearchController === controller;
-      const rows = budgetRowsForAnalysis(data);
+      const rows = requested || budgetRowsForAnalysis(data).filter(row =>
+        !data.pagedReports || row.budgetListRank < CANDIDATE_PAGE_SIZE);
       let nextIndex = 0;
       let checked = 0;
       const showProgress = () => updateBudgetEnrichmentProgress("final_rank", false, {
@@ -30346,7 +30427,7 @@
         }
       };
       await Promise.all([
-        ...Array.from({ length:Math.min(data.preparedCount ? 6 : 2, rows.length) }, prepare),
+        ...Array.from({ length:Math.min(data.pagedReports ? 2 : data.preparedCount ? 6 : 2, rows.length) }, prepare),
         enrichOptionalBudgetLinks(data, signal),
         enrichNewsCatalysts(rows, () => {}, AbortSignal.any([signal, AbortSignal.timeout(15000)])),
       ]);
@@ -30558,6 +30639,7 @@
           candidateMapOrigin = "budget";
           candidateViewMode = "map";
         }
+        initializeBudgetPages(data);
         if (!await revealBudgetCandidatesTogether(data, controller)) return;
         if (cacheKey) writeBudgetBrowserCache(cacheKey, data);
         trackEvent("budget_search_completed", {
@@ -31396,6 +31478,8 @@
         trigger?.focus();
         return;
       }
+      if (budgetSearchController && currentBudgetData?.pagedReports && event.target.closest(
+          "[data-candidate-filter],[data-candidate-sort-option],[data-additional-funding-toggle],[data-policy-excluded-toggle]")) return;
       const candidateFilter = event.target.closest("[data-candidate-filter]");
       if (candidateFilter && currentBudgetData) {
         const filter = candidateFilter.dataset.candidateFilter;
@@ -31551,8 +31635,9 @@
       }
       const candidateLoadMore = event.target.closest("[data-candidate-load-more]");
       if (candidateLoadMore && currentBudgetData) {
+        if (budgetSearchController) return;
         candidateVisibleCount += CANDIDATE_PAGE_SIZE;
-        renderBudgetCandidates(currentBudgetData, { preserveSelection:true });
+        renderBudgetCandidates(currentBudgetData, { preserveSelection:true, loadMore:true });
         return;
       }
       const additionalFundingToggle = event.target.closest("[data-additional-funding-toggle]");
@@ -32350,6 +32435,7 @@
         region:region || "",
       });
       contextParams.forEach((value, key) => params.set(key, value));
+      if (requireFull) params.set("budget_report", "1");
       if (context?.legalDong) params.set("legal_dong", context.legalDong);
       if (context?.jibun) params.set("jibun", context.jibun);
       if (context?.apartmentId) params.set("apartment_id", context.apartmentId);

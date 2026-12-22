@@ -354,6 +354,7 @@ def raw_signals(
     area_label="",
     transactions=None,
     entity=None,
+    monthly_cache=None,
 ):
     """단지 하나의 시그널 원자료. leaderGap은 후보군 레벨에서 채운다."""
     if transactions is None:
@@ -369,6 +370,8 @@ def raw_signals(
         }
         if entity is not None:
             loader_kwargs["entity"] = entity
+        if monthly_cache is not None:
+            loader_kwargs["monthly_cache"] = monthly_cache
         transactions = transaction_loader(
             name,
             **loader_kwargs,
@@ -720,13 +723,14 @@ def _district_entity_signals(region, province=""):
     if cache_key in _DISTRICT_ENTITY_SIGNALS_CACHE:
         return _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key]
     pairs = []
+    monthly_cache = {}
     entities = _one_district_province(_district_leader_index().get(region_key, []), region, province)
     for entity in entities[:_DISTRICT_BENCHMARK_LIMIT]:
         try:
             signals = raw_signals(
                 entity.get("name", ""),
                 region=region_key,
-                entity=entity,
+                entity=entity, monthly_cache=monthly_cache,
             )
         except Exception:
             continue
@@ -756,12 +760,13 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
     )[:candidate_limit]
 
     pairs = []
+    monthly_cache = {}
     for entity in entities:
         try:
             signals = raw_signals(
                 entity.get("name", ""),
                 region=region_key,
-                entity=entity,
+                entity=entity, monthly_cache=monthly_cache,
             )
         except Exception:
             continue
@@ -1155,6 +1160,29 @@ def _absolute_leader(
     return result
 
 
+_LEADER_GROUPS_LOCK = threading.Lock()
+_LEADER_GROUPS = None
+
+
+def _leader_groups():
+    global _LEADER_GROUPS
+    master = real_estate_search.APARTMENT_MASTER
+    with _LEADER_GROUPS_LOCK:
+        if _LEADER_GROUPS is not None and _LEADER_GROUPS[0] is master:
+            return _LEADER_GROUPS[1]
+        groups = {}
+        for entity in master:
+            region = real_estate_search.compact(entity.get("district"))
+            if not region or entity.get("aggregate") or entity.get("status"):
+                continue
+            groups.setdefault((region, ""), []).append(entity)
+            dong = real_estate_search.compact(entity.get("legalDong"))
+            if dong:
+                groups.setdefault((region, dong), []).append(entity)
+        _LEADER_GROUPS = (master, groups)
+        return groups
+
+
 def _absolute_leader_uncached(
     region,
     legal_dong="",
@@ -1163,20 +1191,7 @@ def _absolute_leader_uncached(
 ):
     region_key = real_estate_search.compact(region)
     legal_dong_key = real_estate_search.compact(legal_dong)
-    entities = []
-    for entity in real_estate_search.APARTMENT_MASTER:
-        if (
-            entity.get("aggregate")
-            or entity.get("status")
-            or not region_key
-            or real_estate_search.compact(entity.get("district")) != region_key
-            or (
-                legal_dong_key
-                and real_estate_search.compact(entity.get("legalDong")) != legal_dong_key
-            )
-        ):
-            continue
-        entities.append(entity)
+    entities = _leader_groups().get((region_key, legal_dong_key), [])
     entities = _one_district_province(entities, region, province)
     if not entities:
         return None, None, None

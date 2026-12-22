@@ -7,6 +7,7 @@
 """
 
 import collections
+import threading
 from contextvars import ContextVar
 import datetime
 import statistics
@@ -97,16 +98,21 @@ def _approved_year(entity):
         return None
 
 
-def _entity_coordinates(entity):
+def _entity_coordinates(entity, snapshot=None):
     direct = kakao_station_distances._valid_coordinates(entity.get("latitude"), entity.get("longitude"))
     if direct:
         return direct
-    cached = kakao_station_distances.cached_station(entity) or {}
+    if snapshot is None:
+        cached = kakao_station_distances.cached_station(entity) or {}
+    else:
+        record = kakao_station_distances._record_for_entity(entity, snapshot.get("records", {}))
+        cached = kakao_station_distances._station_from_record(record) or {}
     coordinates = kakao_station_distances._valid_coordinates(cached.get("latitude"), cached.get("longitude"))
     if coordinates:
         return coordinates
     address = kakao_station_distances.entity_address(entity)
-    geocode = kakao_station_distances._load_cache().get("geocodes", {}).get(
+    cache = snapshot if snapshot is not None else kakao_station_distances._load_cache()
+    geocode = cache.get("geocodes", {}).get(
         kakao_station_distances._coordinate_key(address), {})
     if address and geocode.get("address") == address:
         return kakao_station_distances._valid_coordinates(geocode.get("latitude"), geocode.get("longitude"))
@@ -244,16 +250,55 @@ def _matches_tier(target, entity, tier):
     return "yearGap" not in tier or bool(year and abs(year - target_year) <= tier["yearGap"])
 
 
+_GEOGRAPHY = None
+_GEOGRAPHY_LOCK = threading.Lock()
+
+
+def _nearby_pool(district, dong, coordinates, nearby):
+    """Keep source order, then apply the original exact distance and tier checks."""
+    global _GEOGRAPHY
+    master = real_estate_search.APARTMENT_MASTER
+    if len(master) < 200:
+        return master
+    revision = kakao_station_distances.cache_revision()
+    with _GEOGRAPHY_LOCK:
+        if _GEOGRAPHY is None or _GEOGRAPHY[0] is not master or _GEOGRAPHY[1] != revision:
+            districts, cells, missing = {}, {}, {}
+            snapshot = kakao_station_distances._load_cache()
+            for i, entity in enumerate(master):
+                if entity.get("aggregate") or entity.get("status"):
+                    continue
+                d = real_estate_search.compact(entity.get("district"))
+                districts.setdefault(d, []).append(i)
+                point = _entity_coordinates(entity, snapshot)
+                if point:
+                    cells.setdefault((int(point[0]*50), int(point[1]*50)), []).append(i)
+                else:
+                    missing.setdefault((d, real_estate_search.compact(entity.get("legalDong"))), []).append(i)
+            _GEOGRAPHY = master, revision, districts, cells, missing
+        _, _, districts, cells, missing = _GEOGRAPHY
+    if not nearby or not coordinates:
+        return (master[i] for i in districts.get(district, ()))
+    # In Korea a 0.02 degree cell spans over 1 km on both axes. Include adjacent
+    # cells across district borders plus same-dong records without coordinates.
+    y, x = (int(value*50) for value in coordinates)
+    indices = list(missing.get((district, dong), ()))
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            indices.extend(cells.get((y+dy, x+dx), ()))
+    return (master[i] for i in sorted(indices))
+
+
 def _candidates(target, tier):
     """가격은 보지 않고 위치·규모·연식으로 비교 후보를 고른다."""
     target_households = int(target.get("households") or 0)
     target_year = _approved_year(target)
     district = real_estate_search.compact(target.get("district"))
     dong = real_estate_search.compact(target.get("legalDong"))
-    target_located = _entity_coordinates(target) is not None
+    target_located = _entity_coordinates(target)
     own_key = _physical_key(target)
     seen, found = {own_key}, []
-    for entity in real_estate_search.APARTMENT_MASTER:
+    for entity in _nearby_pool(district, dong, target_located, tier["key"] == "nearby"):
         key = _physical_key(entity)
         if key in seen or entity.get("aggregate") or entity.get("status") or not _matches_tier(target, entity, tier):
             continue

@@ -2854,7 +2854,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("setCandidateMapDetailOpen(false)", body)
         self.assertIn('setCandidateViewMode("list")', body)
         self.assertIn("candidateVisibleCount = Math.max(", body)
-        self.assertIn("renderBudgetCandidates(currentBudgetData, { preserveSelection:true });", body)
+        self.assertIn("renderBudgetCandidates(currentBudgetData, { preserveSelection:true, focusKey:targetKey });", body)
         self.assertIn('targetCard.scrollIntoView({ behavior:"smooth", block:"center" });', body)
         self.assertIn("targetCard.focus({ preventScroll:true });", body)
         self.assertIn("focusBudgetCandidateResult(signalPeer.dataset.signalPeerKey);", html)
@@ -3233,7 +3233,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             2,
         )
         self.assertIn("policyExcludedCandidates: excludedRows", body)
-        self.assertIn("realEstateSearch.budgetCandidates.v36", html)
+        self.assertIn("realEstateSearch.budgetCandidates.v37", html)
         self.assertIn("budgetPayloadUsesCurrentLocationScoreFormula(data)", html)
 
     def test_completed_no_trade_state_is_not_rendered_as_still_checking(self):

@@ -1895,10 +1895,15 @@ def _matches_transaction(row, item, name, allow_relocated=False, transaction_law
 def _matching_transactions(rows, name, area_label, lookback_months, monthly):
     matches = []
     seen = set()
+    months = _deal_months(lookback_months)
     for row in apartment_transaction_addresses.trade_rows(rows):
+        # Repeated trades at one parcel usually have identical identity fields.
+        # Reviewed building/area exceptions also depend on the trade itself.
+        identities = {}
+        by_trade = bool(row.get("parcelBuildings") or row.get("transactionBuildingNumbers"))
         source_lawd_cd = _row_lawd_cd(row)
         for lawd_cd in related_lawd_codes(source_lawd_cd):
-            for deal_ymd in _deal_months(lookback_months):
+            for deal_ymd in months:
                 items = monthly.get((lawd_cd, deal_ymd), [])
                 relocated = lawd_cd != source_lawd_cd
                 candidates = (
@@ -1920,12 +1925,13 @@ def _matching_transactions(rows, name, area_label, lookback_months, monthly):
                         continue
                     if not _matches_area(item, area_label):
                         continue
-                    if not _matches_transaction(
-                        row,
-                        item,
-                        name,
-                        allow_relocated=relocated, transaction_lawd_cd=lawd_cd,
-                    ):
+                    identity = (lawd_cd, item.get("transactionKind"), item.get("apartment"),
+                                item.get("legalDong"), item.get("jibun"), item.get("buildingDong"))
+                    if by_trade or identity not in identities:
+                        identities[identity] = _matches_transaction(
+                            row, item, name, allow_relocated=relocated, transaction_lawd_cd=lawd_cd,
+                        )
+                    if not identities[identity]:
                         continue
                     key = (
                         item.get("apartment"),

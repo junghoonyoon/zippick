@@ -21,6 +21,43 @@ _LOCK = threading.Lock()
 _REPORTS = OrderedDict()
 _HINTS = OrderedDict()
 _STATE = {"ready": 0, "warming": False}
+_BUSY_UNTIL = 0.
+_RECENT = OrderedDict()
+
+
+def prefer_interactive(seconds=4):
+    """Yield background work to an active page request."""
+    global _BUSY_UNTIL
+    with _LOCK:
+        _BUSY_UNTIL = max(_BUSY_UNTIL, time.monotonic() + seconds)
+
+
+def _trade_key(row):
+    return tuple(str(row.get(field) or "") for field in (
+        "apartmentId", "legalDong", "jibun", "latestDealDate", "latestDealExclusiveArea", "latestDealPriceEok"))
+
+
+def remember_building(report, source, model):
+    key = _trade_key(report)
+    if not all(key) or not report.get("priceIdentityVerified") or not report.get("reconstructionConditions"):
+        return
+    facts = {k: report.get(k) for k in ("reconstructionConditions", "futureTransformation", "plannedRail", "lifestyleChange")}
+    if (facts["futureTransformation"] or {}).get("status") == "error":
+        return
+    with _LOCK:
+        _RECENT[key] = time.monotonic(), source, model, facts
+        _RECENT.move_to_end(key)
+        while len(_RECENT) > 64:
+            _RECENT.popitem(last=False)
+
+
+def recent_building(row):
+    with _LOCK:
+        entry = _RECENT.get(_trade_key(row))
+    if entry and time.monotonic() - entry[0] < 30 and entry[1] == shared_data.data_revision() and entry[2] == apartment_reconstruction.revision():
+        return entry[3]
+    return None
+
 _FIELDS = ("name", "region", "apartmentId", "kaptCode", "complexNo", "legalDong", "jibun",
            "households", "latestDealPriceEok", "areaLabel")
 
@@ -144,6 +181,12 @@ def warm_loop(directory, build, leader, extras):
         remember(dict(zip(_FIELDS, key)) for key in reversed(_recent_areas(directory)))
     except OSError:
         LOG.warning("Recent catalog entries changed during startup")
+    # Build the shared geometry tree even if the first query interrupts prewarming.
+    try:
+        import living_area_metro
+        living_area_metro.spatial_index()
+    except Exception:
+        LOG.exception("Cannot prepare spatial index")
     indexed = None
     while True:
         try:
@@ -168,6 +211,8 @@ def warm_loop(directory, build, leader, extras):
                 _STATE.update(warming=True)
             started = time.monotonic()
             for key in keys:
+                while _BUSY_UNTIL > time.monotonic():
+                    time.sleep(.4)
                 if version[:2] != (datetime.date.today(), shared_data.market_revision()):
                     break
                 try:

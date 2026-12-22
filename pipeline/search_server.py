@@ -1607,6 +1607,8 @@ def _apartment_location_score(arguments, *, prepared=None):
     if latitude and longitude:
         row["latitude"] = latitude
         row["longitude"] = longitude
+    if prepared is None and arguments.get("fromBudgetReport") is True:
+        prepared = budget_report_cache.recent_building(row)
     if prepared is not None:
         for field in ("lifestyleChange", "plannedRail", "futureTransformation", "reconstructionConditions"):
             row[field] = prepared.get(field)
@@ -3940,6 +3942,7 @@ class Handler(BaseHTTPRequestHandler):
         staged = params.get("staged", ["false"])[0].strip().lower() in {"1", "true", "yes", "on"}
         if staged:
             candidate_arguments["defer_report_data"] = True
+            budget_report_cache.prefer_interactive(10)
         # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
         cache_key = _budget_cache_key(candidate_arguments)
         payload = (
@@ -4480,9 +4483,25 @@ class Handler(BaseHTTPRequestHandler):
                 return
             # Other requests can refresh the shared source during calculation.
             # Do not return a mixture of old and new versions as a finished report.
+            budget_report = params.get("budget_report", [""])[0] == "1"
+            if budget_report:
+                budget_report_cache.prefer_interactive()
+                # Reports prepared while a visitor reads the first page are
+                # checked against the exact same source, parcel and area.
+                key_row = {**identities, "name":name, "region":region, "legalDong":legal_dong,
+                           "jibun":jibun, "areaLabel":area_label, "latestDealPriceEok":target_price_eok,
+                           "households":target_households}
+                cached = budget_report_cache.lookup(key_row, budget_report_cache.revision(),
+                    collection["sourceRevision"], apartment_reconstruction.revision(include_parcels=False), _refresh_building_facts)
+                if cached:
+                    budget_report_cache.remember_building(cached["report"], collection["sourceRevision"], apartment_reconstruction.revision())
+                    self._json({"report": cached["report"]})
+                    return
             payload = None
             for _attempt in range(2):
                 start_revision = shared_data.data_revision()
+                if budget_report:
+                    building_model = apartment_reconstruction.revision()
                 payload = _apartment_report(name, region, target_households, target_price_eok, area_label, legal_dong, jibun, matched)
                 end_revision = shared_data.data_revision()
                 if start_revision == end_revision:
@@ -4496,6 +4515,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if isinstance(payload.get("report"), dict):
                 payload["report"]["priceDataCollection"] = collection
+                if budget_report:
+                    budget_report_cache.remember_building(payload["report"], end_revision, building_model)
             self._json(payload)
             return
         if parsed.path == "/api/apartment-last-deal":
@@ -4579,6 +4600,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/budget-candidates/progress":
             job_id = params.get("id", [""])[0].strip()
+            budget_report_cache.prefer_interactive()
             requested_verified = params.get("include_verified", ["false"])[0].strip().lower()
             include_verified = "full" if requested_verified == "full" else requested_verified in {"1", "true", "yes", "on"}
             payload = _budget_job_snapshot(

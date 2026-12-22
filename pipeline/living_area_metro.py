@@ -351,14 +351,19 @@ def _index(seoul_modified,metro_modified,scale_modified,occupancy_revision=None,
     return good,shapes,STRtree(shapes),audit
 
 
+# lru_cache alone can build the same geometry tree in several request threads.
+_INDEX_LOCK = threading.Lock()
+
+
 def spatial_index():
     seoul=config.ROOT/'data/redevelopment_zones.geojson'
     scales=config.ROOT/'data/redevelopment_project_scales.json'
     apartments=config.ROOT/'data/living_area_apartment_points.json'
-    return _index(seoul.stat().st_mtime_ns,OUT.stat().st_mtime_ns,
-                  scales.stat().st_mtime_ns if scales.exists() else 0,
-                  redevelopment_occupancy.revision(),map_zone_stage.revision(),
-                  apartments.stat().st_mtime_ns if apartments.exists() else 0)
+    with _INDEX_LOCK:
+        return _index(seoul.stat().st_mtime_ns,OUT.stat().st_mtime_ns,
+                      scales.stat().st_mtime_ns if scales.exists() else 0,
+                      redevelopment_occupancy.revision(),map_zone_stage.revision(),
+                      apartments.stat().st_mtime_ns if apartments.exists() else 0)
 
 
 def spatial(center,projects,day, *, bbox=None, include_routes=True):

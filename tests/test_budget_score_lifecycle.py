@@ -117,6 +117,38 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
+    def test_only_visible_reports_are_required_and_subsequent_pages_dont_repeat(self):
+        self.run_js(["budgetRowsForAnalysis","initializeBudgetPages","budgetResultsReady",
+                     "prepareBudgetCardsForReveal","pendingBudgetRows","revealBudgetCandidatesTogether"], """
+          const assert=require('node:assert/strict');
+          const CANDIDATE_PAGE_SIZE=10, candidateViewMode='list', budgetLoadingTimer=null;
+          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
+          const shortlistCandidateRows=rows=>rows.slice().reverse();
+          const budgetCandidateReportReady=r=>r.reportPeerState==='ready';
+          const data={allMatches:true,candidates:Array.from({length:24},(_,i)=>({i}))};
+          const calls=[], budgetSearchController=new AbortController();
+          const ensureZippickReportPeers=async row=>{calls.push(row.i);row.reportPeerState='ready'};
+          const ensureZippickDevelopmentInsight=async()=>{},refreshZippickReconstruction=async()=>{};
+          const refreshCollectedPriceScore=async()=>{},enrichOptionalBudgetLinks=async()=>{},enrichNewsCatalysts=async()=>{};
+          const updateBudgetEnrichmentProgress=()=>{},renderBudgetCandidates=()=>{};
+          (async()=>{
+            initializeBudgetPages(data);
+            const ordered=shortlistCandidateRows(data.candidates);
+            await revealBudgetCandidatesTogether(data,budgetSearchController);
+            assert.deepEqual(calls.slice().sort((a,b)=>b-a),[23,22,21,20,19,18,17,16,15,14]);
+            assert.equal(budgetResultsReady(data),true);
+            for(const end of [20,24]){
+              const pending=pendingBudgetRows(ordered.slice(0,end));
+              assert.equal(pending.length,end-calls.length);
+              await prepareBudgetCardsForReveal(data,budgetSearchController,pending);
+              assert.equal(calls.length,end);
+              assert.equal(new Set(calls).size,end);
+            }
+            ordered[0].reportPeerState='error';
+            assert.equal(budgetResultsReady(data),false);
+          })().catch(e=>{console.error(e);process.exitCode=1});
+        """)
+
     def test_cards_open_after_reports_without_requesting_charts(self):
         self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "prepareBudgetCardsForReveal", "revealBudgetCandidatesTogether"], """
           const assert=require('node:assert/strict');
