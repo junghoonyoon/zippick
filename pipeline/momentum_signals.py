@@ -716,7 +716,7 @@ def _district_entity_signals(region, province=""):
     region_key = _district_region_key(region)
     if not region_key:
         return []
-    cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.data_revision())
+    cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.market_revision())
     if cache_key in _DISTRICT_ENTITY_SIGNALS_CACHE:
         return _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key]
     pairs = []
@@ -742,7 +742,7 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
     if not region_key or target <= 0:
         return _district_entity_signals(region, province)
     cache_key = (province, region, target, candidate_limit, id(real_estate_search.APARTMENT_MASTER),
-                 shared_data.data_revision())
+                 shared_data.market_revision())
     if cache_key in _DISTRICT_PEER_ENTITY_SIGNALS_CACHE:
         return _DISTRICT_PEER_ENTITY_SIGNALS_CACHE[cache_key]
 
@@ -780,7 +780,7 @@ def _district_benchmark(region, province=""):
     region_key = _district_region_key(region)
     if not region_key:
         return {"momentumPct": None, "count": 0}
-    cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.data_revision())
+    cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.market_revision())
     if cache_key in _DISTRICT_MOMENTUM_CACHE:
         return _DISTRICT_MOMENTUM_CACHE[cache_key]
     momentums = [
@@ -1060,7 +1060,7 @@ def _leader_scope_entity_signals(region, legal_dong):
     if not legal_dong_key:
         return _district_entity_signals(region)
     scope_key = (region_key, legal_dong_key)
-    cache_key = (region_key, legal_dong_key, shared_data.data_revision())
+    cache_key = (region_key, legal_dong_key, shared_data.market_revision())
     if cache_key in _LEADER_SCOPE_ENTITY_SIGNALS_CACHE:
         return _LEADER_SCOPE_ENTITY_SIGNALS_CACHE[cache_key]
     pairs = []
@@ -1137,7 +1137,7 @@ def _absolute_leader(
         province,
         # 단지 마스터가 교체되면(재적재·테스트) 캐시도 새 항목을 쓴다.
         id(real_estate_search.APARTMENT_MASTER),
-        shared_data.data_revision(),
+        shared_data.market_revision(),
     )
     with _ABSOLUTE_LEADER_CACHE_LOCK:
         if cache_key in _ABSOLUTE_LEADER_CACHE:

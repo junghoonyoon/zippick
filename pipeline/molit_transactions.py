@@ -1,4 +1,5 @@
 """MOLIT apartment transaction price lookup."""
+import bisect
 import functools
 import datetime
 import hashlib
@@ -318,17 +319,44 @@ def _entity_cache_identity(entity):
     } if entity else None
 
 
-def cached_sales_in_price_range(min_price_eok, max_price_eok):
-    """Find price-qualified sale leads in the existing official monthly cache."""
-    months = set(_deal_months())
+_SALE_INDEX_LOCK = threading.Lock()
+_SALE_INDEX = None
+
+
+def _sale_leads(months):
     for path in TRANSACTION_CACHE_DIR.glob("[0-9][0-9][0-9][0-9][0-9]_*.json"):
         lawd_cd, deal_ymd = path.stem.split("_", 1)
         if deal_ymd not in months:
             continue
         for item in _read_cached_month_memory(lawd_cd, deal_ymd) or ():
             price = _float_value(item.get("dealAmountEok"))
-            if min_price_eok <= price <= max_price_eok and _is_market_transaction(item):
-                yield lawd_cd, item
+            if price > 0 and _is_market_transaction(item):
+                yield price, lawd_cd, item
+
+
+def sale_price_index():
+    """Index verified leads only. Latest deal selection still uses the full parcel history."""
+    global _SALE_INDEX
+    months = tuple(_deal_months())
+    key = (TRANSACTION_CACHE_DIR, shared_data.market_revision(), months)
+    with _SALE_INDEX_LOCK:
+        if _SALE_INDEX and _SALE_INDEX[0] == key and time.monotonic() < _SALE_INDEX[1]:
+            return _SALE_INDEX[2:]
+        entries = list(_sale_leads(set(months)))
+        # Keep traversal order for deduplication of multiple deals in the same area.
+        ordered = sorted(range(len(entries)), key=lambda i: entries[i][0])
+        prices = [entries[i][0] for i in ordered]
+        if shared_data.market_revision() == key[1]:
+            _SALE_INDEX = (key, time.monotonic() + 600, entries, ordered, prices)
+        return entries, ordered, prices
+
+
+def cached_sales_in_price_range(min_price_eok, max_price_eok):
+    entries, ordered, prices = sale_price_index()
+    start = bisect.bisect_left(prices, min_price_eok)
+    end = bisect.bisect_right(prices, max_price_eok)
+    for i in sorted(ordered[start:end]):
+        yield entries[i][1], entries[i][2]
 
 
 def catalogue_revision():
@@ -364,7 +392,7 @@ def _price_band_cache_key(name, region, area_label, lookback_months, entity=None
         "entity": _entity_cache_identity(entity),
         "lookbackMonths": int(lookback_months or RECENT_LOOKBACK_MONTHS),
         "transactionKinds": _transaction_kinds_for_apartment(name, region, entity),
-        "sharedDataRevision": shared_data.data_revision(),
+        "sharedDataRevision": shared_data.market_revision(),
         "dealMonths": _deal_months(int(lookback_months or RECENT_LOOKBACK_MONTHS)),
         # 릴리스마다 바뀌는 mtime 대신 원본 단지 데이터 내용으로만 무효화한다.
         "sourceRevision": catalogue_revision(),
@@ -2044,6 +2072,8 @@ def transactions_for_apartment_cached(
     lookback_months=RECENT_LOOKBACK_MONTHS,
     entity=None,
     allow_stale=False,
+    *,
+    monthly_cache=None,
 ):
     """Match the official feeds without issuing any new public API requests."""
     rows = source_rows_for_entity(entity, region) if entity else source_rows(name, region)
@@ -2052,15 +2082,20 @@ def transactions_for_apartment_cached(
     month_values = _deal_months(lookback_months)
     lawd_cds = sorted({code for row in rows for code in related_lawd_codes(_row_lawd_cd(row))})
 
+    source_months = monthly_cache if monthly_cache is not None else {}
+
     def load_kind(transaction_kind):
         monthly = {}
         for lawd_cd in lawd_cds:
             for deal_ymd in month_values:
-                items = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
-                if items is None and allow_stale:
-                    # Do not put a stale month into the fresh-month memory cache.
-                    items = _read_cached_month(lawd_cd, deal_ymd, allow_stale=True,
-                                               transaction_kind=transaction_kind)
+                key = (transaction_kind, lawd_cd, deal_ymd, allow_stale)
+                if key not in source_months:
+                    items = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
+                    if items is None and allow_stale:
+                        items = _read_cached_month(lawd_cd, deal_ymd, allow_stale=True,
+                                                   transaction_kind=transaction_kind)
+                    source_months[key] = items
+                items = source_months[key]
                 if items is not None:
                     monthly[(lawd_cd, deal_ymd)] = items
         return _matching_transactions(rows, name, area_label, lookback_months, monthly)

@@ -61,6 +61,13 @@ def _write_cache(path, payload):
         pass
 
 
+_retry_at = 0.0
+
+
+def temporarily_unavailable():
+    return time.monotonic() < _retry_at
+
+
 def estimate(apartment, region, area="", months=12, include_details=False):
     """Return ``(payload, status)`` from the R-ONE service, using a 6-hour cache."""
     apartment = str(apartment or "").strip()
@@ -79,6 +86,9 @@ def estimate(apartment, region, area="", months=12, include_details=False):
     if cached:
         return {**cached, "cacheHit": True}, 200
 
+    global _retry_at
+    if temporarily_unavailable():
+        return {"error": "가격 지수 서비스에 잠시 연결할 수 없어요."}, 503
     query = {"apt": apartment, "region": region, "months": months}
     if area:
         query["area"] = area
@@ -93,6 +103,8 @@ def estimate(apartment, region, area="", months=12, include_details=False):
             payload = json.loads(response.read().decode("utf-8"))
             status = int(response.status)
     except HTTPError as exc:
+        if exc.code in (502, 503, 504):
+            _retry_at = time.monotonic() + 60
         try:
             payload = json.loads(exc.read().decode("utf-8"))
         except (UnicodeDecodeError, ValueError):

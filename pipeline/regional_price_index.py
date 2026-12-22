@@ -134,6 +134,9 @@ def _fetch(today=None):
     }
 
 
+_MERGED_SOURCE = None
+
+
 def _read_cache():
     """Return (snapshot, age_seconds). 같은 파일은 다시 읽지 않는다."""
     try:
@@ -160,8 +163,12 @@ def _read_cache():
     snapshot = payload.get("snapshot")
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get("regions"), dict):
         return None, None
-    snapshot = _merge_snapshots(history.get("snapshot"), snapshot)
-    return snapshot, time.time() - float(payload.get("savedAt") or 0)
+    global _MERGED_SOURCE
+    merged = _MERGED_SOURCE
+    if not merged or merged[0] is not payload or merged[1] is not history:
+        merged = (payload, history, _merge_snapshots(history.get("snapshot"), snapshot))
+        _MERGED_SOURCE = merged
+    return merged[2], time.time() - float(payload.get("savedAt") or 0)
 
 
 def _merge_snapshots(older, newer):

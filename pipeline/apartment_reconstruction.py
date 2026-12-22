@@ -136,16 +136,26 @@ def _stamp(path):
         return None
 
 
-def revision(*, include_ai=True):
+def parcel_inputs(entity):
+    """All possible registry parcels plus the exact complex's planning record."""
+    register = shared_data.cache_path(FACT_FILE)
+    planning = shared_data.cache_path(PLANNING_FILE)
+    records = _read(str(register), _stamp(register))["records"]
+    contexts = _read(str(planning), _stamp(planning))["records"]
+    parcels = building_register_identity.variants(entity, parcel(entity))
+    return [records.get(building_register_identity.parcel_key(p)) for p in parcels], contexts.get(entity["apartmentId"])
+
+
+def revision(*, include_ai=True, include_parcels=True):
     import naver_complex_details
     import resident_proposals
     import special_renewal_scenario
     import renewal_notices
     import reconstruction_statutory
     import current_floor_area_ratio
-    sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), _stamp(Path(naver_complex_details.__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)),
+    sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), _stamp(Path(naver_complex_details.__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)) if include_parcels else None,
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
-            _stamp(shared_data.cache_path(PLANNING_FILE)), _stamp(CONTEXT_PATH),
+            _stamp(shared_data.cache_path(PLANNING_FILE)) if include_parcels else None, _stamp(CONTEXT_PATH),
             _stamp(ORDINANCES_PATH), _stamp(shared_data.cache_path(reconstruction_project_plans.FILE)),
             _stamp(shared_data.cache_path(ORDINANCE_CHECK_FILE)),building_register_crosscheck.revision(),municipal_renewal_policy.revision(), reconstruction_project_plans.supply_revision(), remodeling_supply.revision(), regional_reconstruction_plans.stamp(), remodeling_assessment.revision()]
     import redevelopment_planning

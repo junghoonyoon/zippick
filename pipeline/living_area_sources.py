@@ -295,5 +295,5 @@ def revision():
     context_paths.append(shared_data.cache_path('renewal_notices.json'))
     context_paths.append(config.ROOT / 'pipeline/cache/living_area_audited_centers.json')
     return digest({'registry': REGISTRY, 'bundle': BUNDLED_PATH.stat().st_mtime_ns if BUNDLED_PATH.exists() else None, 'store': path.stat().st_mtime_ns if path.exists() else None,
-                   'regionalPlans': regional_reconstruction_plans.stamp(), 'sharedRevision': shared_data.revision(), 'stationRevision': kakao_station_distances.cache_revision(),
+                   'regionalPlans': regional_reconstruction_plans.stamp(), 'sharedRevision': shared_data.market_revision(), 'stationRevision': kakao_station_distances.cache_revision(),
                    'context': {p.name: p.stat().st_mtime_ns if p.exists() else None for p in context_paths}})

@@ -133,6 +133,28 @@ def data_revision():
     return version
 
 
+@functools.lru_cache(maxsize=4)
+def _market_revision(root, generation):
+    # These two per-parcel files are not inputs to prices, sales or rankings.
+    # Everything else (including coverage, stations and schools) invalidates them.
+    try:
+        manifest = json.loads((root / "generations" / generation / "source-manifest.json").read_text())
+        if _manifest_revision(manifest) != generation:
+            return generation
+        for name in ("building_register_records.json", "reconstruction_planning_records.json"):
+            manifest.pop(name, None)
+        return _manifest_revision(manifest)
+    except (OSError, ValueError, TypeError):
+        return generation
+
+
+def market_revision():
+    revision = data_revision()
+    if read_only() and re.fullmatch(r"[0-9a-f]{64}", revision or ""):
+        return _market_revision(MIRROR_ROOT, revision)
+    return revision
+
+
 def bump_data_revision():
     """Publish a new version after any successful primary transaction write."""
     require_writer()

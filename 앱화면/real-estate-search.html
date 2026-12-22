@@ -444,10 +444,12 @@
     .budget-panel[hidden],
     .form-step[hidden] { display:none !important }
     .condition-stage-preference #heroCopy,
+    .condition-stage-analysis #heroCopy,
     .condition-stage-results #heroCopy { display:none }
     .condition-stage-preference .purchase-power-step { display:none }
     .condition-stage-results .budget-panel { display:none }
     .condition-stage-results .budget-result { display:block; margin-top:24px }
+    .condition-analysis-panel { margin-top:24px }
     .condition-stage-preference .budget-panel { margin-top:20px }
     body.result-mode .hero-copy, body.result-mode .popular-panel { display:none }
     .budget-panel {
@@ -884,19 +886,12 @@
     .budget-enrichment-message { color:#2563a6; font-size:15px; font-weight:700; line-height:1.5 }
     .budget-enrichment-note.is-complete .budget-enrichment-title { color:#1767c5 }
     .budget-enrichment-note.is-complete .loading-spinner { display:none }
-    .budget-background-status {
-      display:flex; align-items:flex-start; gap:9px; margin:0 0 16px; padding:12px 14px;
-      border-radius:10px; background:#f4f8ff; color:#315b91; font-size:14px; font-weight:700; line-height:1.5;
-    }
-    .budget-background-status .loading-spinner { flex:0 0 auto; margin-top:2px }
     .budget-progress-button {
       min-height:44px; padding:0 16px; border:1px solid #cfdbeb; border-radius:10px;
       background:#fff; color:#1767c5; font:inherit; font-size:14px; font-weight:750;
       cursor:pointer;
     }
     .budget-progress-button:focus-visible { outline:3px solid #3182f6; outline-offset:2px }
-    .budget-background-status .budget-progress-button { flex:none; margin-left:auto }
-    .budget-background-status:has(.budget-progress-button) { flex-wrap:wrap; align-items:center }
     .candidate-score-pending {
       display:flex; align-items:center; gap:9px; margin-top:14px; padding-top:14px;
       border-top:1px solid #edf0f4; color:#667085; font-size:14px; font-weight:700; line-height:1.45;
@@ -4749,9 +4744,6 @@
     .condition-stage-results .budget-candidate.selected {
       margin:0; border-color:#e4e8ef; border-radius:20px; padding:24px 16px; background:#fff; box-shadow:none;
     }
-    .condition-stage-results .budget-candidate.is-analysis-pending { cursor:default }
-    .condition-stage-results .budget-candidate.is-analysis-pending > :not(.budget-candidate-actions, .result-info-sheet),
-    .condition-stage-results .budget-candidate.is-analysis-pending > .budget-candidate-actions > [data-budget-card-inert] { opacity:.48 }
     .condition-stage-results .candidate-top { gap:12px }
     .condition-stage-results .budget-name { color:#191f28; font-size:18px; font-weight:900; letter-spacing:0 }
     .condition-stage-results .budget-meta { margin-top:7px; color:#8b95a1; font-size:14px; line-height:1.5 }
@@ -6283,6 +6275,8 @@
       <p class="budget-hint">계산 결과는 참고용이며 실제 금융회사 심사와 다를 수 있어요.</p>
     </section>
 
+      <section class="condition-stage-panel condition-analysis-panel" id="conditionAnalysisPanel" aria-label="후보 분석 진행 단계" hidden></section>
+
       <section class="condition-stage-panel condition-results-panel" id="conditionResultsPanel" role="region" aria-labelledby="conditionResultsTab" hidden>
         <aside class="power-persistent" id="powerPersistent" aria-live="polite">
           <div class="power-persistent-copy">
@@ -6518,6 +6512,7 @@
     const conditionFlowButtons = [...conditionFlow.querySelectorAll("[data-condition-stage]")];
     const budgetPanel = document.querySelector("#conditionView > .budget-panel");
     const purchasePowerStep = $("purchasePowerStep");
+    const conditionAnalysisPanel = $("conditionAnalysisPanel");
     const conditionResultsPanel = $("conditionResultsPanel");
     const budgetKicker = $("budgetKicker");
     const budgetPanelTitle = $("budgetPanelTitle");
@@ -6756,7 +6751,7 @@
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
     const CANDIDATE_RESULT_SCHEMA_VERSION = 18;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
-    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v35.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
+    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v36.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
       Object.keys(localStorage)
@@ -7005,8 +7000,10 @@
           ...(currentBudgetData?.policyExcludedCandidates || []),
         ].find(row => candidateIdentityKey(row) === key);
         if (item) {
-          ensureZippickDevelopmentInsight(item);
-          void ensureCandidateCommuteProfile(item);
+          if (!item.budgetReportPrepared) {
+            ensureZippickDevelopmentInsight(item);
+            void ensureCandidateCommuteProfile(item);
+          }
           void loadCandidateReportSheet(sheet, item);
         }
       }
@@ -7057,12 +7054,7 @@
       // 이전 화면 상태도 화면에 표시한 구매력과 다른 후보를 되살리면 안 된다.
       if (!budgetPayloadUsesCurrentCandidateSchema(data)) return true;
       if (displayedBudget > 0 && Math.abs(displayedBudget - candidateBudget) > .01) return true;
-      if (data.enrichmentPending || data.initialStage || data.candidateScoreDataReady === false) return true;
-      const rows = [
-        ...(Array.isArray(data.allCandidates) ? data.allCandidates : []),
-        ...(Array.isArray(data.candidates) ? data.candidates : []),
-      ];
-      return rows.some(locationScoreNeedsRefresh);
+      return !budgetResultsReady(data) || budgetRowsForAnalysis(data).some(locationScoreNeedsRefresh);
     }
 
     function locationScoreRefreshPayload(item) {
@@ -7160,7 +7152,7 @@
         const sourceRevision = item.priceDataCollection?.sourceRevision;
         const personalKey = row => JSON.stringify([Boolean(row?.commuteAccessRequested),
           row?.commuteAccessScore ?? null, row?.commuteAccessReason || "", Boolean(row?.commuteMatched)]);
-        const rowsToRefresh = candidateRowsForLookup(false).filter(
+        const rowsToRefresh = options.detached ? [] : candidateRowsForLookup(false).filter(
           row => sameCandidateScoreIdentity(row, item) && personalKey(row) === personalKey(item),
         );
         const previousRowKeys = rowsToRefresh.map(candidateIdentityKey);
@@ -7168,8 +7160,9 @@
           method:"POST",
           headers:{ "Content-Type":"application/json" },
           body:JSON.stringify(locationScoreRefreshPayload(item)),
+          signal:options.signal,
         });
-        if (!payload?.candidate?.locationScore || candidateIdentityKey(item) !== originalKey
+        if (options.signal?.aborted || !payload?.candidate?.locationScore || candidateIdentityKey(item) !== originalKey
             || (request !== null && request !== locationScoreSheetRequest)
             || zippickReportAreaKey(item) !== areaKey
             || item.priceDataCollection?.sourceRevision !== sourceRevision) return;
@@ -7177,14 +7170,16 @@
         if (request === locationScoreSheetRequest && !locationScoreSheet.hidden) {
           locationScoreContent.innerHTML = locationScoreSheetHtml(item);
         }
-        rowsToRefresh.forEach(row => Object.assign(row, payload.candidate));
-        repaintCandidateScoreBadges(item, originalKey, previousRowKeys);
-        syncCandidateReportScores(item);
+        if (!options.detached) {
+          rowsToRefresh.forEach(row => Object.assign(row, payload.candidate));
+          repaintCandidateScoreBadges(item, originalKey, previousRowKeys);
+          syncCandidateReportScores(item);
+        }
         if (typeof options.onRefresh === "function") options.onRefresh(item);
       } catch (_) {}
     }
 
-    async function refreshCollectedPriceScore(item, onRefresh = null) {
+    async function refreshCollectedPriceScore(item, onRefresh = null, options = {}) {
       const revision = item?.priceDataCollection?.sourceRevision;
       if (!revision || item.reportPeerState !== "ready") return;
       const key = JSON.stringify([zippickReportAreaKey(item), revision]);
@@ -7197,7 +7192,7 @@
       } else {
         let refreshed = false;
         item.collectedPriceScorePendingKey = key;
-        const pending = refreshLocationScoreSheet(item, null, {force:true, onRefresh:() => {refreshed = true;}}).then(() => {
+        const pending = refreshLocationScoreSheet(item, null, {...options, force:true, onRefresh:() => {refreshed = true;}}).then(() => {
           if (refreshed && JSON.stringify([zippickReportAreaKey(item), item.priceDataCollection?.sourceRevision]) === key) {
             item.collectedPriceScoreKey = key;
           }
@@ -7348,7 +7343,7 @@
       });
     }
     function budgetPayloadUsesCurrentSignalFormula(data) {
-      if (!data || data.enrichmentPending || data.initialStage) return false;
+      if (!data || data.enrichmentPending || data.initialStage || data.candidateScoreDataReady === false) return false;
       const rows = [
         ...(data.allCandidates || []),
         ...(data.policyDefaultCandidates || []),
@@ -7376,35 +7371,61 @@
       return !rows.some(row => row?.locationScore?.scoreFormulaVersion !== LOCATION_SCORE_FORMULA_VERSION);
     }
 
-    function readBudgetBrowserCache(url) {
-      const key = `${budgetBrowserCachePrefix}${url}`;
-      try {
-        const entry = JSON.parse(localStorage.getItem(key) || "null");
-        if (!entry || typeof entry !== "object" || !entry.data || !budgetPayloadSupportsNearbyRegions(entry.data) || !budgetPayloadUsesCurrentCandidateSchema(entry.data) || !budgetPayloadUsesCurrentSignalFormula(entry.data) || !budgetPayloadUsesCurrentLocationScoreFormula(entry.data) || Date.now() - Number(entry.savedAt || 0) > budgetBrowserCacheTtlMs) {
-          localStorage.removeItem(key);
-          return null;
-        }
-        return { ...entry.data, browserCacheHit:true };
-      } catch (_) {
-        return null;
+    // Keep one completed snapshot per tab. A new search replaces it, including
+    // sensitive financial fields. Never write a half-prepared result to storage.
+    let completedBudgetSnapshot = null;
+    let lastBudgetSource = "";
+
+    function compactBudgetResult(data) {
+      if (!data) return data;
+      const base = {...data};
+      if (data.allCandidates) {
+        for (const key of ["candidates", "visibleCandidates", "policyDefaultCandidates", "mapCandidates"]) delete base[key];
       }
+      // 페이지 이동 중인 요청은 새 페이지로 이전되지 않는다. 저장 시에만
+      // 차트 로딩 상태를 초기화해 재진입 후 다시 눌러 볼 수 있게 한다.
+      for (const key of ["candidates", "allCandidates", "policyDefaultCandidates", "policyExcludedCandidates"]) {
+        if (!Array.isArray(base[key])) continue;
+        base[key] = base[key].map(row => {
+          if (row.marketInsightState !== "loading" && row.leaderContextState !== "loading"
+              && !row.leaderComparisonPending) return row;
+          return {...row, marketInsightState:row.roneEstimate ? "ready" : "idle",
+            leaderContextState:"idle", leaderComparisonPending:false, budgetTrendExpanded:false};
+        });
+      }
+      return base;
     }
-    function writeBudgetBrowserCache(url, data) {
-      // 서버가 정상적으로 저장한 결과만 브라우저에도 보관한다.
-      if (!data || !data.cacheSavedAt || data.browserCacheHit || !budgetPayloadSupportsNearbyRegions(data) || !budgetPayloadUsesCurrentCandidateSchema(data) || !budgetPayloadUsesCurrentSignalFormula(data) || !budgetPayloadUsesCurrentLocationScoreFormula(data)) return;
+
+    async function readBudgetBrowserCache(key, signal) {
+      const saved = completedBudgetSnapshot;
+      if (!saved || saved.key !== key || Date.now() - saved.at > budgetBrowserCacheTtlMs) return null;
       try {
-        localStorage.setItem(`${budgetBrowserCachePrefix}${url}`, JSON.stringify({
-          savedAt: Date.now(),
-          data: { ...data, browserCacheHit:false },
-        }));
-      } catch (_) {}
+        const {sharedData,version} = await getJson("/api/budget-version", {signal:AbortSignal.any([signal, AbortSignal.timeout(3000)])});
+        if (!["ready","primary"].includes(sharedData?.status) || sharedData.dataRevision !== saved.revision || !version || version !== saved.version) return null;
+        const data = JSON.parse(saved.json);
+        if (!budgetResultsReady(data) || !budgetPayloadUsesCurrentCandidateSchema(data) ||
+            !budgetPayloadUsesCurrentSignalFormula(data) || !budgetPayloadUsesCurrentLocationScoreFormula(data)) return null;
+        return {...data, browserCacheHit:true};
+      } catch (_) { return null; }
     }
+
+    function writeBudgetBrowserCache(key, data) {
+      if (!key || !data.reportRevision || data.browserCacheHit || !budgetResultsReady(data)
+          || data.livePriceError || !budgetPayloadSupportsNearbyRegions(data)
+          || budgetRowsForAnalysis(data).some(row => row.priceDataCollection?.sourceRevision !== data.reportRevision
+            || ["stale","connection_error","loading"].includes(row.reconstructionConditions?.status))) return;
+      try {
+        completedBudgetSnapshot = {key, revision:data.reportRevision, version:data.budgetVersion, at:Date.now(),
+          json:JSON.stringify(compactBudgetResult(data))};
+      } catch (_) { completedBudgetSnapshot = null; }
+    }
+
     function budgetReturnStatePayload() {
       if (!currentBudgetData) return null;
       return {
         savedAt:Date.now(),
         scrollY:window.scrollY,
-        currentBudgetData,
+        currentBudgetData:compactBudgetResult(currentBudgetData),
         currentPurchasePower,
         showPolicyExcludedCandidates,
         includeAdditionalFundingCandidates,
@@ -7592,7 +7613,7 @@
         renderPurchasePower(currentPurchasePower);
         closePurchasePowerSheet();
       }
-      if (saved.page === "condition-results" && currentPurchasePower) {
+      if (["condition-analysis", "condition-results"].includes(saved.page) && currentPurchasePower) {
         // 검증된 카드가 나오기 전 새로고침해도 진행 중이던 검색을 다시 연결한다.
         setActiveView("condition");
         await loadBudgetCandidates();
@@ -9361,21 +9382,23 @@
     }
     function setConditionStage(stage, shouldScroll = true) {
       const canChooseConditions = Boolean(currentPurchasePower);
-      const canViewResults = Boolean(currentBudgetData || budgetSearchController);
+      const canViewResults = Boolean(currentBudgetData);
       const flowStepNumbers = { power:"1", preference:"2", results:"3" };
       if (stage === "preference" && !canChooseConditions) stage = "power";
       if (stage === "results" && !canViewResults) stage = canChooseConditions ? "preference" : "power";
+      if (conditionStage === "analysis" && ["power", "preference"].includes(stage)) budgetSearchController?.abort();
       conditionStage = stage;
       if (stage !== "power") {
         purchasePowerResult.classList.remove("show", "is-sheet");
         document.body.classList.remove("purchase-power-sheet-open");
         restorePurchasePowerResult();
       }
-      document.body.classList.remove("condition-stage-power", "condition-stage-preference", "condition-stage-results");
+      document.body.classList.remove("condition-stage-power", "condition-stage-preference", "condition-stage-analysis", "condition-stage-results");
       document.body.classList.add(`condition-stage-${stage}`);
-      budgetPanel.hidden = stage === "results";
+      budgetPanel.hidden = stage === "results" || stage === "analysis";
       purchasePowerStep.hidden = stage !== "power";
       preferenceStep.hidden = stage !== "preference";
+      conditionAnalysisPanel.hidden = stage !== "analysis";
       conditionResultsPanel.hidden = stage !== "results";
       const candidateMapView = candidateMapViewElement();
       const candidateMapVisible = stage === "results" && candidateViewMode === "map";
@@ -9391,7 +9414,7 @@
         const buttonStage = button.dataset.conditionStage;
         const enabled = buttonStage === "power" || (buttonStage === "preference" && canChooseConditions) || (buttonStage === "results" && Boolean(currentBudgetData));
         const active = buttonStage === stage;
-        const complete = (buttonStage === "power" && canChooseConditions) || (buttonStage === "preference" && Boolean(currentBudgetData));
+        const complete = (buttonStage === "power" && canChooseConditions) || (buttonStage === "preference" && (stage === "analysis" || canViewResults));
         const item = button.closest(".condition-flow-item");
         const number = button.querySelector(".condition-flow-number");
         button.disabled = !enabled;
@@ -10330,11 +10353,6 @@
           const result = await fetchEstimate(area);
           roneEstimateCache.set(key, result);
           return result;
-        } catch (firstError) {
-          if (!area) throw firstError;
-          const result = await fetchEstimate("");
-          roneEstimateCache.set(key, result);
-          return result;
         } finally {
           clearTimeout(timeout);
           roneEstimateInFlight.delete(key);
@@ -10580,14 +10598,14 @@
           ? `${months}개월 평균 ${policyMoney(average)}`
           : noRecentTrade
             ? `${months}개월 거래 없음`
-          : `${months}개월 평균 확인 중`,
+          : `${months}개월 평균 ${item.budgetReportPrepared ? "자료 부족" : "확인 중"}`,
         label: `${months}개월 평균 실거래`,
-        value: average ? policyMoney(average) : noRecentTrade ? "거래 없음" : "확인 중",
+        value: average ? policyMoney(average) : noRecentTrade ? "거래 없음" : item.budgetReportPrepared ? "자료 부족" : "확인 중",
         priceEok: average > 0 ? average : 0,
         countValue: count ? count.toLocaleString("ko-KR") : "",
         count: count ? `실거래 ${count.toLocaleString("ko-KR")}건` : "",
         note: stats?.stale
-          ? "최근 실거래 통계 갱신 중"
+          ? item.budgetReportPrepared ? "마지막으로 확인한 실거래 통계" : "최근 실거래 통계 갱신 중"
           : stats && stats.currentCount > 0 && average
             ? `최근 3개월 실거래 ${stats.currentCount}건이라 ${months}개월 평균을 보여드려요`
             : "",
@@ -10603,8 +10621,8 @@
       if (["no_recent_trade", "no_selected_area_trade"].includes(item.marketDataStatus)) {
         return "최근 3개월 동일 면적 거래 없음";
       }
-      if (!stats) return "최근 3개월 흐름 확인 중";
-      if (stats?.stale) return "최근 실거래 통계 갱신 중";
+      if (!stats) return item.budgetReportPrepared ? "최근 3개월 흐름 자료 부족" : "최근 3개월 흐름 확인 중";
+      if (stats?.stale) return item.budgetReportPrepared ? "마지막으로 확인한 실거래 통계" : "최근 실거래 통계 갱신 중";
       if (stats.currentCount < 2 || !stats.currentAverage) {
         return `최근 3개월 실거래 ${stats.currentCount}건이라 흐름 비교가 어려워요`;
       }
@@ -10646,8 +10664,10 @@
       const direction = usesQuarterAverage
         ? candidateRecentDirectionMeta(item)
         : candidateHalfYearDirectionMeta(item);
+      const missingDirection = item.marketInsightState === "error" ? "가격 흐름을 불러오지 못했어요" : "가격 흐름 자료가 부족해요";
       return {
-        direction: direction && !direction.endsWith("흐름 확인 중") ? direction : "최근 3개월 흐름 확인 중",
+        direction: direction && !direction.endsWith("흐름 확인 중") ? direction
+          : item.budgetReportPrepared ? missingDirection : "최근 3개월 흐름 확인 중",
         note: headline.note || "",
       };
     }
@@ -13003,6 +13023,8 @@
     }
 
     function refreshMarketInsight(item) {
+      // 다른 검색 결과나 이전 평형의 늦은 차트 응답은 현재 카드를 바꾸지 않는다.
+      if (item.budgetReportRequired && !budgetReportRowIsCurrent(item)) return;
       if (item.marketInsightState === "ready" && budgetReportRowIsCurrent(item)
         && !candidateWithinBudgetRange(item, currentBudgetData.budgetEok)) {
         renderBudgetCandidates(currentBudgetData, { preserveSelection:true });
@@ -13042,7 +13064,6 @@
         sparklineEl.hidden = !trendExpanded;
         if (trendExpanded) requestAnimationFrame(() => syncSparkAxisLabelSizes(sparklineEl));
       }
-      if (card?.classList?.contains("is-analysis-pending")) setBudgetCandidateCardPending(card, true);
       if (candidateViewMode === "map" && candidateIdentityKey(item) === candidateMapSelectedKey) {
         const preview = candidateMapQuery("[data-candidate-map-preview]");
         if (preview) {
@@ -13080,6 +13101,7 @@
 
     async function loadMarketInsight(item, options = {}) {
       const requireLeaderComparison = options.requireLeaderComparison === true;
+      const onUpdate = options.onUpdate || refreshMarketInsight;
       const leaderItem = candidateLeaderEstimateItem(item);
       const districtLeaderItem = candidateDistrictLeaderEstimateItem(item);
       item.leaderEstimateErrors = [];
@@ -13110,18 +13132,18 @@
             ? Promise.resolve(districtLeaderCached)
             : requestComparableEstimate(districtLeaderItem))
         : null;
-      refreshMarketInsight(item);
+      onUpdate(item);
       try {
         const result = await candidateRequest;
         item.roneEstimate = result.payload;
         item.roneAreaBasis = result.areaBasis;
         applyRoneLatestTradeFallback(item);
         item.marketInsightState = "ready";
-      } catch (_) {
+      } catch (error) {
         item.roneEstimate = null;
-        item.marketInsightState = "error";
+        item.marketInsightState = error?.httpStatus === 404 ? "missing" : "error";
       }
-      refreshMarketInsight(item);
+      onUpdate(item);
       await Promise.all([
         leaderRequest?.then(result => { item.leaderRoneEstimate = result.payload; })
           .catch(() => {
@@ -13141,10 +13163,10 @@
         && (item.marketInsightState !== "ready" || !leaderComplete || !districtLeaderComplete)
       ) {
         item.leaderContextState = "error";
-        refreshMarketInsight(item);
+        onUpdate(item);
         return false;
       }
-      refreshMarketInsight(item);
+      onUpdate(item);
       return item.marketInsightState === "ready";
     }
 
@@ -13209,7 +13231,7 @@
       return failures.length === 0;
     }
 
-    async function ensureLeaderComparisonContext(item, onUpdate = refreshMarketInsight) {
+    async function ensureLeaderComparisonContext(item, onUpdate = refreshMarketInsight, {retry = true} = {}) {
       let retryLeaderComparison = false;
       let contextLookupFailed = false;
       try {
@@ -13239,7 +13261,7 @@
         retryLeaderComparison = true;
       } finally {
         item.leaderComparisonPending = false;
-        if (retryLeaderComparison && sparklineSeries(item)) {
+        if (retry && retryLeaderComparison && sparklineSeries(item)) {
           scheduleLeaderComparisonRetry(item, onUpdate);
         } else {
           onUpdate(item);
@@ -13289,32 +13311,30 @@
       })();
     }
 
-    async function loadCandidateTrendInsight(item) {
+    async function loadCandidateTrendInsight(item, {onUpdate = refreshMarketInsight, retry = true} = {}) {
       item.leaderContextState = "loading";
       item.leaderComparisonPending = true;
       item.leaderEstimateErrors = [];
-      refreshMarketInsight(item);
-      const leaderContextPromise = ensureLeaderComparisonContext(item, refreshMarketInsight);
-      const loaded = await loadMarketInsight(item);
+      onUpdate(item);
+      const leaderContextPromise = ensureLeaderComparisonContext(item, onUpdate, {retry});
+      const loaded = await loadMarketInsight(item, {onUpdate});
       await leaderContextPromise;
       const series = sparklineSeries(item);
       const chartReady = loaded && Boolean(series);
       const leaderComparisonReady = chartReady && leaderComparisonCoverage(item, series).ready;
       item.leaderContextState = chartReady ? "ready" : "error";
-      if (!chartReady) item.leaderComparisonPending = false;
-      if (chartReady && !leaderComparisonReady) {
+      if (!chartReady || !retry) item.leaderComparisonPending = false;
+      if (!chartReady) item.budgetTrendExpanded = false;
+      if (retry && chartReady && !leaderComparisonReady) {
         scheduleLeaderComparisonRetry(item);
       }
-      refreshMarketInsight(item);
+      onUpdate(item);
       return chartReady;
     }
 
-    function enrichMarketInsights(rows) {
-      rows.forEach(item => loadMarketInsight(item));
-    }
-
-    async function enrichNewsCatalysts(rows, onUpdate = refreshMarketInsight) {
+    async function enrichNewsCatalysts(rows, onUpdate = refreshMarketInsight, signal = AbortSignal.timeout(15000)) {
       const pending = [];
+      const waiting = [];
       rows.forEach(item => {
         const key = JSON.stringify([candidateIdentityKey(item), item.buildingAge, item.buildYear, item.approvedAt, item.status]);
         if (newsCatalystCache.has(key)) {
@@ -13327,7 +13347,12 @@
         }
         if (newsCatalystInFlight.has(key)) {
           item.newsCatalystState = "loading";
-          newsCatalystInFlight.get(key).push({ item, onUpdate });
+          waiting.push(new Promise(resolve => {
+            newsCatalystInFlight.get(key).push({ item, onUpdate:updated => {
+              resolve();
+              onUpdate(updated);
+            } });
+          }));
           return;
         }
         newsCatalystInFlight.set(key, []);
@@ -13354,14 +13379,14 @@
           },
         });
       });
-      if (!pending.length) return;
       const chunks = [];
       for (let index = 0; index < pending.length; index += CANDIDATE_PAGE_SIZE) {
         chunks.push(pending.slice(index, index + CANDIDATE_PAGE_SIZE));
       }
-      await Promise.all(chunks.map(async chunk => {
+      const requests = chunks.map(async chunk => {
         try {
           const payload = await getJson("/api/apartment-catalysts", {
+            signal,
             method:"POST",
             headers:{ "Content-Type":"application/json" },
             body:JSON.stringify({ apartments:chunk.map(row => row.request) }),
@@ -13396,7 +13421,8 @@
         } finally {
           chunk.forEach(row => newsCatalystInFlight.delete(row.id));
         }
-      }));
+      });
+      await Promise.all([...waiting, ...requests]);
     }
 
     function candidateEvidenceHtml(item) {
@@ -13508,28 +13534,12 @@
       if (!item?.budgetReportRequired) return { disabled:false, busy:false, label:"집픽 분석 보기" };
       const scoresPending = currentBudgetData?.candidateScoreDataReady === false;
       const failed = scoresPending ? currentBudgetData?.enrichmentPending === false : item.reportPeerState === "error";
-      if (failed) return { disabled:true, busy:false, label:"분석 보기 불가", message:"분석 자료를 불러오지 못했어요. 나중에 다시 검색해 주세요." };
+      if (failed) return {
+        disabled:scoresPending, busy:false, label:scoresPending ? "분석 보기 불가" : "분석 다시 불러오기",
+        message:"분석 자료를 불러오지 못했어요.",
+      };
       const waiting = scoresPending || !budgetCandidateReportReady(item);
       return { disabled:waiting, busy:waiting, label:waiting ? "분석 준비 중" : "집픽 분석 보기" };
-    }
-
-    function setBudgetCandidateCardPending(card, pending) {
-      if (!card || (!pending && !card.classList.contains("is-analysis-pending"))) return;
-      card.classList.toggle("is-analysis-pending", pending);
-      card.setAttribute("aria-busy", String(pending));
-      if (pending) {
-        card.querySelectorAll('button:not([data-budget-report-key]), a[href], input, select, summary, [role="button"]')
-          .forEach(control => {
-            if (control.inert) return;
-            control.inert = true;
-            control.setAttribute("data-budget-card-inert", "");
-          });
-      } else {
-        card.querySelectorAll("[data-budget-card-inert]").forEach(control => {
-          control.inert = false;
-          control.removeAttribute("data-budget-card-inert");
-        });
-      }
     }
 
     function budgetReportButtonContentHtml(state) {
@@ -13546,81 +13556,15 @@
       return `<p class="budget-report-message" data-budget-report-message="${esc(candidateIdentityKey(item))}"${message ? "" : " hidden"}>${esc(message)}</p>`;
     }
 
-    function refreshBudgetReportButton(item) {
-      const state = budgetCandidateReportButtonState(item);
-      const key = candidateIdentityKey(item);
-      document.querySelectorAll("[data-budget-report-key]").forEach(button => {
-        if (button.dataset.budgetReportKey !== key) return;
-        button.disabled = state.disabled;
-        button.setAttribute("aria-busy", String(state.busy));
-        button.innerHTML = budgetReportButtonContentHtml(state);
-        setBudgetCandidateCardPending(button.closest(".budget-candidate"), state.busy);
-      });
-      document.querySelectorAll("[data-budget-report-message]").forEach(message => {
-        if (message.dataset.budgetReportMessage !== key) return;
-        message.textContent = state.message || "";
-        message.hidden = !state.message;
-      });
-    }
-
-    const budgetReportQueue = [];
-    const budgetReportQueued = new WeakSet();
-    let budgetReportsInFlight = 0;
-
     function budgetReportRowIsCurrent(item) {
       return ["candidates", "allCandidates", "policyExcludedCandidates"]
         .some(key => currentBudgetData?.[key]?.includes(item));
     }
 
-    function prepareBudgetCandidateReports(rows, retry = false) {
-      if (currentBudgetData?.candidateScoreDataReady === false) return;
-      for (const item of rows) {
-        if (!item?.budgetReportRequired || !budgetReportRowIsCurrent(item) || budgetReportQueued.has(item)
-            || budgetCandidateReportReady(item) || (!retry && item.reportPeerState === "error")) continue;
-        item.reportPeerState = "pending";
-        budgetReportQueued.add(item);
-        budgetReportQueue.push(item);
-        refreshBudgetReportButton(item);
-      }
-      drainBudgetReportQueue();
-    }
-
-    function drainBudgetReportQueue() {
-      while (budgetReportsInFlight < 2 && budgetReportQueue.length) {
-        const item = budgetReportQueue.shift();
-        if (!budgetReportRowIsCurrent(item)) {
-          budgetReportQueued.delete(item);
-          continue;
-        }
-        budgetReportsInFlight += 1;
-        void ensureZippickReportPeers(item).finally(() => {
-          budgetReportsInFlight -= 1;
-          budgetReportQueued.delete(item);
-          drainBudgetReportQueue();
-          // 이전 검색의 응답이 현재 카드나 지도 버튼을 바꾸지 않는다.
-          if (budgetReportRowIsCurrent(item)) {
-            refreshMarketInsight(item);
-            refreshBudgetReportButton(item);
-            if (item.reportPeerState === "ready" && item.priceDataCollection?.sourceRevision) {
-              syncCandidateReportScores(item);
-              void refreshCollectedPriceScore(item, () => {
-                if (budgetReportRowIsCurrent(item)) refreshMarketInsight(item);
-              });
-            }
-            enrichMarketInsights([item]);
-          }
-        });
-      }
-    }
-
     function canOpenBudgetCandidateReport(item) {
       if (!item) return false;
       if (!item.budgetReportRequired || (currentBudgetData?.candidateScoreDataReady !== false && budgetCandidateReportReady(item))) return true;
-      if (currentBudgetData?.candidateScoreDataReady === false && currentBudgetData?.enrichmentPending === false) {
-        void loadBudgetCandidates();
-      } else {
-        prepareBudgetCandidateReports([item], true);
-      }
+      void loadBudgetCandidates();
       return false;
     }
 
@@ -14479,8 +14423,10 @@
       const timing = sparklineSeries(row)
         ? candidateShortlistTiming(row)
           : row?.marketInsightState === "error"
-            ? { label:"차트 자료가 부족해 가격 타이밍은 판단하기 어려워요" }
-            : { label:"2년 가격 타이밍을 확인하고 있어요" };
+            ? { label:"차트를 불러오지 못해 가격 흐름을 판단하기 어려워요" }
+            : row?.budgetReportPrepared
+              ? { label:"차트 자료가 부족해 가격 흐름을 판단하기 어려워요" }
+              : { label:"2년 가격 타이밍을 확인하고 있어요" };
       return zippickMarketVerdict(row).shortlistReason
         || candidateShortlistReasonLead(overall, market, timing.label);
     }
@@ -14516,10 +14462,10 @@
           .some(item => candidateIdentityKey(item) === candidateIdentityKey(row));
     }
 
-    function candidateResultsToolbarHtml(totalCount, activeSort, scoreDataReady, preliminaryResult = false) {
+    function candidateResultsToolbarHtml(totalCount, activeSort, scoreDataReady) {
       return `<div class="candidate-options-bar">
         <div class="candidate-results-summary">
-          <h3 class="candidate-results-count">${preliminaryResult ? "먼저 확인된 단지" : "조건에 맞는 단지"} ${esc(totalCount)}곳</h3>
+          <h3 class="candidate-results-count">조건에 맞는 단지 ${esc(totalCount)}곳</h3>
           <div class="candidate-shortlist-info">
             <button class="candidate-shortlist-info-button" type="button" data-candidate-shortlist-info aria-expanded="false" aria-label="후보 표시 기준 보기">?</button>
             <div class="candidate-shortlist-info-popover" data-candidate-shortlist-info-popover hidden>
@@ -15749,7 +15695,7 @@
         label:`${months}개월`,
         rowLabel:`${months}개월 평균`,
         ariaLabel:`${months}개월 평균 실거래`,
-        value:average ? policyMoney(average) : "확인 중",
+        value:average ? policyMoney(average) : item.budgetReportPrepared ? "자료 부족" : "확인 중",
       };
     }
 
@@ -15815,7 +15761,6 @@
     }
 
     function candidateMapPreviewHtml(item) {
-      if (item.budgetReportRequired) queueMicrotask(() => prepareBudgetCandidateReports([item]));
       return `<button class="candidate-map-sheet-handle" type="button" data-candidate-map-sheet-handle aria-expanded="false" aria-label="지도 상세 카드 펼치기"></button>
         <div class="candidate-map-sheet-content">
           ${candidateHasRecommendationReason(item)
@@ -15878,8 +15823,10 @@
         if (content) content.scrollTop = 0;
         const item = candidateMapLocatedEntries.find(entry => candidateIdentityKey(entry.item) === candidateMapSelectedKey)?.item;
         if (item) {
-          ensureZippickDevelopmentInsight(item);
-          void ensureCandidateCommuteProfile(item);
+          if (!item.budgetReportPrepared) {
+            ensureZippickDevelopmentInsight(item);
+            void ensureCandidateCommuteProfile(item);
+          }
           void loadCandidateReportSheet(sheet, item);
         }
         requestAnimationFrame(() => {
@@ -20858,7 +20805,7 @@
       item.zippickDevelopmentInsightState = "ready";
     }
 
-    async function ensureZippickDevelopmentInsight(item, onUpdate = refreshMarketInsight) {
+    async function ensureZippickDevelopmentInsight(item, onUpdate = refreshMarketInsight, preparedZones = null) {
       if (!item) return;
       const key = zippickDevelopmentInsightKey(item);
       if (!key || item.zippickDevelopmentInsightState === "ready") return;
@@ -20869,9 +20816,13 @@
       }
       if (zippickDevelopmentInFlight.has(key)) {
         item.zippickDevelopmentInsightState = "loading";
-        zippickDevelopmentInFlight.get(key).push({ item, onUpdate });
         onUpdate(item);
-        return;
+        return new Promise(resolve => {
+          zippickDevelopmentInFlight.get(key).push({ item, onUpdate:updated => {
+            resolve();
+            onUpdate(updated);
+          } });
+        });
       }
       if (item.zippickDevelopmentInsightState === "loading") return;
       zippickDevelopmentInFlight.set(key, []);
@@ -20889,7 +20840,9 @@
         const lng = Number(point.longitude);
         const delta = 0.011;
         const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map(value => value.toFixed(6)).join(",");
-        const payload = await getJson(`/api/redevelopment-zones?bbox=${encodeURIComponent(bbox)}&limit=60`);
+        const payload = preparedZones?.bbox === bbox ? preparedZones : await getJson(`/api/redevelopment-zones?bbox=${encodeURIComponent(bbox)}&limit=60`, {
+          signal:AbortSignal.timeout(15000),
+        });
         const zones = (Array.isArray(payload?.zones) ? payload.zones : [])
           .filter(zippickDevelopmentZoneRelevant)
           .map(zone => {
@@ -27163,7 +27116,7 @@
       }
     }
 
-    async function ensureZippickReportPeers(item, onUpdate = () => {}) {
+    async function ensureZippickReportPeers(item, onUpdate = () => {}, prepared = null) {
       if (!item) return;
       const areaKey = zippickReportAreaKey(item);
       if (item.reportPeerState === "loading" && item.reportPeerAreaKey === areaKey && typeof item.reportPeerPromise?.then === "function") {
@@ -27221,7 +27174,7 @@
       onUpdate();
       const pending = (async () => {
         try {
-          const data = await fetchAptReport(item.name, item.region || "", item);
+          const data = prepared || await fetchAptReport(item.name, item.region || "", item);
           if (!stillSelected()) return;
           if (!data?.report || typeof data.report !== "object") throw new Error("report missing");
           const report = data.report;
@@ -28635,12 +28588,34 @@
     }
 
     async function loadCandidateReportSheet(sheet, item) {
+      const refreshConditions = () => {
+        const content = sheet.querySelector("[data-signal-report]");
+        if (content) content.innerHTML = candidateZippickReportHtml(item);
+        syncReportDensity(sheet, item);
+        scheduleZippickReportMaps(sheet);
+      };
       const request = String(Number(sheet.dataset.reportLoadRequest || 0) + 1);
       sheet.dataset.reportLoadRequest = request;
       const areaKey = zippickReportAreaKey(item);
       const current = () => !sheet.hidden && sheet.dataset.reportLoadRequest === request
         && zippickReportAreaKey(item) === areaKey;
       const downloads = () => sheet.querySelectorAll("[data-candidate-detail-download]");
+      const paint = () => {
+        refreshConditions();
+        downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready" || item.reportScope === "renewal_only"; });
+        if (item.reportPeerState === "ready") trackApartmentReportViewed(item, "candidate_report");
+      };
+      sheet.onclick = event => {
+        if (handleZippickReportScoreClick(event, item)) return;
+        if (event.target.closest("[data-candidate-report-retry]")) void loadCandidateReportSheet(sheet, item);
+        if (event.target.closest("[data-reconstruction-retry]")) {
+          void refreshZippickReconstruction(item, () => { if (current()) refreshConditions(); }, current, {force:true});
+        }
+      };
+      if (item.budgetReportPrepared && budgetCandidateReportReady(item)) {
+        paint();
+        return;
+      }
       downloads().forEach(button => { button.disabled = true; });
       const slot = sheet.querySelector("[data-signal-report]");
       if (slot) slot.innerHTML = budgetCandidateReportReady(item) && item.futureTransformation?.status !== "error" ? candidateZippickReportHtml(item) : zippickReportLoadStateHtml(item, "loading");
@@ -28651,35 +28626,13 @@
         syncCandidateReportScores(item);
         void refreshCollectedPriceScore(item, () => {
           if (!current()) return;
-          const latestSlot = sheet.querySelector("[data-signal-report]");
-          if (latestSlot) latestSlot.innerHTML = candidateZippickReportHtml(item);
-          syncReportDensity(sheet, item);
-          scheduleZippickReportMaps(sheet);
+          refreshConditions();
         });
       }
-      const updatedSlot = sheet.querySelector("[data-signal-report]");
-      if (updatedSlot) {
-        updatedSlot.innerHTML = candidateZippickReportHtml(item);
-        if (item.reportPeerState === "ready") trackApartmentReportViewed(item, "candidate_report");
-      }
-      syncReportDensity(sheet, item);
-      downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready" || item.reportScope === "renewal_only"; });
-      // Delegate on the sheet so a background chart refresh cannot remove retry handling.
-      sheet.onclick = event => {
-        if (handleZippickReportScoreClick(event, item)) return;
-        if (event.target.closest("[data-candidate-report-retry]")) void loadCandidateReportSheet(sheet, item);
-        if (event.target.closest("[data-reconstruction-retry]")) void refreshZippickReconstruction(item, refreshConditions, current, {force:true});
-      };
-      const refreshConditions = () => {
-        if (!current()) return;
-        const content = sheet.querySelector("[data-signal-report]");
-        if (content) content.innerHTML = candidateZippickReportHtml(item);
-        syncReportDensity(sheet, item);
-        scheduleZippickReportMaps(sheet);
-      };
-      if (finishPreview) void finishPreview(item, refreshConditions);
-      else void refreshZippickReconstruction(item, refreshConditions, current);
-      if (item.reportPeerState === "ready") scheduleZippickReportMaps(sheet);
+      paint();
+      const refreshIfCurrent = () => { if (current()) refreshConditions(); };
+      if (finishPreview) void finishPreview(item, refreshIfCurrent);
+      else void refreshZippickReconstruction(item, refreshIfCurrent, current);
     }
 
     function zippickReportAreaChoices(item) {
@@ -29975,7 +29928,7 @@
         key:"policy_check",
         label:"자금 조건 확인",
         title:"내 예산으로 살 수 있는지 보고 있어요",
-        detail:"검토 기준선을 넘는 단지는 결과에서 빼요.",
+        detail:"최대 구매가 범위와 필요한 자기자금을 확인해요.",
       },
       {
         key:"card_prepare",
@@ -29997,9 +29950,9 @@
       },
       {
         key:"final_rank",
-        label:"먼저 볼 순서 정리",
-        title:"먼저 볼 단지 순서를 정하고 있어요",
-        detail:"계산한 점수를 모아 최종 후보 순서를 만들어요.",
+        label:"리포트 준비와 순서 정리",
+        title:"리포트와 후보 순서를 준비하고 있어요",
+        detail:"단지별 리포트를 준비하고 먼저 볼 순서를 정해요.",
       },
     ];
 
@@ -30021,30 +29974,25 @@
             return `<li class="budget-enrichment-step" data-budget-enrichment-step data-state="${state}"><span class="budget-enrichment-step-icon" aria-hidden="true"></span><span class="budget-enrichment-step-copy"><strong class="budget-enrichment-step-label">${esc(item.label)}</strong><span class="budget-enrichment-step-detail">${esc(item.detail)}</span></span></li>`;
           }).join("")}
         </ol>
-        <span class="budget-enrichment-message" data-budget-enrichment-message>가격 확인이 끝나면 목록을 먼저 보여드려요.</span>`;
+        <span class="budget-enrichment-message" data-budget-enrichment-message>7단계 검토가 끝나면 준비된 후보 카드를 보여드려요.</span>`;
     }
 
     function updateBudgetEnrichmentProgress(activeStage, completed = false, progress = {}) {
-      const note = budgetResultEl.querySelector("[data-budget-enrichment-note]");
+      const note = conditionAnalysisPanel.querySelector("[data-budget-enrichment-note]");
       const stageCount = BUDGET_ENRICHMENT_STAGES.length;
       const requestedStage = completed ? stageCount - 1 : budgetEnrichmentStageIndex(activeStage);
-      const title = completed ? "모든 분석이 완료됐어요" : BUDGET_ENRICHMENT_STAGES[requestedStage].title;
-      if (!note) {
-        const inlineStage = budgetResultEl.querySelector("[data-budget-background-stage]");
-        if (!completed && inlineStage && requestedStage > Number(inlineStage.dataset.activeStage)) {
-          inlineStage.dataset.activeStage = String(requestedStage);
-          inlineStage.textContent = title;
-          if (currentBudgetData?.enrichmentPending) currentBudgetData.enrichmentStage = activeStage;
-        }
-        return;
-      }
+      const title = completed ? "모든 분석이 완료됐어요"
+        : progress.preparingCards ? "단지별 리포트를 준비하고 있어요"
+        : BUDGET_ENRICHMENT_STAGES[requestedStage].title;
+      if (!note) return;
 
       const displayedStage = Number(note.dataset.activeStage);
       if (requestedStage < displayedStage || note.getAttribute("aria-busy") === "false") return;
       const stageChanged = requestedStage > displayedStage;
+      const titleEl = note.querySelector("[data-budget-enrichment-title]");
+      if (titleEl.textContent !== title) titleEl.textContent = title;
       if (stageChanged || completed) {
         note.dataset.activeStage = String(requestedStage);
-        note.querySelector("[data-budget-enrichment-title]").textContent = title;
         note.querySelector("[data-budget-enrichment-count]").textContent = completed
           ? `${stageCount}/${stageCount} 완료` : `${requestedStage + 1}/${stageCount}`;
         note.querySelectorAll("[data-budget-enrichment-step]").forEach((step, index) => {
@@ -30056,7 +30004,9 @@
       const total = Number(progress.totalCount || 0);
       if (!completed && total > 0) {
         const processed = Math.min(Number(progress.processedCount || 0), total);
-        const text = `${processed} / ${total} 자료 확인 중`;
+        const text = progress.preparingCards
+        ? `리포트 ${processed} / ${total}개 준비 완료`
+          : `${processed} / ${total} 자료 확인 중`;
         if (subcount.textContent !== text) subcount.textContent = text;
         if (subcount.hidden) subcount.hidden = false;
       } else if (stageChanged || completed) {
@@ -30074,17 +30024,6 @@
     function budgetEnrichmentHtml(activeStage = 0) {
       const safeStage = budgetEnrichmentStageIndex(activeStage);
       return `<section class="budget-enrichment-note" data-budget-enrichment-note data-active-stage="${safeStage}" role="status" aria-live="polite" aria-busy="true">${budgetEnrichmentProgressHtml(safeStage)}</section>`;
-    }
-
-    function budgetBackgroundStatusHtml(data) {
-      if (data.candidateScoreDataReady !== false) return "";
-      if (["timeout", "score_error"].includes(data.enrichmentStage)) {
-        return `<div class="budget-background-status"><span role="status">후보 가격은 확인했어요. 점수 계산을 마치지 못했어요.</span>${budgetSearchRetryHtml()}</div>`;
-      }
-      if (!data.enrichmentPending) return "";
-      const stageIndex = budgetEnrichmentStageIndex(data.enrichmentStage);
-      const stage = BUDGET_ENRICHMENT_STAGES[stageIndex];
-      return `<div class="budget-background-status" role="status">${spinnerHtml("small")}<strong data-budget-background-stage data-active-stage="${stageIndex}">${esc(stage.title)}</strong></div>`;
     }
 
     function budgetSearchRetryHtml() {
@@ -30131,23 +30070,10 @@
     }
 
     function renderBudgetCandidates(data, options = {}) {
+      if (!budgetResultsReady(data)) return;
       document.body.classList.remove("candidate-sort-sheet-open");
       removeCandidateMapPortal();
       resetCandidateMap();
-      const verifiedResultReady = data.verifiedResultReady === true
-        && data.candidateScoreDataReady === false;
-      // 가격·자금 검증 전의 빠른 응답은 후보 수와 순서가 바뀔 수 있으므로
-      // 화면에 노출하지 않는다. 검증 완료 결과부터 정확한 기본 정렬로 연다.
-      if (data.enrichmentPending && !verifiedResultReady) {
-        currentBudgetData = null;
-        setConditionStage("results", false);
-        budgetResultEl.classList.add("show");
-        if (!budgetResultEl.querySelector("[data-budget-enrichment-note]")) {
-          replaceBudgetResultHtml(budgetEnrichmentHtml(data.enrichmentStage || "transaction_fetch"));
-        }
-        updateBudgetEnrichmentProgress(data.enrichmentStage || "transaction_fetch", false, data);
-        return;
-      }
       const scoreDataReady = data.candidateScoreDataReady !== false;
       const activeSort = !scoreDataReady && ["recommended", "location_score", "flow_best", "region_strong"].includes(budgetSort)
         ? "budget_near" : budgetSort;
@@ -30157,10 +30083,6 @@
       const excludedRows = (data.policyExcludedCandidates || [])
         .filter(candidateHasVerifiedSelectedArea)
         .filter(row => candidateWithinBudgetRange(row, data.budgetEok));
-      for (const row of [...allRows, ...excludedRows]) {
-        row.budgetReportRequired = true;
-        if (!budgetCandidateReportReady(row) && !["loading", "error"].includes(row.reportPeerState)) row.reportPeerState = "pending";
-      }
       const viewingExcluded = showPolicyExcludedCandidates && excludedRows.length > 0;
       const possibleRows = data.allMatches
         ? allRows.filter(row => row.policyImpact?.status === "possible")
@@ -30220,7 +30142,7 @@
         const emptyMessage = filtersHideResults
           ? "선택한 필터에 해당하는 단지가 없어요."
           : data.allMatches ? "최대 구매가의 98~103%에 해당하는 단지가 없어요." : data.message || "예산 기준 후보를 찾지 못했어요.";
-        replaceBudgetResultHtml(`${budgetBackgroundStatusHtml(data)}${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady, data.preliminaryResult)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`);
+        replaceBudgetResultHtml(`${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`);
         return;
       }
       const excluded = Number(data.excludedCount || 0);
@@ -30232,9 +30154,8 @@
         data.purposeLabel === "매수 검토" ? "" : data.purposeLabel,
       ].filter(Boolean);
       replaceBudgetResultHtml(`
-        ${budgetBackgroundStatusHtml(data)}
         ${profile.length ? `<div class="budget-profile result-condition-profile">${profile.map(item => `<span class="profile-pill">${esc(item)}</span>`).join("")}</div>` : ""}
-        ${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady, data.preliminaryResult)}
+        ${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}
         ${candidateMapFloatingButtonHtml()}
         <div class="decision-list" data-candidate-list${candidateViewMode === "map" ? " hidden" : ""}>
           ${rows.map((item, candidateIndex) => `
@@ -30280,20 +30201,8 @@
         ${candidateLoadMoreHtml(rows.length, allSortedRows.length)}
         ${candidateMapViewHtml(rows, (includeAdditionalFundingCandidates && shortCount > 0) || viewingExcluded)}
         ${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>${viewingExcluded ? "자금 조건 통과 후보로 돌아가기" : `추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기`}</button></div>` : ""}`);
-      budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-key]").forEach((card, index) => {
-        setBudgetCandidateCardPending(card, budgetCandidateReportButtonState(rows[index]).busy);
-      });
       mountCandidateMapPortal();
       syncCompareSelection();
-      // 리포트의 필수 요청이 카드 차트 보강 요청에 밀리지 않게 한다.
-      // 준비가 끝난 카드는 별도 클릭 없이 차트를 이어서 채운다.
-      if (scoreDataReady) {
-        prepareBudgetCandidateReports(rows);
-        enrichMarketInsights(rows.filter(item => budgetCandidateReportReady(item) || item.reportPeerState === "error"));
-      }
-      // 기사 조회는 후보 노출을 막지 않고, 확정 단계의 변화가 있을 때만
-      // 한눈에 문장과 출처 링크를 백그라운드에서 보강한다.
-      if (scoreDataReady) enrichNewsCatalysts(rows);
       document.body.classList.toggle("candidate-map-open", candidateViewMode === "map");
       if (candidateViewMode === "map") {
         if (!candidateMapTrigger?.isConnected) {
@@ -30338,7 +30247,7 @@
     }
 
     function updateBudgetLoading() {
-      const slowMessage = budgetResultEl.querySelector("[data-budget-enrichment-note] .budget-enrichment-slow");
+      const slowMessage = conditionAnalysisPanel.querySelector("[data-budget-enrichment-note] .budget-enrichment-slow");
       if (slowMessage?.hidden) slowMessage.hidden = false;
     }
 
@@ -30349,97 +30258,152 @@
       document.body.classList.remove("candidate-map-open");
       removeCandidateMapPortal();
       resetCandidateMap();
-      replaceBudgetResultHtml(`${budgetEnrichmentHtml(0)}
-        <button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>`);
+      replaceBudgetResultHtml("");
+      conditionAnalysisPanel.innerHTML = `${budgetEnrichmentHtml(0)}
+        <button class="budget-progress-button" type="button" data-budget-search-cancel>검색 취소</button>`;
       statusEl.classList.remove("show");
       statusEl.textContent = "";
       budgetLoadingTimer = setTimeout(updateBudgetLoading, 15000);
     }
 
-    async function revealBudgetCandidatesTogether(data, controller, options = {}) {
-      clearTimeout(budgetLoadingTimer);
-      if (controller.signal.aborted || budgetSearchController !== controller) return false;
-      renderBudgetCandidates(data, {
-        preserveSelection:options.preserveSelection === true,
+    function budgetRowsForAnalysis(data) {
+      return [...new Set([
+        ...(data.allCandidates || data.policyDefaultCandidates || data.candidates || []),
+        ...(data.policyExcludedCandidates || []),
+      ])].filter(row => candidateHasVerifiedSelectedArea(row) && candidateWithinBudgetRange(row, data.budgetEok));
+    }
+
+    function budgetResultsReady(data) {
+      return data?.budgetReportsPrepared === true && !data.enrichmentPending && !data.initialStage
+        && data.candidateScoreDataReady !== false && !data.error
+        // 차트는 사용자가 요청하는 별도 조회다. 차트 조회 중이거나 실패해도
+        // 이미 준비된 후보 점수와 리포트는 표시할 수 있다.
+        && budgetRowsForAnalysis(data).every(row => row.budgetReportPrepared && budgetCandidateReportReady(row));
+    }
+
+    async function prepareBudgetCardsForReveal(data, controller) {
+      const { signal } = controller;
+      const isCurrent = () => !signal.aborted && budgetSearchController === controller;
+      const rows = budgetRowsForAnalysis(data);
+      let nextIndex = 0;
+      let checked = 0;
+      const showProgress = () => updateBudgetEnrichmentProgress("final_rank", false, {
+        processedCount:checked, totalCount:rows.length, preparingCards:true,
       });
+      showProgress();
+      const prepare = async () => {
+        while (isCurrent() && nextIndex < rows.length) {
+          const row = rows[nextIndex++];
+          row.budgetReportRequired = true;
+          const bundle = row.preparedApartment;
+          delete row.preparedApartment;
+          const prepared = bundle?.report?.priceDataCollection?.sourceRevision === data.reportRevision
+            && bundle?.report?.apartmentId && bundle.report.apartmentId === row.apartmentId
+            && bundle.report.legalDong === row.legalDong && String(bundle.report.jibun) === String(row.jibun)
+            ? bundle : null;
+          await ensureZippickReportPeers(row, undefined, prepared);
+          if (!isCurrent()) return;
+          if (prepared?.leaderContext) leaderContextCache.set(leaderContextKey(row), prepared.leaderContext);
+          const finalReport = budgetCandidateReportReady(row) && row.reportScope !== "renewal_only"
+            && row.futureTransformation?.status !== "error";
+          if (!finalReport) {
+            throw { error:`${candidateTitleText(row)} 리포트를 불러오지 못했어요. 다시 검색해 주세요.` };
+          }
+          // 카드에 필요한 점수·리포트는 그대로 준비하고, 차트 데이터는
+          // "차트보기" 클릭 전에는 요청하지 않는다.
+          await ensureZippickDevelopmentInsight(row, () => {}, prepared?.zoneData);
+          if (!isCurrent()) return;
+          if (prepared?.score?.locationScore && prepared.score.apartmentId === row.apartmentId
+              && row.latestDealPriceEok === prepared.report.latestDealPriceEok
+              && row.latestDealDate === prepared.report.latestDealDate
+              && row.latestDealExclusiveArea === prepared.report.latestDealExclusiveArea) {
+            Object.assign(row, prepared.score);
+            row.collectedPriceScoreKey = JSON.stringify([zippickReportAreaKey(row), row.priceDataCollection.sourceRevision]);
+          }
+          await refreshCollectedPriceScore(row, null, {
+            detached:true,
+            signal:AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+          });
+          if (!isCurrent()) return;
+          if (row.priceDataCollection?.sourceRevision && !row.collectedPriceScoreKey) {
+            throw { error:`${candidateTitleText(row)} 점수 계산을 마치지 못했어요. 다시 검색해 주세요.` };
+          }
+          // Both the bundled report and a fresh score response include
+          // building facts. Avoid polling again on a terminal result.
+          const model = row.reconstructionConditions && zippickReconstructionModel(row);
+          if (!model || !["ready","reference","reference_partial","partial","basis_missing","identity_unverified"].includes(model.status)
+              || model.aiReview?.regulatoryComparison?.sourceState || !["ready","primary"].includes(row.priceDataCollection?.sourceStatus)) {
+            await refreshZippickReconstruction(row, () => {}, isCurrent);
+          }
+          if (row.reconstructionConditions?.status === "loading" || row.reconstructionLoading ||
+              row.reconstructionConditions?.aiReview?.regulatoryComparison?.sourceState === "loading") {
+            throw { error:"재건축 분석을 마치지 못했어요. 다시 검색해 주세요." };
+          }
+          if (!isCurrent()) return;
+          row.budgetReportPrepared = true;
+          checked += 1;
+          showProgress();
+        }
+      };
+      await Promise.all([
+        ...Array.from({ length:Math.min(data.preparedCount ? 6 : 2, rows.length) }, prepare),
+        enrichOptionalBudgetLinks(data, signal),
+        enrichNewsCatalysts(rows, () => {}, AbortSignal.any([signal, AbortSignal.timeout(15000)])),
+      ]);
+    }
+
+    async function revealBudgetCandidatesTogether(data, controller) {
+      if (controller.signal.aborted || budgetSearchController !== controller) return false;
+      const { signal } = controller;
+      let cancel;
+      try {
+        await Promise.race([
+          budgetResultsReady(data) ? Promise.resolve() : prepareBudgetCardsForReveal(data, controller),
+          new Promise((_, reject) => {
+            cancel = () => reject(signal.reason);
+            if (signal.aborted) cancel();
+            else signal.addEventListener("abort", cancel, { once:true });
+          }),
+        ]);
+      } finally {
+        signal.removeEventListener("abort", cancel);
+      }
+      if (controller.signal.aborted || budgetSearchController !== controller) return false;
+      data.budgetReportsPrepared = true;
+      if (!budgetResultsReady(data)) throw { error:"후보 리포트 준비를 마치지 못했어요. 다시 검색해 주세요." };
+      clearTimeout(budgetLoadingTimer);
+      updateBudgetEnrichmentProgress("final_rank", true);
+      renderBudgetCandidates(data);
       return true;
     }
 
-    function applyOptionalNaverLinks(payload, optionalId) {
-      if (!currentBudgetData || currentBudgetData.optionalEnrichmentId !== optionalId) return;
-      const patches = Array.isArray(payload?.links) ? payload.links : [];
-      if (!patches.length) return;
-      const patchByKey = new Map(patches.map(row => [candidateIdentityKey(row), row]));
-      const seen = new Set();
-      [
-        currentBudgetData.allCandidates,
-        currentBudgetData.policyDefaultCandidates,
-        currentBudgetData.policyExcludedCandidates,
-        currentBudgetData.candidates,
-        currentBudgetData.mapCandidates,
-        currentBudgetData.visibleCandidates,
-      ].forEach(rows => (Array.isArray(rows) ? rows : []).forEach(item => {
-        if (seen.has(item)) return;
-        seen.add(item);
-        const patch = patchByKey.get(candidateIdentityKey(item));
-        if (patch && (!item.naverComplexNo || String(item.naverComplexNo) === String(patch.naverComplexNo))) {
-          item.naverComplexNo = patch.naverComplexNo;
-          item.naverComplexName = patch.naverComplexName;
-          item.naverPropertyUrl = patch.naverPropertyUrl;
-          item.naverPropertyQuery = patch.naverPropertyQuery || item.naverPropertyQuery;
-          item.naverDirectUrl = patch.naverDirectUrl;
-          item.naverLinkKind = patch.naverLinkKind;
-        }
-      }));
-      const candidateByKey = new Map();
-      [
-        currentBudgetData.allCandidates,
-        currentBudgetData.policyDefaultCandidates,
-        currentBudgetData.policyExcludedCandidates,
-        currentBudgetData.candidates,
-        currentBudgetData.mapCandidates,
-        currentBudgetData.visibleCandidates,
-      ].forEach(rows => (Array.isArray(rows) ? rows : []).forEach(item => {
-        const key = candidateIdentityKey(item);
-        if (key && !candidateByKey.has(key)) candidateByKey.set(key, item);
-      }));
-      budgetResultEl.querySelectorAll("[data-candidate-key], [data-candidate-map-preview][data-candidate-key]").forEach(card => {
-        const patch = patchByKey.get(card.dataset.candidateKey || "");
-        const item = candidateByKey.get(card.dataset.candidateKey || "") || patch;
-        const url = item ? candidateNaverPropertyUrl(item) : "";
-        if (!url) return;
-        card.querySelectorAll("[data-naver-land-link]").forEach(link => {
-          link.href = url;
-        });
-        card.querySelectorAll("[data-naver-land-pending]").forEach(pending => {
-          pending.outerHTML = candidateNaverPropertyActionHtml(
-            item,
-            pending.dataset.naverLandLabel || "네이버 부동산에서 시세보기",
-            pending.dataset.naverLandExtraClass || "",
-            pending.dataset.naverLandAria || "",
-          );
-        });
-        if (card.classList?.contains("is-analysis-pending")) setBudgetCandidateCardPending(card, true);
-      });
-    }
-
-    async function enrichOptionalBudgetLinks(data) {
-      const optionalId = String(data?.optionalEnrichmentId || "");
-      if (!data?.optionalEnrichmentPending || !optionalId) return;
-      for (let attempt = 0; attempt < 30; attempt += 1) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        if (!currentBudgetData || currentBudgetData.optionalEnrichmentId !== optionalId) return;
-        let payload;
-        try {
-          payload = await getJson(`/api/budget-candidates/optional-progress?id=${encodeURIComponent(optionalId)}`);
-        } catch (_) {
+    async function enrichOptionalBudgetLinks(data, signal) {
+      const optionalId = String(data.optionalEnrichmentId || "");
+      if (!data.optionalEnrichmentPending || !optionalId) return;
+      try {
+        for (let attempt = 0; attempt < 30; attempt += 1) {
+          if (attempt) await waitForBudgetPoll(attempt < 4 ? 250 : 1000, signal);
+          const payload = await getJson(`/api/budget-candidates/optional-progress?id=${encodeURIComponent(optionalId)}`, {
+            signal:AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+          });
+          if (!payload.done) continue;
+          const patches = new Map((payload.links || []).map(row => [candidateIdentityKey(row), row]));
+          for (const row of budgetRowsForAnalysis(data)) {
+            const patch = patches.get(candidateIdentityKey(row));
+            if (!patch || row.naverComplexNo && String(row.naverComplexNo) !== String(patch.naverComplexNo)) continue;
+            for (const field of ["naverComplexNo", "naverComplexName", "naverPropertyUrl", "naverPropertyQuery", "naverDirectUrl", "naverLinkKind"]) {
+              if (patch[field]) row[field] = patch[field];
+            }
+          }
+          data.optionalEnrichmentStage = payload.optionalEnrichmentStage || "complete";
           return;
         }
-        if (!payload.done) continue;
-        applyOptionalNaverLinks(payload, optionalId);
-        currentBudgetData.optionalEnrichmentPending = false;
-        currentBudgetData.optionalEnrichmentStage = payload.optionalEnrichmentStage || "complete";
-        return;
+        data.optionalEnrichmentStage = "timeout";
+      } catch (_) {
+        data.optionalEnrichmentStage = "error";
+      } finally {
+        // 연결이 늦거나 실패해도 준비된 단지명 검색 링크를 바로 쓸 수 있다.
+        data.optionalEnrichmentPending = false;
       }
     }
 
@@ -30463,14 +30427,14 @@
       });
     }
 
-    async function getBudgetProgress(jobId, includeVerified, signal) {
+    async function getBudgetProgress(jobId, signal) {
       const request = new AbortController();
       const cancel = () => request.abort();
       signal.addEventListener("abort", cancel, { once:true });
       const timeout = setTimeout(() => request.abort(), 15000);
       try {
         if (signal.aborted) request.abort();
-        return await getJson(`/api/budget-candidates/progress?id=${encodeURIComponent(jobId)}${includeVerified}`, { signal:request.signal });
+        return await getJson(`/api/budget-candidates/progress?id=${encodeURIComponent(jobId)}`, { signal:request.signal });
       } catch (error) {
         if (signal.aborted) throw error;
         if (request.signal.aborted) throw { error:"점수 계산 상태를 확인하지 못했어요. 잠시 후 다시 검색해 주세요." };
@@ -30481,65 +30445,24 @@
       }
     }
 
-    async function waitForCompletedBudgetCandidates(data, cacheKey, controller) {
-      if (!data.enrichmentPending) return { data, verifiedShown:false };
+    async function waitForCompletedBudgetCandidates(data, controller) {
+      if (!data.enrichmentPending) return data;
       const jobId = data.enrichmentJobId;
       if (!jobId) throw { error:"후보 분석 진행 상태를 확인하지 못했어요." };
-      let verifiedShown = false;
-      let fullVerifiedShown = false;
-
-      const revealVerified = (verified, stage) => {
-        if (!verified || controller.signal.aborted || budgetSearchController !== controller) return;
-        clearTimeout(budgetLoadingTimer);
-        const payload = {
-          ...verified,
-          enrichmentJobId:jobId,
-          enrichmentPending:true,
-          enrichmentStage:stage || "flow_score",
-          verifiedResultReady:true,
-          candidateScoreDataReady:false,
-        };
-        renderBudgetCandidates(payload, { preserveSelection:true });
-        verifiedShown = true;
-        fullVerifiedShown = verified.preliminaryResult !== true;
-      };
-      if (data.verifiedResultReady && data.candidateScoreDataReady === false) {
-        revealVerified(data, data.enrichmentStage);
-      } else {
-        updateBudgetEnrichmentProgress(data.enrichmentStage, false, data);
-      }
+      updateBudgetEnrichmentProgress(data.enrichmentStage, false, data);
 
       for (let attempt = 0; attempt < 820; attempt += 1) {
-        await waitForBudgetPoll(attempt === 0 ? 250 : 750, controller.signal);
+        await waitForBudgetPoll(attempt < 8 ? 200 : 750, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        const includeVerified = fullVerifiedShown ? "" : verifiedShown ? "&include_verified=full" : "&include_verified=true";
-        const next = await getBudgetProgress(jobId, includeVerified, controller.signal);
+        const next = await getBudgetProgress(jobId, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        if (next.verifiedResult && (
-          !verifiedShown || (!fullVerifiedShown && next.verifiedResult.preliminaryResult !== true)
-        )) revealVerified(next.verifiedResult, next.enrichmentStage);
-        if (!next.done) {
+        if (!next.done || next.enrichmentPending) {
           updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);
           continue;
         }
-        if (next.error || next.enrichmentStage === "error" || next.enrichmentStage === "timeout") {
-          if (
-            verifiedShown
-            && next.verifiedResultReady
-            && next.candidateScoreDataReady === false
-            && Array.isArray(next.candidates)
-          ) {
-            renderBudgetCandidates(next, { preserveSelection:true });
-            return { data:next, verifiedShown:true };
-          }
-          throw { error:next.error || "모든 후보 데이터를 준비하지 못했어요. 잠시 후 다시 검색해 주세요." };
-        }
-        if (next.enrichmentPending) continue;
-        updateBudgetEnrichmentProgress("final_rank", true, next);
-        if (cacheKey) writeBudgetBrowserCache(cacheKey, next);
-        return { data:next, verifiedShown };
+        return next;
       }
       throw { error:"후보 분석이 오래 걸리고 있어요. 잠시 후 다시 검색해 주세요." };
     }
@@ -30578,8 +30501,8 @@
       const controller = new AbortController();
       budgetSearchController = controller;
       currentBudgetData = null;
-      setConditionStage("results");
       startBudgetLoading();
+      setConditionStage("analysis");
       saveRefreshPageState();
       try {
         const params = new URLSearchParams({
@@ -30604,6 +30527,7 @@
           rate_type: policyRateType.value,
           all_matches: "true",
           staged: "true",
+          reports: "full",
         });
         let cacheKey = "";
         if (window.crypto?.subtle) {
@@ -30611,32 +30535,38 @@
           cacheKey = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         }
         controller.signal.throwIfAborted();
-        const cachedData = cacheKey && readBudgetBrowserCache(cacheKey);
+        const cachedData = cacheKey && await readBudgetBrowserCache(cacheKey, controller.signal);
+        controller.signal.throwIfAborted();
         const initialData = cachedData || await postFinanceJson("/api/budget-candidates", params, {
           signal:AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
-        const completed = await waitForCompletedBudgetCandidates(initialData, cacheKey, controller);
+        const data = await waitForCompletedBudgetCandidates(initialData, controller);
         controller.signal.throwIfAborted();
-        if (!completed) return;
-        const data = completed.data;
-        if (cacheKey) writeBudgetBrowserCache(cacheKey, data);
+        if (!data || budgetSearchController !== controller) return;
+        if (data.error || data.initialStage || data.candidateScoreDataReady === false) {
+          throw { error:data.error || "모든 후보 데이터를 준비하지 못했어요. 잠시 후 다시 검색해 주세요." };
+        }
+        if (!cachedData && data.reportRevision && data.reportRevision !== lastBudgetSource) {
+          lastBudgetSource = data.reportRevision;
+          roneEstimateCache.clear();
+          leaderContextCache.clear();
+          zippickDevelopmentCache.clear();
+        }
+        // 이전 서버가 보내는 선조회 차트도 카드 준비에 사용하지 않는다.
+        delete data.budgetCharts;
         if (restoreMapAfterSearch) {
           candidateMapOrigin = "budget";
           candidateViewMode = "map";
         }
-        const revealed = await revealBudgetCandidatesTogether(
-          data,
-          controller,
-          { preserveSelection:completed.verifiedShown },
-        );
-        if (!revealed) return;
+        if (!await revealBudgetCandidatesTogether(data, controller)) return;
+        if (cacheKey) writeBudgetBrowserCache(cacheKey, data);
         trackEvent("budget_search_completed", {
           candidate_count:Number(data.candidates?.length || 0),
           all_candidate_count:Number(data.allCandidates?.length || 0),
           policy_excluded_count:Number(data.policyExcludedCandidates?.length || 0),
           from_browser_cache:Boolean(cachedData),
         });
-        void enrichOptionalBudgetLinks(data);
+        saveRefreshPageState();
       } catch (error) {
         if (budgetSearchController !== controller) return;
         console.error("[budget-candidate-load]", error);
@@ -30644,18 +30574,14 @@
           aborted:error?.name === "AbortError",
           region_count:multiSelections.region.size,
         });
-        if (currentBudgetData?.verifiedResultReady && currentBudgetData.enrichmentPending) {
-          renderBudgetCandidates({ ...currentBudgetData, enrichmentPending:false, enrichmentStage:"score_error" }, { preserveSelection:true });
-        } else {
-          const message = error?.name === "AbortError" ? "검색을 취소했어요."
-            : error?.error || "예산 후보를 불러오지 못했어요.";
-          replaceBudgetResultHtml(`<div class="empty"><p role="status">${esc(message)}</p>${budgetSearchRetryHtml()}</div>`);
-        }
+        const message = controller.signal.aborted ? "검색을 취소했어요."
+          : error?.error || "예산 후보를 불러오지 못했어요.";
+        conditionAnalysisPanel.innerHTML = `<div class="empty"><p role="status">${esc(message)}</p>${budgetSearchRetryHtml()}</div>`;
       } finally {
         if (budgetSearchController === controller) {
           clearTimeout(budgetLoadingTimer);
           budgetSearchController = null;
-          budgetSubmit.disabled = false;
+          budgetSubmit.disabled = !currentPurchasePower;
         }
       }
     }
@@ -30702,7 +30628,7 @@
           statusEl.classList.add("show");
         }
       } catch {
-        if (budgetSearchController || budgetResultEl.querySelector("[data-budget-enrichment-note]")) return;
+        if (conditionStage === "analysis") return;
         statusEl.textContent = "검색 서버에 연결할 수 없어요.";
         statusEl.classList.add("show");
       }
@@ -31390,7 +31316,9 @@
           const loaded = candidateMapPreview && candidateMapOrigin === "aptSearch"
               ? (candidate.aptSearchTrendExpanded = true, await loadAptSearchTrendInsight(candidate))
               : await loadCandidateTrendInsight(candidate);
-            if (!loaded) return;
+            if (!loaded || !trendScope?.isConnected) return;
+            if (candidateMapPreview && candidateIdentityKey(candidate) !== candidateMapSelectedKey) return;
+            if (!candidateMapPreview && !budgetReportRowIsCurrent(candidate)) return;
             if (candidateMapPreview && candidateMapOrigin === "aptSearch") {
               candidateMapPreview.dataset.candidateKey = candidateIdentityKey(candidate);
               candidateMapPreview.innerHTML = candidateMapPreviewHtml(candidate);
@@ -31601,17 +31529,6 @@
         container?.querySelector("[data-policy-common-button]")?.focus();
         return;
       }
-      const cancelButton = event.target.closest("[data-budget-search-cancel]");
-      if (cancelButton) {
-        cancelButton.disabled = true;
-        cancelButton.textContent = "취소 중…";
-        budgetSearchController?.abort();
-        return;
-      }
-      if (event.target.closest("[data-budget-search-retry]")) {
-        loadBudgetCandidates();
-        return;
-      }
       const conditionReselectButton = event.target.closest("[data-condition-reselect]");
       if (conditionReselectButton) {
         setConditionStage("preference");
@@ -31665,6 +31582,19 @@
       if (!button) return;
       search(button.dataset.query);
     }
+    conditionAnalysisPanel.addEventListener("click", event => {
+      const cancelButton = event.target.closest("[data-budget-search-cancel]");
+      if (cancelButton) {
+        cancelButton.disabled = true;
+        cancelButton.textContent = "취소 중…";
+        budgetSearchController?.abort();
+        return;
+      }
+      if (event.target.closest("[data-budget-search-retry]")) {
+        void loadBudgetCandidates();
+        return;
+      }
+    });
     budgetResultEl.addEventListener("click", handleBudgetResultClick);
     function handleCandidateMapPointerDown(event) {
       const preview = event.target.closest("[data-candidate-map-preview]");
@@ -32410,9 +32340,11 @@
 
     async function fetchAptReport(name, region, context = {}) {
       const requestedScope = zippickTradeAreaScope(context);
+      const requireFull = context.budgetReportRequired === true;
+      const reportSignal = requireFull ? AbortSignal.timeout(90000) : null;
       const contextParams = aptReportContextParams(context);
       const contextKey = `${contextParams.toString()}|${context?.legalDong || ""}|${context?.jibun || ""}|${context?.apartmentId || ""}|${context?.kaptCode || ""}|${context?.complexNo || ""}`;
-      const cacheKey = `area-v2|${name}${region || ""}${contextKey}`;
+      const cacheKey = `area-v2|${requireFull ? "full|" : ""}${name}${region || ""}${contextKey}`;
       const params = new URLSearchParams({
         name,
         region:region || "",
@@ -32426,7 +32358,8 @@
       const fetchBounded = async url => {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 30000);
-        try { return await getJson(url, {signal:controller.signal}); }
+        const signal = reportSignal ? AbortSignal.any([controller.signal, reportSignal]) : controller.signal;
+        try { return await getJson(url, {signal}); }
         finally { clearTimeout(timeout); }
       };
       if (context.renewalOnly && context.apartmentId) {
@@ -32464,11 +32397,12 @@
           for (let attempt = 0; attempt < 120; attempt++) {
             const state = data?.report?.priceDataCollection;
             if (!["queued", "collecting"].includes(state?.status)) break;
-            if (attempt === 3) {
+            if (attempt === 3 && !requireFull) {
               const partial = await renewalOnly(state);
               if (partial) return partial;
             }
             await new Promise(resolve => setTimeout(resolve, 3000));
+            reportSignal?.throwIfAborted();
             progress = (await fetchBounded(`/api/apartment-price-source?${sourceParams.toString()}`))?.priceDataCollection;
             if (progress?.status === "error") {
               throw new Error(progress.message || "실거래를 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.");
@@ -32484,9 +32418,13 @@
             throw new Error("실거래 수집이 오래 걸리고 있어요. 잠시 뒤 다시 불러와 주세요.");
           }
         } catch (error) {
+          if (requireFull) throw error;
           const partial = await renewalOnly(progress);
           if (partial) return partial;
           throw error;
+        }
+        if (requireFull && data?.report?.reportScope === "renewal_only") {
+          throw new Error(data.report.priceDataCollection?.message || "실거래 자료를 불러오지 못했어요.");
         }
         const scope = data?.report?.tradeAreaScope;
         if (requestedScope && scope && (scope.minSqm !== requestedScope.minSqm || scope.maxSqm !== requestedScope.maxSqm

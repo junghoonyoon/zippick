@@ -1,0 +1,155 @@
+"""Behavior checks for indexed lookups and public report reuse."""
+import json
+from collections import OrderedDict
+
+import budget_report_cache as cache
+import molit_transactions as sales
+import shared_data
+
+
+def test_index_preserves_sale_order_boundaries_and_invalidates(monkeypatch):
+    monkeypatch.setenv("ZIPPICK_DATA_MODE", "isolated")
+    monkeypatch.setattr(sales, "_SALE_INDEX", None)
+    calls = []
+    revision = ["a"]
+    monkeypatch.setattr(shared_data, "market_revision", lambda: revision[0])
+    def offers(months):
+        calls.append(revision[0])
+        for value in [24.72, 23.51, 23.52, 24.73, 20.1, 24.05, 23.9]:
+            yield value, "12345", {"dealAmountEok":value}
+    monkeypatch.setattr(sales, "_sale_leads", offers)
+    def matches():
+        return [item["dealAmountEok"] for _, item in sales.cached_sales_in_price_range(23.52, 24.72)]
+    assert matches() == matches() == [24.72, 23.52, 24.05, 23.9]
+    assert calls == ["a"]
+    revision[0] = "b"
+    assert len(matches()) == 4 and calls == ["a","b"]
+
+
+def test_market_revision_preserves_prices_only_for_building_changes(tmp_path):
+    manifest = {"building_register_records.json":[5,1], "molit_transactions/11111_202612.json":[3,4]}
+    def signature():
+        revision = shared_data._manifest_revision(manifest)
+        folder = tmp_path / "generations" / revision
+        folder.mkdir(parents=True)
+        (folder / "source-manifest.json").write_text(json.dumps(manifest))
+        return shared_data._market_revision(tmp_path, revision)
+    current = signature()
+    manifest["building_register_records.json"] = [8,2]
+    assert signature() == current
+    manifest["molit_transactions/11111_202612.json"] = [12,3]
+    assert signature() != current
+
+
+def test_lookup_checks_identity_area_source_and_never_reuses_finances(monkeypatch):
+    monkeypatch.setenv("ZIPPICK_DATA_MODE", "isolated")
+    monkeypatch.setattr(cache, "_REPORTS", OrderedDict())
+    monkeypatch.setattr(cache, "_HINTS", OrderedDict())
+    row = dict(name="단지", region="구", legalDong="동", jibun="1", apartmentId="123",
+               areaLabel="전용 59㎡", latestDealPriceEok=12, households=800, cash=2)
+    cache.remember([row, {**row, "cash":9}])
+    key, = cache._HINTS
+    assert "cash" not in cache._FIELDS
+    monkeypatch.setattr(shared_data,"data_revision",lambda:"next")
+    monkeypatch.setattr(cache.budget_candidates, "_price_lookup_entity", lambda r:row)
+    monkeypatch.setattr(cache.price_data_collection,"request",lambda e,**kw:{"status":"ready","sourceRevision":"next"})
+    cache._REPORTS[key] = ("market","old","m",{"name":"단지"},None, [], (), {})
+    monkeypatch.setattr(cache.apartment_reconstruction, "parcel_inputs", lambda e: ["new"])
+    calls = []
+    def refresh(report, entity):
+        calls.append(entity["apartmentId"])
+        report["reconstructionConditions"] = {"status":"ready"}
+    def lookup(candidate, version="market"):
+        return cache.lookup(candidate,version,"next","m",refresh)
+    assert not lookup({**row,"areaLabel":"전용 84㎡"})
+    assert not lookup({**row,"jibun":"2"})
+    assert not lookup({**row,"apartmentId":"456"})
+    assert not lookup(row, "new-market")
+    assert lookup(row)["report"]["reconstructionConditions"]["status"] == "ready"
+    assert "cash" not in lookup(row)["report"]
+    assert calls == ["123"]
+    monkeypatch.setattr(cache.price_data_collection,"request",lambda e,**kw:{"status":"collecting"})
+    assert not lookup(row)
+
+
+def test_peer_month_reads_are_shared_but_not_across_comparisons(monkeypatch):
+    import report_price_comparison as peers
+    calls = []
+    monkeypatch.setattr(sales, "source_rows_for_entity", lambda *args: [{"lawdCd": "12345"}])
+    monkeypatch.setattr(sales, "_row_lawd_cd", lambda r: r["lawdCd"])
+    monkeypatch.setattr(sales, "_deal_months", lambda n: ["202601", "202602"])
+    monkeypatch.setattr(sales, "_transaction_kinds_for_apartment", lambda *args: ["apartment"])
+    monkeypatch.setattr(sales, "_read_cached_month_memory", lambda c, m, **kw: calls.append((c,m)) or [])
+    def compare(*args):
+        for name in ("A", "B"):
+            peers._transactions({"name":name}, "전용 59㎡")
+    monkeypatch.setattr(peers, "_compare", compare)
+    peers.compare({}, {}, [], "59")
+    assert calls == [("12345","202601"), ("12345","202602")]
+    peers.compare({}, {}, [], "84")
+    assert len(calls) == 4
+
+
+def test_chart_provider_backoff_and_recovery(monkeypatch):
+    import rone_estimates as charts
+    from urllib.error import HTTPError
+    now = [1.]
+    attempts = []
+    def fail(*a,**kw):
+        attempts.append(now[0])
+        raise HTTPError("https://example.invalid",503,"unavailable",{},None)
+    monkeypatch.setattr(charts, "_retry_at", 0.)
+    monkeypatch.setattr(charts, "_read_cache", lambda p: None)
+    monkeypatch.setattr(charts, "urlopen", fail)
+    monkeypatch.setattr(charts.time, "monotonic", lambda: now[0])
+    for name in ("단지1","단지2"):
+        assert charts.estimate(name,"가구")[1] == 503
+    assert len(attempts) == 1
+    now[0] += 61
+    assert charts.estimate("단지3","가구")[1] == 503
+    assert len(attempts) == 2
+
+
+def test_budget_report_bundle_does_not_prepare_chart_series(monkeypatch):
+    import search_server as server
+
+    row = {"name": "단지A", "region": "테스트구", "legalDong": "테스트동", "jibun": "1",
+           "apartmentId": "a", "latestDealPriceEok": 24.1,
+           "latestDealDate": "2026-12-01", "latestDealExclusiveArea": 59.74,
+           "signals": {"score": 75}}
+    report = {**row, "priceComparison": {"status": "ready"}}
+    bundle = {"report": report, "leaderContext": {
+        "signals": {"score": 75, "leaderName": "동대장", "districtLeaderName": "구대장"}}}
+    payload = {"allCandidates": [row], "candidates": [row], "candidateScoreDataReady": True}
+    chart_calls = []
+    monkeypatch.setattr(server.budget_report_cache, "remember", lambda rows: None)
+    monkeypatch.setattr(server.budget_report_cache, "revision", lambda: "market")
+    monkeypatch.setattr(server.budget_report_cache, "lookup", lambda *args: bundle)
+    monkeypatch.setattr(server.shared_data, "data_revision", lambda: "source")
+    monkeypatch.setattr(server.apartment_reconstruction, "revision", lambda **kwargs: "model")
+    monkeypatch.setattr(server, "_budget_cache_key", lambda _: "version")
+    monkeypatch.setattr(server, "_apartment_location_score", lambda args, **kw: (
+        {"candidate": {**args, "locationScore": {"score": 83}}}, 200))
+    monkeypatch.setattr(server.rone_estimates, "_read_cache", lambda *args: chart_calls.append("cache"))
+    monkeypatch.setattr(server.rone_estimates, "estimate", lambda *args, **kw: chart_calls.append("estimate"))
+    monkeypatch.setattr(server, "_molit_affordability_estimate", lambda *args, **kw: chart_calls.append("trades"))
+    server._bundle_budget_reports(payload)
+    assert payload["preparedCount"] == 1
+    assert row["preparedApartment"]["score"]["locationScore"]["score"] == 83
+    assert row["preparedApartment"]["score"]["signals"]["score"] == 75
+    assert "budgetCharts" not in payload
+    assert chart_calls == []
+
+    # Even the early verified-result step must not start a chart worker.
+    monkeypatch.setattr(server, "BUDGET_JOBS", {"job": {"done": False}})
+    monkeypatch.setattr(server.shared_data, "mode", lambda: "replica")
+    monkeypatch.setattr(server.rone_estimates, "temporarily_unavailable", lambda: False)
+    class UnexpectedChartWorker:
+        def __init__(self, *args, **kwargs):
+            chart_calls.append("worker")
+        def start(self):
+            return None
+    monkeypatch.setattr(server.threading, "Thread", UnexpectedChartWorker)
+    server._update_budget_job_verified_result("job", payload)
+    assert chart_calls == []
+    assert server.BUDGET_JOBS["job"]["verifiedResult"]["verifiedResultReady"] is True

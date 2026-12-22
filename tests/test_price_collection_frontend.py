@@ -88,6 +88,34 @@ const getJson=async url=>{
 ''')
 
 
+def test_budget_report_waits_through_collection_instead_of_returning_a_partial_report():
+    run(r'''
+let progressCalls=0, reportCalls=0, renewalCalls=0;
+const scope={minSqm:59,maxSqm:60,upperInclusive:false};
+const getJson=async url=>{
+ if(url.includes('renewal_only=1')){
+  renewalCalls++;
+  return {report:{reportScope:'renewal_only'}};
+ }
+ if(url.startsWith('/api/apartment-price-source')){
+  return {priceDataCollection:{status:++progressCalls<5?'collecting':'ready'}};
+ }
+ reportCalls++;
+ return reportCalls===1
+  ? {report:{priceDataCollection:{status:'collecting'}}}
+  : {report:{tradeAreaScope:scope,priceDataCollection:{status:'ready',sourceRevision:'v1'}}};
+};
+(async()=>{
+ const item={apartmentId:'거여5단지',areaLabel:'59',budgetReportRequired:true};
+ const {report}=await fetchAptReport('거여5단지','송파구',item);
+ assert.equal(report.priceDataCollection.status,'ready');
+ assert.deepEqual(report.tradeAreaScope,scope);
+ assert.equal(progressCalls,5);
+ assert.equal(renewalCalls,0);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+''')
+
+
 def test_collection_result_updates_every_same_area_row_and_open_map_without_touching_other_areas():
     source = HTML.read_text(encoding='utf-8')
     def extract(start, end):

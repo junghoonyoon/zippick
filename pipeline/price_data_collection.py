@@ -272,8 +272,8 @@ def _primary_status(entity, retry=False):
         return {'status': 'error', 'errorCode': 'primary_connection'}
 
 
-def request(entity, *, retry=False, enqueue=True):
-    pairs = target(entity)
+def request(entity, *, retry=False, enqueue=True, verified_pairs=None):
+    pairs = verified_pairs or target(entity)
     if not pairs:
         return {'status': 'error', 'errorCode': 'identity_unverified',
                 'message': '단지의 실거래 지역을 확인하지 못했어요.'}

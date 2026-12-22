@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """집픽 화면과 로컬 API를 제공한다."""
+import copy
+import gzip
 import datetime
 import hashlib
 import hmac
@@ -19,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import config
 import shared_data
 import price_data_collection
+import budget_report_cache
 import apartment_development
 import apartment_reconstruction
 import redevelopment_planning
@@ -79,7 +82,7 @@ BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
 BUDGET_KEY_LOCKS = {}
 BUDGET_KEY_LOCKS_LOCK = threading.Lock()
-BUDGET_CACHE_SCHEMA_VERSION = 29
+BUDGET_CACHE_SCHEMA_VERSION = 30
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
 BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
@@ -477,6 +480,8 @@ def _budget_cache_key(arguments):
     global BUDGET_SOURCE_REVISIONS
     tracked_files = [
         budget_candidates.__file__,
+        budget_report_cache.__file__,
+        __file__,
         education_environment.__file__,
         education_environment.DATA_PATH,
         location_scores.__file__,
@@ -685,7 +690,7 @@ def _index_market_snapshot_payload_locked(payload, saved_at):
             if not previous or saved_at >= previous[0]:
                 MARKET_SIGNAL_SNAPSHOTS[signal_key] = (
                     saved_at,
-                    json.loads(json.dumps(signals, ensure_ascii=False)),
+                    copy.deepcopy(signals),
                 )
         if (
             int(row.get("resultSchemaVersion") or 0)
@@ -724,7 +729,7 @@ def _index_market_snapshot_payload_locked(payload, saved_at):
         if not previous or saved_at >= previous[0]:
             MARKET_ROW_SNAPSHOTS[row_key] = (
                 saved_at,
-                json.loads(json.dumps(market, ensure_ascii=False)),
+                copy.deepcopy(market),
             )
 
 
@@ -752,6 +757,9 @@ def _load_market_snapshots():
         now = time.time()
         for path in BUDGET_CACHE_DIR.glob("*.json"):
             try:
+                # Do not decode gigabytes of expired results at server startup.
+                if now - path.stat().st_mtime > MARKET_SNAPSHOT_MAX_AGE_SECONDS:
+                    continue
                 cached = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
@@ -879,12 +887,12 @@ def _attach_market_snapshots(payload):
             hit = False
             if signal_snapshot:
                 saved_at, signals = signal_snapshot
-                row["signals"] = json.loads(json.dumps(signals, ensure_ascii=False))
+                row["signals"] = copy.deepcopy(signals)
                 newest_saved_at = max(newest_saved_at, saved_at)
                 hit = True
             if market_snapshot:
                 saved_at, market = market_snapshot
-                row.update(json.loads(json.dumps(market, ensure_ascii=False)))
+                row.update(copy.deepcopy(market))
                 row["marketDataStatus"] = market.get("marketDataStatus") or "ready"
                 newest_saved_at = max(newest_saved_at, saved_at)
                 hit = True
@@ -1047,7 +1055,7 @@ def _load_budget_payload(cache_key, candidate_arguments):
             cached_result = _read_budget_cache(cache_key)
         if cached_result:
             payload, saved_at = cached_result
-            payload = json.loads(json.dumps(payload, ensure_ascii=False))
+            payload = copy.deepcopy(payload)
             # API 지연으로 시그널이 비어 있던 결과는 전체 재계산 대신
             # 시그널만 다시 계산한다. 복구되면 캐시도 갱신한다.
             rows = _budget_payload_rows(payload)
@@ -1082,7 +1090,7 @@ def _cached_budget_payload(cache_key):
     if not cached_result:
         return None
     payload, saved_at = cached_result
-    payload = json.loads(json.dumps(payload, ensure_ascii=False))
+    payload = copy.deepcopy(payload)
     payload.update({
         "cacheHit": True,
         "cacheSavedAt": datetime.datetime.fromtimestamp(saved_at, real_estate_search.KST).isoformat(),
@@ -1103,6 +1111,7 @@ def _apartment_leader_context(name, region, legal_dong="", jibun="", *, identiti
         str(jibun or "").strip(),
         tuple(identities.get(field) or "" for field in apartment_identity.ID_FIELDS),
         momentum_signals.LEADER_FORMULA_VERSION,
+        shared_data.market_revision(), datetime.date.today(),
     )
     with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
         cached = APARTMENT_LEADER_CONTEXT_CACHE.get(identity)
@@ -1481,7 +1490,63 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     return {"report": row, "signalNote": momentum_signals.SIGNAL_NOTE}
 
 
-def _apartment_location_score(arguments):
+def _refresh_building_facts(report, entity):
+    apartment_reconstruction.attach(report, entity)
+    reconstruction_screening_jev.review_report(report["reconstructionConditions"])
+    report["reconstructionFunding"] = _reconstruction_funding(report, entity, lookup_trade=True)
+
+
+def _budget_extras(report):
+    lat, lng = report.get("latitude"), report.get("longitude")
+    if not lat or not lng:
+        return {}
+    bbox = ",".join(f"{v:.6f}" for v in (lng-.011, lat-.011, lng+.011, lat+.011))
+    payload = _redevelopment_zones_payload({"bbox": [bbox], "limit": ["60"]})
+    return {"zoneData": {"bbox": bbox, "zones": payload["zones"]}}
+
+
+def _bundle_budget_reports(payload):
+    """Send public facts once per row. Never add the bundle to the disk budget cache."""
+    if payload.get("enrichmentPending") or not payload.get("candidateScoreDataReady") or payload.get("error"):
+        return
+    rows = _budget_payload_rows(payload)
+    budget_report_cache.remember(rows)
+    source = shared_data.data_revision()
+    version = budget_report_cache.revision()
+    model = apartment_reconstruction.revision(include_parcels=False)
+    payload["reportRevision"] = source
+    payload["budgetVersion"] = _budget_cache_key({})
+    payload["preparedCount"] = 0
+    for row in rows:
+        try:
+            bundle = budget_report_cache.lookup(row, version, source, model, _refresh_building_facts)
+            if not bundle:
+                continue
+            report = bundle["report"]
+            if (report.get("latestDealPriceEok") != row.get("latestDealPriceEok")
+                    or report.get("latestDealDate") != row.get("latestDealDate")
+                    or report.get("latestDealExclusiveArea") != row.get("latestDealExclusiveArea")):
+                continue
+            context = bundle.get("leaderContext") or {}
+            # Score with the current candidate's individual conditions and the same
+            # area-specific comparison, trade and leader as the detail report.
+            arguments = {**row, "priceComparison": report.get("priceComparison"),
+                         "signals": {**(report.get("signals") or row.get("signals") or {}),
+                                     **(context.get("signals") or {})}}
+            for field in ("latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"):
+                arguments[field] = report.get(field)
+            result, status = _apartment_location_score(arguments, prepared=report)
+            if status == 200:
+                candidate = result["candidate"]
+                bundle["score"] = {k: v for k, v in candidate.items() if k not in
+                                   ("futureTransformation", "reconstructionConditions", "lifestyleChange")}
+            row["preparedApartment"] = bundle
+            payload["preparedCount"] += 1
+        except Exception:
+            _record_operation("externalDataFallbacks")
+
+
+def _apartment_location_score(arguments, *, prepared=None):
     name = str(arguments.get("name") or arguments.get("displayName") or "").strip()
     region = str(
         arguments.get("region")
@@ -1542,13 +1607,17 @@ def _apartment_location_score(arguments):
     if latitude and longitude:
         row["latitude"] = latitude
         row["longitude"] = longitude
-    try:
-        row["lifestyleChange"] = supply_forecast.lifestyle_change(row, entity)
-    except Exception:
-        row["lifestyleChange"] = {"status": "error"}
-    row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
-    row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
-    apartment_reconstruction.attach(row, entity)
+    if prepared is not None:
+        for field in ("lifestyleChange", "plannedRail", "futureTransformation", "reconstructionConditions"):
+            row[field] = prepared.get(field)
+    else:
+        try:
+            row["lifestyleChange"] = supply_forecast.lifestyle_change(row, entity)
+        except Exception:
+            row["lifestyleChange"] = {"status": "error"}
+        row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
+        row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
+        apartment_reconstruction.attach(row, entity)
     _apply_jeonse_snapshot(row, entity)
     try:
         row["educationEnvironment"] = education_environment.education_environment_for_entity(
@@ -1970,7 +2039,7 @@ def _regional_index_for_apartment(name, region, months):
         limit=8,
     )
     normalized_region = candidates[0].get("region") if candidates else region
-    cache_key = (real_estate_search.compact(region), lookback_months)
+    cache_key = (real_estate_search.compact(normalized_region), lookback_months, shared_data.market_revision(), datetime.date.today())
     with REGIONAL_INDEX_CACHE_LOCK:
         cached = REGIONAL_INDEX_CACHE.get(cache_key)
     if cached:
@@ -1989,6 +2058,9 @@ def _regional_index_for_apartment(name, region, months):
         seen.add(key)
         unique_probes.append(probe)
 
+    if rone_estimates.temporarily_unavailable():
+        unique_probes = [probe for probe in unique_probes if rone_estimates._read_cache(
+            rone_estimates._cache_path(probe["name"], probe.get("region") or normalized_region, "", lookback_months, True))]
     executor = ThreadPoolExecutor(max_workers=min(4, len(unique_probes) or 1))
     futures = {
         executor.submit(
@@ -2041,6 +2113,8 @@ def _regional_index_for_apartment(name, region, months):
     )
     if regional_index:
         with REGIONAL_INDEX_CACHE_LOCK:
+            if len(REGIONAL_INDEX_CACHE) >= 512:
+                REGIONAL_INDEX_CACHE.pop(next(iter(REGIONAL_INDEX_CACHE)))
             REGIONAL_INDEX_CACHE[cache_key] = regional_index
     return regional_index
 
@@ -3008,7 +3082,7 @@ def _schedule_budget_optional_links(cache_key, payload):
     # 보강 중인 이전 상태로 덮어쓰는 경쟁도 막는다.
     with BUDGET_CACHE_LOCK:
         _write_budget_cache(cache_key, payload)
-    optional_payload = json.loads(json.dumps(payload, ensure_ascii=False))
+    optional_payload = copy.deepcopy(payload)
     threading.Thread(
         target=_run_budget_optional_links,
         args=(cache_key, optional_payload),
@@ -3067,7 +3141,7 @@ def _update_budget_job_progress(job_id, stage, *, processed=None, total=None):
 
 
 def _update_budget_job_verified_result(job_id, payload):
-    verified = json.loads(json.dumps(payload, ensure_ascii=False))
+    verified = copy.deepcopy(payload)
     verified.update({
         "enrichmentPending": True,
         "enrichmentStage": "flow_score",
@@ -3122,12 +3196,12 @@ def _budget_preview_payload(candidate_arguments):
     return preview
 
 
-def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
+def _run_budget_enrichment(job_id, cache_key, candidate_arguments, preview_enabled=True):
     try:
         # A small locally priced list can be shown while the full calculation runs.
         # Only the completed result is written to the normal result cache.
         try:
-            preview = _budget_preview_payload(candidate_arguments)
+            preview = _budget_preview_payload(candidate_arguments) if preview_enabled else None
             if preview:
                 with BUDGET_JOBS_LOCK:
                     job = BUDGET_JOBS.get(job_id)
@@ -3162,7 +3236,7 @@ def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
         with BUDGET_JOBS_LOCK:
             verified = (BUDGET_JOBS.get(job_id) or {}).get("verifiedResult")
         if verified:
-            payload = json.loads(json.dumps(verified, ensure_ascii=False))
+            payload = copy.deepcopy(verified)
             payload.update({
                 "done": True,
                 "enrichmentPending": False,
@@ -3199,10 +3273,7 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
             # 가격 없는 1차 결과가 최종으로 굳는 문제를 막는다.
             if elapsed >= BUDGET_JOB_HARD_TIMEOUT_SECONDS:
                 verified = job.get("verifiedResult")
-                payload = json.loads(json.dumps(
-                    verified or job.get("initial") or {},
-                    ensure_ascii=False,
-                ))
+                payload = copy.deepcopy(verified or job.get("initial") or {})
                 payload.update({
                     "done": True,
                     "enrichmentPending": False,
@@ -3244,9 +3315,8 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
         return payload
 
 
-def _start_staged_budget_payload(cache_key, candidate_arguments):
-    # 목록은 확정된 가격과 점수까지만 기다린다. 전체 후보의 상세 리포트를
-    # 미리 계산하지 않고, 프런트에서 보이는 후보부터 별도로 준비한다.
+def _start_staged_budget_payload(cache_key, candidate_arguments, *, preview=True):
+    # 리포트를 준비하는 동안에는 단계별 진행 상황만 보여 준다.
     candidate_arguments = {**candidate_arguments, "defer_report_data": True}
     cached = _cached_budget_payload(cache_key)
     if cached:
@@ -3311,7 +3381,7 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
             return initial
         _attach_market_snapshots(initial)
         _refresh_snapshot_policy_impacts(initial, candidate_arguments)
-        initial = json.loads(json.dumps(initial, ensure_ascii=False))
+        initial = copy.deepcopy(initial)
         momentum_signals.attach_signals(
             _budget_payload_rows(initial),
             include_leader_context=False,
@@ -3324,7 +3394,7 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
 
     thread = threading.Thread(
         target=_run_budget_enrichment,
-        args=(job_id, cache_key, candidate_arguments),
+        args=(job_id, cache_key, candidate_arguments, preview),
         daemon=True,
     )
     thread.start()
@@ -3552,15 +3622,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
+    def _accepts_gzip(self):
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
     def _json(self, payload, status=200, extra_headers=None):
         if isinstance(payload, dict) and shared_data.read_only():
             payload = {**payload, "sharedData": {**shared_data.status(),
                                                   "dataRevision": shared_data.data_revision()}}
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        compressed = False
+        if status not in {204, 304} and len(body) >= 1024 and self._accepts_gzip():
+            body = gzip.compress(body, compresslevel=5)
+            compressed = True
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if compressed:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         for key, value in (extra_headers or {}).items():
             self.send_header(key, str(value))
         self.end_headers()
@@ -3863,7 +3943,7 @@ class Handler(BaseHTTPRequestHandler):
         # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
         cache_key = _budget_cache_key(candidate_arguments)
         payload = (
-            _start_staged_budget_payload(cache_key, candidate_arguments)
+            _start_staged_budget_payload(cache_key, candidate_arguments, preview=params.get("reports", [""])[0] != "full")
             if staged
             else _load_budget_payload(cache_key, candidate_arguments)
         )
@@ -3874,6 +3954,8 @@ class Handler(BaseHTTPRequestHandler):
             _record_operation("budgetCandidateTimeouts")
         if payload.get("livePriceError") or payload.get("enrichmentStage") in {"live_data_slow", "timeout"}:
             _record_operation("externalDataFallbacks")
+        if staged:
+            _bundle_budget_reports(payload)
         self._json(payload, status)
         return
 
@@ -4005,6 +4087,10 @@ class Handler(BaseHTTPRequestHandler):
                 "personProfiles": str(config.POSTHOG_PERSON_PROFILES or "identified_only").strip(),
             })
             return
+        if parsed.path == "/api/budget-version":
+            self._json({"version": _budget_cache_key({}), "sharedData": {
+                **shared_data.status(), "dataRevision": shared_data.data_revision()}})
+            return
         if parsed.path == "/api/status":
             index = real_estate_search.load_index()
             self._json({
@@ -4024,6 +4110,7 @@ class Handler(BaseHTTPRequestHandler):
                 "kakaoLocalConfigured": kakao_station_distances.configured(),
                 "stationDistanceCache": kakao_station_distances.cache_stats(),
                 "budgetPrewarm": dict(BUDGET_PREWARM_STATE),
+                "reportPrewarm": budget_report_cache.state(),
                 "sharedData": {**shared_data.status(), "dataRevision": shared_data.data_revision()},
                 "residentProposals": resident_proposals.status(),
                 "renewalNotices": renewal_notices.status(),
@@ -4502,6 +4589,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "후보 보강 작업을 찾지 못했어요."}, 404)
                 return
             status = payload.pop("status", 200)
+            _bundle_budget_reports(payload)
             self._json(payload, status)
             return
         if parsed.path == "/api/budget-candidates/optional-progress":
@@ -4616,6 +4704,7 @@ def main():
     renewal_source_refresh.start()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
     # 준비되는 동안 단지별 시장 스냅샷 인덱스와 가격대를 미리 메모리에 올린다.
+    _observe_source_revision()
     _load_market_snapshots()
     try:
         budget_candidates._load_price_bands()
@@ -4623,6 +4712,9 @@ def main():
         pass
     print(f"집픽 서버: http://{HOST}:{PORT}")
     if config.BUDGET_PREWARM_ENABLED:
+        threading.Thread(target=budget_report_cache.warm_loop,
+                         args=(BUDGET_CACHE_DIR, _apartment_report, _apartment_leader_context, _budget_extras),
+                         name="budget-report-prewarm", daemon=True).start()
         threading.Thread(target=_prewarm_budget_transaction_cache_loop, daemon=True).start()
     # 10년 실거래 흐름은 계산량이 커서, 첫 화면 요청 전에 백그라운드에서 준비한다.
     threading.Thread(target=market_flow.prewarm_snapshot, daemon=True).start()

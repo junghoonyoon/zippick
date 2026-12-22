@@ -58,7 +58,7 @@ def test_inflight_momentum_results_are_keyed_to_their_source_version(monkeypatch
     monkeypatch.setattr(momentum_signals.shared_data, 'data_revision', lambda: revision[0])
     monkeypatch.setattr(momentum_signals, '_district_region_key', lambda region: region)
     calls = []
-    def pairs(_region):
+    def pairs(_region, _province):
         calls.append(revision[0])
         return [(None, {'status': 'ok', 'momentumPct': 1 if revision[0] == 'first' else 7})] * 3
     monkeypatch.setattr(momentum_signals, '_district_entity_signals', pairs)

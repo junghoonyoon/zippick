@@ -7,6 +7,7 @@
 """
 
 import collections
+from contextvars import ContextVar
 import datetime
 import statistics
 
@@ -135,6 +136,9 @@ def _resolve_report_coordinates(entity):
         return None
 
 
+_COMPARISON_MONTHS = ContextVar("comparison_months", default=None)
+
+
 def _transactions(entity, area_label):
     return molit_transactions.transactions_for_apartment_cached(
         entity.get("name") or "",
@@ -143,6 +147,7 @@ def _transactions(entity, area_label):
         lookback_months=LOOKBACK_MONTHS,
         entity=entity,
         allow_stale=True,
+        monthly_cache=_COMPARISON_MONTHS.get(),
     )
 
 
@@ -442,6 +447,15 @@ def _reference_comparison(entity, area_label, today, reason, criteria):
 
 
 def compare(row, entity, peers, area_label, today=None):
+    """Read each district-month once, scoped to one comparison and its fallback tiers."""
+    token = _COMPARISON_MONTHS.set({})
+    try:
+        return _compare(row, entity, peers, area_label, today)
+    finally:
+        _COMPARISON_MONTHS.reset(token)
+
+
+def _compare(row, entity, peers, area_label, today=None):
     """비교 단지와의 가격 차이가 평소보다 벌어졌는지 좁혀졌는지로 판정한다.
 
     평소 차이를 계산할 단지가 부족하면 지금 가격만 비교하고 method를 simple로 표시한다.

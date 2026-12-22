@@ -29,80 +29,216 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_reload_restarts_unfinished_scores_but_preserves_complete_results(self):
-        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetStateNeedsRefresh"], """
+    def test_reload_restarts_unfinished_analysis_but_preserves_complete_results(self):
+        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetRowsForAnalysis",
+                     "budgetResultsReady", "budgetStateNeedsRefresh"], """
           const assert=require('node:assert/strict');
           const CANDIDATE_RESULT_SCHEMA_VERSION=33;
           const locationScoreNeedsRefresh=row=>!!row.stale;
+          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
+          const budgetCandidateReportReady=row=>row.reportPeerState==='ready';
+          const ready={budgetReportPrepared:true, reportPeerState:'ready'};
           const complete={candidateResultSchemaVersion:33,budgetEok:9.2,
-            enrichmentPending:false,candidateScoreDataReady:true,candidates:[{stale:false}]};
+            enrichmentPending:false,candidateScoreDataReady:true,budgetReportsPrepared:true,candidates:[ready]};
           const saved={currentPurchasePower:{budgetEok:9.2},currentBudgetData:complete};
           assert.equal(budgetStateNeedsRefresh(saved),false);
           const failed={futureTransformation:{status:'error'}};
           for (const field of ['candidates','allCandidates']) {
             assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,[field]:[failed]}}),true);
           }
-          for (const flags of [{enrichmentPending:true},{initialStage:true},{resultLimited:true},
+          for (const flags of [{budgetReportsPrepared:false},{policyExcludedCandidates:[{}]},{enrichmentPending:true},{initialStage:true},{resultLimited:true},
                               {candidateScoreDataReady:false,enrichmentStage:'score_error'},
                               {candidateScoreDataReady:false,enrichmentStage:'timeout'}]) {
             assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,...flags}}),true);
           }
           assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,budgetEok:8}}),true);
-          assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,candidates:[{stale:true}]}}),true);
+          assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,candidates:[{...ready,stale:true}]}}),true);
         """)
         html = APP.read_text(encoding="utf-8")
         restore = re.search(r"function restoreNaverReturnState\(\) \{.*?\n    \}", html, re.S).group()
         self.assertLess(restore.index("budgetStateNeedsRefresh(saved)"), restore.index("renderBudgetCandidates(saved.currentBudgetData"))
         self.assertIn("void loadBudgetCandidates();", restore)
 
-    def test_verified_rows_are_followed_by_completed_scores(self):
-        self.run_js(["waitForCompletedBudgetCandidates"], """
+    def test_only_complete_current_snapshots_can_skip_analysis(self):
+        self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "compactBudgetResult",
+                     "readBudgetBrowserCache", "writeBudgetBrowserCache"], """
           const assert=require('node:assert/strict');
-          const controller=new AbortController();let budgetSearchController=controller;
-          const budgetLoadingTimer=null;const waitForBudgetPoll=async()=>{};
-          const rendered=[],cached=[];const renderBudgetCandidates=d=>rendered.push(d);
-          const updateBudgetEnrichmentProgress=()=>{};const writeBudgetBrowserCache=(url,d)=>cached.push(d);
-          const verified={verifiedResultReady:true,candidateScoreDataReady:false,candidates:[{name:'후보'}]};
-          const final={done:true,enrichmentPending:false,candidateScoreDataReady:true,candidates:[{name:'후보',locationScore:{score:68}}]};
-          const replies=[{done:false,verifiedResult:verified},final];
-          const getBudgetProgress=async()=>replies.shift();
+          let completedBudgetSnapshot=null, version='v1', source='s1';
+          const getJson=async()=>({version,sharedData:{status:'ready',dataRevision:source}});
+          const budgetBrowserCacheTtlMs=600000;
+          const budgetPayloadSupportsNearbyRegions=()=>true, budgetPayloadUsesCurrentCandidateSchema=()=>true;
+          const budgetPayloadUsesCurrentLocationScoreFormula=()=>true, budgetPayloadUsesCurrentSignalFormula=()=>true;
+          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
+          const budgetCandidateReportReady=r=>r.reportPeerState==='ready';
+          const row={reportPeerState:'ready',budgetReportPrepared:true,priceDataCollection:{sourceRevision:source}};
+          const data={budgetVersion:version,reportRevision:source,candidates:[row],mapCandidates:[row],allCandidates:[row]};
+          const read=()=>readBudgetBrowserCache('k',new AbortController().signal);
           (async()=>{
-            const result=await waitForCompletedBudgetCandidates({enrichmentPending:true,enrichmentJobId:'job'},'/candidates',controller);
-            assert.equal(rendered.length,1);assert.equal(rendered[0].candidateScoreDataReady,false);
-            assert.equal(result.data,final);assert.equal(result.verifiedShown,true);
-            assert.equal(cached.length,1);assert.equal(cached[0].enrichmentPending,false);
+            writeBudgetBrowserCache('k',data);
+            assert.equal(await read(), null);
+            data.budgetReportsPrepared=true;
+            Object.assign(row,{marketInsightState:'loading',leaderContextState:'loading',
+              leaderComparisonPending:true,budgetTrendExpanded:true});
+            writeBudgetBrowserCache('k',data);
+            assert.equal(row.marketInsightState,'loading','persisting must not interrupt the active request');
+            data.allCandidates[0].reportPeerState='error';
+            const copy=await read();
+            assert.equal(copy.mapCandidates, undefined);
+            assert.equal(copy.allCandidates[0].reportPeerState,'ready');
+            assert.equal(copy.allCandidates[0].marketInsightState,'idle');
+            assert.equal(copy.allCandidates[0].leaderContextState,'idle');
+            assert.equal(copy.allCandidates[0].leaderComparisonPending,false);
+            assert.equal(copy.allCandidates[0].budgetTrendExpanded,false);
+            assert.equal(await readBudgetBrowserCache('other',new AbortController().signal),null);
+            source='s2'; assert.equal(await read(),null);
+            source='s1'; version='v2'; assert.equal(await read(),null);
+            version='v1'; completedBudgetSnapshot.at=0; assert.equal(await read(),null);
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_resumed_verified_job_can_finish_without_replacing_selection(self):
-        self.run_js(["waitForCompletedBudgetCandidates"], """
-          const assert=require('node:assert/strict');const controller=new AbortController();
-          let budgetSearchController=controller;const budgetLoadingTimer=null;
-          const waitForBudgetPoll=async()=>{};const updateBudgetEnrichmentProgress=()=>{};
-          const writeBudgetBrowserCache=()=>{};const options=[];
-          const renderBudgetCandidates=(data,opts)=>options.push(opts);
-          const getBudgetProgress=async()=>({done:true,enrichmentPending:false,candidateScoreDataReady:true});
+    def test_chart_request_keeps_identity_and_never_substitutes_all_areas(self):
+        self.run_js(["roneEstimateKey", "requestRoneEstimate"], """
+          const assert=require('node:assert/strict');
+          const roneEstimateCache=new Map(), roneEstimateInFlight=new Map(), calls=[];
+          const MARKET_INSIGHT_TIMEOUT_MS=2000;
+          const getJson=async url=>{
+            const p=new URL(url,'http://localhost').searchParams;
+            calls.push([p.get('apartment_id'),p.get('area')]);
+            if (p.get('apartment_id')==='b') throw {httpStatus:409};
+            return {ok:true};
+          };
+          const row={name:'현대', region:'서울', legalDong:'동', jibun:'1', apartmentId:'a', latestDealExclusiveArea:59.74};
           (async()=>{
-            const result=await waitForCompletedBudgetCandidates({enrichmentPending:true,enrichmentJobId:'resumed',
-              verifiedResultReady:true,candidateScoreDataReady:false},'/candidates',controller);
-            assert.equal(result.data.candidateScoreDataReady,true);
-            assert.equal(options[0].preserveSelection,true);
+            await requestRoneEstimate(row);
+            await assert.rejects(requestRoneEstimate({...row,apartmentId:'b'}),e=>e.httpStatus===409);
+            await requestRoneEstimate({...row,latestDealExclusiveArea:84});
+            await requestRoneEstimate(row);
+            assert.deepEqual(calls,[['a','59.74'],['b','59.74'],['a','84']]);
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_terminal_score_failure_has_no_spinner(self):
-        self.run_js(["candidateScorePendingHtml", "budgetBackgroundStatusHtml", "budgetSearchRetryHtml"], """
-          const assert=require('node:assert/strict');const spinnerHtml=()=>'<i class="spinner"></i>';
-          let currentBudgetData={enrichmentPending:true,candidateScoreDataReady:false};
-          assert.match(candidateScorePendingHtml(),/종합 점수를 계산하고 있어요/);
-          assert.doesNotMatch(candidateScorePendingHtml(),/candidate-loading-lines|spinner/);
-          for(const stage of ['score_error','timeout']) {
-            currentBudgetData={enrichmentPending:false,candidateScoreDataReady:false,enrichmentStage:stage};
-            for(const html of [candidateScorePendingHtml(),budgetBackgroundStatusHtml(currentBudgetData)]) {
-              assert.doesNotMatch(html,/candidate-loading-lines|spinner|계산하고 있어요/);assert.match(html,/다시 검색/);
+    def test_cards_open_after_reports_without_requesting_charts(self):
+        self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "prepareBudgetCardsForReveal", "revealBudgetCandidatesTogether"], """
+          const assert=require('node:assert/strict');
+          let budgetSearchController=new AbortController();
+          const budgetLoadingTimer=null;
+          const updates=[], rendered=[], requests=[], scores=[];
+          const updateBudgetEnrichmentProgress=(...args)=>updates.push(args);
+          const renderBudgetCandidates=data=>rendered.push(data);
+          const candidateHasVerifiedSelectedArea=row=>!row.wrongArea;
+          const candidateWithinBudgetRange=row=>!row.outside;
+          const budgetCandidateReportReady=row=>row.reportPeerState==='ready';
+          const ensureZippickReportPeers=row=>new Promise(resolve=>{
+            requests.push(()=>{row.reportPeerState=row.failed?'error':'ready';row.priceDataCollection={sourceRevision:'source'};resolve();});
+          });
+          const refreshCollectedPriceScore=async row=>{scores.push(row);row.collectedPriceScoreKey='verified';};
+          const loadCandidateTrendInsight=()=>assert.fail('list must not request chart data');
+          const leaderContextCache=new Map(), leaderContextKey=row=>row.name;
+          const candidateTitleText=()=>'후보';
+          const zippickReconstructionModel=row=>row.reconstructionConditions;
+          const ensureZippickDevelopmentInsight=async()=>{}, refreshZippickReconstruction=async row=>{
+            if (row.reconstructionConditions) throw new Error('repeated terminal building check');
+          };
+          const enrichOptionalBudgetLinks=async()=>{}, enrichNewsCatalysts=async()=>{};
+          (async()=>{
+            const a={}, b={}, c={}, outside={outside:true};
+            const data={allCandidates:[a,b,outside],candidates:[a],policyExcludedCandidates:[a,c]};
+            const revealing=revealBudgetCandidatesTogether(data,budgetSearchController);
+            assert.equal(requests.length,2);
+            requests[0](); await new Promise(setImmediate);
+            assert.equal(requests.length,3);
+            assert.equal(rendered.length,0);
+            requests[1](); requests[2](); await new Promise(setImmediate);
+            assert.equal(await revealing,true, 'list opens without any chart request');
+            assert.deepEqual(rendered,[data]);
+            assert.deepEqual([a,b,c].map(row=>row.reportPeerState),['ready','ready','ready']);
+            assert.equal([a,b,c].every(row=>row.marketInsightState===undefined),true);
+            assert.equal(outside.marketInsightState,undefined);
+            assert.deepEqual(scores,[a,b,c]);
+            assert.equal(updates.at(-2)[2].processedCount,3);
+            assert.deepEqual(updates.at(-1),['final_rank',true]);
+
+            const known={reconstructionConditions:{status:'identity_unverified'}};
+            const done=revealBudgetCandidatesTogether({candidates:[known]},budgetSearchController);
+            requests.at(-1)();
+            known.priceDataCollection.sourceStatus='primary';
+            assert.equal(await done,true);
+            rendered.pop();
+
+            for (const state of ['loading','error','idle','missing','ready']) {
+              a.marketInsightState=state;
+              assert.equal(budgetResultsReady(data),true,'chart state must not block a verified list');
             }
-          }
-          assert.equal(budgetBackgroundStatusHtml({candidateScoreDataReady:true}),'');
+            assert.equal(rendered.length,1);
+
+            for (const bad of [{failed:true}, {reportScope:'renewal_only'}, {futureTransformation:{status:'error'}}]) {
+              const controller=budgetSearchController=new AbortController();
+              const failure=revealBudgetCandidatesTogether({candidates:[bad]},controller);
+              requests.at(-1)();
+              await assert.rejects(failure,error=>error.error.includes('리포트를 불러오지 못했어요'));
+              assert.equal(rendered.length,1);
+            }
+
+            const controller=budgetSearchController=new AbortController();
+            const cancelled=revealBudgetCandidatesTogether({candidates:[{}]},controller);
+            controller.abort();
+            await assert.rejects(cancelled,{name:'AbortError'});
+            requests.at(-1)(); await new Promise(setImmediate);
+            assert.equal(rendered.length,1);
+          })().catch(e=>{console.error(e);process.exitCode=1});
+        """)
+
+    def test_on_demand_chart_load_can_fail_retry_then_reopen_without_request(self):
+        self.run_js(["candidateTrendControlHtml", "loadCandidateTrendInsight"], """
+          const assert=require('node:assert/strict');
+          const spinnerHtml=()=>'<i>loading</i>';
+          const row={budgetReportPrepared:true,reportPeerState:'ready',locationScore:{score:83},signals:{score:77}};
+          const sparklineSeries=item=>item.roneEstimate || null;
+          const leaderComparisonCoverage=()=>({ready:true});
+          const scheduleLeaderComparisonRetry=()=>assert.fail('complete chart must not retry');
+          let calls=0, contextCalls=0, resolveChart;
+          const ensureLeaderComparisonContext=async()=>{contextCalls++};
+          const loadMarketInsight=async item=>{
+            calls++; item.marketInsightState='loading';
+            const ok=await new Promise(resolve=>{resolveChart=resolve});
+            item.marketInsightState=ok?'ready':'error'; item.roneEstimate=ok?{series:[1,2,3]}:null;
+            return ok;
+          };
+          const refreshMarketInsight=()=>{};
+          (async()=>{
+            assert.match(candidateTrendControlHtml(row),/data-trend-action="load".*차트보기/);
+            assert.equal(calls,0); assert.equal(contextCalls,0);
+            row.budgetTrendExpanded=true;
+            const first=loadCandidateTrendInsight(row);
+            assert.match(candidateTrendControlHtml(row),/disabled.*불러오는 중/);
+            resolveChart(false);
+            assert.equal(await first,false);
+            assert.equal(row.budgetTrendExpanded,false);
+            assert.match(candidateTrendControlHtml(row),/data-trend-action="load".*다시 불러오기/);
+            row.budgetTrendExpanded=true;
+            const retry=loadCandidateTrendInsight(row);
+            resolveChart(true);
+            assert.equal(await retry,true);
+            assert.match(candidateTrendControlHtml(row,{expanded:true}),/data-trend-action="toggle".*차트 접기/);
+            assert.match(candidateTrendControlHtml(row,{expanded:false}),/data-trend-action="toggle".*차트보기/);
+            assert.equal(calls,2); assert.equal(contextCalls,2);
+            assert.deepEqual(row.locationScore,{score:83});
+            assert.deepEqual(row.signals,{score:77});
+          })().catch(e=>{console.error(e);process.exitCode=1});
+        """)
+
+    def test_results_renderer_rejects_unfinished_and_failed_payloads(self):
+        self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "renderBudgetCandidates"], """
+          const assert=require('node:assert/strict');
+          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
+          const budgetCandidateReportReady=row=>row.reportPeerState==='ready';
+          const document={get body(){assert.fail('cannot render incomplete results');}};
+          for (const data of [
+            {enrichmentPending:true,verifiedResultReady:true,candidates:[{}]},
+            {candidateScoreDataReady:false,enrichmentStage:'score_error'},
+            {candidateScoreDataReady:true,candidates:[{}]},
+            {budgetReportsPrepared:true,candidates:[{budgetReportPrepared:true,reportPeerState:'error'}]},
+          ]) renderBudgetCandidates(data);
         """)
 
     def test_progress_request_timeout_and_user_cancellation_are_distinct(self):
@@ -116,9 +252,9 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
             if(options.signal.aborted) abort();else options.signal.addEventListener('abort',abort,{once:true});
           });
           (async()=>{
-            const timed=getBudgetProgress('job','',parent.signal);triggerTimeout();
+            const timed=getBudgetProgress('job',parent.signal);triggerTimeout();
             await assert.rejects(timed,e=>e.error.includes('상태를 확인하지 못했어요'));
-            const cancelled=getBudgetProgress('job','',parent.signal);parent.abort();
+            const cancelled=getBudgetProgress('job',parent.signal);parent.abort();
             await assert.rejects(cancelled,e=>e.name==='AbortError');assert.equal(cleared,2);
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
@@ -146,7 +282,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           const assert=require('node:assert/strict');
           const refreshPageStateKey='refresh',refreshPageStateTtlMs=1800000;
           const SHOW_FLOW_MAP_TAB=true;
-          const state={savedAt:Date.now(),page:'condition-results',currentPurchasePower:{budgetEok:14},scrollY:0};
+          const state={savedAt:Date.now(),page:'condition-analysis',currentPurchasePower:{budgetEok:14},scrollY:0};
           const sessionStorage={getItem:()=>JSON.stringify(state),removeItem(){}};
           let currentPurchasePower=null,searches=0,view='';
           const renderPurchasePower=()=>{},closePurchasePowerSheet=()=>{},setActiveView=v=>view=v;
