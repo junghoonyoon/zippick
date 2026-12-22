@@ -185,3 +185,28 @@ def test_indexed_neighbors_keep_cross_border_and_unknown_location(monkeypatch):
     assert [r for r,distance in expected] == [missing,across]
     monkeypatch.setattr(peers.real_estate_search, "APARTMENT_MASTER", master + [far]*210)
     assert peers._candidates(target,peers.PEER_TIERS[0]) == expected
+
+
+def test_numbered_complex_skips_other_parcels_without_changing_trades(monkeypatch):
+    row = {"법정동코드":"11111", "법정동":"시험동", "지번":"2", "대표단지명":"시험2단지"}
+    trade = {"apartment":"시험2단지", "dealAmountManwon":12000, "legalDong":"시험동", "dealDate":"2026-12-01", "exclusiveArea":59.8}
+    items = [dict(trade, jibun=str(i)) for i in range(1, 5)]
+    monkeypatch.setattr(sales, "_deal_months", lambda _: ["202612"])
+    original = sales._matches_transaction
+    expected = [t for t in items if original(row, t, "시험2단지")]
+    seen = []
+
+    def check(*args, **kw):
+        seen.append(args[1]["jibun"])
+        return original(*args, **kw)
+
+    monkeypatch.setattr(sales, "_matches_transaction", check)
+    assert sales._matching_transactions([row], "시험2단지", "", 1, {("11111","202612"):items}) == expected == [items[1]]
+    assert seen == ["2"]
+
+
+def test_fallback_keeps_unidentified_rows_and_reindexes_replaced_catalogue():
+    rows = [{"단지고유번호":x} for x in ("a", "b", "", "a")]
+    assert list(sales._source_identity_rows(rows, "a")) == [rows[0], rows[2], rows[3]]
+    assert list(sales._source_identity_rows(rows, "")) == rows
+    assert list(sales._source_identity_rows(rows[1:2], "a")) == []

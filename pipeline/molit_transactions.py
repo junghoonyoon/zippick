@@ -1422,6 +1422,25 @@ def source_rows(name, region=""):
     return rows if len(identities) == 1 else []
 
 
+_FALLBACK_INDEX = None
+_FALLBACK_INDEX_LOCK = threading.Lock()
+
+
+def _source_identity_rows(rows, uid):
+    """Keep unidentified rows and exact IDs in source order, including aliases."""
+    global _FALLBACK_INDEX
+    if not uid:
+        return rows
+    with _FALLBACK_INDEX_LOCK:
+        if _FALLBACK_INDEX is None or _FALLBACK_INDEX[0] is not rows:
+            positions = {}
+            for i, row in enumerate(rows):
+                positions.setdefault(str(row.get("단지고유번호") or "").strip(), []).append(i)
+            _FALLBACK_INDEX = rows, positions
+        positions = _FALLBACK_INDEX[1]
+    return (rows[i] for i in sorted([*positions.get(uid, ()), *positions.get("", ())]))
+
+
 def source_rows_for_entity(entity, region=""):
     """Resolve public source rows for a known master entity without rescanning masters."""
     entity = entity or {}
@@ -1452,11 +1471,9 @@ def source_rows_for_entity(entity, region=""):
     if exact_rows:
         return apartment_transaction_addresses.expand_source_rows(_dedupe_rows(exact_rows))
     rows = [
-        row
-        for row in all_rows
-        if any(_matches_name(row, value) for value in search_names)
-        and _matches_region(row, region)
-        and _row_matches_entity(row, entity)
+        row for row in _source_identity_rows(all_rows, uid.strip())
+        if _row_matches_entity(row, entity) and _matches_region(row, region)
+        and any(_matches_name(row, value) for value in search_names)
     ]
     return apartment_transaction_addresses.expand_source_rows(_dedupe_rows(rows))
 
@@ -1904,21 +1921,16 @@ def _matching_transactions(rows, name, area_label, lookback_months, monthly):
         source_lawd_cd = _row_lawd_cd(row)
         for lawd_cd in related_lawd_codes(source_lawd_cd):
             for deal_ymd in months:
-                items = monthly.get((lawd_cd, deal_ymd), [])
+                items = monthly.get((lawd_cd, deal_ymd))
+                if not items:
+                    continue
                 relocated = lawd_cd != source_lawd_cd
                 candidates = (
                     _relocated_candidates(lawd_cd, deal_ymd, items, row, name)
                     if relocated
-                    else _items_for_source_row(
-                        lawd_cd,
-                        deal_ymd,
-                        items,
-                        row,
-                        dong_only=(
-                            bool(_unit_number(name))
-                            and not _scope_allows_unnumbered_transaction(row)
-                        ),
-                    )
+                    # Numbered complexes still require the same parcel in
+                    # _matches_transaction. Relocations use the other branch.
+                    else _items_for_source_row(lawd_cd, deal_ymd, items, row)
                 )
                 for item in candidates:
                     if not _is_market_transaction(item):
@@ -2679,7 +2691,7 @@ def _scan_months_for_latest(
                 candidates = (
                     _relocated_candidates(lawd_cd, deal_ymd, items, source_row, name)
                     if relocated
-                    else _items_for_source_row(lawd_cd, deal_ymd, items, source_row, dong_only=bool(_unit_number(name)))
+                    else _items_for_source_row(lawd_cd, deal_ymd, items, source_row)
                 )
                 for item in candidates:
                     if not _is_market_transaction(item):

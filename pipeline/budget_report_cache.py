@@ -108,10 +108,11 @@ def _warm(key, version, build, leader, extras):
     parcel = apartment_reconstruction.parcel_inputs(entity)
     report = build(name, region, households, price, area, dong, jibun, entity)["report"]
     context, status = leader(name, region, dong, jibun, identities=entity)
+    if version != revision():
+        return False  # Stop this batch if any calculation input changed.
     if (not report.get("tradeAreaScope")
             or (report.get("futureTransformation") or {}).get("status") == "error"
-            or (report.get("signals") or {}).get("status") == "error"
-            or version != revision()):
+            or (report.get("signals") or {}).get("status") == "error"):
         return
     try:
         extra = extras(report)
@@ -157,6 +158,8 @@ def _active_areas(entries, limit):
             frequency[code, trade["apartment"], trade["legalDong"], trade["jibun"], area] += 1
     found = []
     for (code, name, dong, jibun, area), _ in frequency.most_common(limit * 4):
+        while _BUSY_UNTIL > time.monotonic():
+            time.sleep(.4)
         entities = [e for e in budget_candidates._find_entities(name, legal_dong=dong, jibun=jibun)
                     if e.get("apartmentId") and not e.get("aggregate") and
                     code in molit_transactions.related_lawd_codes(molit_transactions._row_lawd_cd(e))]
@@ -190,6 +193,8 @@ def warm_loop(directory, build, leader, extras):
     indexed = None
     while True:
         try:
+            while _BUSY_UNTIL > time.monotonic():
+                time.sleep(.4)
             version = revision()
             entries, _, _ = molit_transactions.sale_price_index()
             if indexed != version:
@@ -216,7 +221,8 @@ def warm_loop(directory, build, leader, extras):
                 if version[:2] != (datetime.date.today(), shared_data.market_revision()):
                     break
                 try:
-                    _warm(key, version, build, leader, extras)
+                    if _warm(key, version, build, leader, extras) is False:
+                        break
                 except Exception:
                     LOG.exception("Cannot prepare apartment %s", key[2])
                 with _LOCK:

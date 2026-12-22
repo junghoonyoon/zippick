@@ -30372,6 +30372,26 @@
         processedCount:checked, totalCount:rows.length, preparingCards:true,
       });
       showProgress();
+      // A public building lookup can spend seconds waiting between checks.
+      // Keep fetching the other reports while it waits, then join all checks.
+      const checks = [];
+      const finish = async row => {
+        // Both the bundled report and a fresh score response include
+        // building facts. Avoid polling again on a terminal result.
+        const model = row.reconstructionConditions && zippickReconstructionModel(row);
+        if (!model || !["ready","reference","reference_partial","partial","basis_missing","identity_unverified"].includes(model.status)
+            || model.aiReview?.regulatoryComparison?.sourceState || !["ready","primary"].includes(row.priceDataCollection?.sourceStatus)) {
+          await refreshZippickReconstruction(row, () => {}, isCurrent);
+        }
+        if (row.reconstructionConditions?.status === "loading" || row.reconstructionLoading ||
+            row.reconstructionConditions?.aiReview?.regulatoryComparison?.sourceState === "loading") {
+          throw { error:"재건축 분석을 마치지 못했어요. 다시 검색해 주세요." };
+        }
+        if (!isCurrent()) return;
+        row.budgetReportPrepared = true;
+        checked += 1;
+        showProgress();
+      };
       const prepare = async () => {
         while (isCurrent() && nextIndex < rows.length) {
           const row = rows[nextIndex++];
@@ -30409,21 +30429,11 @@
           if (row.priceDataCollection?.sourceRevision && !row.collectedPriceScoreKey) {
             throw { error:`${candidateTitleText(row)} 점수 계산을 마치지 못했어요. 다시 검색해 주세요.` };
           }
-          // Both the bundled report and a fresh score response include
-          // building facts. Avoid polling again on a terminal result.
-          const model = row.reconstructionConditions && zippickReconstructionModel(row);
-          if (!model || !["ready","reference","reference_partial","partial","basis_missing","identity_unverified"].includes(model.status)
-              || model.aiReview?.regulatoryComparison?.sourceState || !["ready","primary"].includes(row.priceDataCollection?.sourceStatus)) {
-            await refreshZippickReconstruction(row, () => {}, isCurrent);
+          if (data.pagedReports) {
+            checks.push(finish(row).then(() => null, error => ({error})));
+          } else {
+            await finish(row);
           }
-          if (row.reconstructionConditions?.status === "loading" || row.reconstructionLoading ||
-              row.reconstructionConditions?.aiReview?.regulatoryComparison?.sourceState === "loading") {
-            throw { error:"재건축 분석을 마치지 못했어요. 다시 검색해 주세요." };
-          }
-          if (!isCurrent()) return;
-          row.budgetReportPrepared = true;
-          checked += 1;
-          showProgress();
         }
       };
       await Promise.all([
@@ -30431,6 +30441,8 @@
         enrichOptionalBudgetLinks(data, signal),
         enrichNewsCatalysts(rows, () => {}, AbortSignal.any([signal, AbortSignal.timeout(15000)])),
       ]);
+      const failure = (await Promise.all(checks)).find(Boolean);
+      if (failure) throw failure.error;
     }
 
     async function revealBudgetCandidatesTogether(data, controller) {
