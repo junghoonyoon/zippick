@@ -273,3 +273,31 @@ const document = {createElement:() => ({dataset:{}})};
   assert.equal(requests.length, 3);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """)
+
+
+def test_audited_range_still_draws_both_endpoints_after_zoning_refresh():
+    run_js(
+        ["zippickReconstructionSourceIsOfficial", "zippickCurrentFarDisplay",
+         "zippickReconstructionPlanningData", "zippickFarBuildings",
+         "zippickFarReferenceRange", "zippickFarHeadroomCard", "zippickPlanningHtml"],
+        r"""
+        const esc = value => String(value ?? '').replaceAll('<', '&lt;');
+        const model = {
+          status:'partial',
+          currentFloorAreaRatio:{status:'unconfirmed',displayEvidence:{
+            kind:'reference',value:245.55,sourceLabel:'건축물대장',
+            sourceUrl:'https://www.data.go.kr/data/15134735/openapi.do',affectsScore:false}},
+          statutoryAssessment:{status:'insufficient',preliminaryReview:{
+            kind:'threshold',outcome:'reference_only',affectsOverallScore:false,
+            target:{low:200,high:300,basis:'audited_reference_range',label:'검사 당시 비교 범위',
+              note:'최근 자료의 참고 기준은 250%예요.'}}},
+        };
+        const html=zippickPlanningHtml(zippickReconstructionPlanningData(model),
+          {statutoryAssessment:model.statutoryAssessment},'',null,false,zippickCurrentFarDisplay(model));
+        assert.match(html, /data-zpr-far-reference-range/);
+        assert.match(html, /245\.55%[^"]*200%~300%/);
+        assert.match(html, /최근 자료의 참고 기준은 250%/);
+        assert.match(html, /별점 보류/);
+        assert.doesNotMatch(html, /data-zpr-far-points|data-zpr-business-rated|data-far-model/);
+        """,
+    )

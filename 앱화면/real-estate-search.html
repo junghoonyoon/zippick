@@ -23551,8 +23551,9 @@
       const referenceCurrent = officialCurrentFar?.chartReference || officialCurrentFar;
       const singleThreshold = threshold?.low === threshold?.high;
       const rangeThreshold = threshold?.low < threshold?.high
-        && ["hypothetical_residential_zones", "unmatched_area_scenario"].includes(threshold.basis);
-      const referenceChart = !headroom && screening?.kind === "threshold" && screening.outcome === "current_missing"
+        && ["hypothetical_residential_zones", "unmatched_area_scenario", "audited_reference_range"].includes(threshold.basis);
+      const referenceChart = !headroom && screening?.kind === "threshold"
+        && ["current_missing", "reference_only"].includes(screening.outcome)
         && screening.affectsOverallScore === false && Number.isFinite(referenceCurrent?.chartValue)
         && Number.isFinite(threshold?.low) && threshold.low > 0 && Number.isFinite(threshold.high)
         && (singleThreshold || rangeThreshold) && !planning.synthetic && planning.status !== "conflict"

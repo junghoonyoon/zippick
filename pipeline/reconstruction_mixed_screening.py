@@ -254,11 +254,23 @@ def evaluate(model, assessment, entity, day):
     if use_current and current is None and target and target["low"] == target["high"]:
         from renewal_title_evidence import lookup
         current = lookup(entity, model, assessment, day)
-    if (current or {}).get("displayOnly"):
-        from reconstruction_gap_evidence import reference_only_review
+    from reconstruction_gap_evidence import audited_target_range, reference_only_review
 
-        if reference_only_review(entity):
-            current = None
+    reviewed = reference_only_review(entity)
+    if reviewed and (current or {}).get("displayOnly"):
+        current = None
+    prior = audited_target_range(entity, day) if reviewed and not official else None
+    if target and prior and (target["low"], target["high"]) != prior[:2]:
+        low, high, as_of = prior
+        latest = f'{target["low"]:g}%' if target["low"] == target["high"] else f'{target["low"]:g}%~{target["high"]:g}%'
+        return {
+            "kind": "threshold", "outcome": "reference_only", "current": current,
+            "target": {"low": low, "high": high, "basis": "audited_reference_range",
+                       "label": "검사 당시 비교 범위", "asOf": as_of.isoformat(),
+                       "note": f"{as_of.month}월 {as_of.day}일 검사 때 사용한 범위예요. 최근 자료의 참고 기준은 {latest}예요."},
+            "headline": "용적률을 참고 범위와 비교했어요.",
+            "affectsOverallScore": False, "source": NATIONAL_SOURCE,
+        }
     source = next(iter(official.get("sources", [])), None)
     result = {"current": current, "target": target, "affectsOverallScore": False,
               "source": {"url": source["url"], "label": source.get("noticeNumber") or source.get("title") or "공식 고시"}

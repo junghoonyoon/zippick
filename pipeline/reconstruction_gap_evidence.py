@@ -50,6 +50,22 @@ def reference_only_review(entity):
     return bool(site and identity(entity) == site)
 
 
+def audited_target_range(entity, day):
+    if not reference_only_review(entity):
+        return None
+    from redevelopment_planning import date
+
+    review = _read(stamp(PATH))["referenceOnlyReview"]
+    as_of = date(review.get("asOf"))
+    bounds = (review.get("targetRanges") or {}).get(str(entity.get("apartmentId") or ""), ())
+    if not as_of or as_of > day or len(bounds) != 2:
+        return None
+    low, high = map(number, bounds)
+    if not low or not high or not low < high <= 1800:
+        return None
+    return low, high, as_of
+
+
 @lru_cache(maxsize=2)
 def _shared_inputs(source_revision):
     if not source_revision:

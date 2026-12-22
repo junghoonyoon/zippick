@@ -80,6 +80,13 @@ def test_audited_reference_only_site_does_not_gain_stars_when_zoning_is_confirme
     assert review["kind"] == "threshold"
     assert "verdict" not in review and not review["affectsOverallScore"]
 
+    refreshed = screening.evaluate(model, assessment, entity, dt.date(2026, 12, 22))
+    target = refreshed["target"]
+    assert (target["low"], target["high"]) == (200, 300)
+    assert target["basis"] == "audited_reference_range" and "250%" in target["note"]
+    assert refreshed["kind"] == "threshold" and "verdict" not in refreshed
+    assert not refreshed["affectsOverallScore"]
+
     other = dict(entity, jibun="736")
     model["identity"] = identity(other)
     unreviewed = screening.evaluate(model, assessment, other, DAY)
