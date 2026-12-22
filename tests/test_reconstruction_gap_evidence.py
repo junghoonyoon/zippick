@@ -608,10 +608,10 @@ def test_registered_block_references_bind_to_their_own_numbered_complex(monkeypa
         row = rows[own_id]
         entity = row["identity"]
         model = {"identity": identity(entity), "status": "identity_unverified"}
-        day = dt.date.fromisoformat(row["checked"])
-        value = site_far_evidence.lookup(entity, model, "identity_unverified", day)
-        assert value and value["value"] == 239.99 and value["affectsScore"] is False
+        for day in (dt.date(2026, 12, 22), dt.date(2026, 12, 23)):
+            value = site_far_evidence.lookup(entity, model, "identity_unverified", day)
+            assert value and value["value"] == 239.99 and value["affectsScore"] is False
         assert evidence.reference_only_review(entity)
 
         changed = {**entity, "apartmentId": other_id}
-        assert site_far_evidence.lookup(changed, {**model, "identity": identity(changed)}, "identity_unverified", day) is None
+        assert site_far_evidence.lookup(changed, {**model, "identity": identity(changed)}, "identity_unverified", dt.date(2026, 12, 22)) is None
