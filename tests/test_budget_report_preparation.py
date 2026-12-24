@@ -1,4 +1,4 @@
-"""Only prepared budget reports are served from result cards."""
+"""Budget reports are loaded for the selected card on demand."""
 from test_report_loading import CORE, HARNESS, run_js
 
 BUTTONS = ['budgetCandidateReportReady', 'budgetCandidateReportButtonState',
@@ -6,33 +6,52 @@ BUTTONS = ['budgetCandidateReportReady', 'budgetCandidateReportButtonState',
            'budgetReportMessageHtml']
 
 
-def test_candidate_buttons_wait_for_final_scores_and_the_selected_area_report():
+def test_candidate_buttons_are_usable_before_a_report_and_retry_only_that_report():
     run_js([*BUTTONS, 'zippickReportAreaKey'], r"""
 const esc=String,spinnerHtml=size=>`<i>${size} spinner</i>`,candidateIdentityKey=i=>i.name;
 const zippickTradeAreaScope=i=>({minSqm:i.area,maxSqm:i.area,upperInclusive:true});
-let currentBudgetData={candidateScoreDataReady:false,enrichmentPending:true};
-const item={name:'남서울힐스테이트',area:59,budgetReportRequired:true};
+const item={name:'남서울힐스테이트',area:59,budgetReportRequired:true,reportPeerState:'pending'};
 for(const action of ['data-candidate-detail-open','data-candidate-map-detail-open']) {
  const html=candidateReportActionHtml(item,action);
- assert.match(html,/aria-busy="true" disabled><i>small spinner<\/i>분석 준비 중<\/button>/);
+ assert.match(html,/aria-busy="false">집픽 분석 보기<\/button>/);
 }
-currentBudgetData.candidateScoreDataReady=true;
-assert.equal(budgetCandidateReportButtonState(item).disabled,true);
-item.reportPeerState='ready';item.reportPeerResolvedKey=zippickReportAreaKey(item);
-assert.equal(budgetCandidateReportButtonState(item).disabled,false);
-assert.equal(budgetCandidateReportButtonState(item).label,'집픽 분석 보기');
-assert.match(candidateReportActionHtml(item,'data-candidate-detail-open'),/aria-busy="false">집픽 분석 보기<\/button>/);
-item.area=84;
-assert.equal(budgetCandidateReportButtonState(item).disabled,true);
+item.reportPeerState='loading';
+assert.match(candidateReportActionHtml(item,'data-candidate-detail-open'),/aria-busy="true"><i>small spinner<\/i>분석 불러오는 중/);
 item.reportPeerState='error';
-assert.deepEqual(budgetCandidateReportButtonState(item),{disabled:false,busy:false,label:'분석 다시 불러오기',message:'분석 자료를 불러오지 못했어요.'});
 assert.match(candidateReportActionHtml(item,'data-candidate-detail-open'),/aria-busy="false">분석 다시 불러오기<\/button>/);
 assert.match(budgetReportMessageHtml(item),/분석 자료를 불러오지 못했어요/);
-currentBudgetData={candidateScoreDataReady:false,enrichmentPending:false};
-assert.equal(budgetCandidateReportButtonState(item).busy,false);
-assert.equal(budgetCandidateReportButtonState(item).disabled,true);
-// The ordinary apartment-search/map path keeps its existing action.
 assert.equal(budgetCandidateReportButtonState({name:'검색 단지'}).label,'집픽 분석 보기');
+""")
+
+
+def test_list_and_map_report_requests_stay_with_the_selected_area_and_reuse_success():
+    run_js([*CORE, 'loadCandidateReportSheet', 'zippickReportLoadStateHtml'], HARNESS + r"""
+let calls=[], complete;
+const getSheet=()=>({hidden:false,dataset:{},slot:{innerHTML:''},
+ querySelector(selector){return selector==='[data-signal-report]'?this.slot:null;},querySelectorAll:()=>[]});
+const handleZippickReportScoreClick=()=>false,syncBudgetReportButtons=()=>{};
+const fetchAptReport=(name,region,item)=>new Promise(resolve=>{
+ calls.push([name,item.areaLabel]); complete=()=>resolve(response(name,Number(item.areaLabel)));
+});
+(async()=>{
+ const one={...candidate('거여5단지',60),budgetReportRequired:true,locationScore:{score:83}};
+ const other={...candidate('다른 단지',84),budgetReportRequired:true};
+ const list=getSheet(), map=getSheet();
+ const open=loadCandidateReportSheet(list,one);
+ assert.deepEqual(calls,[['거여5단지','60']]);
+ assert.equal(other.reportPeerState,'pending');
+ assert.equal(one.reportPeerState,'loading');
+ complete(); await open;
+ assert.equal(one.locationScore.score,83);
+ assert.equal(one.budgetReportPrepared,true);
+ await loadCandidateReportSheet(map,one);
+ assert.equal(calls.length,1);
+ assert.match(map.slot.innerHTML,/^FINAL:거여5단지:60:/);
+ const another=loadCandidateReportSheet(map,other);
+ assert.deepEqual(calls,[['거여5단지','60'],['다른 단지','84']]);
+ complete(); await another;
+ assert.match(map.slot.innerHTML,/^FINAL:다른 단지:84:/);
+})().catch(e=>{console.error(e);process.exitCode=1;});
 """)
 
 
@@ -71,7 +90,7 @@ assert.equal(badge.outerHTML,'score 66');
 def test_score_refresh_name_spacing_keeps_the_report_button_bound_to_its_area():
     run_js(['parcelIdentityKey','candidateIdentityKey','candidateRowsForLookup',
             'refreshLocationScoreSheet','budgetCandidateReportReady',
-            'canOpenBudgetCandidateReport','setCandidateDetailOpen'], r"""
+            'setCandidateDetailOpen'], r"""
 const candidateDisplayName=i=>i.displayName||i.name;
 const item={name:'휘경해모로프레스티지',displayName:'휘경해모로프레스티지',
  apartmentId:'11230120401250',region:'동대문구',legalDong:'휘경동',jibun:'375',
@@ -103,7 +122,6 @@ const loadCandidateReportSheet=(s,i)=>{openedItem=i;};
  // The button uses the same lookup as the actual delegated click handler.
  const clicked=candidateRowsForLookup().find(row=>candidateIdentityKey(row)===card.dataset.candidateKey);
  assert.equal(clicked,item,'score refresh detached the visible report button');
- assert.equal(canOpenBudgetCandidateReport(clicked),true);
  setCandidateDetailOpen(sheet,true);
  assert.equal(sheet.hidden,false);assert.equal(openedItem,item);
  assert.equal(candidateMapLocatedEntries.find(entry=>candidateIdentityKey(entry.item)===candidateMapSelectedKey).item,item);

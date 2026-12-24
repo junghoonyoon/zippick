@@ -29,30 +29,22 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_reload_restarts_unfinished_analysis_but_preserves_complete_results(self):
-        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetRowsForAnalysis",
-                     "budgetResultsReady", "budgetStateNeedsRefresh"], """
+    def test_reload_restarts_unfinished_scores_and_preserves_lists_without_reports(self):
+        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetResultsReady", "budgetStateNeedsRefresh"], """
           const assert=require('node:assert/strict');
           const CANDIDATE_RESULT_SCHEMA_VERSION=33;
-          const locationScoreNeedsRefresh=row=>!!row.stale;
-          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
-          const budgetCandidateReportReady=row=>row.reportPeerState==='ready';
-          const ready={budgetReportPrepared:true, reportPeerState:'ready'};
+          const budgetPayloadUsesCurrentLocationScoreFormula=data=>
+            [...(data.candidates||[]),...(data.policyExcludedCandidates||[])].every(row=>!row.stale);
           const complete={candidateResultSchemaVersion:33,budgetEok:9.2,
-            enrichmentPending:false,candidateScoreDataReady:true,budgetReportsPrepared:true,candidates:[ready]};
+            enrichmentPending:false,candidateScoreDataReady:true,candidates:[{reportPeerState:'error'}]};
           const saved={currentPurchasePower:{budgetEok:9.2},currentBudgetData:complete};
           assert.equal(budgetStateNeedsRefresh(saved),false);
-          const failed={futureTransformation:{status:'error'}};
-          for (const field of ['candidates','allCandidates']) {
-            assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,[field]:[failed]}}),true);
-          }
-          for (const flags of [{budgetReportsPrepared:false},{policyExcludedCandidates:[{}]},{enrichmentPending:true},{initialStage:true},{resultLimited:true},
+          for (const flags of [{enrichmentPending:true},{initialStage:true},{resultLimited:true},
                               {candidateScoreDataReady:false,enrichmentStage:'score_error'},
-                              {candidateScoreDataReady:false,enrichmentStage:'timeout'}]) {
+                              {candidates:[{stale:true}]}]) {
             assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,...flags}}),true);
           }
           assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,budgetEok:8}}),true);
-          assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,candidates:[{...ready,stale:true}]}}),true);
         """)
         html = APP.read_text(encoding="utf-8")
         restore = re.search(r"function restoreNaverReturnState\(\) \{.*?\n    \}", html, re.S).group()
@@ -60,31 +52,28 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         self.assertIn("void loadBudgetCandidates();", restore)
 
     def test_only_complete_current_snapshots_can_skip_analysis(self):
-        self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "compactBudgetResult",
-                     "readBudgetBrowserCache", "writeBudgetBrowserCache"], """
+        self.run_js(["budgetResultsReady", "compactBudgetResult", "readBudgetBrowserCache", "writeBudgetBrowserCache"], """
           const assert=require('node:assert/strict');
           let completedBudgetSnapshot=null, version='v1', source='s1';
           const getJson=async()=>({version,sharedData:{status:'ready',dataRevision:source}});
           const budgetBrowserCacheTtlMs=600000;
           const budgetPayloadSupportsNearbyRegions=()=>true, budgetPayloadUsesCurrentCandidateSchema=()=>true;
           const budgetPayloadUsesCurrentLocationScoreFormula=()=>true, budgetPayloadUsesCurrentSignalFormula=()=>true;
-          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
-          const budgetCandidateReportReady=r=>r.reportPeerState==='ready';
-          const row={reportPeerState:'ready',budgetReportPrepared:true,priceDataCollection:{sourceRevision:source}};
+          const row={reportPeerState:'loading'};
           const data={budgetVersion:version,reportRevision:source,candidates:[row],mapCandidates:[row],allCandidates:[row]};
           const read=()=>readBudgetBrowserCache('k',new AbortController().signal);
           (async()=>{
             writeBudgetBrowserCache('k',data);
             assert.equal(await read(), null);
-            data.budgetReportsPrepared=true;
+            data.candidateScoreDataReady=true;
             Object.assign(row,{marketInsightState:'loading',leaderContextState:'loading',
               leaderComparisonPending:true,budgetTrendExpanded:true});
             writeBudgetBrowserCache('k',data);
             assert.equal(row.marketInsightState,'loading','persisting must not interrupt the active request');
-            data.allCandidates[0].reportPeerState='error';
+            assert.equal(row.reportPeerState,'loading');
             const copy=await read();
             assert.equal(copy.mapCandidates, undefined);
-            assert.equal(copy.allCandidates[0].reportPeerState,'ready');
+            assert.equal(copy.allCandidates[0].reportPeerState,'pending');
             assert.equal(copy.allCandidates[0].marketInsightState,'idle');
             assert.equal(copy.allCandidates[0].leaderContextState,'idle');
             assert.equal(copy.allCandidates[0].leaderComparisonPending,false);
@@ -117,107 +106,29 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_only_visible_reports_are_required_and_subsequent_pages_dont_repeat(self):
-        self.run_js(["budgetRowsForAnalysis","initializeBudgetPages","budgetResultsReady",
-                     "prepareBudgetCardsForReveal","pendingBudgetRows","revealBudgetCandidatesTogether"], """
+    def test_complete_scores_freeze_the_order_before_any_report_is_loaded(self):
+        self.run_js(["budgetRowsForAnalysis", "finalizeBudgetCandidateOrder", "budgetResultsReady", "sortCandidateRows"], """
           const assert=require('node:assert/strict');
-          const CANDIDATE_PAGE_SIZE=10, candidateViewMode='list', budgetLoadingTimer=null;
-          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
-          const shortlistCandidateRows=rows=>rows.slice().reverse();
-          const budgetCandidateReportReady=r=>r.reportPeerState==='ready';
-          const data={allMatches:true,candidates:Array.from({length:24},(_,i)=>({i}))};
-          const calls=[], budgetSearchController=new AbortController();
-          const ensureZippickReportPeers=async row=>{calls.push(row.i);row.reportPeerState='ready'};
-          const ensureZippickDevelopmentInsight=async()=>{},refreshZippickReconstruction=async()=>{};
-          const refreshCollectedPriceScore=async()=>{},enrichOptionalBudgetLinks=async()=>{},enrichNewsCatalysts=async()=>{};
-          const updateBudgetEnrichmentProgress=()=>{},renderBudgetCandidates=()=>{};
-          (async()=>{
-            initializeBudgetPages(data);
-            const ordered=shortlistCandidateRows(data.candidates);
-            await revealBudgetCandidatesTogether(data,budgetSearchController);
-            assert.deepEqual(calls.slice().sort((a,b)=>b-a),[23,22,21,20,19,18,17,16,15,14]);
-            assert.equal(budgetResultsReady(data),true);
-            for(const end of [20,24]){
-              const pending=pendingBudgetRows(ordered.slice(0,end));
-              assert.equal(pending.length,end-calls.length);
-              await prepareBudgetCardsForReveal(data,budgetSearchController,pending);
-              assert.equal(calls.length,end);
-              assert.equal(new Set(calls).size,end);
-            }
-            ordered[0].reportPeerState='error';
-            assert.equal(budgetResultsReady(data),false);
-          })().catch(e=>{console.error(e);process.exitCode=1});
-        """)
-
-    def test_cards_open_after_reports_without_requesting_charts(self):
-        self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "prepareBudgetCardsForReveal", "revealBudgetCandidatesTogether"], """
-          const assert=require('node:assert/strict');
-          let budgetSearchController=new AbortController();
-          const budgetLoadingTimer=null;
-          const updates=[], rendered=[], requests=[], scores=[];
-          const updateBudgetEnrichmentProgress=(...args)=>updates.push(args);
-          const renderBudgetCandidates=data=>rendered.push(data);
           const candidateHasVerifiedSelectedArea=row=>!row.wrongArea;
           const candidateWithinBudgetRange=row=>!row.outside;
-          const budgetCandidateReportReady=row=>row.reportPeerState==='ready';
-          const ensureZippickReportPeers=row=>new Promise(resolve=>{
-            requests.push(()=>{row.reportPeerState=row.failed?'error':'ready';row.priceDataCollection={sourceRevision:'source'};resolve();});
-          });
-          const refreshCollectedPriceScore=async row=>{scores.push(row);row.collectedPriceScoreKey='verified';};
-          const loadCandidateTrendInsight=()=>assert.fail('list must not request chart data');
-          const leaderContextCache=new Map(), leaderContextKey=row=>row.name;
-          const candidateTitleText=()=>'후보';
-          const zippickReconstructionModel=row=>row.reconstructionConditions;
-          const ensureZippickDevelopmentInsight=async()=>{}, refreshZippickReconstruction=async row=>{
-            if (row.reconstructionConditions) throw new Error('repeated terminal building check');
-          };
-          const enrichOptionalBudgetLinks=async()=>{}, enrichNewsCatalysts=async()=>{};
-          (async()=>{
-            const a={}, b={}, c={}, outside={outside:true};
-            const data={allCandidates:[a,b,outside],candidates:[a],policyExcludedCandidates:[a,c]};
-            const revealing=revealBudgetCandidatesTogether(data,budgetSearchController);
-            assert.equal(requests.length,2);
-            requests[0](); await new Promise(setImmediate);
-            assert.equal(requests.length,3);
-            assert.equal(rendered.length,0);
-            requests[1](); requests[2](); await new Promise(setImmediate);
-            assert.equal(await revealing,true, 'list opens without any chart request');
-            assert.deepEqual(rendered,[data]);
-            assert.deepEqual([a,b,c].map(row=>row.reportPeerState),['ready','ready','ready']);
-            assert.equal([a,b,c].every(row=>row.marketInsightState===undefined),true);
-            assert.equal(outside.marketInsightState,undefined);
-            assert.deepEqual(scores,[a,b,c]);
-            assert.equal(updates.at(-2)[2].processedCount,3);
-            assert.deepEqual(updates.at(-1),['final_rank',true]);
-
-            const known={reconstructionConditions:{status:'identity_unverified'}};
-            const done=revealBudgetCandidatesTogether({candidates:[known]},budgetSearchController);
-            requests.at(-1)();
-            known.priceDataCollection.sourceStatus='primary';
-            assert.equal(await done,true);
-            rendered.pop();
-
-            for (const state of ['loading','error','idle','missing','ready']) {
-              a.marketInsightState=state;
-              assert.equal(budgetResultsReady(data),true,'chart state must not block a verified list');
-            }
-            assert.equal(rendered.length,1);
-
-            for (const bad of [{failed:true}, {reportScope:'renewal_only'}, {futureTransformation:{status:'error'}}]) {
-              const controller=budgetSearchController=new AbortController();
-              const failure=revealBudgetCandidatesTogether({candidates:[bad]},controller);
-              requests.at(-1)();
-              await assert.rejects(failure,error=>error.error.includes('리포트를 불러오지 못했어요'));
-              assert.equal(rendered.length,1);
-            }
-
-            const controller=budgetSearchController=new AbortController();
-            const cancelled=revealBudgetCandidatesTogether({candidates:[{}]},controller);
-            controller.abort();
-            await assert.rejects(cancelled,{name:'AbortError'});
-            requests.at(-1)(); await new Promise(setImmediate);
-            assert.equal(rendered.length,1);
-          })().catch(e=>{console.error(e);process.exitCode=1});
+          const shortlistCandidateRows=rows=>[...rows].sort((a,b)=>b.score-a.score);
+          const rows=Array.from({length:24},(_,score)=>({score}));
+          const outside={score:99,outside:true};
+          const excluded={score:18.5};
+          const data={candidateScoreDataReady:true, allCandidates:[...rows,outside], candidates:rows,
+            policyExcludedCandidates:[excluded]};
+          assert.equal(budgetResultsReady(data),true);
+          finalizeBudgetCandidateOrder(data);
+          const original=sortCandidateRows(rows,'recommended',24);
+          assert.deepEqual(original.slice(0,10).map(row=>row.score),[23,22,21,20,19,18,17,16,15,14]);
+          assert.equal(sortCandidateRows(rows,'recommended',24).slice(0,20).length,20);
+          assert.equal(excluded.budgetReportRequired,true);
+          assert.equal(outside.budgetReportRequired,undefined);
+          assert.ok(rows.every(row=>row.budgetReportRequired && row.reportPeerState===undefined));
+          rows[0].reportPeerState='error';
+          rows[0].score=99;
+          assert.equal(budgetResultsReady(data),true);
+          assert.deepEqual(sortCandidateRows(rows,'recommended',24),original);
         """)
 
     def test_on_demand_chart_load_can_fail_retry_then_reopen_without_request(self):
@@ -268,8 +179,8 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           for (const data of [
             {enrichmentPending:true,verifiedResultReady:true,candidates:[{}]},
             {candidateScoreDataReady:false,enrichmentStage:'score_error'},
-            {candidateScoreDataReady:true,candidates:[{}]},
-            {budgetReportsPrepared:true,candidates:[{budgetReportPrepared:true,reportPeerState:'error'}]},
+            {candidateScoreDataReady:true,resultLimited:true,candidates:[{}]},
+            {candidateScoreDataReady:true,error:'failed',candidates:[{}]},
           ]) renderBudgetCandidates(data);
         """)
 

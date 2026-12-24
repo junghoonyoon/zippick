@@ -1077,7 +1077,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("inside,", html)
         self.assertNotIn("inside:distanceMeters <= 0", html)
         self.assertIn("/api/redevelopment-zones?bbox=", html)
-        self.assertIn("ensureZippickDevelopmentInsight(item);", html)
+        self.assertIn("ensureZippickDevelopmentInsight(item, refreshIfCurrent);", html)
         self.assertIn("ensureZippickDevelopmentInsight(report, rerender)", html)
         # 공식 구역 데이터는 고시된 구역만 담는다. '정비구역 지정 공람'처럼
         # 고시 전 단계는 기사로만 잡히므로, 통합검색 리포트에서도 뉴스를
@@ -2854,7 +2854,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("setCandidateMapDetailOpen(false)", body)
         self.assertIn('setCandidateViewMode("list")', body)
         self.assertIn("candidateVisibleCount = Math.max(", body)
-        self.assertIn("renderBudgetCandidates(currentBudgetData, { preserveSelection:true, focusKey:targetKey });", body)
+        self.assertIn("renderBudgetCandidates(currentBudgetData, { preserveSelection:true });", body)
         self.assertIn('targetCard.scrollIntoView({ behavior:"smooth", block:"center" });', body)
         self.assertIn("targetCard.focus({ preventScroll:true });", body)
         self.assertIn("focusBudgetCandidateResult(signalPeer.dataset.signalPeerKey);", html)
@@ -3293,7 +3293,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             load_body,
         )
         self.assertIn(
-            "await revealBudgetCandidatesTogether(",
+            "renderBudgetCandidates(data)",
             load_body,
         )
         self.assertLess(
@@ -3302,7 +3302,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         self.assertLess(
             load_body.index("const data = await waitForCompletedBudgetCandidates(initialData, controller)"),
-            load_body.index("await revealBudgetCandidatesTogether("),
+            load_body.index("renderBudgetCandidates(data)"),
         )
         self.assertNotIn("budgetEnrichmentHtml", render_body)
         self.assertIn("candidateScoreDataReady", render_body)
@@ -3469,7 +3469,7 @@ const getBudgetProgress = async () => {
         self.assertIn('candidateViewMode = "map";', load_body)
         self.assertLess(
             load_body.index('candidateViewMode = "map";'),
-            load_body.index("await revealBudgetCandidatesTogether("),
+            load_body.index("renderBudgetCandidates(data)"),
         )
 
     def test_frontend_signal_formula_version_matches_backend(self):
@@ -3518,22 +3518,17 @@ const getBudgetProgress = async () => {
         self.assertIn("if (!next.done || next.enrichmentPending)", completion_body)
         load_body = html.split("async function loadBudgetCandidates()", 1)[1].split("async function loadRegionApartments", 1)[0]
         self.assertLess(
-            load_body.index("await revealBudgetCandidatesTogether(data, controller)"),
+            load_body.index("renderBudgetCandidates(data)"),
             load_body.index("writeBudgetBrowserCache(cacheKey, data)"),
         )
 
-    def test_budget_chart_is_deferred_but_link_requests_run_in_analysis(self):
+    def test_budget_list_renders_before_optional_links_and_without_reports_or_charts(self):
         html = APP_HTML.read_text(encoding="utf-8")
-        prepare = html.split("async function prepareBudgetCardsForReveal", 1)[1].split(
-            "async function revealBudgetCandidatesTogether", 1
-        )[0]
-        render = html.split("function renderBudgetCandidates", 1)[1].split(
-            "function focusBudgetCandidateResult", 1
-        )[0]
-        self.assertNotIn("loadCandidateTrendInsight(row", prepare)
-        self.assertIn("enrichOptionalBudgetLinks(data, signal)", prepare)
+        load = html.split("async function loadBudgetCandidates", 1)[1].split("async function loadRegionApartments", 1)[0]
+        render = html.split("function renderBudgetCandidates", 1)[1].split("function focusBudgetCandidateResult", 1)[0]
+        self.assertLess(load.index("renderBudgetCandidates(data)"), load.index("void enrichOptionalBudgetLinks"))
+        self.assertNotIn("ensureZippickReportPeers(", load + render)
         self.assertNotIn("loadMarketInsight(", render)
-        self.assertNotIn("enrichOptionalBudgetLinks(", render)
         self.assertLess(render.index("mountCandidateMapPortal();"),
                         render.index("syncCompareSelection();", render.index("mountCandidateMapPortal();")))
 
@@ -3663,7 +3658,6 @@ const getBudgetProgress = async () => {
         self.assertIn(": budgetCandidateMapRowsForOpen();", html)
         self.assertIn("const CANDIDATE_MAP_CLUSTER_LEVEL = 8", html)
         self.assertIn("const CANDIDATE_MAP_REDEVELOPMENT_LABEL_LEVEL = 5;", html)
-        self.assertIn("for (let index = 0; index < rows.length; index += CANDIDATE_PAGE_SIZE)", html)
         self.assertIn("주소 확인 ${located.length}/${rows.length}곳", html)
         self.assertIn("후보 위치를 불러오고 있어요", html)
         self.assertIn(".candidate-map-cluster {", html)
@@ -3841,7 +3835,7 @@ const getBudgetProgress = async () => {
         self.assertIn("고점 근처지만 종합과 시장 신호가 함께 받쳐줘요", html)
         self.assertIn("최근 2년 고점보다", html)
         self.assertIn("2년 가격 타이밍을 확인하고 있어요", html)
-        self.assertIn("차트 자료가 부족해 가격 흐름을 판단하기 어려워요", html)
+        self.assertIn("차트에서 가격 흐름을 볼 수 있어요", html)
         self.assertIn("차트를 불러오지 못해 가격 흐름을 판단하기 어려워요", html)
         self.assertNotIn('<div class="budget-head">', render_body)
 
@@ -4325,7 +4319,7 @@ const getBudgetProgress = async () => {
         self.assertIn("candidateMapInlineButtonHtml(item)", search_body)
         self.assertIn('data-candidate-map-key="${esc(candidateIdentityKey(item))}"', html)
         self.assertIn("candidateMapViewHtml(items, false, { directSearch:true })", search_body)
-        self.assertNotIn("candidateMapFloatingButtonHtml()", search_body)
+        self.assertNotIn("candidateMapFloatingButtonHtml(", search_body)
         self.assertIn("mountCandidateMapPortal(aptSearchResults);", html)
         self.assertIn('candidateMapOrigin === "aptSearch"', html)
         self.assertIn("function aptSearchMapRows()", html)
@@ -4425,7 +4419,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
 
         self.assertIsNotNone(render_match)
         self.assertIsNotNone(map_match)
-        self.assertIn("candidateMapFloatingButtonHtml()", render_match.group("body"))
+        self.assertIn("candidateMapFloatingButtonHtml(resultCount)", render_match.group("body"))
         self.assertIn("candidateMapInlineButtonHtml(item)", render_match.group("body"))
         self.assertIn('class="candidate-top has-map-action"', render_match.group("body"))
         self.assertIn(".candidate-top.has-map-action .candidate-name-row,", html)
@@ -4438,7 +4432,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("candidateMapSelectedKey = candidateViewButton.dataset.candidateMapKey;", html)
         self.assertIn('<span>지도</span>', html)
         self.assertIn(".candidate-map-inline {", html)
-        self.assertIn('aria-label="지도에서 후보 보기"', html)
+        self.assertIn('지도에서 후보 ${count}곳 보기', html)
         self.assertIn("grid-template-columns:minmax(0,1fr) auto auto 44px", html)
         self.assertIn("grid-template-columns:40px minmax(0,1fr) auto", html)
         self.assertIn('class="power-condition-change candidate-map-condition-change"', map_match.group("body"))

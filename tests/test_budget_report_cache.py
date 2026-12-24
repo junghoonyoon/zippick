@@ -110,35 +110,27 @@ def test_chart_provider_backoff_and_recovery(monkeypatch):
     assert len(attempts) == 2
 
 
-def test_budget_report_bundle_does_not_prepare_chart_series(monkeypatch):
+def test_scored_budget_payload_does_not_prepare_reports_or_charts(monkeypatch):
     import search_server as server
 
-    row = {"name": "단지A", "region": "테스트구", "legalDong": "테스트동", "jibun": "1",
-           "apartmentId": "a", "latestDealPriceEok": 24.1,
-           "latestDealDate": "2026-12-01", "latestDealExclusiveArea": 59.74,
-           "signals": {"score": 75}}
-    report = {**row, "priceComparison": {"status": "ready"}}
-    bundle = {"report": report, "leaderContext": {
-        "signals": {"score": 75, "leaderName": "동대장", "districtLeaderName": "구대장"}}}
+    row = {"apartmentId": "a", "signals": {"score": 75}, "locationScore": {"score": 83}}
     payload = {"allCandidates": [row], "candidates": [row], "candidateScoreDataReady": True}
     chart_calls = []
-    monkeypatch.setattr(server.budget_report_cache, "remember", lambda rows: None)
-    monkeypatch.setattr(server.budget_report_cache, "revision", lambda: "market")
-    monkeypatch.setattr(server.budget_report_cache, "lookup", lambda *args: bundle)
+    report_calls = []
+    monkeypatch.setattr(server.budget_report_cache, "lookup", lambda *args: report_calls.append("lookup"))
+    monkeypatch.setattr(server.budget_report_cache, "remember", lambda *args: report_calls.append("prewarm"))
+    monkeypatch.setattr(server, "_apartment_report", lambda *args: report_calls.append("build"))
     monkeypatch.setattr(server.shared_data, "data_revision", lambda: "source")
-    monkeypatch.setattr(server.apartment_reconstruction, "revision", lambda **kwargs: "model")
     monkeypatch.setattr(server, "_budget_cache_key", lambda _: "version")
-    monkeypatch.setattr(server, "_apartment_location_score", lambda args, **kw: (
-        {"candidate": {**args, "locationScore": {"score": 83}}}, 200))
     monkeypatch.setattr(server.rone_estimates, "_read_cache", lambda *args: chart_calls.append("cache"))
     monkeypatch.setattr(server.rone_estimates, "estimate", lambda *args, **kw: chart_calls.append("estimate"))
-    monkeypatch.setattr(server, "_molit_affordability_estimate", lambda *args, **kw: chart_calls.append("trades"))
-    server._bundle_budget_reports(payload)
-    assert payload["preparedCount"] == 1
-    assert row["preparedApartment"]["score"]["locationScore"]["score"] == 83
-    assert row["preparedApartment"]["score"]["signals"]["score"] == 75
+    server._stamp_budget_result_version(payload)
+    assert payload["reportRevision"] == "source"
+    assert payload["budgetVersion"] == "version"
+    assert row["locationScore"]["score"] == 83
+    assert "preparedApartment" not in row
     assert "budgetCharts" not in payload
-    assert chart_calls == []
+    assert report_calls == chart_calls == []
 
     # Even the early verified-result step must not start a chart worker.
     monkeypatch.setattr(server, "BUDGET_JOBS", {"job": {"done": False}})

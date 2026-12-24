@@ -1505,45 +1505,12 @@ def _budget_extras(report):
     return {"zoneData": {"bbox": bbox, "zones": payload["zones"]}}
 
 
-def _bundle_budget_reports(payload):
-    """Send public facts once per row. Never add the bundle to the disk budget cache."""
+def _stamp_budget_result_version(payload):
+    """Version the scored list independently of apartment detail reports."""
     if payload.get("enrichmentPending") or not payload.get("candidateScoreDataReady") or payload.get("error"):
         return
-    rows = _budget_payload_rows(payload)
-    budget_report_cache.remember(rows)
-    source = shared_data.data_revision()
-    version = budget_report_cache.revision()
-    model = apartment_reconstruction.revision(include_parcels=False)
-    payload["reportRevision"] = source
+    payload["reportRevision"] = shared_data.data_revision()
     payload["budgetVersion"] = _budget_cache_key({})
-    payload["preparedCount"] = 0
-    for row in rows:
-        try:
-            bundle = budget_report_cache.lookup(row, version, source, model, _refresh_building_facts)
-            if not bundle:
-                continue
-            report = bundle["report"]
-            if (report.get("latestDealPriceEok") != row.get("latestDealPriceEok")
-                    or report.get("latestDealDate") != row.get("latestDealDate")
-                    or report.get("latestDealExclusiveArea") != row.get("latestDealExclusiveArea")):
-                continue
-            context = bundle.get("leaderContext") or {}
-            # Score with the current candidate's individual conditions and the same
-            # area-specific comparison, trade and leader as the detail report.
-            arguments = {**row, "priceComparison": report.get("priceComparison"),
-                         "signals": {**(report.get("signals") or row.get("signals") or {}),
-                                     **(context.get("signals") or {})}}
-            for field in ("latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"):
-                arguments[field] = report.get(field)
-            result, status = _apartment_location_score(arguments, prepared=report)
-            if status == 200:
-                candidate = result["candidate"]
-                bundle["score"] = {k: v for k, v in candidate.items() if k not in
-                                   ("futureTransformation", "reconstructionConditions", "lifestyleChange")}
-            row["preparedApartment"] = bundle
-            payload["preparedCount"] += 1
-        except Exception:
-            _record_operation("externalDataFallbacks")
 
 
 def _apartment_location_score(arguments, *, prepared=None):
@@ -3318,7 +3285,7 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
 
 
 def _start_staged_budget_payload(cache_key, candidate_arguments, *, preview=True):
-    # 리포트를 준비하는 동안에는 단계별 진행 상황만 보여 준다.
+    # 목록용 점수와 거래를 먼저 확정한다. 리포트는 단지별 요청에서 읽는다.
     candidate_arguments = {**candidate_arguments, "defer_report_data": True}
     cached = _cached_budget_payload(cache_key)
     if cached:
@@ -3946,7 +3913,9 @@ class Handler(BaseHTTPRequestHandler):
         # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
         cache_key = _budget_cache_key(candidate_arguments)
         payload = (
-            _start_staged_budget_payload(cache_key, candidate_arguments, preview=params.get("reports", [""])[0] != "full")
+            _start_staged_budget_payload(
+                cache_key, candidate_arguments, preview=params.get("reports", [""])[0] not in {"full", "on_demand"},
+            )
             if staged
             else _load_budget_payload(cache_key, candidate_arguments)
         )
@@ -3958,7 +3927,7 @@ class Handler(BaseHTTPRequestHandler):
         if payload.get("livePriceError") or payload.get("enrichmentStage") in {"live_data_slow", "timeout"}:
             _record_operation("externalDataFallbacks")
         if staged:
-            _bundle_budget_reports(payload)
+            _stamp_budget_result_version(payload)
         self._json(payload, status)
         return
 
@@ -4611,7 +4580,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "후보 보강 작업을 찾지 못했어요."}, 404)
                 return
             status = payload.pop("status", 200)
-            _bundle_budget_reports(payload)
+            _stamp_budget_result_version(payload)
             self._json(payload, status)
             return
         if parsed.path == "/api/budget-candidates/optional-progress":
