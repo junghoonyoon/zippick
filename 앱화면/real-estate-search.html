@@ -6757,7 +6757,7 @@
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
     const CANDIDATE_RESULT_SCHEMA_VERSION = 18;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
-    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v37.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
+    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v38.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
       Object.keys(localStorage)
@@ -7090,7 +7090,7 @@
         currentEstimateTrimmedCount:item?.currentEstimateTrimmedCount || 0,
         currentEstimateMethod:item?.currentEstimateMethod || "",
         midPriceEok:item?.midPriceEok || item?.priceEok || item?.latestDealPriceEok || 0,
-        latestDealPriceEok:item?.latestDealPriceEok || item?.priceEok || item?.midPriceEok || 0,
+        latestDealPriceEok:item?.latestDealPriceEok || 0,
         latestDealDate:item?.latestDealDate || "",
         latestDealExclusiveArea:item?.latestDealExclusiveArea || 0,
         latestDealFloor:item?.latestDealFloor || "",
@@ -7129,10 +7129,14 @@
         row?.commuteAccessScore ?? null, row?.commuteAccessReason || "", Boolean(row?.commuteMatched)]);
       rowsToSync.forEach(row => {
         if (item.locationScore && personalKey(row) === personalKey(item)) row.locationScore = item.locationScore;
+        syncCandidateMarketFacts(row, item);
         if (item.priceComparison) row.priceComparison = item.priceComparison;
         if (item.valuation) row.valuation = item.valuation;
         if (Array.isArray(item.peers)) row.peers = item.peers;
-        if (item.priceDataCollection) row.priceDataCollection = item.priceDataCollection;
+        if (item.priceDataCollection) {
+          row.priceDataCollection = item.priceDataCollection;
+          row.sourceRevision = item.priceDataCollection.sourceRevision;
+        }
         if (item.latestTrade) {
           row.latestTrade = item.latestTrade;
           for (const key of ["latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"]) row[key] = item[key];
@@ -7142,10 +7146,39 @@
       });
       repaintCandidateScoreBadges(item, candidateIdentityKey(item), previousRowKeys);
       if (typeof candidateViewMode !== "undefined" && candidateViewMode === "map") {
+        candidateMapEntries.forEach(entry => {
+          if (!sameCandidateScoreIdentity(entry.item, item)) return;
+          entry.element.innerHTML = candidateMapMarkerHtml(entry.item, candidateIdentityKey(entry.item) === candidateMapSelectedKey);
+          syncCandidateMarkerLabel(entry.element, entry.item);
+        });
         const selected = candidateMapLocatedEntries.find(entry =>
           candidateIdentityKey(entry.item) === candidateMapSelectedKey && sameCandidateScoreIdentity(entry.item, item));
         if (selected) selectCandidateMapItem(selected.item, {pan:false, stationRoute:false, preserveSheetState:true});
       }
+    }
+
+    function syncCandidateMarketFacts(target, source, reset = false) {
+      for (const key of ["approvedAt", "buildYear", "buildingAge", "households"]) {
+        if (source[key] !== undefined) target[key] = source[key];
+      }
+      const empty = ["no_selected_area_trade", "no_trade"].includes(source.latestTradeStatus);
+      for (const key of ["priceIdentityVerified", "marketDataStatus", "statsThrough", "transactionCount",
+        "tradeLookbackMonths", "latestTradeStatus", "recentAveragePriceEok", "averagePriceEok", "recentMedianPriceEok",
+        "recent3AveragePriceEok", "recent3TradeCount", "recent3ExcludedTradeCount", "previous3AveragePriceEok",
+        "previous3TradeCount", "recent6AveragePriceEok", "recent6TradeCount", "previous6AveragePriceEok",
+        "previous6TradeCount", "currentEstimateMidPriceEok", "currentEstimateMinPriceEok", "currentEstimateMaxPriceEok",
+        "minPriceEok", "midPriceEok", "maxPriceEok", "estimatedMidPriceEok", "estimatedMinPriceEok", "estimatedMaxPriceEok",
+        "previousDealPriceEok", "comparisonDealPriceEok", "comparisonDealSkippedOutlierCount",
+        "jeonseRatioPct", "latestJeonseDepositEok", "latestJeonseDate", "jeonseSalePriceBasisEok"]) {
+        if (reset || empty || source[key] !== undefined) target[key] = source[key];
+      }
+      if (empty) {
+        Object.assign(target, {latestTrade:{}, latestDealPriceEok:null, latestDealDate:"",
+          latestDealExclusiveArea:null, latestDealFloor:"", roneEstimate:null,
+          lastObservedDealPriceEok:null, lastObservedDealDate:"", marketDataStatus:"no_selected_area_trade",
+          transactionCount:0, recentAveragePriceEok:null, averagePriceEok:null, statsThrough:""});
+      }
+      return target;
     }
 
     async function refreshLocationScoreSheet(item, request = null, options = {}) {
@@ -7175,8 +7208,13 @@
           locationScoreContent.innerHTML = locationScoreSheetHtml(item);
         }
         if (!options.detached) {
-          rowsToRefresh.forEach(row => Object.assign(row, payload.candidate));
-          repaintCandidateScoreBadges(item, originalKey, previousRowKeys);
+          rowsToRefresh.forEach((row, index) => {
+            if (candidateIdentityKey(row) === previousRowKeys[index] && sameCandidateScoreIdentity(row, item)
+                && personalKey(row) === personalKey(item)) Object.assign(row, payload.candidate);
+          });
+          if (rowsToRefresh.some((row, index) => candidateIdentityKey(row) !== previousRowKeys[index])) {
+            repaintCandidateScoreBadges(item, originalKey, previousRowKeys);
+          }
           syncCandidateReportScores(item);
         }
         if (typeof options.onRefresh === "function") options.onRefresh(item);
@@ -8330,14 +8368,13 @@
     function leaderPriceText(value) {
       const manwon = Number(value);
       if (!Number.isFinite(manwon)) return "-";
-      const eok = manwon / 10000;
-      return `${eok.toFixed(1).replace(/\.0$/, "")}억`;
+      return policyMoney(manwon / 10000);
     }
 
     function leaderAreaText(value) {
       const area = Number(value);
       if (!Number.isFinite(area)) return "-";
-      return area.toFixed(1).replace(/\.0$/, "");
+      return String(Number(area.toFixed(2)));
     }
 
     function leaderAdjustmentHtml(item) {
@@ -10151,7 +10188,7 @@
 
     function candidateRecentTradeAverageTitle(item) {
       const average = Number(
-        item.recentAveragePriceEok || item.averagePriceEok || item.recentMedianPriceEok || item.midPriceEok || 0
+        item.recentAveragePriceEok || item.averagePriceEok || 0
       );
       const months = Number(item.tradeLookbackMonths || 6);
       return average
@@ -10536,7 +10573,7 @@
     }
 
     function recentQuarterStats(item) {
-      const payload = item.roneEstimate;
+      const payload = item.priceIdentityVerified && item.statsThrough ? null : item.roneEstimate;
       const transactions = Array.isArray(payload?.adjustedTransactions)
         ? payload.adjustedTransactions.filter(row => Number(row.originalPriceEok) > 0 && marketPeriod(row.dealDate))
         : [];
@@ -10591,12 +10628,12 @@
         };
       }
       const average = Number(
-        item.recentAveragePriceEok || item.averagePriceEok || item.recentMedianPriceEok || item.midPriceEok || 0
+        item.recentAveragePriceEok || item.averagePriceEok || 0
       );
       const months = Number(item.tradeLookbackMonths || 6);
       const count = Number(item.transactionCount || 0);
       const noRecentTrade = ["no_recent_trade", "no_selected_area_trade"].includes(item.marketDataStatus);
-      const missingAverage = item.budgetReportRequired ? "자료 부족" : "확인 중";
+      const missingAverage = item.budgetReportRequired || item.marketDataStatus === "insufficient" ? "자료 부족" : "확인 중";
       return {
         text: average
           ? `${months}개월 평균 ${policyMoney(average)}`
@@ -10660,6 +10697,7 @@
     }
 
     function candidatePriceContextParts(item) {
+      if (item.marketDataStatus === "insufficient") return {direction:"거래 자료 부족", note:""};
       if (item.leaderReferenceMonth) {
         return { direction:leaderReferenceLabel(item.leaderReferenceMonth) + " 기준", note:"" };
       }
@@ -10771,6 +10809,7 @@
       const latestDate = compactDealDate(item.latestDealDate || item.lastObservedDealDate);
       const latestValue = latestPrice
         ? policyMoney(latestPrice)
+        : item.marketDataStatus === "insufficient" ? "거래 자료 부족"
         : item.lastObservedDealDate
           ? "최근 거래 없음"
           : ["no_recent_trade", "no_selected_area_trade"].includes(item.marketDataStatus)
@@ -10973,7 +11012,7 @@
       const numberOrNull = value => value === null || value === undefined || value === "" ? null : Number(value);
       const leaderPrice = numberOrNull(signals.leaderPrice12m);
       const priceText = Number.isFinite(leaderPrice)
-        ? `${(leaderPrice / 10000).toFixed(1).replace(/\.0$/, "")}억`
+        ? policyMoney(leaderPrice / 10000)
         : "확인 중";
       const leaderName = signals.leaderName || "선정 단지";
       const candidateCount = Number(signals.leaderEligibleCandidateCount || 0);
@@ -12996,6 +13035,8 @@
     }
 
     function candidatePurchaseCapPrices(item) {
+      const latest = Number(item?.latestDealPriceEok || item?.lastObservedDealPriceEok || 0);
+      if (latest > 0) return [latest];
       const recent3Price = Number(
         item?.recent3AdjustedAveragePriceEok
         || item?.recent3AveragePriceEok
@@ -13006,8 +13047,6 @@
         : [];
       const payload = item.roneEstimate;
       const prices = [
-        Number(item?.latestDealPriceEok || 0),
-        Number(item?.lastObservedDealPriceEok || 0),
         recent3Price,
         Number(item?.estimatedMidPriceEok || 0),
         Number(item?.currentEstimateMidPriceEok || 0),
@@ -14040,6 +14079,7 @@
         ...(currentBudgetData?.candidates || []),
         ...currentAptSearchItems,
         ...currentAptSearchRivalItems,
+        ...Array.from(compareCandidateCart.values()),
         ...Array.from(aptCandidateResults.values()),
         ...candidateMapEntries.map(entry => entry.item),
         ...candidateMapLocatedEntries.map(entry => entry.item),
@@ -14069,11 +14109,23 @@
         const key = candidateIdentityKey(row);
         if (keys.has(key)) rowsByKey.set(key, row);
       });
+      const repaintFacts = (card, row) => {
+        if (!card || !row) return;
+        card.querySelectorAll?.("[data-price-summary]").forEach(summary => {
+          summary.innerHTML = candidatePriceComparisonContentHtml(row);
+        });
+        card.querySelectorAll?.(".budget-meta, .candidate-detail-sheet-meta").forEach(meta => {
+          const density = meta.querySelector(".report-density, [data-density-loading]");
+          meta.innerHTML = candidateListMetaHtml(row);
+          if (density) meta.append(density);
+        });
+      };
       currentAptSearchItems.forEach((row, index) => {
         if (!keys.has(candidateIdentityKey(row))) return;
         const card = aptSearchResults.querySelector(`[data-apt-card-index="${index}"]`);
         const badges = card?.querySelector("[data-apt-score-badges]");
         if (badges) badges.innerHTML = candidateTopScoreBadgesHtml(row);
+        repaintFacts(card, row);
       });
       budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-key]").forEach(card => {
         const key = card.dataset.candidateKey || "";
@@ -14081,6 +14133,7 @@
         const badges = card.querySelector("[data-candidate-score-badges]");
         const row = rowsByKey.get(key) || item;
         if (badges) badges.innerHTML = candidateTopScoreBadgesHtml(row);
+        repaintFacts(card, row);
       });
     }
 
@@ -14158,7 +14211,12 @@
       const leftArea = candidateScoreAreaIdentity(left);
       const rightArea = candidateScoreAreaIdentity(right);
       if (!leftArea || !rightArea) return candidateIdentityKey(left) === candidateIdentityKey(right);
-      if (Math.abs(leftArea.value - rightArea.value) <= .15) return true;
+      if (left.tradeAreaScope || right.tradeAreaScope) {
+        const a = zippickTradeAreaScope(left), b = zippickTradeAreaScope(right);
+        return Boolean(a && b && a.minSqm === b.minSqm && a.maxSqm === b.maxSqm
+          && a.upperInclusive === b.upperInclusive);
+      }
+      if (leftArea.value === rightArea.value) return true;
       if (leftArea.rounded && Math.floor(rightArea.value) === leftArea.value) return true;
       if (rightArea.rounded && Math.floor(leftArea.value) === rightArea.value) return true;
       return false;
@@ -14179,6 +14237,7 @@
         if (entryKey !== previousKey && entryKey !== nextKey && !sameCandidateIdentity(entry.item, currentAptSearchItems[index])) return;
         entry.item = { ...entry.item, ...currentAptSearchItems[index] };
         entry.element.innerHTML = candidateMapMarkerHtml(entry.item, candidateIdentityKey(entry.item) === candidateMapSelectedKey);
+        syncCandidateMarkerLabel(entry.element, entry.item);
       });
       candidateMapLocatedEntries.forEach(entry => {
         if (candidateIdentityKey(entry.item) === previousKey || candidateIdentityKey(entry.item) === nextKey || sameCandidateIdentity(entry.item, currentAptSearchItems[index])) {
@@ -14243,8 +14302,7 @@
       const label = candidateTitleAreaText(item);
       const match = label.match(/\d+(?:\.\d+)?/);
       if (!match) return "";
-      const value = Number(match[0]);
-      return `${Number.isInteger(value) ? value : value.toFixed(1).replace(/\.0$/, "")}㎡`;
+      return label.includes("㎡") ? label : `${label}㎡`;
     }
 
     function candidateDetailTitleHtml(item, fallbackName = "") {
@@ -15696,6 +15754,7 @@
           date:compactDealDate(item.latestDealDate || item.lastObservedDealDate),
         };
       }
+      if (item.marketDataStatus === "insufficient") return {label:"최근 실거래",value:"자료 부족",date:""};
       const headline = candidateHeadlinePrice(item);
       return { label:headline.label, value:headline.value, date:"" };
     }
@@ -16044,16 +16103,20 @@
       return "";
     }
 
-    function appendCandidateMapEntry(kakao, item, position) {
-      if (!candidateMap || !position) return null;
+    function syncCandidateMarkerLabel(marker, item) {
       const mapPrice = candidateMapDisplayPrice(item);
       const mapAverage = candidateMapAveragePrice(item);
+      const scoreText = candidateMapMarkerScoreText(item);
+      marker.setAttribute("aria-label", `${candidateDisplayName(item)}${scoreText ? `, ${scoreText}` : ""}, 최근 실거래 ${mapPrice.value}, ${mapAverage.ariaLabel} ${mapAverage.value}`);
+    }
+
+    function appendCandidateMapEntry(kakao, item, position) {
+      if (!candidateMap || !position) return null;
       const marker = document.createElement("button");
       marker.type = "button";
       marker.className = `candidate-map-marker ${candidateMapMarkerTone(item)}`.trim();
       marker.innerHTML = candidateMapMarkerHtml(item);
-      const scoreText = candidateMapMarkerScoreText(item);
-      marker.setAttribute("aria-label", `${candidateDisplayName(item)}${scoreText ? `, ${scoreText}` : ""}, 최근 실거래 ${mapPrice.value}, ${mapAverage.ariaLabel} ${mapAverage.value}`);
+      syncCandidateMarkerLabel(marker, item);
       marker.setAttribute("aria-pressed", "false");
       const entry = { item, position, element:marker, overlay:null };
       marker.addEventListener("click", event => {
@@ -17058,6 +17121,7 @@
     }
 
     function candidateLocationScoreNumber(row) {
+      if (["no_selected_area_trade", "no_trade"].includes(row?.latestTradeStatus)) return null;
       const raw = row?.locationScore?.score;
       if (raw === null || raw === undefined || raw === "") return null;
       const value = Number(raw);
@@ -18324,7 +18388,7 @@
         return `<section class="signal-peer-section" aria-label="${esc(peerRegion)} 비교 후보">
           <h4 class="signal-peer-title">이 단지와 조건이 비슷한 ${esc(peerRegion)} 단지</h4>
           <p class="signal-peer-description">면적 차이 15㎡ 이내, 가격 차이 15% 이내인 후보부터 보여드려요.</p>
-          <div class="signal-peer-list">${item.peers.map(peer => `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || "")}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-address="${esc(peer.address || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-apartment-id="${esc(peer.apartmentId || "")}" data-apt-peer-kapt-code="${esc(peer.kaptCode || "")}" data-apt-peer-complex-no="${esc(peer.complexNo || "")}" data-apt-peer-preferred-area="${esc(peer.latestDealExclusiveArea || "")}" data-apt-peer-households="${esc(peer.households || "")}" aria-label="${esc(peer.name)} 단지 검색 결과 보기">
+          <div class="signal-peer-list">${item.peers.map(peer => `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || "")}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-address="${esc(peer.address || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-apartment-id="${esc(peer.apartmentId || "")}" data-apt-peer-kapt-code="${esc(peer.kaptCode || "")}" data-apt-peer-complex-no="${esc(peer.complexNo || "")}" data-apt-peer-preferred-area="${esc(peer.areaLabel || peer.latestDealExclusiveArea || "")}" data-apt-peer-households="${esc(peer.households || "")}" aria-label="${esc(peer.name)} 단지 검색 결과 보기">
             <span class="signal-peer-name">${esc(peer.name)}</span>
             <span class="signal-peer-score">${esc(peer.score)}점 · ${esc(signalTierLabel(peer.score))}</span>
             <span class="signal-peer-meta">${peer.households ? `${esc(Number(peer.households).toLocaleString())}세대` : "세대수 확인 필요"}${Number.isFinite(Number(peer.momentumPct)) ? ` · 최근 6개월 ${esc(marketRateText(peer.momentumPct))}` : ""}</span>
@@ -18398,20 +18462,20 @@
           <p class="signal-peer-description">가격, 흐름, 규모를 나란히 보며 비교할 ${esc(peerRegion)} 단지예요.</p>
           <div class="signal-peer-list">${peers.slice(0, 3).map(peer => {
             const score = candidateLocationScoreNumber(peer);
-            const scoreText = score !== null ? `종합 ${esc(Math.round(score))}점` : "종합 점수 확인 중";
+            const scoreText = score !== null ? `종합 ${esc(Math.round(score))}점` : "종합 점수 자료 부족";
             const momentum = zpNum(peer.momentumPct);
             const recent3 = zpNum(peer.recent3Pct);
-            const latestPrice = Number(peer.latestDealPriceEok || peer.priceEok || 0);
+            const latestPrice = Number(peer.latestDealPriceEok || 0);
             const latestArea = Number(peer.latestDealExclusiveArea || 0);
             const latestAreaText = Number.isFinite(latestArea) && latestArea > 0
-              ? `${esc(latestArea.toLocaleString("ko-KR", { maximumFractionDigits:1 }).replace(/\\.0$/, ""))}㎡`
+              ? `${esc(latestArea.toLocaleString("ko-KR", { maximumFractionDigits:2 }).replace(/\\.0$/, ""))}㎡`
               : "";
             const rateTone = momentum > 0 ? "up" : momentum < 0 ? "down" : "flat";
             const recent3Tone = recent3 > 0 ? "up" : recent3 < 0 ? "down" : "flat";
             const dealDateText = peer.latestDealDate ? ` · ${shortKoreanDate(peer.latestDealDate)}` : "";
             const priceText = Number.isFinite(latestPrice) && latestPrice > 0
-              ? `${esc(latestPrice.toFixed(1).replace(/\.0$/, ""))}억${esc(dealDateText)}`
-              : "확인 중";
+              ? `${esc(policyMoney(latestPrice))}${esc(dealDateText)}`
+              : "거래 자료 부족";
             const flowText = Number.isFinite(momentum)
               ? `<span class="apt-rival-rate ${rateTone}">${esc(marketRateText(momentum))}</span>`
               : "자료 부족";
@@ -18419,7 +18483,7 @@
               ? `<span class="apt-rival-rate ${recent3Tone}">${esc(marketRateText(recent3))}</span>`
               : "자료 부족";
             const householdText = peer.households ? `${esc(Number(peer.households).toLocaleString())}세대` : "세대수 확인 필요";
-            return `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || peerRegion)}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-address="${esc(peer.address || "")}" data-apt-peer-apartment-id="${esc(peer.apartmentId || "")}" data-apt-peer-kapt-code="${esc(peer.kaptCode || "")}" data-apt-peer-complex-no="${esc(peer.complexNo || "")}" data-apt-peer-households="${esc(peer.households || "")}" data-apt-peer-preferred-area="${esc(peer.latestDealExclusiveArea || "")}" aria-label="${esc(peer.name)} 검색 결과 보기">
+            return `<button class="signal-peer-card" type="button" data-apt-peer-name="${esc(peer.name)}" data-apt-peer-region="${esc(peer.region || peerRegion)}" data-apt-peer-display-region="${esc(peer.displayRegion || "")}" data-apt-peer-legal-dong="${esc(peer.legalDong || "")}" data-apt-peer-jibun="${esc(peer.jibun || "")}" data-apt-peer-address="${esc(peer.address || "")}" data-apt-peer-apartment-id="${esc(peer.apartmentId || "")}" data-apt-peer-kapt-code="${esc(peer.kaptCode || "")}" data-apt-peer-complex-no="${esc(peer.complexNo || "")}" data-apt-peer-households="${esc(peer.households || "")}" data-apt-peer-preferred-area="${esc(peer.areaLabel || peer.latestDealExclusiveArea || "")}" aria-label="${esc(peer.name)} 검색 결과 보기">
               <span class="apt-rival-title-block">
                 <span class="apt-rival-name-row"><span class="signal-peer-name">${esc(peer.name)}</span>${latestAreaText ? `<span class="apt-rival-area">· ${latestAreaText}</span>` : ""}</span>
                 <span class="apt-rival-meta">${householdText}</span>
@@ -18439,7 +18503,7 @@
     }
 
     function aptSearchRivalMapItem(peer, peerRegion = "") {
-      const latestPrice = Number(peer?.latestDealPriceEok || peer?.priceEok || 0);
+      const latestPrice = Number(peer?.latestDealPriceEok || 0);
       const area = Number(peer?.latestDealExclusiveArea || 0);
       const region = String(peer?.region || peerRegion || "").trim();
       const legalDong = String(peer?.legalDong || "").trim();
@@ -18453,11 +18517,12 @@
         legalDong,
         jibun,
         households:Number(peer?.households || 0),
+        marketDataStatus:latestPrice > 0 ? peer?.marketDataStatus : "insufficient",
         latestDealPriceEok:latestPrice || undefined,
-        midPriceEok:latestPrice || Number(peer?.midPriceEok || 0) || undefined,
+        midPriceEok:Number(peer?.estimatedMidPriceEok || peer?.midPriceEok || 0) || undefined,
         latestDealExclusiveArea:Number.isFinite(area) && area > 0 ? area : undefined,
         latestDealDate:String(peer?.latestDealDate || ""),
-        displayAreaLabel:Number.isFinite(area) && area > 0 ? `전용 ${area.toLocaleString("ko-KR", { maximumFractionDigits:1 }).replace(/\.0$/, "")}㎡` : "",
+        displayAreaLabel:Number.isFinite(area) && area > 0 ? `전용 ${area.toLocaleString("ko-KR", { maximumFractionDigits:2 }).replace(/\.0$/, "")}㎡` : peer?.displayAreaLabel || "",
         locationScore:peer?.locationScore || null,
         signals:{
           ...(peer?.signals || {}),
@@ -18472,13 +18537,17 @@
     function mergeAptSearchRivalsForMap(report) {
       const peers = Array.isArray(report?.peers) ? report.peers.slice(0, 3) : [];
       const peerRegion = String(report?.regionLabel || report?.region || "").trim();
-      if (!peers.length) return false;
-      const merged = new Map(currentAptSearchRivalItems.map(item => [candidateIdentityKey(item), item]));
+      const merged = new Map();
       peers.map(peer => aptSearchRivalMapItem(peer, peerRegion)).forEach(item => {
         if (item.name) merged.set(candidateIdentityKey(item), item);
       });
       const nextItems = [...merged.values()];
-      const changed = nextItems.length !== currentAptSearchRivalItems.length;
+      const changed = nextItems.length !== currentAptSearchRivalItems.length || nextItems.some((row, index) => {
+        const previous = currentAptSearchRivalItems[index];
+        return candidateIdentityKey(row) !== candidateIdentityKey(previous)
+          || row.latestDealDate !== previous.latestDealDate || row.latestDealPriceEok !== previous.latestDealPriceEok
+          || row.locationScore?.score !== previous.locationScore?.score || row.signals?.score !== previous.signals?.score;
+      });
       currentAptSearchRivalItems = nextItems;
       return changed;
     }
@@ -18490,7 +18559,7 @@
       if (!slot || !item?.name) return;
       try {
         const data = await fetchAptReport(item.name, item.region || "", item);
-        if (String(card?.dataset?.aptAreaRequest || "0") !== String(requestToken)) return;
+        if (!card.isConnected || String(card?.dataset?.aptAreaRequest || "0") !== String(requestToken)) return;
         const report = data?.report || {};
         const html = aptSearchRivalsHtml(report);
         slot.innerHTML = html;
@@ -19682,7 +19751,6 @@
       const stage = officialStage && !development?.historicalStage ? zippickDevelopmentRatingView(item) : null;
       const stagePoints = stage?.state === "ready" && Number.isFinite(stage.points) ? stage.points : 0;
       const round = value => Math.round(value * 10) / 10;
-      const projectPoints = round(Math.min(4, stagePoints / 5 * 3 + (renewal?.favorable ? 1 : 0)));
       const projectOutlook = renewal?.outlook || (stagePoints > 0 && stagePoints < 2
         ? "아직 초기라 새 아파트를 기대하고 매수하기엔 일러요"
         : "사업성은 아직 판단하기 어려워요");
@@ -19702,9 +19770,10 @@
         return {...row, stars, grade};
       });
       const possible = breakdown.reduce((sum, row) => sum + (row.points === null ? 0 : row.max), 0);
-      const baseScore = !Number.isFinite(price) || !Number.isFinite(living) || verdict.pending ? null
-        : 100 * breakdown.reduce((sum, row) => sum + (row.points ?? 0), 0) / possible;
-      const score = baseScore === null ? null : Math.min(100, Math.round(baseScore + projectPoints));
+      // 별점은 항목별 판단 근거다. 100점 총점은 카드와 점수표의 같은 결과를 쓴다.
+      const sharedTotal = item.locationScore?.score;
+      const score = !Number.isFinite(price) || !Number.isFinite(living) || verdict.pending
+        || !Number.isFinite(sharedTotal) ? null : Math.round(sharedTotal);
       const finance = zippickReportFinance(item);
       const required = zpNum(finance.scenario?.requiredCashEok ?? finance.required);
       const cashShortfall = Number.isFinite(finance.cash) && finance.cash >= 0 && Number.isFinite(required)
@@ -19729,7 +19798,7 @@
         else if (verdict.priceRatingCapped) cap(3, "가격 비교에 쓸 자료가 제한적이에요", false);
         if (verdict.tradeDrop) cap(3, tradeReduction.replace(/[.。]+$/, ""), null, scoreLevel);
         if (possible < 100)
-          cap(3, `확인된 항목 ${possible}점 만점을 100점으로 환산했어요`, "확인할 수 있는 항목만으로 평가했어요");
+          cap(3, `일부 항목은 자료가 부족해요`, "확인할 수 있는 항목만으로 평가했어요");
         if (price <= 2) cap(verdict.tradeDrop ? 2 : 3, "비교 가격이 높아요", "price", 3);
         if (cashShortfall)
           cap(3, "입력한 자기자금으로는 예상 필요 현금이 부족해요");
@@ -19748,6 +19817,7 @@
       let reason;
       if (!level) {
         reason = verdict.pending ? "가격 비교 자료를 확인하고 있어요."
+          : Number.isFinite(price) && Number.isFinite(living) ? "종합점수를 계산할 자료가 부족해요."
           : Number.isFinite(price) ? "거주 여건을 평가할 자료가 부족해요."
           : "비교할 거래가 부족해 가격을 평가하기 어려워요.";
       } else if (appliedLimit) {
@@ -19800,8 +19870,7 @@
       const age = zpNum(item.buildingAge);
       const ageScore = property?.metrics?.find(metric => metric.key === "age")?.score;
       const oldBuilding = age >= 20 && Number.isFinite(ageScore) && ageScore < 50;
-      const projectRaisedLevel = projectPoints > 0 && level > purchaseLevel(Math.round(baseScore));
-      const renewalDetail = oldBuilding && !officialStage && !projectRaisedLevel
+      const renewalDetail = oldBuilding && !officialStage
         ? zippickRenewalDirectionHeadline(item, "headline") : "";
       const livingDetail = oldBuilding
         ? renewalDetail ? `${property.access >= 65 ? "입지가 좋은 " : ""}오래된 단지이고, ${renewalDetail}`
@@ -19821,7 +19890,7 @@
         : headlineLimit?.headline === "price" ? priceText : headlineLimit?.headline || headlineLimit?.copy;
       const headlineReason = appliedLimit?.headline === false || tradeLoweredGrade || driver === breakdown[2]
         ? `종합 매수 여건은 ${outcome}.` : reason;
-      const lead = !level ? reason : tradeHeadline || limitText || (projectRaisedLevel ? renewal?.outlook : "")
+      const lead = !level ? reason : tradeHeadline || limitText
         || driverText || priceText || livingDetail || headlineReason;
       const followUp = [priceText, livingDetail, tradeDetail, nearbyDetail]
         .find(copy => copy && sentence(copy) !== sentence(lead));
@@ -19830,7 +19899,7 @@
         : [lead, followUp];
       const insightHeadline = headline.map(sentence).filter(Boolean).map(copy => copy + ".").join(" ");
       return {...verdict, tone, label, stars:level || null, reconstructionAdjustment:undefined,
-        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectPoints, projectReason, priceBasis, priceText, market, liquidity}};
+        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectReason, priceBasis, priceText, market, liquidity}};
     }
 
     function zippickActiveRenewalStage(development, evidence) {
@@ -22521,7 +22590,10 @@
         const ageLabel = ageCondition === true || remodelingMethod?.ageStatus === "met" ? "검토 연한 충족"
           : ageCondition === false || remodelingMethod?.ageStatus === "not_yet" || remodeling?.status === "under_age"
             ? "검토 연한 전" : "검토 연한 확인 전";
-        const ageNote = knownAge ? ` <small>준공 ${ageRange[0] === age ? age : ageRange.join("~")}년</small>` : "";
+        // 검토 연한은 실제 승인일로 판정하고, 연식 표기는 공통 카드 기준을 따른다.
+        const displayAge = Number.isInteger(item.buildingAge) && (item.buildingAge > 0 || item.buildYear)
+          ? String(item.buildingAge) : knownAge ? (ageRange[0] === age ? String(age) : ageRange.join("~")) : "";
+        const ageNote = displayAge ? ` <small>준공 ${displayAge}년차</small>` : "";
         const remodelingTableHtml = (plan, includeCurrentFar = false) => {
           const floor = floorProof || plan?.referenceFloor;
           const floorNote = floor?.method ? ` <small>${esc(floor.method)}${!floorProof ? " · 추정" : ""}</small>` : "";
@@ -22942,7 +23014,7 @@
           ${connectionFailed ? '<button type="button" class="candidate-analysis-action" data-reconstruction-retry>건축 자료 다시 불러오기</button>' : ""}
         </div>`;
         if (!reconstructionSupply && !remodelingPlan && age !== null && age < 20) {
-          const context = ageRange[0] === age ? String(age) : `${ageRange[0]}~${age}`;
+          const context = displayAge;
           return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-display="${briefNewBuild ? "new" : "expandable"}">
             <p class="zpr-insight">${briefNewBuild ? `준공 ${context}년차로 연식은 강점이에요. 현재 주거 상태와 관리 여건을 중심으로 볼 시기예요.` : `준공 ${context}년차예요. 앞으로의 리모델링과 재건축 조건을 함께 살펴볼 수 있어요.`}</p>${briefNewBuild ? densitySummaryHtml : forecastHtml}
             ${model.statutoryAssessment ? comparisonHtml
@@ -27263,6 +27335,14 @@
           const returned = report.tradeAreaScope;
           if (returned && selected && (returned.minSqm !== selected.minSqm || returned.maxSqm !== selected.maxSqm
               || returned.upperInclusive !== selected.upperInclusive)) throw new Error("report area mismatch");
+          const identityFields = ["apartmentId", "kaptCode", "complexNo", "legalDong", "jibun"];
+          const identityConflict = identityFields.some(key => item[key] && report[key] && String(item[key]) !== String(report[key]));
+          const sameId = identityFields.slice(0, 3).some(key => item[key] && String(item[key]) === String(report[key]));
+          const sameAddress = item.legalDong && item.jibun && item.region && report.region
+            && item.legalDong === report.legalDong && String(item.jibun) === String(report.jibun)
+            && (String(item.region).endsWith(report.region) || String(report.region).endsWith(item.region));
+          const verifiedReportMatch = selected && returned && !identityConflict && (sameId || sameAddress);
+          if (identityConflict) throw new Error("선택한 단지와 조회된 단지가 달라요.");
           const trade = zippickLatestTradeDetails(report);
           if (trade.price > 0 && trade.area > 0 && /^\d{4}-\d{2}-\d{2}$/.test(trade.date)
               && zippickAreaContains(selected, trade.area)) {
@@ -27274,37 +27354,45 @@
           item.priceComparison = report.priceComparison || {status:"unavailable"};
           item.latestTradeStatus = report.latestTradeStatus;
           item.reportAreaOptions = report.reportAreaOptions || [];
-          if (report.priceDataCollection) item.priceDataCollection = report.priceDataCollection;
+          if (report.priceDataCollection) {
+            item.priceDataCollection = report.priceDataCollection;
+            item.sourceRevision = report.priceDataCollection.sourceRevision;
+          }
           item.reportScope = report.reportScope;
           if (zippickReconstructionModel({...item, reconstructionConditions:report.reconstructionConditions})) {
             item.reconstructionConditions = report.reconstructionConditions;
             if (report.reconstructionFunding) item.reconstructionFunding = report.reconstructionFunding;
           }
-          const identityFields = ["apartmentId", "kaptCode", "complexNo", "legalDong", "jibun"];
-          const identityConflict = identityFields.some(key => item[key] && report[key] && String(item[key]) !== String(report[key]));
-          const sameId = identityFields.slice(0, 3).some(key => item[key] && String(item[key]) === String(report[key]));
-          const sameAddress = item.legalDong && item.jibun && item.region && report.region
-            && item.legalDong === report.legalDong && String(item.jibun) === String(report.jibun)
-            && (String(item.region).endsWith(report.region) || String(report.region).endsWith(item.region));
-          const verifiedReportMatch = selected && returned && !identityConflict && (sameId || sameAddress);
           if (verifiedReportMatch && typeof report.priceIdentityVerified === "boolean") {
             item.priceIdentityVerified = report.priceIdentityVerified;
           }
-          if (report.signals && verifiedReportMatch && !item.budgetReportRequired) item.signals = report.signals;
+          if (verifiedReportMatch) {
+            if (report.signals) item.signals = report.signals;
+            syncCandidateMarketFacts(item, report);
+          }
           item.valuation = report.valuation || {status:"unavailable", reason:"선택한 평형의 가격 비교 자료가 없어요."};
           if (data?.report?.liquidityHistory) item.liquidityHistory = data.report.liquidityHistory;
           if (report.commuteProfile) {
             item.commuteProfile = report.commuteProfile;
             item.commuteProfileState = report.commuteProfile.hubs ? "ready" : "unavailable";
           }
-          const finalScore = item.budgetReportRequired ? item.locationScore : null;
-          zippickRefreshReportLocation(item, report);
-          if (finalScore) item.locationScore = finalScore;
+          const personal = item.commuteAccessRequested || item.commuteAccessScore != null || item.commuteMatched;
+          if (verifiedReportMatch && ["no_selected_area_trade", "no_trade"].includes(report.latestTradeStatus)) {
+            item.locationScore = {status:"insufficient", score:null, parts:report.locationScore?.parts || []};
+            item.collectedPriceScoreKey = JSON.stringify([areaKey, item.priceDataCollection?.sourceRevision]);
+          } else if (verifiedReportMatch && report.locationScore?.scoreFormulaVersion && !personal) {
+            item.locationScore = report.locationScore;
+            if (report.educationEnvironment) item.educationEnvironment = report.educationEnvironment;
+            for (const key of Object.keys(report)) {
+              if (/^(nearestStation|stationDistance|latitude$|longitude$)/.test(key)) item[key] = report[key];
+            }
+            item.collectedPriceScoreKey = JSON.stringify([areaKey, item.priceDataCollection?.sourceRevision]);
+          } else if (!item.budgetReportRequired) {
+            zippickRefreshReportLocation(item, report);
+          }
           if (data?.report?.lifestyleChange) item.lifestyleChange = data.report.lifestyleChange;
           if (Array.isArray(data?.report?.plannedRail)) item.plannedRail = data.report.plannedRail;
           if (data?.report?.futureTransformation) item.futureTransformation = data.report.futureTransformation;
-          // 비교 단지용 리포트는 별도 비교군으로 점수를 계산한다.
-          // 선택한 평형·예산 조건으로 이미 계산한 카드 점수를 덮어쓰지 않는다.
           item.reportPeerState = "ready";
           item.reportPeerResolvedKey = areaKey;
         } catch (error) {
@@ -27440,7 +27528,7 @@
       const pool = [...serverPeers, ...candidateRowsForLookup()]
         .map(row => ({ ...row, displayAreaLabel:row.displayAreaLabel || row.areaLabel
           || (zpNum(row.latestDealExclusiveArea) > 0 ? `전용 ${row.latestDealExclusiveArea}㎡` : ""),
-          latestDealPriceEok:row.latestDealPriceEok || row.priceEok }));
+          latestDealPriceEok:row.latestDealPriceEok }));
       const seen = new Set();
       const matches = pool.filter(row => {
         const sameComplex = item.apartmentId && row.apartmentId ? item.apartmentId === row.apartmentId
@@ -28700,7 +28788,7 @@
           void refreshZippickReconstruction(item, () => { if (current()) refreshConditions(); }, current, {force:true});
         }
       };
-      if (item.budgetReportPrepared && budgetCandidateReportReady(item)) {
+      if (item.budgetReportPrepared && budgetCandidateReportReady(item) && !item.priceDataCollection?.sourceRevision) {
         paint();
         return;
       }
@@ -28836,7 +28924,7 @@
       selectedCandidateNames.forEach(key => {
         const saved = compareCandidateCart.get(key);
         const matches = rows.filter(item => candidateIdentityKey(item) === key);
-        const item = [saved, ...matches]
+        const item = [...matches, saved]
           .filter(Boolean)
           .sort((left, right) => comparisonCandidateQuality(right) - comparisonCandidateQuality(left))[0];
         if (item) selected.push(item);
@@ -28939,7 +29027,7 @@
         const keyed = candidateKey
           ? matches.find(row => candidateIdentityKey(row) === candidateKey)
           : null;
-        const item = keyed || matches.sort((left, right) => comparisonCandidateQuality(right) - comparisonCandidateQuality(left))[0];
+        const item = candidateKey ? keyed : matches.sort((left, right) => comparisonCandidateQuality(right) - comparisonCandidateQuality(left))[0];
         selectedCandidateNames.add(key);
         if (item) compareCandidateCart.set(key, item);
       } else showComparisonLimitToast();
@@ -33136,8 +33224,10 @@
       const oldScope = zippickTradeAreaScope(item);
       const sameArea = scope?.minSqm === oldScope?.minSqm && scope?.maxSqm === oldScope?.maxSqm
         && scope?.upperInclusive === oldScope?.upperInclusive;
-      const previous = sameArea ? item : {};
-      const selectedTrade = zippickLatestTradeDetails({...canonical, latestTrade, tradeAreaScope:scope});
+      const previous = sameArea && !["no_selected_area_trade", "no_trade"].includes(canonical.latestTradeStatus) ? item : {};
+      const transaction = zippickLatestTradeDetails({...canonical, latestTrade, tradeAreaScope:scope});
+      const selectedTrade = scope && transaction.area > 0 && !zippickAreaContains(scope, transaction.area)
+        ? {price:0, date:"", area:null, floor:""} : transaction;
       const canonicalSignals = canonical.signals && typeof canonical.signals === "object"
         ? canonical.signals
         : {};
@@ -33151,8 +33241,15 @@
       const previousTradePrice = Number(previousTrade.dealAmountEok || 0);
       const comparisonTradePrice = Number(comparisonTrade.dealAmountEok || 0);
       return {
-        ...item,
+        ...syncCandidateMarketFacts({...item}, canonical, true),
         ...canonical,
+        priceDataCollection:canonical.priceDataCollection,
+        sourceRevision:data?.sourceRevision || data?.sharedData?.dataRevision,
+        reportPeerResolvedKey:"",
+        lastObservedDealPriceEok:canonical.lastObservedDealPriceEok,
+        lastObservedDealDate:canonical.lastObservedDealDate,
+        latestJeonseDepositEok:canonical.latestJeonseDepositEok,
+        jeonseRatioPct:canonical.jeonseRatioPct,
         areaLabel:areaContext.areaLabel,
         displayAreaLabel:canonical.displayAreaLabel || (selectedArea ? `전용 ${selectedArea}㎡` : item.displayAreaLabel),
         areaMin:canonical.areaMin ?? (selectedArea ? Number(selectedArea) : item.areaMin),
@@ -33175,23 +33272,23 @@
 	        previousDealPriceEok:previousTradePrice,
 	        comparisonDealPriceEok:comparisonTradePrice,
 	        comparisonDealSkippedOutlierCount:Number(data?.comparisonSkippedOutlierCount || 0),
-	        recentAveragePriceEok:estimateMid || canonical.recentAveragePriceEok || previous.recentAveragePriceEok || 0,
-	        averagePriceEok:estimateMid || canonical.averagePriceEok || previous.averagePriceEok || 0,
-	        midPriceEok:estimateMid || canonical.midPriceEok || previous.midPriceEok || 0,
+	        recentAveragePriceEok:canonical.recentAveragePriceEok ?? canonical.averagePriceEok ?? 0,
+	        averagePriceEok:canonical.averagePriceEok ?? canonical.recentAveragePriceEok ?? 0,
+	        midPriceEok:canonical.midPriceEok || estimateMid || previous.midPriceEok || 0,
 	        minPriceEok:estimateLow || canonical.minPriceEok || previous.minPriceEok || 0,
 	        maxPriceEok:estimateHigh || canonical.maxPriceEok || previous.maxPriceEok || 0,
-	        transactionCount:estimateCount || canonical.transactionCount || previous.transactionCount || 0,
-	        tradeLookbackMonths:Number(data?.tradeLookbackMonths || canonical.tradeLookbackMonths || item.tradeLookbackMonths || 6),
+	        transactionCount:canonical.transactionCount ?? estimateCount,
+	        tradeLookbackMonths:Number(canonical.tradeLookbackMonths || data?.tradeLookbackMonths || 6),
         displayName:canonical.displayName || item.displayName || item.name,
 	        displayRegion:canonical.displayRegion || item.address || item.region || "",
 	        households:Number(canonical.households || item.households || 0),
 	        policyImpact:data?.profileComplete === true ? canonical.policyImpact || data.policyImpact || null : null,
-	        signals:{ ...(previous.signals || {}), ...canonicalSignals },
-	        locationScore:canonical.locationScore || report?.locationScore || item?.locationScore || null,
+	        signals:canonicalSignals,
+	        locationScore:canonical.locationScore || null,
 	        marketInsightState:"ready",
         roneEstimate:{
           estimate,
-          latestTrade,
+          latestTrade:selectedTrade.price > 0 ? latestTrade : {},
           adjustedTransactions:transactions,
           index:data?.market?.index || {},
         },
@@ -33359,7 +33456,16 @@
         profile:aptPurchaseProfile(),
       };
       const cacheKey = JSON.stringify(requestBody);
-      if (aptAffordabilityCache.has(cacheKey)) return aptAffordabilityCache.get(cacheKey);
+      const saved = aptAffordabilityCache.get(cacheKey);
+      if (saved) {
+        const cached = await saved;
+        const revision = cached.sourceRevision || cached.sharedData?.dataRevision;
+        if (!revision) return cached;
+        const current = await getJson("/api/budget-version").catch(() => null);
+        if (current?.sharedData?.dataRevision === revision) return cached;
+        if (aptAffordabilityCache.get(cacheKey) !== saved) return fetchAptAffordability(item, area);
+        aptAffordabilityCache.delete(cacheKey);
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), APARTMENT_PRICE_TIMEOUT_MS);
       const pending = getJson("/api/apartment-affordability", {
@@ -33624,6 +33730,7 @@
         ]);
         renderAptAreaOptions(card, data.areas?.length ? data.areas : fallbackAptAreaOption(fallbackData, item, card));
         renderAptRelativePrice(card, data.relativePrice);
+        return data.areas;
       } catch {
         renderAptAreaOptions(card, fallbackAptAreaOption(initialData, item, card));
         renderAptRelativePrice(card, null);
@@ -33727,6 +33834,11 @@
       if (!item || !slot) return;
       setAptAreaLoadState(card, "loading");
       aptCandidateResults.delete(index);
+      const badges = card.querySelector("[data-apt-score-badges]");
+      if (badges) badges.innerHTML = "";
+      currentAptSearchRivalItems = [];
+      const rivals = card.nextElementSibling?.matches?.("[data-apt-rivals]") ? card.nextElementSibling : card.querySelector("[data-apt-rivals]");
+      if (rivals) rivals.hidden = true;
       const shouldReloadTrend = card.dataset.aptTrendExpanded === "true"
         || Boolean(card.querySelector("[data-sparkline]:not([hidden])"));
       const displayLabel = areaLabel || (area ? `전용 ${Math.floor(Number(area))}㎡` : "상관없음");
@@ -33800,8 +33912,15 @@
           const requestToken = String(card.dataset.aptAreaRequest || "0");
           try {
             if (String(card.dataset.aptAreaRequest || "0") !== requestToken) continue;
-            const areaOptionsPromise = enrichAptAreaOptions(item, index);
-            const preferredArea = Number(item.preferredArea || 0);
+            let preferredArea = Number(item.preferredArea || 0);
+            const areaOptionsPromise = enrichAptAreaOptions(item, index, preferredArea ? {} : null);
+            // 대장 목록의 정수 면적은 검색에서 같은 버튼을 눌렀을 때의 대표 면적으로 연결한다.
+            if (preferredArea && Number.isInteger(preferredArea)) {
+              const options = await areaOptionsPromise;
+              if (!card.isConnected || String(card.dataset.aptAreaRequest || "0") !== requestToken) continue;
+              const matching = options?.find(option => Math.floor(Number(option.value)) === preferredArea);
+              if (matching) preferredArea = Number(matching.value);
+            }
             const minimum = Number(budgetMinArea.value || 0);
             await selectAptArea(
               card,
@@ -33953,7 +34072,7 @@
           report.displayRegion || report.regionLabel || report.region,
           candidateBuildingAgeMeta(report),
           report.households ? `${Number(report.households).toLocaleString()}세대` : "",
-          report.latestDealPriceEok ? `최근 실거래 ${Number(report.latestDealPriceEok).toFixed(1)}억${report.latestDealDate ? ` (${report.latestDealDate})` : ""}` : "",
+          report.latestDealPriceEok ? `최근 실거래 ${policyMoney(report.latestDealPriceEok)}${report.latestDealDate ? ` (${report.latestDealDate})` : ""}` : "",
         ].filter(Boolean);
         const rerender = () => {
           if (stillSelected() && currentAptReportItem === report) {
@@ -33981,7 +34100,7 @@
           if (event.target.closest("[data-reconstruction-retry]") && stillSelected()) void refreshZippickReconstruction(report, rerender, stillSelected, {force:true});
         }, {signal:aptReportReconstructionEvents.signal});
         if (report.reportScope === "renewal_only") return;
-        void refreshLocationScoreSheet(report, null, {force:true, onRefresh:rerender});
+        void refreshCollectedPriceScore(report, rerender);
         ensureZippickDevelopmentInsight(report, rerender);
         void enrichNewsCatalysts([report], rerender);
       } catch (error) {

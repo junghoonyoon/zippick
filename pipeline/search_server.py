@@ -81,7 +81,7 @@ MAX_JOBS = 20
 BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
 _BUDGET_KEY_LOCKS = tuple(threading.Lock() for _ in range(64))
-BUDGET_CACHE_SCHEMA_VERSION = 30
+BUDGET_CACHE_SCHEMA_VERSION = 31
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
 BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
@@ -526,6 +526,7 @@ def _budget_cache_key(arguments):
         education_environment.__file__,
         education_environment.DATA_PATH,
         location_scores.__file__,
+        report_price_comparison.__file__,
         config.ROOT / "pipeline" / "region_adjacency.py",
         config.ROOT / "pipeline" / "molit_transactions.py",
         config.ROOT / "pipeline" / "momentum_signals.py",
@@ -698,9 +699,8 @@ def _market_snapshot_area_compatible(left_key, right_key):
     right = _market_snapshot_area_range(right_key)
     if not left or not right:
         return left_key == right_key
-    # 공공 원본과 실거래의 59.x㎡가 반올림 과정에서 59㎡/60㎡로 달라지는
-    # 경우를 같은 평형대로 취급한다.
-    return max(left[0], right[0]) <= min(left[1], right[1]) + 2
+    # A selected range and a single size may overlap without sharing the same trades.
+    return left == right
 
 
 def _compatible_snapshot(snapshot_index, snapshot_keys, key, area_key):
@@ -1305,7 +1305,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         if value and value not in aliases:
             aliases.append(value)
     region_label = region or (entity or {}).get("district") or ""
-    effective_region = region_label
+    effective_region = entity.get("district") or region_label
     try:
         # 지역 표기(예: '성남분당구')가 실거래 소스 색인과 달라 매칭이 0건이 되면
         # 이름만으로 조회한다. 결과 없음보다 지역 미지정 조회가 낫다.
@@ -1409,29 +1409,8 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         except Exception:
             pass
         try:
-            price_band = molit_transactions.price_band_for_apartment(
-                row["name"], region=row["region"], area_label=area_label, entity=entity or row,
-            )
-            if price_band:
-                for key in (
-                    "statsThrough", "recent3AveragePriceEok", "recent3TradeCount",
-                    "recent3AdjustedAveragePriceEok", "recent3AdjustedTradeCount",
-                    "currentEstimateMinPriceEok", "currentEstimateMidPriceEok",
-                    "currentEstimateMaxPriceEok", "currentEstimateSampleCount",
-                    "currentEstimateTrimmedCount", "currentEstimateMethod",
-                    "valuationEstimateMinPriceEok", "valuationEstimateMidPriceEok",
-                    "valuationEstimateMaxPriceEok", "valuationEstimateSampleCount",
-                    "valuationEstimateMethod", "valuationTrades",
-                    "transactionCount", "transactionScope", "sourceNote",
-                ):
-                    row[key] = price_band.get(key)
-                row["latestDealPriceEok"] = price_band.get("latestDealPriceEok")
-                row["latestDealDate"] = price_band.get("latestDealDate")
-                row["latestDealExclusiveArea"] = price_band.get("latestDealExclusiveArea")
-                row["latestDealFloor"] = price_band.get("latestDealFloor")
-                row["priceIdentityVerified"] = True
-                row["priceSource"] = "molit"
-                budget_candidates._apply_recent_trade_estimate(row)
+            row["areaLabel"] = area_label
+            budget_candidates._apply_live_price(row, entity=entity or row)
         except Exception:
             pass
         try:
@@ -1441,7 +1420,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
             latest_lookup_status = "available" if last_deal else "no_selected_area_trade" if area_label else "no_trade"
             if last_deal:
                 last_date = str(last_deal.get("latestDealDate") or "")
-                if last_date >= str(row.get("latestDealDate") or ""):
+                if last_date > str(row.get("latestDealDate") or "") or not row.get("latestDealPriceEok"):
                     for key in ("latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"):
                         row[key] = last_deal.get(key)
                     if entity and (entity.get("apartmentId") or (
@@ -1457,7 +1436,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         try:
             row["peers"] = momentum_signals.district_peer_reports(
                 row["name"],
-                row.get("regionLabel") or row.get("region") or "",
+                row.get("region") or row.get("regionLabel") or "",
                 target_households=target_households or row.get("households") or 0,
                 target_price_eok=target_price_eok or row.get("latestDealPriceEok") or 0,
                 area_label=area_label or row.get("displayAreaLabel") or "",
@@ -1467,42 +1446,47 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         except Exception:
             row["peers"] = []
     row["peers"] = report_price_comparison.alternative_facts(row.get("peers") or [])
-    try:
-        row["priceComparison"] = report_price_comparison.compare(
-            row,
-            entity,
-            row.get("peers") or [],
-            area_label or row.get("displayAreaLabel") or "",
-        )
-    except Exception:
-        row["priceComparison"] = {"status": "unavailable", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
-    try:
-        score_rows = [row]
-        peer_score_rows = []
-        for peer in row.get("peers") or []:
-            peer_score_row = {
-                "name": peer.get("name") or "",
-                "displayName": peer.get("name") or "",
-                "region": peer.get("region") or row.get("region") or row.get("regionLabel") or "",
-                "legalDong": peer.get("legalDong") or "",
-                "jibun": peer.get("jibun") or "",
-                "households": peer.get("households") or 0,
-                "latestDealPriceEok": peer.get("latestDealPriceEok") or peer.get("priceEok") or 0,
-                "transactionCount": peer.get("recentDealCount") or 0,
-                "signals": {
-                    "status": "ok" if peer.get("score") is not None else "insufficient",
-                    "score": peer.get("score"),
-                    "momentumPct": peer.get("momentumPct"),
-                    "recent3Pct": peer.get("recent3Pct"),
-                },
-            }
-            peer_score_rows.append((peer, peer_score_row))
-            score_rows.append(peer_score_row)
-        location_scores.attach_scores(score_rows, budget_candidates._price_lookup_entity)
-        for peer, score_row in peer_score_rows:
-            peer["locationScore"] = score_row.get("locationScore")
-    except Exception:
-        pass
+    label = area_label or row.get("displayAreaLabel") or ""
+    budget_candidates.attach_price_comparison(row, entity, label)
+    # Never rank a stripped-down peer against just the other cards on screen.
+    # Load its own selected area, sale/rent facts, school, transit and market signal.
+    score_rows = [row]
+    for peer in row["peers"]:
+        other = budget_candidates._price_lookup_entity(peer)
+        if not other:
+            peer["locationScore"] = {"status": "unidentified", "score": None, "parts": []}
+            continue
+        area = peer.get("latestDealExclusiveArea")
+        peer_label = str(area) if area else label
+        if not peer_label:
+            continue
+        facts = {**budget_candidates._candidate_identity_fields(peer, other),
+                 **budget_candidates._building_profile(other),
+                 "name": other.get("name") or peer["name"], "region": other.get("district") or peer["region"],
+                 "province": other.get("province") or peer.get("province") or "",
+                 "households": other.get("households") or peer.get("households"),
+                 "areaLabel": peer_label, "displayAreaLabel": budget_candidates._display_area_label(peer_label),
+                 "tradeAreaScope": molit_transactions.area_scope(peer_label)}
+        try:
+            budget_candidates._apply_live_price(facts, entity=other)
+            if not facts.get("latestDealPriceEok"):
+                peer.update(facts)
+                peer["locationScore"] = {"status": "insufficient", "score": None, "parts": []}
+                continue
+            facts["educationEnvironment"] = education_environment.education_environment_for_entity(other, allow_remote_lookup=False)
+            facts["lifestyleChange"] = supply_forecast.lifestyle_change(facts, other)
+            budget_candidates.attach_price_comparison(facts, other, peer_label)
+            peer.update(facts)
+            score_rows.append(peer)
+        except Exception:
+            peer["locationScore"] = {"status": "error", "score": None, "parts": []}
+            _record_operation("externalDataFallbacks")
+    if len(score_rows) > 1:
+        momentum_signals.attach_signals(score_rows[1:])
+        for peer in score_rows[1:]:
+            for field in ("score", "momentumPct", "recent3Pct"):
+                peer[field] = (peer.get("signals") or {}).get(field)
+    location_scores.attach_scores(score_rows, budget_candidates._price_lookup_entity)
     try:
         market_indicators.attach([row])
     except Exception:
@@ -1611,7 +1595,7 @@ def _apartment_location_score(arguments, *, prepared=None):
         "households": int(entity.get("households") or arguments.get("households") or 0),
         "approvedAt": building.get("approvedAt") or arguments.get("approvedAt") or "",
         "buildYear": building.get("buildYear") or arguments.get("buildYear") or 0,
-        "buildingAge": building.get("buildingAge") or arguments.get("buildingAge") or 0,
+        "buildingAge": building["buildingAge"] if building.get("buildYear") else arguments.get("buildingAge") or 0,
         "status": entity.get("status") or arguments.get("status") or "",
     }
     cached_location = kakao_station_distances.cached_station(entity) or {}
@@ -1635,6 +1619,21 @@ def _apartment_location_score(arguments, *, prepared=None):
         row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
         row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
         apartment_reconstruction.attach(row, entity)
+    label = row.get("areaLabel") or row.get("displayAreaLabel") or ""
+    # A name-only legacy request can ask to enrich its supplied sale basis
+    # with rent facts. Only replace the whole snapshot for an identified unit.
+    identified = (entity.get("apartmentId") or arguments.get("kaptCode")
+                  or arguments.get("complexNo") or (arguments.get("legalDong") and arguments.get("jibun")))
+    if label and identified and molit_transactions.configured():
+        for field in (*MARKET_SNAPSHOT_FIELDS, "midPriceEok", "priceComparison", "signals"):
+            if field != "areaLabel":
+                row.pop(field, None)
+        row["areaLabel"] = label
+        row["tradeAreaScope"] = molit_transactions.area_scope(label)
+        # Rebuild from the selected source, not the partial fields in a saved card.
+        budget_candidates._apply_live_price(row, entity=entity)
+        budget_candidates.attach_price_comparison(row, entity, label)
+        momentum_signals.attach_signals([row])
     _apply_jeonse_snapshot(row, entity)
     try:
         row["educationEnvironment"] = education_environment.education_environment_for_entity(
@@ -1664,6 +1663,8 @@ def _apartment_location_score(arguments, *, prepared=None):
             "households": row.get("households") or 0,
             "buildingAge": row.get("buildingAge") or 0,
             "buildYear": row.get("buildYear") or 0,
+            "approvedAt": row.get("approvedAt") or "",
+            **{key: row[key] for key in ("midPriceEok", "priceComparison", "signals") if key in row},
             "status": row.get("status") or "",
             "latitude": row.get("latitude"),
             "longitude": row.get("longitude"),
@@ -2680,6 +2681,9 @@ def _apartment_affordability(arguments):
                     unavailable_candidate = {
                         **common_candidate,
                         "priceIdentityVerified": True,
+                        "locationScore": {"status": "insufficient", "score": None,
+                                          "scoreFormulaVersion": location_scores.SCORE_FORMULA_VERSION,
+                                          "parts": (common_candidate.get("locationScore") or {}).get("parts", [])},
                         "priceSource": "molit_no_recent_trade",
                         "marketDataStatus": "no_recent_trade",
                         "sourceNote": (
@@ -2751,6 +2755,7 @@ def _apartment_affordability(arguments):
         "naverMarketReference": estimate_payload.get("naverMarketReference"),
         "naverListingReference": estimate_payload.get("naverListingReference"),
         "selectedArea": effective_area,
+        "sourceRevision": shared_data.data_revision(),
         "resolvedArea": effective_area,
         "tradeAreaScope": molit_transactions.area_scope(effective_area),
         "areaFallback": area_fallback,

@@ -1306,7 +1306,7 @@ const zippickDevelopmentPolicyKind=()=> 'reconstruction';
 let cash=NaN, required=NaN;
 const zippickReportFinance=()=>({cash,required});
 const esc=String, transactionMoney=value=>`${value}억 원`;
-const item={apartmentId:'1',own:{status:'confirmed',projects:[{stageLabel:'조합설립인가',
+const item={apartmentId:'1',locationScore:{score:79},own:{status:'confirmed',projects:[{stageLabel:'조합설립인가',
   sourceUrl:'https://www.songpa.go.kr/test'}],rating:{sourceStage:'조합설립인가'}},
   reconstructionConditions:{version:'reconstruction-conditions-v1',apartmentId:'1',statutoryAssessment:{status:'ready',basis:'national_residential_maximum',
   scope:'whole_site',stars:4,differencePp:70}}};
@@ -1456,6 +1456,7 @@ lifestyle={state:'partial',points:4};
 delete ratings['하락기 거래']; delete ratings['최근 시장 흐름'];
 // Exercise both the measured grade and the sentence actually rendered in the report.
 item.buildingAge=undefined;
+item.locationScore.score=54;
 inputs.price='similar';inputs.scores.price=3;inputs.scores.property=2.5;
 inputs.bandEvidence={ready:true,position:'high'};inputs.priceDisagreement=true;
 v=weighted();
@@ -1479,7 +1480,8 @@ item.own=confirmedProject;item.reconstructionConditions=assessed;
 v=weighted();
 assert.equal(v.purchaseAssessment.breakdown[3].stars,null);
 assert.equal(v.purchaseAssessment.possible,70);
-assert.equal(v.purchaseAssessment.projectPoints,2.8);
+assert.equal(v.purchaseAssessment.score,item.locationScore.score);
+item.locationScore.score=71;
 
 lifestyle={state:'scored',points:4.5};
 inputs.scores.property=3.2;
@@ -1488,7 +1490,7 @@ item.reconstructionConditions={...assessed,statutoryAssessment:{...assessed.stat
 v=weighted();
 assert.equal(v.purchaseAssessment.breakdown[3].points,9);
 assert.equal(v.purchaseAssessment.breakdown[3].stars,4.5);
-assert.equal(v.purchaseAssessment.projectPoints,0);
+assert.equal(v.purchaseAssessment.score,item.locationScore.score);
 assert.match(v.insightHeadline,/^주변 생활권의 변화가 큰 편이에요/);
 const baseScore=v.purchaseAssessment.score;
 item.reconstructionConditions={...assessed,statutoryAssessment:{status:'review',
@@ -1499,6 +1501,9 @@ assert.equal(v.purchaseAssessment.score,baseScore);
 item.own=confirmedProject;item.reconstructionConditions=assessed;
 v=weighted();
 assert.equal(v.purchaseAssessment.breakdown[3].stars,4.5);
-assert.equal(v.purchaseAssessment.score,baseScore+3);
+assert.equal(v.purchaseAssessment.score,baseScore);
+item.locationScore.score=null;
+assert.equal(weighted().purchaseAssessment.score,null);
+assert.match(zippickOverallRatingHtml(weighted(),weighted().label),/평가 보류/);
 """, ['zippickWeightedPurchaseVerdict','zippickTradeDeclineContinued','zippickOverallRatingHtml',
       'zippickRenewalDirectionHeadline','zippickDevelopmentCompletedOfficialZone'])

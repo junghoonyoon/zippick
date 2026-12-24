@@ -14,6 +14,16 @@ import location_scores  # noqa: E402
 
 
 class LocationScoresTest(unittest.TestCase):
+    def test_selected_area_without_trades_preserves_parts_but_has_no_purchase_total(self):
+        evidence = [{"key":"demand","score":80}]
+        with mock.patch.object(location_scores, "_purchase_score_parts", return_value=evidence), \
+             mock.patch.object(location_scores, "_weighted_score_for_categories") as combine:
+            score = location_scores.score_for_candidate({"tradeAreaScope":{"label":"59.96"}}, {})
+            self.assertIsNone(score["score"])
+            self.assertEqual(score["parts"], evidence)
+            self.assertEqual(score["status"], "insufficient")
+            combine.assert_not_called()
+
     def test_missing_education_explains_why_it_was_not_scored(self):
         score, reason = location_scores._education_score({
             "educationEnvironment": {"status": "no_coordinates", "score": None},

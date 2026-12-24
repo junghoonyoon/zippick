@@ -516,6 +516,12 @@ class BudgetResultCacheTest(unittest.TestCase):
         self.assertEqual(first, reordered)
         self.assertNotEqual(first, changed)
 
+    def test_cache_rejects_nearby_but_different_selected_areas(self):
+        self.assertFalse(search_server._market_snapshot_area_compatible("59", "60|60"))
+        self.assertFalse(search_server._market_snapshot_area_compatible("59.8", "59.95"))
+        self.assertFalse(search_server._market_snapshot_area_compatible("59", "59|60"))
+        self.assertTrue(search_server._market_snapshot_area_compatible("59.90", "59.9"))
+
     def test_market_snapshot_fills_first_stage_without_live_lookup(self):
         saved_at = time.time()
         cached = {
@@ -549,7 +555,7 @@ class BudgetResultCacheTest(unittest.TestCase):
                 "region": "강동구",
                 "legalDong": "천호동",
                 "jibun": "1",
-                "areaLabel": "전용 60~60㎡",
+                "areaLabel": "59",
                 "latestDealPriceEok": None,
                 "signals": None,
             }],

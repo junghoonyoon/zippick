@@ -9,8 +9,8 @@ import pytest
 
 HTML = Path(os.environ.get('REPORT_HTML', str(Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html')))
 pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='Node required')
-CORE = ['trackApartmentReportViewed', 'reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-        'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'zippickReconstructionModel', 'ensureZippickReportPeers']
+CORE = ['policyMoney', 'trackApartmentReportViewed', 'reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
+        'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'zippickReconstructionModel', 'syncCandidateMarketFacts', 'ensureZippickReportPeers']
 
 
 def run_js(names, script):

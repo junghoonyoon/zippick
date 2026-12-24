@@ -431,10 +431,12 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertEqual(report["educationEnvironment"], {"score": 80})
         attach_location_scores.assert_called_once()
         score_rows = attach_location_scores.call_args.args[0]
-        self.assertEqual([row["name"] for row in score_rows], [entity["name"], "비교1아파트", "비교2아파트"])
-        self.assertEqual(score_rows[1]["latestDealPriceEok"], 12.0)
-        self.assertEqual(report["peers"][0]["locationScore"]["score"], 79)
-        self.assertEqual(report["peers"][1]["locationScore"]["score"], 78)
+        self.assertEqual([row["name"] for row in score_rows], [entity["name"]])
+        self.assertEqual(report["locationScore"]["score"], 80)
+        self.assertEqual([peer["name"] for peer in report["peers"]], ["비교1아파트", "비교2아파트"])
+        for peer in report["peers"]:
+            self.assertEqual(peer["locationScore"]["status"], "unidentified")
+            self.assertIsNone(peer["locationScore"]["score"])
 
     def test_apartment_report_keeps_reviewed_shared_transaction_scope(self):
         entity = {

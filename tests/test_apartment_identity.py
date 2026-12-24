@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import OrderedDict
 from pathlib import Path
 from unittest import mock
 
@@ -198,7 +199,7 @@ def test_leader_context_cache_and_signals_keep_same_named_complexes_separate(mon
     second = {**first, "jibun": "11-1", "apartmentId": "11110100000002"}
     monkeypatch.setattr(search, "APARTMENT_MASTER", [first, second])
     monkeypatch.setattr(budget, "_ENTITY_LOOKUP", None)
-    monkeypatch.setattr(search_server, "APARTMENT_LEADER_CONTEXT_CACHE", {})
+    monkeypatch.setattr(search_server, "APARTMENT_LEADER_CONTEXT_CACHE", OrderedDict())
     seen = []
 
     def attach(rows, **kwargs):

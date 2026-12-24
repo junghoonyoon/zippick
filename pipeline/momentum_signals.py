@@ -801,7 +801,7 @@ def _district_benchmark(region, province=""):
 
     검색 조건에 따라 비교군이 바뀌면 같은 단지의 점수가 요청마다 달라지므로,
     한국부동산원 단지 마스터에서 세대수 상위 단지로 기준을 고정한다.
-    유효 표본이 3곳 미만이면 None을 반환하고 호출부가 검색 후보군으로 폴백한다.
+    유효 표본이 3곳 미만이면 지역 대비 항목을 비워 둔다.
     """
     region_key = _district_region_key(region)
     if not region_key:
@@ -936,8 +936,9 @@ def district_peer_reports(
                 "jibun": entity.get("jibun") or "",
                 "households": households,
                 "priceEok": price_eok,
-                "latestDealPriceEok": price_eok,
-                "latestDealDate": (latest_deal or {}).get("latestDealDate") or signals.get("latestDealDate"),
+                "latestDealPriceEok": (latest_deal or {}).get("latestDealPriceEok"),
+                "latestDealDate": (latest_deal or {}).get("latestDealDate"),
+                "latestDealFloor": (latest_deal or {}).get("latestDealFloor"),
                 "latestDealExclusiveArea": (latest_deal or {}).get("latestDealExclusiveArea"),
                 "score": details["score"],
                 "momentumPct": signals.get("momentumPct"),
@@ -1425,10 +1426,7 @@ def attach_signals(candidates, include_leader_context=True):
     else:
         list(_SIGNAL_EXECUTOR.map(_attach_raw, candidates))
 
-    # 같은 구 대비 흐름: 구 세대수 상위 고정 단지군의 중앙값과 비교한다.
-    # 검색 결과에 잡힌 후보군을 쓰면 검색 조건이 바뀔 때마다 같은 단지의
-    # 점수가 달라져 재현성이 깨지므로, 고정 기준을 우선 사용하고
-    # 표본이 부족한 구에서만 검색 후보군 중앙값으로 폴백한다.
+    # 지역 비교는 검색 후보와 무관한 고정 표본을 사용한다.
     district_scopes = sorted({_row_district_scope(row) for row in candidates if row.get("region")})
 
     def _benchmark_item(scope):
@@ -1452,20 +1450,6 @@ def attach_signals(candidates, include_leader_context=True):
             signals["districtComparisonCount"] = benchmark["count"]
             signals["districtBasis"] = "district_top_households"
             continue
-        peers = [
-            (other.get("signals") or {}).get("momentumPct")
-            for other in candidates
-            if other is not row
-            and _row_district_scope(other) == _row_district_scope(row)
-            and (other.get("signals") or {}).get("status") == "ok"
-            and (other.get("signals") or {}).get("momentumPct") is not None
-        ]
-        if peers:
-            district_momentum = round(statistics.median(peers), 1)
-            signals["districtMomentumPct"] = district_momentum
-            signals["districtRelativePct"] = round(signals["momentumPct"] - district_momentum, 1)
-            signals["districtComparisonCount"] = len(peers)
-            signals["districtBasis"] = "search_candidates"
 
     # 동·구 대장: 검색 조건과 무관한 전체 단지에서 전용 84.x㎡의 최근 12개월
     # 실제 거래 중위가가 가장 높은 단지를 사용한다.
@@ -1647,7 +1631,7 @@ def attach_cached_signals(candidates, only_missing=True):
     조건 검색의 1차 응답은 외부 API 왕복 없이 2~3초 안에 끝나야 한다.
     완성 검색에서 저장한 단지 스냅샷을 우선 사용하고, 스냅샷이 없는 소수
     후보만 이 경로로 계산한다. 구 전체 대장 조회는 추가 단지 수십 곳을
-    연쇄 계산하므로 생략하고, 같은 검색 결과의 유효 후보를 비교군으로 쓴다.
+    연쇄 계산하므로 생략하고, 이미 계산한 지역 기준값이 있을 때만 반영한다.
     """
     if not candidates:
         return
@@ -1698,29 +1682,20 @@ def attach_cached_signals(candidates, only_missing=True):
     if computed_rows:
         list(_SIGNAL_EXECUTOR.map(_compute, computed_rows))
 
-    # 새로 계산한 후보의 지역 상대값은 이미 스냅샷이 붙은 같은 검색 결과를
-    # 포함해 중앙값으로 채운다. 외부 조회 없이도 점수의 네 항목을 완성한다.
+    # 미리보기에서도 확정 계산과 같은 지역 기준값만 사용한다.
+    revision = shared_data.market_revision()
     for row, _cached_transactions in computed_rows:
+        region, province = _row_district_scope(row)
+        benchmark = _signal_cache_get(
+            _DISTRICT_MOMENTUM_CACHE, (province, region, id(real_estate_search.APARTMENT_MASTER), revision)
+        )
         signals = row.get("signals") or {}
-        if signals.get("status") != "ok" or signals.get("momentumPct") is None:
-            continue
-        peers = [
-            (other.get("signals") or {}).get("momentumPct")
-            for other in candidates
-            if other is not row
-            and _row_district_scope(other) == _row_district_scope(row)
-            and (other.get("signals") or {}).get("status") == "ok"
-            and (other.get("signals") or {}).get("momentumPct") is not None
-        ]
-        if peers:
-            district_momentum = round(statistics.median(peers), 1)
-            signals["districtMomentumPct"] = district_momentum
-            signals["districtRelativePct"] = round(
-                signals["momentumPct"] - district_momentum,
-                1,
-            )
-            signals["districtComparisonCount"] = len(peers)
-            signals["districtBasis"] = "cached_search_candidates"
+        if (benchmark and benchmark.get("momentumPct") is not None
+                and signals.get("status") == "ok" and signals.get("momentumPct") is not None):
+            signals["districtMomentumPct"] = benchmark["momentumPct"]
+            signals["districtRelativePct"] = round(signals["momentumPct"] - benchmark["momentumPct"], 1)
+            signals["districtComparisonCount"] = benchmark["count"]
+            signals["districtBasis"] = "district_top_households"
 
     for row, _cached_transactions in computed_rows:
         signals = row.get("signals") or {}

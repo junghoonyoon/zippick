@@ -97,6 +97,7 @@ const item={name:'휘경해모로프레스티지',displayName:'휘경해모로�
  areaLabel:'전용 59~60㎡',budgetReportRequired:true,reportPeerState:'ready',locationScore:{score:76}};
 const zippickReportAreaKey=i=>`${i.apartmentId}:${i.areaLabel}`;
 item.reportPeerResolvedKey=zippickReportAreaKey(item);
+const compareCandidateCart=new Map();
 const currentBudgetData={candidates:[item],allCandidates:[item],candidateScoreDataReady:true};
 const currentAptSearchItems=[],currentAptSearchRivalItems=[],aptCandidateResults=new Map();
 const candidateMapEntries=[],candidateMapLocatedEntries=[{item}];

@@ -1067,6 +1067,13 @@ def verdict_card(row, entity, years=3):
 def score_for_candidate(row, entity):
     signals = row.get("signals") or {}
     parts = _purchase_score_parts(row, entity, signals)
+    # Keep the available evidence, but never turn a missing selected-area sale
+    # into a purchase score based only on the building and its surroundings.
+    if (row.get("latestTradeStatus") in ("no_selected_area_trade", "no_trade")
+            or (row.get("tradeAreaScope") and not row.get("latestDealPriceEok")
+                and not row.get("lastObservedDealPriceEok"))):
+        return {"status": "insufficient", "scoreFormulaVersion": SCORE_FORMULA_VERSION,
+                "score": None, "parts": parts}
     score, coverage = _weighted_score_for_categories(parts)
     if score is None:
         return {"status": "insufficient", "score": None, "parts": parts}

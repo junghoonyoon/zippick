@@ -14,7 +14,7 @@ import price_valuation
 
 HTML = Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html'
 CORE = ['zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-        'zippickBuyBandTradeMatchesArea', 'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel']
+        'zippickBuyBandTradeMatchesArea', 'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel', 'syncCandidateMarketFacts']
 
 
 def run_js(script, extra=()):
@@ -153,3 +153,121 @@ def test_valuation_cannot_use_a_transaction_from_a_different_selected_area():
         'latestDealExclusiveArea':84.97,'latestDealDate':'2026-10-01'},today=dt.date(2026,11,4))
     assert result['status']=='unavailable'
     assert '면적이 맞지 않아' in result['reason']
+
+
+def test_card_reports_and_rivals_use_the_same_selected_market_facts():
+    run_js(r'''
+const esc=String, compactDealDate=date=>date;
+const facts={name:'표본',region:'예시구',apartmentId:'A',legalDong:'가동',jibun:'1',
+ areaLabel:'59.96',displayAreaLabel:'전용 59.96㎡',buildingAge:8,buildYear:2018,
+ latestDealExclusiveArea:59.96,latestDealPriceEok:24.53,latestDealDate:'2026-12-08',latestDealFloor:'3',
+ recentAveragePriceEok:25.88,transactionCount:8,tradeLookbackMonths:24,
+ locationScore:{score:72,scoreFormulaVersion:'common'},signals:{score:54}};
+const old={...facts,areaLabel:'84.98',latestDealExclusiveArea:84.98,latestDealPriceEok:31,
+ statsThrough:"2026-11-01",recent3TradeCount:8,currentEstimateMidPriceEok:32,locationScore:{score:94},lastObservedDealPriceEok:30,latestJeonseDepositEok:8};
+const card=aptMarketCandidate(old,{resolvedArea:'59.96',candidate:facts,estimate:{midPriceEok:25.9,sampleCount:5}});
+assert.equal(candidateDetailAreaText(card),'59.96㎡');
+assert.equal(card.recentAveragePriceEok,25.88);
+assert(!card.statsThrough && !card.recent3TradeCount && !card.currentEstimateMidPriceEok);
+assert.equal(card.midPriceEok,25.9);
+assert.equal(card.transactionCount,8);
+assert.equal(card.locationScore.score,72);
+assert.equal(card.latestJeonseDepositEok,undefined);
+assert.equal(card.lastObservedDealPriceEok,undefined);
+assert.equal(candidateBuildingAgeMeta(card),'2018년 (8년차)');
+const peer=aptSearchRivalMapItem(facts);
+assert.equal(peer.displayAreaLabel,card.displayAreaLabel);
+assert.equal(candidateMapDisplayPrice(peer).value,'24.53억');
+assert.equal(peer.locationScore.score,card.locationScore.score);
+const sparse=aptSearchRivalMapItem({name:'거래부족',priceEok:24.5,displayAreaLabel:'전용 59㎡'});
+assert.equal(candidateMapDisplayPrice(sparse).value,'자료 부족');
+assert.equal(sparse.displayAreaLabel,'전용 59㎡');
+const blank=aptMarketCandidate(card,{resolvedArea:'84.98',candidate:{areaLabel:'84.98'},latestTrade:card.latestTrade});
+assert.equal(blank.locationScore,null);
+assert(!blank.latestDealPriceEok);
+assert(!blank.roneEstimate.latestTrade.dealAmountEok);
+''',
+        ['aptMarketCandidate', 'candidateTitleAreaText', 'candidateDetailAreaText', 'candidateBuildingAgeMeta',
+         'aptSearchRivalMapItem','candidateMapDisplayPrice','policyMoney'])
+
+
+def test_report_identity_conflict_cannot_change_a_trade_and_missing_results_clear_the_old_record():
+    run_js(r'''
+const row={apartmentId:'A',name:'같은이름',region:'예시구',legalDong:'가동',jibun:'1',areaLabel:'59.96',
+ latestDealPriceEok:24.5,latestDealDate:'2026-12-08',latestDealExclusiveArea:59.96,latestDealFloor:'3'};
+const zippickRefreshReportLocation=()=>{};
+const incoming={...row,tradeAreaScope:zippickTradeAreaScope(row),apartmentId:'B',latestDealPriceEok:99};
+const fetchAptReport=async()=>({report:incoming});
+(async()=>{
+ await ensureZippickReportPeers(row);
+ assert.equal(row.reportPeerState,'error');
+ assert.equal(row.latestDealPriceEok,24.5);
+ Object.assign(incoming,{apartmentId:'A',latestDealPriceEok:null,latestTradeStatus:'no_selected_area_trade',locationScore:{score:80,parts:[{key:'demand'}]}});
+ await ensureZippickReportPeers(row);
+ assert.equal(row.reportPeerState,'ready');
+ assert.equal(zippickLatestTradeDetails(row).price,0);
+ assert.equal(row.latestDealFloor,'');
+ assert.equal(row.locationScore.score,null);
+ assert.equal(row.locationScore.parts[0].key,'demand');
+})().catch(e=>{console.error(e);process.exitCode=1;});
+''', ['ensureZippickReportPeers'])
+
+
+def test_leader_and_direct_selection_share_the_same_area_option_and_cancel_stale_requests():
+    run_js(r'''
+const card = {isConnected:true, dataset:{aptAreaRequest:"0"}, querySelector:()=>({})};
+const aptSearchResults = {querySelector:()=>card};
+const budgetMinArea={value:"84"}, leaderAreaText=String, calls=[];
+const selectAptArea=async (_, area)=>calls.push(area);
+const enrichAptAreaOptions=async item=>{
+  if(item.cancel) card.dataset.aptAreaRequest="2";
+  return [{value:"59.96"},{value:"84.98"}];
+};
+(async()=>{
+ await enrichAptAffordability([{preferredArea:"59"}]);
+ await enrichAptAffordability([{preferredArea:"59.64"}]);
+ await enrichAptAffordability([{preferredArea:"84",cancel:true}]);
+ assert.deepEqual(calls,["59.96","59.64"]);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+''', ['enrichAptAffordability'])
+
+
+def test_cached_budget_and_report_resolve_the_same_trade_without_replacing_it_with_an_estimate():
+    import budget_candidates as budget
+    entity = {"name":"검증단지","district":"예시구","apartmentId":"example"}
+    band = dict(areaLabel="59.96",latestDealPriceEok=24.5,latestDealDate="2026-12-08",
+                latestDealExclusiveArea=59.96,latestDealFloor="3",minPriceEok=24.5,
+                midPriceEok=25.9,maxPriceEok=26.4,averagePriceEok=25.88,transactionCount=8,
+                recent3TradeCount=5,lookbackMonths=6)
+    seed = dict(name=entity["name"],region="예시구",areaLabel="59.96")
+    with patch.object(molit,"cached_price_band_for_apartment",return_value=band) as local, \
+         patch.object(molit,"price_band_for_apartment",return_value=band) as live, \
+         patch.object(budget,"_apply_jeonse_ratio"):
+        candidate=budget._apply_live_price(seed.copy(),entity=entity,cached_only=True)
+        live.assert_not_called()
+        report=budget._apply_live_price(seed.copy(),entity=entity)
+        assert local.call_args == live.call_args
+    assert candidate == report
+    assert budget._candidate_purchase_cap_price(candidate) == 24.5
+    assert [candidate[field] for field in ("latestDealPriceEok","latestDealDate","latestDealFloor",
+                                          "latestDealExclusiveArea","recentAveragePriceEok")] == [24.5,"2026-12-08","3",59.96,25.88]
+
+
+def test_name_only_search_keeps_selected_scope_even_when_no_deal_was_found():
+    import budget_candidates as budget
+    entity = dict(name="단지표본", district="테스트구", legalDong="테스트동", jibun="2",
+                  households=1500, approvedAt="1988-01-01", apartmentId="sample")
+    def score(rows, **kwargs):
+        budget.location_scores.attach_scores(rows, lambda row: entity)
+
+    with patch.object(budget, "_find_entities", return_value=[entity]), \
+         patch.object(budget, "_load_price_bands", return_value=[]), \
+         patch.object(budget, "_apply_live_price"), patch.object(budget, "_apply_last_observed_deal"), \
+         patch.object(budget, "_finalize_candidate_rows", side_effect=score), \
+         patch.object(budget.location_scores, "_purchase_score_parts", return_value=[{"key":"demand","score":80}]), \
+         patch.object(budget.location_scores, "_weighted_score_for_categories", return_value=(80, 1)) as total:
+        row = budget.apartment_candidate_result("단지표본", region="테스트구", area="59.96")
+    assert row["tradeAreaScope"] == molit.area_scope("59.96")
+    assert row["locationScore"]["score"] is None
+    assert row["locationScore"]["parts"][0]["score"] == 80
+    total.assert_not_called()

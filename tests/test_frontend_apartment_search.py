@@ -420,7 +420,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             {name:'상한초과', latestDealPriceEok:24.73, midPriceEok:24},
             {name:'상한', latestDealPriceEok:24.72},
             {name:'하한', latestDealPriceEok:23.52},
-            {name:'예산보다 조금 높음', latestDealPriceEok:24.05, midPriceEok:23.7},
+            {name:'예산보다 조금 높음', latestDealPriceEok:24.05, midPriceEok:26, recent3AdjustedAveragePriceEok:25, policyImpact:{cashScenarios:[{priceEok:26}]}},
             {name:'예산보다 조금 낮음', latestDealPriceEok:23.9, midPriceEok:24},
           ];
           const inRange = rows.filter(row => candidateWithinBudgetRange(row, 24));
@@ -2397,15 +2397,15 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("latestDealExclusiveArea:selectedTrade.area", body)
         self.assertIn("previousDealPriceEok:previousTradePrice", body)
         self.assertIn("comparisonDealPriceEok:comparisonTradePrice", body)
-        self.assertIn("recentAveragePriceEok:estimateMid || canonical.recentAveragePriceEok", body)
-        self.assertIn("transactionCount:estimateCount || canonical.transactionCount", body)
-        self.assertIn("signals:{ ...(previous.signals || {}), ...canonicalSignals }", body)
-        self.assertIn("locationScore:canonical.locationScore || report?.locationScore || item?.locationScore || null", body)
+        self.assertIn("recentAveragePriceEok:canonical.recentAveragePriceEok ?? canonical.averagePriceEok", body)
+        self.assertIn("transactionCount:canonical.transactionCount ?? estimateCount", body)
+        self.assertIn("signals:canonicalSignals", body)
+        self.assertIn("locationScore:canonical.locationScore || null", body)
         self.assertIn("displayName:canonical.displayName || item.displayName || item.name", body)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for funding profile checks")
     def test_direct_apartment_search_uses_funding_only_for_a_complete_profile(self):
-        self.run_ui_functions(["aptMarketCandidate"], """
+        self.run_ui_functions(["zippickAreaContains", "syncCandidateMarketFacts", "aptMarketCandidate"], """
           const assert = require('node:assert/strict');
           const zippickTradeAreaScope = () => ({minSqm:59,maxSqm:60});
           const zippickLatestTradeDetails = () => ({price:8,date:'2026-10-01',area:59.81});
@@ -3149,8 +3149,8 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("<span>최근 실거래</span><strong>${priceText}</strong>", html)
         self.assertIn('class="apt-rival-area">· ${latestAreaText}</span>', html)
         self.assertIn('.apt-rival-area { color:#8b95a1; font-size:13px; font-weight:600; line-height:1.35; white-space:nowrap }', html)
-        self.assertIn('? `${esc(latestArea.toLocaleString("ko-KR", { maximumFractionDigits:1 }).replace(/\\\\.0$/, ""))}㎡`', html)
-        self.assertIn('? `${esc(latestPrice.toFixed(1).replace(/\\.0$/, ""))}억${esc(dealDateText)}`', html)
+        self.assertIn('? `${esc(latestArea.toLocaleString("ko-KR", { maximumFractionDigits:2 }).replace(/\\\\.0$/, ""))}㎡`', html)
+        self.assertIn('? `${esc(policyMoney(latestPrice))}${esc(dealDateText)}`', html)
         self.assertIn(".signal-peer-meta strong { color:#191f28; font-weight:900 }", html)
         self.assertIn(".apt-rival-title-block", html)
         self.assertIn(".apt-rival-meta { color:#8b95a1; font-size:13px; font-weight:600; line-height:1.4 }", html)
@@ -3161,7 +3161,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("peers.slice(0, 3).map(peer =>", html)
         self.assertIn('data-apt-peer-legal-dong="${esc(peer.legalDong || "")}"', html)
         self.assertIn('data-apt-peer-jibun="${esc(peer.jibun || "")}"', html)
-        self.assertIn('data-apt-peer-preferred-area="${esc(peer.latestDealExclusiveArea || "")}"', html)
+        self.assertIn('data-apt-peer-preferred-area="${esc(peer.areaLabel || peer.latestDealExclusiveArea || "")}"', html)
         self.assertIn(".apt-rival-metrics", html)
         self.assertIn(".apt-rival-metric", html)
         self.assertIn(".apt-rival-flow-values", html)
@@ -3233,7 +3233,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             2,
         )
         self.assertIn("policyExcludedCandidates: excludedRows", body)
-        self.assertIn("realEstateSearch.budgetCandidates.v37", html)
+        self.assertIn("realEstateSearch.budgetCandidates.v38", html)
         self.assertIn("budgetPayloadUsesCurrentLocationScoreFormula(data)", html)
 
     def test_completed_no_trade_state_is_not_rendered_as_still_checking(self):
@@ -3843,7 +3843,7 @@ const getBudgetProgress = async () => {
         html = APP_HTML.read_text(encoding="utf-8")
 
         self.assertIn("function candidateDetailAreaText(item)", html)
-        self.assertIn('return `${Number.isInteger(value) ? value : value.toFixed(1).replace(/\\.0$/, "")}㎡`;', html)
+        self.assertIn('return label.includes("㎡") ? label : `${label}㎡`;', html)
         self.assertIn('class="candidate-detail-title-area"', html)
         self.assertIn("${candidateDetailTitleHtml(item)}", html)
         self.assertIn("aptReportTitle.innerHTML = candidateDetailTitleHtml(candidate, name);", html)
@@ -4106,7 +4106,7 @@ const getBudgetProgress = async () => {
         self.assertNotIn("multiSelections.region", fetch_body)
         self.assertNotIn("representativeAptAreaOption", html)
         self.assertIn("const minimum = Number(budgetMinArea.value || 0);", enrich_body)
-        self.assertIn("const preferredArea = Number(item.preferredArea || 0);", enrich_body)
+        self.assertIn("Number(item.preferredArea || 0)", enrich_body)
         self.assertIn("await selectAptArea(", enrich_body)
         self.assertIn('preferredArea ? String(preferredArea) : ""', enrich_body)
         self.assertIn("minimum ? `전용 ${minimum}㎡ 이상`", enrich_body)
@@ -4613,7 +4613,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn('["jeonse_ratio", "jeonse_freshness", "investment_gap", "station", "education"].includes(String(detail?.key || ""))', html)
         self.assertIn('getJson("/api/apartment-location-score"', html)
         self.assertIn("const originalKey = candidateIdentityKey(item);", html)
-        self.assertIn("rowsToRefresh.forEach(row => Object.assign(row, payload.candidate))", html)
+        self.assertIn("candidateIdentityKey(row) === previousRowKeys[index] && sameCandidateScoreIdentity(row, item)", html)
         self.assertIn("if (refresh) void refreshLocationScoreSheet(item, request);", html)
         self.assertIn('data-candidate-key="${esc(candidateIdentityKey(item))}"', preview_match.group("body"))
         self.assertIn('const mapPreview = button.closest("[data-candidate-map-preview]");', lookup_match.group("body"))

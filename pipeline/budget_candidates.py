@@ -1,4 +1,5 @@
 """Budget-based apartment candidate filtering for the real estate MVP."""
+import copy
 import csv
 import datetime
 import difflib
@@ -21,6 +22,8 @@ import policy_evaluator
 import price_valuation
 import real_estate_search
 import region_adjacency
+import report_price_comparison
+import shared_data
 import supply_forecast
 import future_transformation
 import planned_rail
@@ -181,23 +184,15 @@ def _float_value(value):
 
 
 def _candidate_purchase_cap_price(row):
-    """Return the highest actionable price used to present a candidate.
-
-    A candidate card can present the latest deal and the adjusted three-month
-    average as concrete purchase scenarios even when its smoothed estimate is
-    much lower.  The +3% result cap must therefore cover every actionable
-    scenario, not only ``midPriceEok``.
-
-    ``maxPriceEok`` is only a distribution boundary when a representative or
-    scenario price exists, so it is used solely as a final fallback.
-    """
+    """Use the reported deal first. Estimates are only a fallback without a deal."""
+    latest = _float_value(row.get("latestDealPriceEok")) or _float_value(row.get("lastObservedDealPriceEok"))
+    if latest > 0:
+        return latest
     recent3_price = (
         _float_value(row.get("recent3AdjustedAveragePriceEok"))
         or _float_value(row.get("recent3AveragePriceEok"))
     )
     prices = [
-        _float_value(row.get("latestDealPriceEok")),
-        _float_value(row.get("lastObservedDealPriceEok")),
         recent3_price,
         _float_value(row.get("estimatedMidPriceEok")),
         _float_value(row.get("currentEstimateMidPriceEok")),
@@ -866,9 +861,9 @@ def _invalidate_unverified_price(row):
     return row
 
 
-def _apply_live_price(row, preferred_min_area=0):
+def _apply_live_price(row, preferred_min_area=0, *, entity=None, cached_only=False):
     minimum = _float_value(preferred_min_area)
-    entity = _price_lookup_entity(row)
+    entity = entity or _price_lookup_entity(row)
     if not entity:
         return _invalidate_unverified_price(row)
 
@@ -887,9 +882,9 @@ def _apply_live_price(row, preferred_min_area=0):
             return molit_transactions.price_band_for_apartment_min_area(
                 row["name"], min_area=minimum, **options
             )
-        return molit_transactions.price_band_for_apartment(
-            row["name"], area_label=row.get("areaLabel", ""), **options
-        )
+        lookup = (molit_transactions.cached_price_band_for_apartment if cached_only
+                  else molit_transactions.price_band_for_apartment)
+        return lookup(row["name"], area_label=row.get("areaLabel", ""), **options)
 
     live = price_band()
     if live and _int_value(live.get("transactionCount")) < 3:
@@ -916,26 +911,9 @@ def _apply_live_price(row, preferred_min_area=0):
 def _apply_live_band(row, live, comparison=None, *, include_jeonse=True):
     """Apply an already-fetched or cached MOLIT price-band payload."""
     if not live:
-        if minimum:
-            live = molit_transactions.stored_price_band_for_apartment_min_area(
-                row["name"],
-                region=row.get("region", ""),
-                min_area=minimum,
-                lookback_months=config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS,
-                entity=entity,
-            )
-        else:
-            live = molit_transactions.stored_price_band_for_apartment(
-                row["name"],
-                region=row.get("region", ""),
-                area_label=row.get("areaLabel", ""),
-                lookback_months=config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS,
-                entity=entity,
-            )
-    if not live:
         return row
     comparison = comparison or live
-    latest_price = _float_value(live.get("latestDealPriceEok")) or _float_value(live.get("midPriceEok"))
+    latest_price = _float_value(live.get("latestDealPriceEok"))
     row.update({
         "areaLabel": live.get("areaLabel") or row.get("areaLabel", ""),
         "transactionAddressCorrection": live.get("transactionAddressCorrection"),
@@ -991,7 +969,10 @@ def _apply_live_band(row, live, comparison=None, *, include_jeonse=True):
     })
     if include_jeonse:
         _apply_jeonse_ratio(row)
-    return _apply_recent_trade_estimate(row)
+    _apply_recent_trade_estimate(row)
+    if row.get("estimatedMidPriceEok"):
+        row["midPriceEok"] = row["estimatedMidPriceEok"]
+    return row
 
 
 def _apply_jeonse_ratio(row):
@@ -1330,7 +1311,7 @@ def _cached_budget_range_rows(
         if len(matching) != 1:
             continue
         entity = matching[0]
-        area_label = f"전용 {int(area)}㎡"
+        area_label = f"{area:g}"
         key = (id(entity), area_label)
         if key in checked:
             continue
@@ -2563,6 +2544,35 @@ def _attach_policy_impacts(rows, policy_profile):
         )
 
 
+_COMPARISONS = {}
+_COMPARISON_LOCK = threading.Lock()
+
+
+def attach_price_comparison(row, entity, area_label):
+    """Use the same price-independent comparison for a list, a peer and a report."""
+    scope = molit_transactions.area_scope(area_label)
+    entity = entity or {}
+    key = None
+    if scope and entity.get("apartmentId") and shared_data.mode() != "isolated":
+        key = (shared_data.data_revision(), datetime.date.today(), entity["apartmentId"],
+               entity.get("legalDong"), entity.get("jibun"), entity.get("approvedAt"),
+               entity.get("households"), scope["minSqm"], scope["maxSqm"], scope["upperInclusive"])
+        with _COMPARISON_LOCK:
+            if key in _COMPARISONS:
+                row["priceComparison"] = copy.deepcopy(_COMPARISONS[key])
+                return
+    try:
+        comparison = report_price_comparison.compare(row, entity, [], area_label)
+    except Exception:
+        comparison = {"status": "error", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
+    row["priceComparison"] = comparison
+    if key and comparison.get("status") == "ready" and key[0] == shared_data.data_revision():
+        with _COMPARISON_LOCK:
+            if len(_COMPARISONS) >= 1024:
+                _COMPARISONS.pop(next(iter(_COMPARISONS)))
+            _COMPARISONS[key] = copy.deepcopy(comparison)
+
+
 def _finalize_candidate_rows(
     rows,
     *,
@@ -2699,6 +2709,12 @@ def _finalize_candidate_rows(
     if rows and not preview_mode:
         if progress_callback:
             progress_callback("location_score", processed=0, total=len(rows))
+        if not fast_mode:
+            for row in rows:
+                label = row.get("areaLabel") or row.get("displayAreaLabel") or ""
+                if label and row.get("priceIdentityVerified"):
+                    row["tradeAreaScope"] = molit_transactions.area_scope(label)
+                    attach_price_comparison(row, _price_lookup_entity(row), label)
         location_scores.attach_scores(rows, _price_lookup_entity)
         if not fast_mode and include_naver_links:
             try:
@@ -2891,6 +2907,7 @@ def apartment_candidate_result(
         area_label = f"{selected_area:g}"
         for row in candidates:
             row["areaLabel"] = area_label
+            row["tradeAreaScope"] = molit_transactions.area_scope(area_label)
             row["areaMin"] = selected_area
             row["areaMax"] = selected_area
 
@@ -2914,41 +2931,9 @@ def apartment_candidate_result(
     candidates.sort(key=_budget_near_sort_key)
     candidate = candidates[0]
     _attach_policy_impacts([candidate], policy_profile)
-    score_rows = [candidate]
-    try:
-        peer_rows = momentum_signals.district_peer_reports(
-            candidate.get("name", ""),
-            candidate.get("region", ""),
-            target_households=candidate.get("households") or 0,
-            target_price_eok=(
-                candidate.get("latestDealPriceEok")
-                or candidate.get("midPriceEok")
-                or candidate.get("averagePriceEok")
-                or 0
-            ),
-            area_label=candidate.get("displayAreaLabel") or candidate.get("areaLabel") or "",
-            target_legal_dong=candidate.get("legalDong") or "",
-        )
-        for peer in peer_rows or []:
-            score_rows.append({
-                "name": peer.get("name") or "",
-                "displayName": peer.get("name") or "",
-                "region": peer.get("region") or candidate.get("region") or "",
-                "legalDong": peer.get("legalDong") or "",
-                "households": peer.get("households") or 0,
-                "latestDealPriceEok": peer.get("latestDealPriceEok") or peer.get("priceEok") or 0,
-                "transactionCount": peer.get("recentDealCount") or 0,
-                "signals": {
-                    "status": "ok" if peer.get("score") is not None else "insufficient",
-                    "score": peer.get("score"),
-                    "momentumPct": peer.get("momentumPct"),
-                    "recent3Pct": peer.get("recent3Pct"),
-                },
-            })
-    except Exception:
-        pass
+    # The comparison set is independent of the current list and personal budget.
     _finalize_candidate_rows(
-        score_rows,
+        [candidate],
         budget_eok=budget_eok,
         purpose=purpose,
         priority=priority,
@@ -3379,6 +3364,18 @@ def budget_candidates(
     last_deal_over_budget_count = 0
     no_last_deal_count = 0
     for row in rows:
+        # Resolve broad minimum-area seeds to the selected transaction's actual
+        # unit type before checking the budget. The detail query uses this label.
+        area = _float_value(row.get("latestDealExclusiveArea"))
+        if (not fast_mode and row.get("priceIdentityVerified") and area > 0
+                and _price_in_purchase_range(_candidate_display_price(row), budget_eok)):
+            exact = f"{area:g}"
+            if row.get("areaLabel") != exact or id(row) in cached_range_ids:
+                resolved = {**row, "areaLabel": exact, "areaMin": area, "areaMax": area}
+                resolved.pop("priceIdentityVerified", None)
+                _apply_live_price(resolved, cached_only=True)
+                if resolved.get("priceIdentityVerified"):
+                    row.update(resolved)
         _apply_fit(row, budget_eok)
         last_observed_price = _float_value(row.get("lastObservedDealPriceEok"))
         if _candidate_over_purchase_cap(row, budget_eok):

@@ -114,7 +114,7 @@ assert.equal(noVerifiedTrade.tone, 'missing');
         helper = re.search(r'    function zippickRefreshReportLocation\([^\n]*\) \{.*?\n    \}', html, re.S)
         area_helpers = '\n'.join(re.search(r'    function '+name+r'\([^\n]*\) \{.*?\n    \}', html, re.S).group()
                                  for name in ['zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-                                              'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel'])
+                                              'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel', 'syncCandidateMarketFacts'])
         script = area_helpers + helper.group() + lookup.group() + r'''
 const assert = require('node:assert/strict');
 let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
@@ -167,7 +167,7 @@ let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
     @unittest.skipUnless(shutil.which('node'), 'Node required')
     def test_report_uses_matching_price_scenario_and_handles_missing_data(self):
         html = (ROOT / '앱화면/real-estate-search.html').read_text()
-        names = ['zpNum', 'marketPeriod', 'shiftMarketPeriod', 'tradeWindowLabel', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
+        names = ['marketPeriod', 'shiftMarketPeriod', 'tradeWindowLabel', 'zpNum', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
                  'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickPriceGapWording', 'zippickBandPriceEvidence',
                  'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
                  'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier', 'zippickValuationMatchesTrade',
@@ -189,7 +189,7 @@ const zippickOwnDevelopmentModel=()=>null;
 const transactionMoney=value=>`${value}억`;
 const metric=(key,reason='확인됨')=>({key,score:80,status:'ok',reason});
 const item={apartmentId:'a',name:'A',region:'성동구',areaLabel:'84㎡',households:2231,
- locationScore:{parts:[{key:'demand',details:[metric('station','가까운역 2호선 · 직선 350m'),metric('education','초등학교 · 325m 거리')]},
+ locationScore:{score:78,parts:[{key:'demand',details:[metric('station','가까운역 2호선 · 직선 350m'),metric('education','초등학교 · 325m 거리')]},
   {key:'product',details:[metric('households'),metric('age')]}]},
  signals:{recentDealCount:10,priorDealCount:12},
  priceComparison:{status:'ready',method:'usual_gap',shiftPp:5,averagePriceEok:24.21,

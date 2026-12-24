@@ -27,7 +27,7 @@ def run_functions(names, script):
 
 def test_peer_enrichment_cannot_replace_selected_area_score_or_price():
     run_functions(["zpNum", "zippickTradeAreaScope", "zippickAreaContains", "zippickLatestTradeDetails",
-                   "zippickValuationMatchesTrade", "zippickReportAreaKey", "zippickRefreshReportLocation", "zippickReconstructionModel", "ensureZippickReportPeers"], """
+                   "zippickValuationMatchesTrade", "zippickReportAreaKey", "zippickRefreshReportLocation", "zippickReconstructionModel", "syncCandidateMarketFacts", "ensureZippickReportPeers"], """
       const score = {status:'ok',score:73};
       const item = {name:'잠실엘스',region:'송파구',displayAreaLabel:'전용 59.96㎡',
         locationScore:score,latestDealPriceEok:29.4,signals:{score:55}};

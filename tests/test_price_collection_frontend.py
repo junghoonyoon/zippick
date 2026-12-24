@@ -126,13 +126,17 @@ def test_collection_result_updates_every_same_area_row_and_open_map_without_touc
     script = r'''
 const assert=require('node:assert/strict');
 const base={apartmentId:'same',name:'단지',region:'예시구',legalDong:'가동',jibun:'1',areaLabel:'84.9㎡'};
-const report={...base,priceComparison:{status:'ready',shiftPp:2},locationScore:{score:73},priceDataCollection:{sourceRevision:'v2'}};
+const report={...base,buildingAge:8,latestTrade:{dealAmountEok:24.5},latestDealPriceEok:24.5,statsThrough:'2026-12-08',recent3TradeCount:4,priceComparison:{status:'ready',shiftPp:2},locationScore:{score:73},priceDataCollection:{sourceRevision:'v2'}};
 const other={...base,areaLabel:'59㎡',priceComparison:{shiftPp:99}};
 const search={...base,priceComparison:{status:'loading'}}, budget={...base,priceComparison:{status:'loading'}}, map={...base,priceComparison:{status:'loading'}};
 const currentBudgetData={allCandidates:[budget],candidates:[budget]};
 const personal={...base,commuteAccessRequested:true,commuteAccessScore:20,locationScore:{score:40}};
+const comparison={...base,buildingAge:7};
+const compareCandidateCart=new Map([["same",comparison]]);
 const currentAptSearchItems=[search,other,personal],currentAptSearchRivalItems=[],aptCandidateResults=new Map();
-const candidateMapEntries=[{item:map}],candidateMapLocatedEntries=[{item:map}];
+const candidateMapEntries=[{item:map,element:{}}],candidateMapLocatedEntries=[{item:map}];
+const syncCandidateMarkerLabel=(element,item)=>element.label=item.latestDealPriceEok;
+const candidateMapMarkerHtml=(item,selected)=>[item.locationScore.score,item.latestDealPriceEok,item.buildingAge,selected].join("|");
 const candidateViewMode='map',candidateMapSelectedKey='same|84.9㎡';let shown;
 const candidateIdentityKey=x=>`${x.apartmentId}|${x.areaLabel}`;
 const sameCandidateIdentity=(a,b)=>a.apartmentId===b.apartmentId&&a.region===b.region&&a.legalDong===b.legalDong&&a.jibun===b.jibun;
@@ -140,7 +144,12 @@ const repaintCandidateScoreBadges=()=>{};
 const selectCandidateMapItem=(item,options)=>shown={item,options};
 ''' + rows + identity + sync + r'''
 syncCandidateReportScores(report);
-for(const row of [search,budget,map]) {assert.equal(row.priceComparison.shiftPp,2);assert.equal(row.locationScore.score,73);}
+for(const row of [search,budget,map,comparison]) {
+ assert.equal(row.priceComparison.shiftPp,2);assert.equal(row.locationScore.score,73);
+ assert.equal(row.buildingAge,8);assert.equal(row.latestDealPriceEok,24.5);assert.equal(row.recent3TradeCount,4);
+}
+assert.equal(candidateMapEntries[0].element.innerHTML,"73|24.5|8|true");
+assert.equal(candidateMapEntries[0].element.label,24.5);
 assert.equal(other.priceComparison.shiftPp,99);
 assert.equal(personal.priceComparison.shiftPp,2);assert.equal(personal.locationScore.score,40,'do not overwrite personal commute score');
 assert.strictEqual(shown.item,map);assert.deepEqual(shown.options,{pan:false,stationRoute:false,preserveSheetState:true});

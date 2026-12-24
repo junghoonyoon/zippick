@@ -122,7 +122,7 @@ class BudgetCandidatesTest(unittest.TestCase):
         prices = [
             ("하한미달", 23.51, 24.0),
             ("하한", 23.52, 23.52),
-            ("예산근접", 24.05, 23.7),
+            ("예산근접", 24.05, 26.0),
             ("상한", 24.72, 24.72),
             ("상한초과", 24.73, 24.0),
             ("철산자이더헤리티지", 20.1, 24.0),
@@ -451,7 +451,7 @@ class BudgetCandidatesTest(unittest.TestCase):
                     {field: 10.31}, 10,
                 ))
 
-    def test_candidate_cap_uses_highest_visible_scenario_but_not_range_ceiling(self):
+    def test_candidate_cap_uses_latest_sale_before_estimate_or_range_ceiling(self):
         self.assertTrue(budget_candidates._candidate_over_purchase_cap({
             "latestDealPriceEok": 10.4,
             "recent3AdjustedAveragePriceEok": 10.6,
@@ -1292,16 +1292,24 @@ class BudgetCandidatesTest(unittest.TestCase):
 
         self.assertEqual(len(matches), 1)
         self.assertEqual(matches[0]["status"], "분양권")
-        result = budget_candidates.apartment_candidate_result(
-            "산성역 헤리스톤",
-            region="성남수정구",
-            legal_dong="산성동",
-            jibun="1336",
-            area="74",
-            min_households=0,
-            max_building_age=0,
-        )
+        def candidate():
+            return budget_candidates.apartment_candidate_result(
+                "산성역 헤리스톤", region="성남수정구", legal_dong="산성동",
+                jibun="1336", area="74", min_households=0, max_building_age=0,
+            )
 
+        with mock.patch.object(budget_candidates.molit_transactions, "price_band_for_apartment", return_value=None), \
+                mock.patch.object(budget_candidates, "_apply_last_observed_deal"):
+            self.assertIsNone(candidate()["locationScore"]["score"])
+
+        trade = {
+            "areaLabel": "74", "latestDealExclusiveArea": 74.96, "latestDealPriceEok": 12.5,
+            "latestDealDate": "2026-10-01", "latestDealFloor": "8", "transactionCount": 3,
+            "midPriceEok": 12.4, "minPriceEok": 12, "maxPriceEok": 12.5,
+        }
+        with mock.patch.object(budget_candidates.molit_transactions, "price_band_for_apartment", return_value=trade):
+            result = candidate()
+        self.assertEqual(result["latestDealPriceEok"], 12.5)
         self.assertIsNotNone(result)
         self.assertEqual(result["status"], "분양권")
         self.assertEqual(result["jibun"], "1336")

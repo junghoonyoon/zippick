@@ -423,7 +423,7 @@ def _format_eok(manwon):
     if manwon is None:
         return ""
     value = float(manwon) / 10000
-    return f"{value:.1f}".rstrip("0").rstrip(".") + "억원"
+    return f"{value:.2f}".rstrip("0").rstrip(".") + "억원"
 
 
 def _market_leader_name(name):
@@ -1273,6 +1273,7 @@ def _cache_path(
     material = "|".join((
         CALCULATION_VERSION,
         IDENTITY_SCHEMA_VERSION,
+        "price-display-v2",
         sido,
         sigungu,
         area_bucket_value,

@@ -172,7 +172,7 @@ class MomentumSignalsTest(unittest.TestCase):
         self.assertEqual(chaser["leaderLeadershipPoints"], 100)
         self.assertIsNone(chaser["leaderStationPoints"])
         self.assertIsInstance(chaser["score"], int)
-        self.assertAlmostEqual(chaser["districtRelativePct"], -15.0, delta=0.2)
+        self.assertIsNone(chaser["districtRelativePct"], "조회 목록을 지역 평균으로 대체하면 안 됩니다")
         self.assertEqual(set(chaser["scoreBreakdown"]), {
             "priceMomentum", "turnover", "districtRelative", "recentPersistence",
         })
@@ -800,6 +800,29 @@ class MomentumSignalsTest(unittest.TestCase):
         self.assertAlmostEqual(signals["districtMomentumPct"], 0.0, delta=0.2)
         self.assertAlmostEqual(signals["districtRelativePct"], 10.0, delta=0.4)
 
+    def test_search_companions_never_supply_a_missing_district_benchmark(self):
+        def raw(name, **kwargs):
+            return {"status":"ok", "momentumPct":5 if name == "기준" else -12,
+                    "recent3Pct":1, "turnoverRatio":1.1}
+
+        with mock.patch.object(momentum_signals.molit_transactions, "configured", return_value=True), \
+             mock.patch.object(momentum_signals, "raw_signals", side_effect=raw), \
+             mock.patch.object(momentum_signals, "_DISTRICT_MOMENTUM_CACHE", {}), \
+             mock.patch.object(momentum_signals, "_attach_cached_district_leaders"), \
+             mock.patch.object(momentum_signals, "_district_benchmark", return_value={"momentumPct":None, "count":0}):
+            for cached in (True, False):
+                scores = []
+                for names in (["기준"], ["기준", "추가"]):
+                    rows = [{"name":name, "region":"송파구"} for name in names]
+                    if cached:
+                        momentum_signals.attach_cached_signals(rows)
+                    else:
+                        momentum_signals.attach_signals(rows, include_leader_context=False)
+                    self.assertIsNone(rows[0]["signals"].get("districtRelativePct"))
+                    scores.append(rows[0]["signals"]["score"])
+                self.assertIsNotNone(scores[0])
+                self.assertEqual(*scores)
+
     def test_peak_and_leader_discount_do_not_change_score(self):
         base = {"status": "ok", "momentumPct": 5.0, "turnoverRatio": 1.5,
                 "districtRelativePct": 2.0, "recent3Pct": 2.0}
@@ -867,7 +890,7 @@ class MomentumSignalsTest(unittest.TestCase):
         self.assertEqual([peer["name"] for peer in peers], ["가격규모비슷"])
         self.assertEqual(peers[0]["households"], 560)
         self.assertEqual(peers[0]["priceEok"], 20.5)
-        self.assertEqual(peers[0]["latestDealPriceEok"], 20.5)
+        self.assertIsNone(peers[0]["latestDealPriceEok"], "추정가는 최근 실거래가가 아닙니다")
         self.assertEqual(peers[0]["recent3Pct"], 2.0)
 
     def test_district_peer_reports_prioritize_fit_before_score(self):
