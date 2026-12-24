@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """집픽 화면과 로컬 API를 제공한다."""
 import copy
-import gzip
 import datetime
+import gzip
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
 import mimetypes
@@ -13,6 +14,8 @@ import re
 import threading
 import time
 import uuid
+import zlib
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,9 +33,6 @@ import apartment_identity
 import reconstruction_refresh
 import reconstruction_screening_jev
 import apartment_leaders
-import apartment_reconstruction
-import apartment_identity
-import reconstruction_refresh
 import collect_reconstruction_ordinance
 import collect_reconstruction_planning
 import collect_seoul_reconstruction_plans
@@ -43,8 +43,8 @@ import resident_proposals
 import collect_building_register
 import redevelopment_occupancy
 import budget_candidates
+import budget_report_cache
 import education_environment
-import shared_data
 import location_scores
 import kakao_station_distances
 import listing_review
@@ -80,8 +80,7 @@ JOBS_LOCK = threading.Lock()
 MAX_JOBS = 20
 BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
-BUDGET_KEY_LOCKS = {}
-BUDGET_KEY_LOCKS_LOCK = threading.Lock()
+_BUDGET_KEY_LOCKS = tuple(threading.Lock() for _ in range(64))
 BUDGET_CACHE_SCHEMA_VERSION = 30
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
@@ -100,7 +99,7 @@ REDEVELOPMENT_ZONES_PATH = ROOT / "data" / "redevelopment_zones.geojson"
 REDEVELOPMENT_ZONES_CACHE = {"mtime": None, "zones": []}
 REDEVELOPMENT_ZONES_LOCK = threading.Lock()
 RATE_LIMIT_LOCK = threading.Lock()
-RATE_LIMIT_BUCKETS = {}
+RATE_LIMIT_BUCKETS = OrderedDict()
 RATE_LIMIT_MAX_CLIENTS = 5000
 RATE_LIMIT_HEAVY_PATHS = {
     "/api/budget-candidates",
@@ -319,7 +318,8 @@ OPERATIONS = {
     "budgetCandidateTimeouts": 0,
     "externalDataFallbacks": 0,
 }
-MAP_GEOCODE_CACHE = {}
+MAP_GEOCODE_CACHE = OrderedDict()
+MAP_GEOCODE_CACHE_MAX = 2000
 MAP_GEOCODE_LOCK = threading.Lock()
 MARKET_SNAPSHOT_LOCK = threading.Lock()
 MARKET_SIGNAL_SNAPSHOTS = {}
@@ -330,9 +330,13 @@ MARKET_SNAPSHOT_SOURCE_DIR = None
 MARKET_SNAPSHOTS_LOADED = False
 REGIONAL_INDEX_CACHE = {}
 REGIONAL_INDEX_CACHE_LOCK = threading.Lock()
-APARTMENT_LEADER_CONTEXT_CACHE = {}
+APARTMENT_LEADER_CONTEXT_CACHE = OrderedDict()
+APARTMENT_LEADER_CONTEXT_CACHE_MAX = 512
 APARTMENT_LEADER_CONTEXT_CACHE_LOCK = threading.Lock()
 APARTMENT_LEADER_CONTEXT_LOCKS = tuple(threading.Lock() for _ in range(32))
+_STATIC_FILE_CACHE = OrderedDict()
+_STATIC_FILE_CACHE_MAX = 64
+_STATIC_FILE_CACHE_LOCK = threading.Lock()
 MARKET_SNAPSHOT_MAX_AGE_SECONDS = int(os.environ.get(
     "MARKET_SNAPSHOT_MAX_AGE_SECONDS",
     # 검색 즉시 표시용 스냅샷은 최대 48시간까지 먼저 보여주고, 같은 요청에서
@@ -415,11 +419,47 @@ def _operation_snapshot():
         return dict(OPERATIONS)
 
 
+def _valid_ip(raw):
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return None
+
+
+_TRUSTED_PROXY_NETWORKS = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("fc00::/7"),
+)
+
+
+def _is_trusted_proxy_ip(raw):
+    try:
+        addr = ipaddress.ip_address(str(raw or "").strip())
+    except ValueError:
+        return False
+    return any(addr in network for network in _TRUSTED_PROXY_NETWORKS)
+
+
 def _client_ip(handler):
-    forwarded = handler.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-    if forwarded:
-        return forwarded[:80]
-    return str(handler.client_address[0] if handler.client_address else "unknown")[:80]
+    peer = str(handler.client_address[0] if handler.client_address else "unknown").strip()
+    if _is_trusted_proxy_ip(peer):
+        forwarded_parts = [part.strip() for part in handler.headers.get("X-Forwarded-For", "").split(",") if part.strip()]
+        for part in reversed(forwarded_parts):
+            parsed = _valid_ip(part)
+            if parsed and not _is_trusted_proxy_ip(parsed):
+                return parsed[:80]
+        for part in forwarded_parts:
+            parsed = _valid_ip(part)
+            if parsed:
+                return parsed[:80]
+    return (_valid_ip(peer) or peer or "unknown")[:80]
 
 
 def _rate_limit_kind(path):
@@ -445,9 +485,8 @@ def _rate_limit_check(client_ip, path, now=None):
             for key, values in list(RATE_LIMIT_BUCKETS.items()):
                 if not values or values[-1] < cutoff:
                     RATE_LIMIT_BUCKETS.pop(key, None)
-        if bucket_key not in RATE_LIMIT_BUCKETS and len(RATE_LIMIT_BUCKETS) >= RATE_LIMIT_MAX_CLIENTS:
-            _record_operation("rateLimited")
-            return False, window
+        while bucket_key not in RATE_LIMIT_BUCKETS and len(RATE_LIMIT_BUCKETS) >= RATE_LIMIT_MAX_CLIENTS:
+            RATE_LIMIT_BUCKETS.popitem(last=False)
         values = [
             timestamp
             for timestamp in RATE_LIMIT_BUCKETS.get(bucket_key, [])
@@ -456,10 +495,12 @@ def _rate_limit_check(client_ip, path, now=None):
         if len(values) >= limit:
             retry_after = max(1, int(window - (now - values[0])))
             RATE_LIMIT_BUCKETS[bucket_key] = values
+            RATE_LIMIT_BUCKETS.move_to_end(bucket_key)
             _record_operation("rateLimited")
             return False, retry_after
         values.append(now)
         RATE_LIMIT_BUCKETS[bucket_key] = values
+        RATE_LIMIT_BUCKETS.move_to_end(bucket_key)
         return True, None
 
 
@@ -1043,8 +1084,8 @@ def _repair_budget_signals(payload):
 
 
 def _budget_key_lock(cache_key):
-    with BUDGET_KEY_LOCKS_LOCK:
-        return BUDGET_KEY_LOCKS.setdefault(cache_key, threading.Lock())
+    idx = zlib.crc32(str(cache_key or "").encode("utf-8")) % len(_BUDGET_KEY_LOCKS)
+    return _BUDGET_KEY_LOCKS[idx]
 
 
 def _load_budget_payload(cache_key, candidate_arguments):
@@ -1115,8 +1156,10 @@ def _apartment_leader_context(name, region, legal_dong="", jibun="", *, identiti
     )
     with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
         cached = APARTMENT_LEADER_CONTEXT_CACHE.get(identity)
+        if cached is not None:
+            APARTMENT_LEADER_CONTEXT_CACHE.move_to_end(identity)
     if cached:
-        return json.loads(json.dumps(cached, ensure_ascii=False)), 200
+        return copy.deepcopy(cached), 200
 
     identity_lock = APARTMENT_LEADER_CONTEXT_LOCKS[
         hash(identity) % len(APARTMENT_LEADER_CONTEXT_LOCKS)
@@ -1124,8 +1167,10 @@ def _apartment_leader_context(name, region, legal_dong="", jibun="", *, identiti
     with identity_lock:
         with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
             cached = APARTMENT_LEADER_CONTEXT_CACHE.get(identity)
+            if cached is not None:
+                APARTMENT_LEADER_CONTEXT_CACHE.move_to_end(identity)
         if cached:
-            return json.loads(json.dumps(cached, ensure_ascii=False)), 200
+            return copy.deepcopy(cached), 200
 
         resolution = budget_candidates.resolve_apartment_identity(
             name, region, legal_dong, jibun, identities=identities, allow_semantic=False,
@@ -1177,7 +1222,10 @@ def _apartment_leader_context(name, region, legal_dong="", jibun="", *, identiti
         }
         with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
             APARTMENT_LEADER_CONTEXT_CACHE[identity] = payload
-        return json.loads(json.dumps(payload, ensure_ascii=False)), 200
+            APARTMENT_LEADER_CONTEXT_CACHE.move_to_end(identity)
+            while len(APARTMENT_LEADER_CONTEXT_CACHE) > APARTMENT_LEADER_CONTEXT_CACHE_MAX:
+                APARTMENT_LEADER_CONTEXT_CACHE.popitem(last=False)
+        return copy.deepcopy(payload), 200
 
 
 def _reconstruction_funding(row, entity, *, lookup_trade=False):
@@ -3274,12 +3322,9 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
                 "verifiedResultReady": bool(job.get("verifiedResult") or job.get("previewResult")),
             }
             if include_verified and (job.get("verifiedResult") or (include_verified != "full" and job.get("previewResult"))):
-                snapshot["verifiedResult"] = json.loads(json.dumps(
-                    job.get("verifiedResult") or job["previewResult"],
-                    ensure_ascii=False,
-                ))
+                snapshot["verifiedResult"] = copy.deepcopy(job.get("verifiedResult") or job["previewResult"])
             return snapshot
-        payload = json.loads(json.dumps(job.get("result") or {}, ensure_ascii=False))
+        payload = copy.deepcopy(job.get("result") or {})
         payload["done"] = True
         return payload
 
@@ -3301,11 +3346,11 @@ def _start_staged_budget_payload(cache_key, candidate_arguments, *, preview=True
                 # 실패한 작업을 재검색에서도 계속 돌려주면 점수를 다시 계산할 수 없다.
                 if result.get("error") or result.get("candidateScoreDataReady") is False:
                     continue
-                payload = json.loads(json.dumps(result, ensure_ascii=False))
+                payload = copy.deepcopy(result)
                 payload.update({"done": True, "enrichmentPending": False})
                 return payload
-            available = job.get("verifiedResult") or job.get("previewResult") or job.get("initial") or {}
-            initial = json.loads(json.dumps(available, ensure_ascii=False))
+            available = job.get("verifiedResult") or (job.get("previewResult") if preview else None) or job.get("initial") or {}
+            initial = copy.deepcopy(available)
             initial.update({
                 "enrichmentJobId": job_id,
                 "enrichmentPending": True,
@@ -3443,6 +3488,7 @@ def _prewarm_budget_transaction_cache():
 
 class SearchServer(ThreadingHTTPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
 
 def _index_age_seconds(index):
@@ -3463,7 +3509,7 @@ def _snapshot(job_id):
         job = JOBS.get(job_id)
         if not job:
             return None
-        payload = json.loads(json.dumps(job["result"], ensure_ascii=False))
+        payload = copy.deepcopy(job["result"])
     payload["opinions"].sort(key=real_estate_search.opinion_sort_key)
     for opinion in payload["opinions"]:
         opinion.pop("_order", None)
@@ -3589,6 +3635,7 @@ class Handler(BaseHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
         super().end_headers()
 
     def _accepts_gzip(self):
@@ -3626,20 +3673,69 @@ class Handler(BaseHTTPRequestHandler):
         )
         return False
 
-    def _file(self, path):
+    def _static_payload(self, path, mime):
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        with _STATIC_FILE_CACHE_LOCK:
+            cached = _STATIC_FILE_CACHE.get(key)
+            if cached is not None:
+                _STATIC_FILE_CACHE.move_to_end(key)
+                return cached
+        raw = path.read_bytes()
+        etag = f'W/"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+        compressible = (
+            mime.startswith("text/")
+            or mime in {"application/javascript", "text/javascript", "application/json", "image/svg+xml"}
+        )
+        gz = gzip.compress(raw, compresslevel=5) if compressible and len(raw) >= 512 else None
+        entry = (etag, raw, gz)
+        with _STATIC_FILE_CACHE_LOCK:
+            _STATIC_FILE_CACHE[key] = entry
+            _STATIC_FILE_CACHE.move_to_end(key)
+            while len(_STATIC_FILE_CACHE) > _STATIC_FILE_CACHE_MAX:
+                _STATIC_FILE_CACHE.popitem(last=False)
+        return entry
+
+    def _file(self, path, cache_control="no-cache"):
         if not path.exists() or not path.is_file():
             self.send_error(404)
             return
-        body = path.read_bytes()
         mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        etag, raw, gz = self._static_payload(path, mime)
+        if_none_match = (self.headers.get("If-None-Match") or "").strip()
+        if if_none_match and (
+            if_none_match == "*"
+            or any(tag.strip().lstrip("W/") == etag.lstrip("W/") for tag in if_none_match.split(","))
+        ):
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            if gz is not None:
+                self.send_header("Vary", "Accept-Encoding")
+            self.end_headers()
+            return
+        use_gzip = gz is not None and self._accepts_gzip()
+        body = gz if use_gzip else raw
         self.send_response(200)
         self.send_header("Content-Type", f"{mime}; charset=utf-8" if mime.startswith("text/") else mime)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", cache_control)
+        if gz is not None:
+            self.send_header("Vary", "Accept-Encoding")
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
         self.end_headers()
         self.wfile.write(body)
 
     def do_POST(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin:
+            origin_host = (urlparse(origin).hostname or "").lower()
+            request_host = (urlparse(f"//{self.headers.get('Host') or ''}").hostname or "").lower()
+            if not origin_host or (request_host and origin_host != request_host):
+                self._json({"error": "허용되지 않은 요청 출처예요."}, 403)
+                return
         _observe_source_revision()
         parsed = urlparse(self.path)
         if not self._apply_rate_limit(parsed):
@@ -4016,6 +4112,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with MAP_GEOCODE_LOCK:
                 cached = MAP_GEOCODE_CACHE.get(address)
+                if cached is not None:
+                    MAP_GEOCODE_CACHE.move_to_end(address)
             if cached is not None:
                 self._json({"found": bool(cached), "coordinates": cached})
                 return
@@ -4029,9 +4127,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"found": False, "error": "주소를 지도 좌표로 바꾸지 못했어요."}, 502)
                 return
             with MAP_GEOCODE_LOCK:
-                if len(MAP_GEOCODE_CACHE) > 2000:
-                    MAP_GEOCODE_CACHE.clear()
                 MAP_GEOCODE_CACHE[address] = coordinates
+                MAP_GEOCODE_CACHE.move_to_end(address)
+                while len(MAP_GEOCODE_CACHE) > MAP_GEOCODE_CACHE_MAX:
+                    MAP_GEOCODE_CACHE.popitem(last=False)
             self._json({"found": bool(coordinates), "coordinates": coordinates})
             return
         if parsed.path == "/api/apartment-station-route":
@@ -4629,25 +4728,37 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 self.send_error(404)
                 return
-            self._file(asset_path)
+            static_cache = (
+                "public, max-age=3600"
+                if asset_name.startswith(("vendor/", "fonts/")) or asset_name == "html2pdf.bundle.min.js"
+                or asset_path.suffix.lower() in {".svg", ".png", ".woff2", ".woff"}
+                else "no-cache"
+            )
+            self._file(asset_path, cache_control=static_cache)
             return
         if parsed.path in ("/", "/real-estate-search.html"):
-            self._file(APP_HTML)
+            self._file(APP_HTML, cache_control="no-cache")
             return
         self.send_error(404)
 
 
+_LAST_MARKET_REVISION = None
+
+
 def _transaction_data_changed():
     """Invalidate derived scores; raw month caches are keyed by file identity."""
-    global MARKET_SNAPSHOTS_LOADED, _LAST_SOURCE_REVISION
+    global MARKET_SNAPSHOTS_LOADED, _LAST_SOURCE_REVISION, _LAST_MARKET_REVISION
     with _SOURCE_REVISION_LOCK:
-        molit_transactions._PRICE_BAND_MEMORY_CACHE.clear()
-        for name in ("_DISTRICT_MOMENTUM_CACHE", "_DISTRICT_ENTITY_SIGNALS_CACHE",
-                     "_DISTRICT_PEER_ENTITY_SIGNALS_CACHE", "_LEADER_SCOPE_ENTITY_SIGNALS_CACHE",
-                     "_ABSOLUTE_LEADER_CACHE"):
-            cache = getattr(momentum_signals, name, None)
-            if isinstance(cache, dict):
-                cache.clear()
+        market_revision = shared_data.market_revision()
+        if _LAST_MARKET_REVISION != market_revision:
+            _LAST_MARKET_REVISION = market_revision
+            molit_transactions._PRICE_BAND_MEMORY_CACHE.clear()
+            for name in ("_DISTRICT_MOMENTUM_CACHE", "_DISTRICT_ENTITY_SIGNALS_CACHE",
+                         "_DISTRICT_PEER_ENTITY_SIGNALS_CACHE", "_LEADER_SCOPE_ENTITY_SIGNALS_CACHE",
+                         "_ABSOLUTE_LEADER_CACHE"):
+                cache = getattr(momentum_signals, name, None)
+                if isinstance(cache, dict):
+                    cache.clear()
         with MARKET_SNAPSHOT_LOCK:
             MARKET_SNAPSHOTS_LOADED = False
             MARKET_SIGNAL_SNAPSHOTS.clear()

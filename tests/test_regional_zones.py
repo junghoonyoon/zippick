@@ -65,6 +65,22 @@ def test_planning_group_does_not_join_adjacent_lot_or_wrong_phase():
     assert not evidence.joint_project({}, row, entity)
 
 
+def test_existing_verified_membership_is_used_with_or_without_center(monkeypatch):
+    import redevelopment_planning_import as importer
+    import real_estate_search
+    path = collector.MASTER.parent / 'redevelopment_planning/haan4.json'
+    data = json.loads(path.read_text())
+    snapshot = importer.compile_snapshot(data)
+    entity = next(e for e in real_estate_search.APARTMENT_MASTER if e.get('apartmentId') == '41210100007468')
+    monkeypatch.setattr(evidence, 'for_apartment', lambda e, day: evidence.from_snapshot(e, day, snapshot))
+    for center in (None, {'latitude': 37.47, 'longitude': 126.88}):
+        result = development.for_apartment(entity, day=DAY, center=center)
+        assert result['rating']['stageLabel'] == '사업시행자 지정'
+        assert result['projects'][0]['matchMethod'] == 'verified_planning_membership'
+    assert not evidence.from_snapshot(entity, DAY, snapshot, stale=True).get('project')
+    assert not evidence.from_snapshot(dict(entity, jibun='650'), DAY, snapshot).get('project')
+
+
 def test_zone_only_does_not_enter_price_catalogue():
     import real_estate_search
     rows = development.zone_suggestions('둔산동크로바', '서구')

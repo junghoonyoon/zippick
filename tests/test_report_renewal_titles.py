@@ -967,3 +967,23 @@ assert.equal(standalone.split(expected).length,2);
 Object.assign(statutoryAssessment.preliminaryReview.verdict,{targetFar:200,referencePoints:1});
 assert.match(zippickPlanningHtml({planning},regulatory),/용적률 200%로 재건축하면.*약 3\.6% 줄어요/);
 ''', extra=['zippickFarBuildings', 'zippickFarHeadroomCard', 'zippickPlanningHtml'])
+
+
+def test_reconstruction_preview_reuses_verified_table_dates():
+    renewal_run(r"""
+const item = attach(oldApartment(), '재건축', '사업시행자지정');
+Object.assign(item.futureTransformation.ownDevelopment.projects[0], {
+  stageAsOf:'2025-05-29',
+  sourceUrl:'https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=611908',
+  stageHistory:[{stageLabel:'정비구역 지정',date:'2025-05-29',
+    sourceUrl:'https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=611908'}],
+});
+const dates = new Map(), done = new Set();
+const table = zippickReconstructionProgressHtml(item, null, done, false, dates);
+assert.equal(dates.get('designation'), '2025-05-29');
+assert.equal(dates.get('association'), '2025-05-29');
+const timeline = zippickReconstructionTimelineHtml(table, '사업시행자지정', '', '사업시행자 지정', done, false, dates);
+assert.match(timeline, /aria-current="step"[\s\S]*?<time class="zpr-renewal-track-date" datetime="2025-05-29">2025\.05\.29/);
+assert.match(table, /href="https:\/\/www\.eum\.go\.kr/);
+assert.match(table, /날짜 미확인/);
+""")

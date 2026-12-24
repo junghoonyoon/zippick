@@ -280,7 +280,7 @@ def revision():
     context_paths = [config.ROOT / 'data' / name for name in (
         'living_area_apartment_points.json', 'living_area_official_context.json',
         'living_area_reference_points.json', 'living_area_map_references.json',
-        'living_area_metro_catalog.json', 'planned_rail_metro.json', 'rail_station_mapping.json', 'rail_impact_policy.json',
+        'living_area_metro_catalog.json', 'living_area_reviewed_projects.json', 'planned_rail_metro.json', 'rail_station_mapping.json', 'rail_impact_policy.json',
         'project_official_links.json', 'living_area_seoul_snapshot.json',
         'capital_transport_plan_inventory.json', 'capital_transport_transfer_2026.json',
         'capital_transport_brt_2026.json', 'capital_transport_road_projects.json', 'redevelopment_zones.geojson',

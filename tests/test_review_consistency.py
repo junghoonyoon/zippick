@@ -27,7 +27,7 @@ def run_functions(names, script):
 
 def test_peer_enrichment_cannot_replace_selected_area_score_or_price():
     run_functions(["zpNum", "zippickTradeAreaScope", "zippickAreaContains", "zippickLatestTradeDetails",
-                   "zippickValuationMatchesTrade", "zippickReportAreaKey", "zippickRefreshReportLocation", "ensureZippickReportPeers"], """
+                   "zippickValuationMatchesTrade", "zippickReportAreaKey", "zippickRefreshReportLocation", "zippickReconstructionModel", "ensureZippickReportPeers"], """
       const score = {status:'ok',score:73};
       const item = {name:'잠실엘스',region:'송파구',displayAreaLabel:'전용 59.96㎡',
         locationScore:score,latestDealPriceEok:29.4,signals:{score:55}};
@@ -63,7 +63,7 @@ def test_chart_legend_and_card_compare_the_same_month_with_missing_trades():
 
 
 PRICE_FUNCTIONS = ['zpNum', 'zippickHasPriceComparison', 'zippickPriceSelectionTier',
-                   'zippickPricePeerLabel', 'zippickPriceHeading', 'zippickPriceGapSentence',
+                   'zippickPricePeerLabel', 'zippickPriceHeading', 'zippickPriceGapWording', 'zippickPriceGapSentence',
                    'zippickPriceAssessment', 'zippickPriceComparisonHtml', 'zippickPriceEvidenceHtml']
 PRICE_SETUP = r'''
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -197,7 +197,7 @@ def test_compact_peer_table_preserves_selection_metadata_and_unknowns():
       assert.match(html,/59㎡ 최근 6개월/);
       assert.match(html,/화곡동 · 500세대 · 2007년 준공 · 직선 850m · 최근 5건/);
       assert.match(html,/&lt;A&gt;/);assert.doesNotMatch(html,/<A>|59㎡㎡/);
-      assert.match(html,/최근 평균 가격은 강서구 단지 1곳과의 평소 가격 차이를 감안하면 비싸요/);
+      assert.match(html,/최근 평균 가격은 강서구 단지와의 평소 가격 차이를 감안하면 비싸요/);
       assert.match(html,/세대수가 이 단지의 30% 이상, 준공연도 차이 15년 이내/);
       assert.match(html,/강서구에서 세대수가 이 단지의 30% 이상, 준공연도 차이 15년 이내인 단지 중 최근 거래가 있는 1곳/);
       assert.doesNotMatch(html,/가까운 곳에 비교할 단지가 부족해 강서구로 넓혔어요/);

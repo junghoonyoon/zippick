@@ -19,7 +19,7 @@ class PaidReportTest(unittest.TestCase):
         html = (ROOT / '앱화면/real-estate-search.html').read_text()
         matrix = re.search(r'    const ZIPPICK_MATRIX = \[.*?\n    \];', html, re.S).group()
         names = ['zpNum', 'zippickMatrixVerdict', 'zippickPartialVerdict', 'zippickReconstructionModel',
-                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict',
+                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickPriceGapWording',
                  'zippickBandPriceEvidence', 'zippickPriceComparisonStars', 'zippickLatestTradeDetails', 'zippickTradeAreaScope',
                  'zippickAreaContains', 'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier',
                  'zippickValuationMatchesTrade', 'candidateSignalDataUnavailable', 'candidateSignalNumber',
@@ -168,7 +168,7 @@ let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
     def test_report_uses_matching_price_scenario_and_handles_missing_data(self):
         html = (ROOT / '앱화면/real-estate-search.html').read_text()
         names = ['zpNum', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
-                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickBandPriceEvidence',
+                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickPriceGapWording', 'zippickBandPriceEvidence',
                  'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
                  'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier', 'zippickValuationMatchesTrade',
                  'zippickDecisionHtml', 'zippickCommonDecisionHtml', 'zippickReportPeers',
@@ -234,14 +234,14 @@ assert.match(singleTrade,/<p class="zpr-head-price-evidence"><span class="zpr-pr
 const strongVerdict={...evaluate(item), price:'low', priceRatingCapped:true, priceDisagreement:false,
   tradeDrop:false, scores:{...evaluate(item).scores,price:4,property:5}};
 const singleInput={...strongVerdict,priceSource:'single_trade',scores:{...strongVerdict.scores,priceReference:true},
-  referencePriceSummary:'가격은 주변 비슷한 단지 평균보다 12.8% 낮아요. 최근 거래 1건 기준이라 참고해 주세요'};
+  referencePriceSummary:'가격은 주변 비슷한 단지 평균보다 많이 낮아요. 최근 거래가 적어 참고로만 봐 주세요'};
 const weightedSingle=zippickWeightedPurchaseVerdict(item,singleInput);
-assert.match(weightedSingle.insightHeadline,/^거주 여건은 좋아요[.] 가격은 주변 비슷한 단지 평균보다 12[.]8% 낮아요[.]$/);
+assert.match(weightedSingle.insightHeadline,/^거주 여건은 좋아요[.] 가격은 주변 비슷한 단지 평균보다 많이 낮아요[.]$/);
 assert.match(weightedSingle.purchaseAssessment.reason,/최근 거래가 1건/);
 assert.equal(weightedSingle.stars,3);
 assert.ok(weightedSingle.purchaseAssessment.score >= 75);
 const singleReport=zippickDecisionHtml(item,weightedSingle);
-assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+12[.]8% 낮아요[.]<\/h3>\s*<\/div>\s*<p class="zpr-head-price-evidence">/);
+assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+많이 낮아요[.]<\/h3>\s*<\/div>\s*<p class="zpr-head-price-evidence">/);
 assert.equal((singleReport.match(/최근 거래 1건 기준/g)||[]).length,1);
 const capped=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'usual_gap'});
 assert.match(capped.insightHeadline,/^거주 여건은 좋아요[.]/);

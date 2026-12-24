@@ -170,6 +170,30 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
+    def test_trend_reading_is_only_inside_expandable_chart_panel(self):
+        self.run_js(["candidateTrendExpandedContentHtml", "candidateTrendInsightHtml"], r"""
+          const assert=require('node:assert/strict');
+          const esc=String;
+          const sparklineSeries=item=>item.series || null;
+          const candidateTrendPanelHtml=(item,series)=>series?'<svg>chart</svg>':'';
+          const candidateTrendControlHtml=(item,opts)=>'<button>'+ (opts.expanded?'차트 접기':'차트보기')+'</button>';
+          const candidateMarketTemperature=()=>({label:'최근 6개월 상승 흐름이에요',
+            comparison:'지역보다 상승',note:'거래 근거'});
+          const waiting=candidateTrendInsightHtml({});
+          assert.match(waiting,/<button>차트보기<\/button>/);
+          assert.match(waiting,/data-sparkline hidden><\/div>/);
+          assert.doesNotMatch(waiting,/상승 흐름|지역보다 상승|거래 근거/);
+          const row={series:[1,2,3]};
+          const collapsed=candidateTrendInsightHtml(row);
+          const split=collapsed.indexOf('data-sparkline hidden>');
+          assert.ok(split>0);
+          assert.doesNotMatch(collapsed.slice(0,split),/상승 흐름|지역보다 상승|거래 근거|candidate-compact-icon/);
+          const expanded=candidateTrendInsightHtml(row,{trendExpanded:true});
+          assert.match(expanded,/<button>차트 접기<\/button>/);
+          assert.doesNotMatch(expanded,/data-sparkline hidden/);
+          assert.match(expanded,/data-sparkline>[\s\S]*최근 6개월 상승 흐름이에요[\s\S]*지역보다 상승[\s\S]*거래 근거[\s\S]*<svg>chart<\/svg>/);
+        """)
+
     def test_results_renderer_rejects_unfinished_and_failed_payloads(self):
         self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "renderBudgetCandidates"], """
           const assert=require('node:assert/strict');

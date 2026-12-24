@@ -16,6 +16,8 @@ import subprocess
 import time
 from urllib.request import Request, urlopen
 
+import process_runtime
+
 
 VERSION = "renewal-applicable-criteria-v1"
 ZONES = ("제1종전용주거지역", "제2종전용주거지역", "제1종일반주거지역",
@@ -108,10 +110,10 @@ def parse_document(raw, *, city, day):
 def fetch(url):
     # The system client uses the host's trusted certificate store. Keep TLS
     # verification enabled; bundled Python may not carry the host's CA chain.
-    raw = subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
-                          "--max-time", "25", "--user-agent",
-                          "Zippick/1.0 public-criteria-review", url],
-                         check=True, capture_output=True).stdout
+    raw = process_runtime.run(["curl", "--fail", "--silent", "--show-error", "--location",
+                             "--max-time", "25", "--user-agent",
+                             "Zippick/1.0 public-criteria-review", url],
+                            check=True, capture_output=True).stdout
     if len(raw) > 3_000_000:
         raise ValueError("response too large")
     return raw

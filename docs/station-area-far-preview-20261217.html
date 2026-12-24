@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>집픽 · 역세권 용적률 안내 시안</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:#191f28;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em}
+main{max-width:720px;margin:32px auto;padding:0 16px}
+header,.line,dl div,summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{color:#5a687a;font-size:14px}
+b,a,.label{color:#1b62cb}
+header b{font-size:21px}
+select{width:100%;margin:16px 0 20px;padding:0 14px;min-height:54px;background:white;color:#242e3f;font:inherit;font-weight:600;border:1px solid #ccd4df;border-radius:12px}
+article{padding:28px;background:#fff;border-radius:22px;box-shadow:0 3px 14px #33445508}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:25px}h2{font-size:21px;margin:7px 0 10px;line-height:1.45}
+h3{font-size:17px;margin-bottom:5px}
+small,footer{display:block;color:#5b687a;font-size:14px}
+.label{font-size:15px;font-weight:700}
+section{margin-top:20px;padding-top:20px;border-top:1px solid #e6ebf1}
+p,dt{color:#465263}
+.line{margin:15px 0;padding:14px 16px;background:#f1f6ff;border-radius:12px;color:#214672}
+.line strong{font-size:24px;color:#1559b8}
+summary{cursor:pointer;min-height:54px;font-weight:650;color:#35465d;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:8px;height:8px;margin-right:5px;border:solid #64758a;border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open] summary:after{transform:rotate(225deg)}
+details{margin-top:14px;border-top:1px solid #e6ebf1}
+dl div{padding:7px 0;align-items:baseline}
+dd{font-weight:670;font-variant-numeric:tabular-nums;text-align:right}
+details p{margin:10px 0;font-size:15px}
+a{display:inline-block;font-size:14px;text-underline-offset:4px;padding:7px 10px 7px 0}
+footer{margin:18px 2px}
+:focus-visible{outline:3px solid #3182f6;outline-offset:3px}
+@media(max-width:520px){main{margin:14px auto;padding:0 12px}article{padding:20px 17px}h1{font-size:23px}h2{font-size:19px}.line strong{font-size:22px}dl div{font-size:15px}.line{padding:12px}}
+</style>
+<main>
+<header><span><b>집픽</b>　단지 리포트 시안</span><span>2026.12.17</span></header>
+<select aria-label="보고 싶은 사례 선택">
+<option>은마아파트 · 특례와 인가 확인</option>
+<option>올림픽훼밀리타운 · 일반 완화 확인</option>
+<option>가상 단지 A · 면적 조건만 확인</option>
+<option>가상 단지 B · 역 거리만 확인</option>
+<option>가상 단지 C · 리모델링 추진</option>
+</select>
+<div aria-live="polite" id="view"></div>
+<footer>기획 검토용 화면입니다. 위에서 사례를 바꿔 보세요. 기존 리포트에서 설명이 추가되는 부분만 발췌했습니다. 실시간 조회 결과는 아닙니다.</footer>
+</main>
+<template>
+<article><h1>은마아파트</h1><small>서울 강남구 대치동 316</small>
+<section><div class="label">재건축</div>
+<h2>역세권 등 특례를 반영한 재건축 계획이 인가됐어요</h2>
+<div class="line"><span>사업시행인가 용적률</span><strong>331.52%</strong></div>
+<p>공공에 공급할 집도 포함돼 있어요. 더 짓는 만큼 내 분담금이 줄어드는지는 아직 알 수 없어요.</p>
+<details><summary>용적률 근거 보기</summary>
+<dl><div><dt>완화 전 법적상한</dt><dd>300%</dd></div>
+<div><dt>특례 반영 후 계획 상한</dt><dd>331.92%</dd></div>
+<div><dt>인가된 공공임대</dt><dd>909세대</dd></div>
+<div><dt>인가된 공공분양</dt><dd>195세대</dd></div></dl>
+<p>4월에 정한 상한보다 7월에 인가받은 설계가 0.40%p 낮아요. 공공주택 수는 전체 사업 기준이에요.</p>
+<small>도시정비법 제66조 제2항 · 강남구 고시</small>
+<a target="_blank" rel="noopener" href="https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202609290006/1.%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EA%B2%BD%EB%AF%B8%ED%95%9C%EB%B3%80%EA%B2%BD%29.pdf#page=8">4월 24일 정비계획 ↗</a>
+<a target="_blank" rel="noopener" href="https://www.gangnam.go.kr/notice/view.do?mid=ID05_040201&amp;not_ancmt_mgt_no=64348">7월 10일 인가 고시 ↗</a>
+</details></section>
+<section><h3>리모델링</h3><p>재건축에 적용된 특례로 리모델링 때 늘릴 수 있는 면적을 정할 수 없어요.</p></section></article>
+</template>
+<template>
+<article><h1>올림픽훼밀리타운</h1><small>서울 송파구 문정동 150</small>
+<section><div class="label">재건축</div><h2>공공주택 공급에 따른 완화가 계획에 담겼어요</h2>
+<div class="line"><span>계획상 법적상한</span><strong>297.5%</strong></div>
+<p>이 수치의 근거는 일반 재건축 규정이에요. 역세권 특례를 적용했다는 근거는 이 항목에서 확인되지 않아요.</p>
+<details><summary>용적률 근거 보기</summary>
+<p>공동주택을 짓는 땅에 적용하는 상한이에요. 실제 인가받을 설계는 달라질 수 있어요.</p>
+<small>도시정비법 제54조 · 서울시 제2026-567호</small>
+<a target="_blank" rel="noopener" href="https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11710TTC202610220006/%E2%98%85%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EA%B3%A0%EC%8B%9C%20%EC%A0%9C2026-567%ED%98%B8%29.pdf#page=28">10월 15일 정비계획 ↗</a>
+</details></section></article>
+</template>
+<template>
+<article><h1>가상 단지 A</h1><small>서울 · 지도 계산 예시</small>
+<section><div class="label">재건축</div><h2>지도상 면적 조건은 맞지만 특례 적용은 미정이에요</h2>
+<div class="line"><span>역세권에 든 정비구역 비율</span><strong>56%</strong></div>
+<p>이 구역에 용적률 완화를 적용한다는 공식 결정은 확인되지 않았어요.</p>
+<details><summary>면적 계산 근거 보기</summary>
+<dl><div><dt>승강장 경계에서 잰 거리 기준</dt><dd>250m</dd></div>
+<div><dt>정비구역 전체</dt><dd>20,000㎡</dd></div>
+<div><dt>거리 범위에 든 부분</dt><dd>11,200㎡</dd></div></dl>
+<p>정비구역의 절반 이상이 들어와야 해요. 사업 종류와 심의 결과도 따로 봐야 해요.</p>
+<a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinId=2001619" target="_blank" rel="noopener">서울시 정비 조례 제30조 ↗</a>
+</details></section></article>
+</template>
+<template>
+<article><h1>가상 단지 B</h1><small>서울 · 자료 부족 예시</small>
+<section><div class="label">재건축</div><h2>역은 가깝지만 특례 적용을 판단할 자료가 부족해요</h2>
+<p>단지에서 역까지의 직선거리만 확인됐어요. 정비구역이 어디까지인지 알 수 없어 역세권에 든 땅의 비율을 계산할 수 없어요.</p>
+<details><summary>어떤 자료가 필요한가요?</summary><p>구청의 정비구역 결정 도면과 역 승강장의 경계가 필요해요. 정비계획 고시에 완화 근거가 적혀 있다면 그 내용을 먼저 봐요.</p></details>
+</section></article>
+</template>
+<template>
+<article><h1>가상 단지 C</h1><small>서울 · 리모델링 조합 설립 예시</small>
+<section><div class="label">리모델링</div><h2>조합이 설립됐지만 증축 규모는 아직 알 수 없어요</h2>
+<p>역세권 재건축 특례로 이 집이 얼마나 넓어질지는 알 수 없어요. 증축 설계와 안전진단 결과가 필요해요.</p>
+<details><summary>리모델링 근거 보기</summary><p>기존 건물을 늘릴 때는 건물이 무게를 견딜 수 있는지 살펴요. 용적률 완화가 필요하면 별도 심의를 거쳐야 해요.</p>
+<a href="https://cleanup.seoul.go.kr/cleanup/view/remodeling.do" target="_blank" rel="noopener">서울시 리모델링 절차 ↗</a>
+</details></section></article>
+</template>
+<script>
+const pick=document.querySelector('select'), cases=document.querySelectorAll('template');
+function preview(){document.getElementById('view').replaceChildren(cases[pick.selectedIndex].content.cloneNode(true))}
+pick.addEventListener('change',preview);
+preview()
+</script>
+</html>

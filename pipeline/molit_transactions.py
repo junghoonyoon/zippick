@@ -12,6 +12,7 @@ import threading
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -62,11 +63,20 @@ _CIRCUIT_STATE = {
 }
 _PRICE_BAND_CACHE_LOCK = threading.Lock()
 _PRICE_BAND_SOURCE_SIGNATURE = None
-_PRICE_BAND_MEMORY_CACHE = {}
-_MONTH_MEMORY_CACHE = {}
-_MONTH_ADDRESS_INDEX = {}
-_MONTH_NAME_INDEX = {}
+_PRICE_BAND_MEMORY_CACHE = OrderedDict()
+_PRICE_BAND_MEMORY_CACHE_MAX = 2000
+_MONTH_MEMORY_CACHE = OrderedDict()
+_MONTH_MEMORY_CACHE_MAX = 2048
+_MONTH_ADDRESS_INDEX = OrderedDict()
+_MONTH_NAME_INDEX = OrderedDict()
 _MONTH_MEMORY_CACHE_LOCK = threading.Lock()
+
+
+def _lru_store(cache, key, value, max_size):
+    cache[key] = value
+    cache.move_to_end(key)
+    while len(cache) > max_size:
+        cache.popitem(last=False)
 # 여러 검색이 같은 지역·월을 동시에 요구해도 외부 API 호출은 한 번만
 # 실행한다. 고정된 스트라이프 잠금을 사용해 키별 잠금 사전이 무한히
 # 커지는 것을 피하면서 서로 다른 지역·월은 계속 병렬 처리한다.
@@ -302,7 +312,7 @@ def _read_cached_month_memory(
     )
     if cached is not None:
         with _MONTH_MEMORY_CACHE_LOCK:
-            _MONTH_MEMORY_CACHE[memory_key] = (time.time(), cached)
+            _lru_store(_MONTH_MEMORY_CACHE, memory_key, (time.time(), cached), _MONTH_MEMORY_CACHE_MAX)
     return cached
 
 
@@ -431,7 +441,7 @@ def _read_cached_price_band(cache_key):
             pass
         return False, None
     band = cached.get("band")
-    _PRICE_BAND_MEMORY_CACHE[memory_key] = (fetched_at, band)
+    _lru_store(_PRICE_BAND_MEMORY_CACHE, memory_key, (fetched_at, band), _PRICE_BAND_MEMORY_CACHE_MAX)
     return True, band
 
 
@@ -448,7 +458,7 @@ def _write_cached_price_band(cache_key, band):
         "band": band,
     }, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
-    _PRICE_BAND_MEMORY_CACHE[(str(PRICE_BAND_CACHE_DIR), cache_key)] = (fetched_at, band)
+    _lru_store(_PRICE_BAND_MEMORY_CACHE, (str(PRICE_BAND_CACHE_DIR), cache_key), (fetched_at, band), _PRICE_BAND_MEMORY_CACHE_MAX)
 
 
 def _xml_text(item, names):
@@ -688,7 +698,7 @@ def _fetch_month_singleflight(
     )
     if cached is not None:
         with _MONTH_MEMORY_CACHE_LOCK:
-            _MONTH_MEMORY_CACHE[memory_key] = (time.time(), cached)
+            _lru_store(_MONTH_MEMORY_CACHE, memory_key, (time.time(), cached), _MONTH_MEMORY_CACHE_MAX)
         return cached
     # 국토부 API의 순간 지연 때문에 이미 확보한 실거래 데이터까지 버리지 않는다.
     # 새 요청이 실패하거나 회로가 잠시 열린 경우에만 이 만료 캐시를 사용한다.
@@ -745,7 +755,7 @@ def _fetch_month_singleflight(
     )
     _mark_success(transaction_kind)
     with _MONTH_MEMORY_CACHE_LOCK:
-        _MONTH_MEMORY_CACHE[_month_memory_key(transaction_kind, lawd_cd, deal_ymd)] = (time.time(), items)
+        _lru_store(_MONTH_MEMORY_CACHE, _month_memory_key(transaction_kind, lawd_cd, deal_ymd), (time.time(), items), _MONTH_MEMORY_CACHE_MAX)
     return items
 
 
@@ -817,8 +827,9 @@ def _items_for_source_row(lawd_cd, deal_ymd, items, row, dong_only=False):
             for item in items:
                 key = (_legal_dong_leaf(item.get("legalDong")), apartment_identity.parcel_key(item.get("jibun")))
                 address_index.setdefault(key, []).append(item)
-            _MONTH_ADDRESS_INDEX[memory_key] = (items, address_index)
+            _lru_store(_MONTH_ADDRESS_INDEX, memory_key, (items, address_index), _MONTH_MEMORY_CACHE_MAX)
         else:
+            _MONTH_ADDRESS_INDEX.move_to_end(memory_key)
             address_index = cached_index[1]
     dong = _legal_dong_leaf(_source_legal_dong(row))
     jibun = apartment_identity.parcel_key(_source_jibun(row))
@@ -853,8 +864,9 @@ def _items_for_exact_names(lawd_cd, deal_ymd, items, names):
             name_index = {}
             for item in items:
                 name_index.setdefault(compact(item.get("apartment")), []).append(item)
-            _MONTH_NAME_INDEX[memory_key] = (items, name_index)
+            _lru_store(_MONTH_NAME_INDEX, memory_key, (items, name_index), _MONTH_MEMORY_CACHE_MAX)
         else:
+            _MONTH_NAME_INDEX.move_to_end(memory_key)
             name_index = cached_index[1]
     keys = {compact(value) for value in names if compact(value)}
     return [
@@ -1852,7 +1864,7 @@ def _matches_transaction(row, item, name, allow_relocated=False, transaction_law
     )
     if verified_name:
         return True
-    if str(row.get("단지고유번호") or "").startswith(("zippick:molit:", "zippick:presale:")):
+    if row.get("addressOnlySale") or str(row.get("단지고유번호") or "").startswith(("zippick:molit:", "zippick:presale:")):
         return False
     if row_jibun.endswith("가-"):
         # Temporary lots recur across unrelated projects and phases.

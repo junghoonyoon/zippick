@@ -1,13 +1,15 @@
-"""Use Luna to read shortlisted public news snippets for the resident survey."""
+"""Read shortlisted public news snippets for the resident survey."""
 import json
 import logging
 import os
+import sqlite3
 import threading
 import time
 
 import requests
 
 import config
+import openrouter_client
 
 LOG = logging.getLogger(__name__)
 MODEL = "gpt-6-luna"
@@ -45,9 +47,8 @@ def assess(subject, snippets):
     global _PAUSE
     if not snippets or not available() or time.monotonic() < _PAUSE:
         return {}
-    direct = os.environ.get("OPENAI_API_KEY")
-    endpoint = ("https://api.openai.com/v1" if direct else config.OPENROUTER_BASE_URL.rstrip("/"))
-    model = MODEL if direct else "openai/" + MODEL
+    direct = os.environ.get("OPENAI_API_KEY") if not config.OPENROUTER_API_KEY else None
+    model = MODEL if direct else os.getenv("OPENROUTER_RESIDENT_MODEL", "openai/" + MODEL)
     request = {
         "model": model,
         "messages": [{"role": "system", "content": INSTRUCTIONS}, {"role": "user", "content":
@@ -56,13 +57,17 @@ def assess(subject, snippets):
             {"name": "resident_proposal_candidates", "strict": True, "schema": SCHEMA}},
     }
     try:
-        response = requests.post(endpoint + "/chat/completions", json=request,
-                                 headers={"Authorization": f"Bearer {direct or config.OPENROUTER_API_KEY}"},
-                                 timeout=15)
-        response.raise_for_status()
-        rows = json.loads(response.json()["choices"][0]["message"]["content"])["items"]
+        if direct:
+            response = requests.post("https://api.openai.com/v1/chat/completions", json=request,
+                                     headers={"Authorization": f"Bearer {direct}"}, timeout=15)
+            response.raise_for_status()
+            data = response.json()
+        else:
+            data = openrouter_client.chat("resident_survey", **request, max_tokens=2048, timeout=15)
+        rows = json.loads(data["choices"][0]["message"]["content"])["items"]
         return {row["index"]: (row["classification"], row["quote"]) for row in rows}
-    except (requests.RequestException, TypeError, KeyError, IndexError, ValueError) as exc:
+    except (requests.RequestException, TypeError, KeyError, IndexError, ValueError, OSError,
+            openrouter_client.BudgetError, sqlite3.Error) as exc:
         with _LOCK:
             if time.monotonic() >= _PAUSE:
                 code = exc.response.status_code if isinstance(exc, requests.HTTPError) else type(exc).__name__

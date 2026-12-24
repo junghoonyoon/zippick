@@ -6,6 +6,7 @@ import time
 import requests
 
 import config
+import openrouter_client
 
 _client = None
 _working = None
@@ -149,29 +150,12 @@ def _generate_ollama(prompt):
 
 
 def _generate_openrouter(prompt):
-    if not config.OPENROUTER_API_KEY:
-        raise RuntimeError("OpenRouter API 키가 없어요.")
-    headers = {
-        "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
-        "Content-Type": "application/json",
-        "X-Title": config.OPENROUTER_TITLE,
-    }
-    if config.OPENROUTER_REFERER:
-        headers["HTTP-Referer"] = config.OPENROUTER_REFERER
-    response = requests.post(
-        f"{config.OPENROUTER_BASE_URL.rstrip('/')}/chat/completions",
-        headers=headers,
-        json={
-            "model": config.OPENROUTER_MODEL,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0,
-        },
-        timeout=config.OLLAMA_TIMEOUT_SECONDS,
+    data = openrouter_client.chat(
+        "youtube", model=config.OPENROUTER_MODEL,
+        messages=[{"role": "user", "content": prompt}], temperature=0,
+        timeout=config.OLLAMA_TIMEOUT_SECONDS, max_tokens=2048,
     )
-    response.raise_for_status()
-    text = ((response.json().get("choices") or [{}])[0].get("message") or {}).get("content", "")
-    if not text.strip():
-        raise RuntimeError("OpenRouter가 빈 응답을 반환했어요.")
+    text = data["choices"][0]["message"]["content"]
     _extract_json(text)
     return text
 

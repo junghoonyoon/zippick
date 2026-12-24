@@ -184,6 +184,8 @@ _COMPACT_RE = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]")
 # MOLIT sale records and the complex register agree on these exact parcels.
 # Use the transaction names to preserve their complex numbers in report links.
 PUBLIC_BRAND_SALE_NAMES = {
+    ("28140120132328", "2814010700103420000"): "동산휴먼시아1단지",
+    ("41150120382762", "4115010700107580000"): "민락노블랜드9단지",
     ("41117100006112", "4111710500109720002"): "벽적골주공휴먼시아8단지",
     ("41117100006126", "4111710500109640005"): "신나무실휴먼시아5단지",
 }
@@ -446,8 +448,22 @@ def _local_apartment_aliases(row, names):
     return aliases
 
 
+# Numeric filing names are not usable by themselves. Keep the register id
+# and raw public name, and only display the verified legal dong + parcel.
+_ADDRESS_ONLY_SALES = {
+    ("11530100604293", "1153010200107520019"): ("구로동", "752-19", "(752-19)"),
+    ("11530100604512", "1153010200108060062"): ("구로동", "806-62", "(806-62)"),
+    ("11530112048466", "1153010200108070041"): ("구로동", "807-41", "807-41"),
+    ("41310100449152", "4131010500106250000"): ("수택동", "625", "(625-0)"),
+}
+
+
 def apartment_source_rows():
-    return leader_trade_links.catalogue_rows(APARTMENT_CSV_PATHS, compact)
+    for row in leader_trade_links.catalogue_rows(APARTMENT_CSV_PATHS, compact):
+        site = _ADDRESS_ONLY_SALES.get((row.get("단지고유번호"), row.get("필지고유번호")))
+        if site and site == (row.get("법정동") or row.get("읍면동"), row.get("지번"), row.get("대표단지명")):
+            row = {**row, "대표단지명": f"{site[0]} {site[1]}", "거래명": site[2], "addressOnlySale": True}
+        yield row
 
 
 def _load_apartment_csv_entities(limit=None):

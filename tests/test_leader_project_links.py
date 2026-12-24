@@ -14,7 +14,7 @@ import real_estate_search as search
 def test_project_ids_resolve_one_source_with_exact_name_and_address():
     projects = list(links.read_rows(links.PROJECTS))
     ids = {r["단지고유번호"] for r in projects}
-    assert len(ids) == len(projects) == 87
+    assert len(ids) == len(projects) == 112
     counts = Counter(e.get("apartmentId") for e in search.APARTMENT_MASTER)
     for row in projects:
         key = row["단지고유번호"]
@@ -74,6 +74,8 @@ def test_verified_coordinates_need_matching_id_dong_and_parcel(monkeypatch):
 
 def test_current_filing_names_use_only_the_reviewed_id_lot_and_feed():
     for uid, name, dong, lot in (
+        ("11260100618565", "대성유니트", "신내동", "803"),
+        ("11380120131731", "은평뉴타운 제각말 푸르지오(5-2단지)", "진관동", "155"),
         ("41135120423964", "힐스테이트판교엘포레4단지", "대장동", "634"),
         ("41135120427893", "힐스테이트판교엘포레6단지", "대장동", "595"),
         ("41590120374118", "동탄역자이", "영천동", "892"),
@@ -91,3 +93,47 @@ def test_current_filing_names_use_only_the_reviewed_id_lot_and_feed():
         for change in (dict(jibun="694"), dict(legalDong="다른동"), dict(transactionKind="presale"),
                        dict(apartment=name + "2차")):
             assert not sales._matches_transaction(alias, {**trade, **change}, entity["name"])
+
+
+def test_jangwi_filings_keep_phases_separate_even_on_the_same_site():
+    projects = [r for r in links.read_rows(links.PROJECTS) if r["대표단지명"].startswith("장위자이레디언트")]
+    assert len(projects) == 4
+    for phase in ["1단지", "2단지", "3단지", "4단지", "5단지", ""]:
+        name = f"장위자이레디언트({phase})" if phase else "장위자이 레디언트"
+        item = dict(apartment=name, legalDong="장위동", jibun="62-1", transactionKind="presale")
+        owners = []
+        for project in projects:
+            e = search.CATALOGUE_BY_ID[project["단지고유번호"]]
+            if any(sales._matches_transaction(r, item, e["name"]) for r in sales.source_rows_for_entity(e)):
+                owners.append(e["name"])
+        assert owners == ([name] if phase in ("1단지", "2단지", "3단지", "4단지") else [])
+
+
+def test_numeric_sales_use_the_original_register_and_exact_address():
+    for uid, lot, label in [("11530100604293", "752-19", "(752-19)"),
+                            ("11530100604512", "806-62", "(806-62)"),
+                            ("11530112048466", "807-41", "807-41"),
+                            ("41310100449152", "625", "(625-0)")]:
+        e = search.CATALOGUE_BY_ID[uid]
+        assert e["name"] == e["legalDong"] + " " + lot
+        source, = sales.source_rows_for_entity(e)
+        item = dict(apartment=label, legalDong=e["legalDong"], jibun=lot, transactionKind="apartment")
+        assert sales._matches_transaction(source, item, e["name"])
+        for bad in [dict(apartment=label + "동"), dict(jibun=lot + "-1"), dict(legalDong="다른동")]:
+            assert not sales._matches_transaction(source, {**item, **bad}, e["name"])
+
+
+def test_incheon_planned_projects_have_queryable_codes():
+    for name, code in (("인천가정2 B2블록 공공분양", "28275"), ("검단아테라자이", "28290")):
+        home, = [e for e in search.APARTMENT_MASTER if e["name"] == name]
+        source, = sales.source_rows_for_entity(home)
+        assert sales._row_lawd_cd(source) == home["lawdCd"] == code
+
+
+def test_juan_renamed_filing_stays_on_the_same_registered_parcel():
+    entity = search.CATALOGUE_BY_ID["zippick:molit:28177:16091d6365281e7a"]
+    source, = sales.source_rows_for_entity(entity)
+    for name in ("주안극동스타클래스더로얄", "주안극동클래스더로얄"):
+        trade = dict(apartment=name, legalDong="주안동", jibun="1696", transactionKind="apartment")
+        assert sales._matches_transaction(source, trade, entity["name"])
+        assert not sales._matches_transaction(source, dict(trade, jibun="1697"), entity["name"])

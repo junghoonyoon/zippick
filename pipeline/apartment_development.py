@@ -20,6 +20,7 @@ PATH = config.ROOT / 'data/apartment_development_sources.json'
 STAGE_UPDATES = config.ROOT / 'data/apartment_development_stage_updates.json'
 NOTICES_PATH = config.ROOT / 'data/apartment_development_notices.json'
 RECONSTRUCTION_HISTORY_PATH = config.ROOT / 'data/apartment_reconstruction_stage_history.json'
+MUNICIPAL_STAGE_DATES = config.ROOT / 'data/apartment_municipal_stage_dates.json'
 POLICY = config.ROOT / 'data/apartment_development_policy.json'
 REGIONAL_ZONES = config.ROOT / 'data/regional_zones.json'
 BUNDANG_ZONES = config.ROOT / 'data/bundang_zones.json'
@@ -209,11 +210,35 @@ def policy():
 def revision():
     import regional_reconstruction_plans
     import reconstruction_advisory
-    paths = [REGIONAL_ZONES, BUNDANG_ZONES, reconstruction_advisory.PATH, PATH, STAGE_UPDATES, NOTICES_PATH, RECONSTRUCTION_HISTORY_PATH, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
+    paths = [REGIONAL_ZONES, BUNDANG_ZONES, reconstruction_advisory.PATH, PATH, STAGE_UPDATES, NOTICES_PATH, RECONSTRUCTION_HISTORY_PATH, MUNICIPAL_STAGE_DATES, POLICY, config.ROOT/'data/living_area_metro_catalog.json',
              config.ROOT/'data/redevelopment_zones.geojson', config.ROOT/'data/map_zone_stage_codes.json',
              config.ROOT/'data/redevelopment_occupancy_overrides.json',
              config.ROOT/'data/living_area_apartment_points.json']
     return (renewal_notices.revision(), *zone_evidence.planning.revision(), *(p.stat().st_mtime_ns if p.exists() else None for p in paths))
+
+
+@lru_cache(maxsize=2)
+def _municipal_stage_dates(stamp):
+    data = json.loads(MUNICIPAL_STAGE_DATES.read_text()) if stamp else {}
+    by_parcel = defaultdict(list)
+    for row in data.get('gyeonggi', []):
+        by_parcel[(row['district'], row['legalDong'], row['jibun'])].append(row)
+    return {**data.get('nowon', {}), **data.get('incheon', {})}, by_parcel
+
+
+def _dated_municipal_events(row):
+    stamp = MUNICIPAL_STAGE_DATES.stat().st_mtime_ns if MUNICIPAL_STAGE_DATES.exists() else 0
+    direct, gyeonggi = _municipal_stage_dates(stamp)
+    if row.get('sourceId') in ('nowon-business', 'incheon-small-renewal-202609'):
+        found = direct.get(row['id']) or {}
+        return found.get('events', []) if found.get('sourceUrl') == row.get('sourceUrl') else []
+    if row.get('sourceId') == 'gg-quarter' and row.get('province') == '경기도':
+        peers = gyeonggi.get((row['district'], row['legalDong'], row['jibun']), [])
+        names = name_keys(row['name'], row['legalDong'])
+        exact = [peer for peer in peers if names & name_keys(peer['name'], row['legalDong'])]
+        if len(exact) == 1:
+            return exact[0]['stageHistory']
+    return []
 
 
 @lru_cache(maxsize=2)
@@ -590,7 +615,8 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
             for group in address_groups)
         if not name_match and not group_match:
             continue
-        if not address_match:
+        shared_block = not address_match and name_match and zone_evidence.joint_project(evidence, row, entity)
+        if not address_match and not shared_block:
             # A different representative lot is accepted only for a containing,
             # named joint boundary. A same-name neighbour is never enough.
             linked = [b for b in matched_boundaries if b['containsSubject'] and b['keys'] & row['keys']]
@@ -598,8 +624,13 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
                 result['unresolvedProjects'].append({k:row.get(k) for k in ('id','name','address','stageLabel','sourceUrl')})
                 continue
         matches.append({**row, 'matchMethod':row['siteIdentityProof']['method'] if site_match else 'official_inventory_city_name_households_year' if inventory_match else 'exact_district_dong_parcel_and_name' if name_match and address_match
-                        else 'joint_name_and_containing_boundary', 'matchedSubjectApartmentId':apartment_id})
+                        else 'verified_joint_parcels' if shared_block else 'joint_name_and_containing_boundary', 'matchedSubjectApartmentId':apartment_id})
     matches += matched_boundaries
+    notice = zone_evidence.designation(evidence, apartment_id)
+    if notice and not any(terminal(r.get('stageLabel')) or
+                          (stage_rating(r.get('stageLabel'), project_kind(r)) or {}).get('points', 0) > 3
+                          for r in matches):
+        matches.append(notice)
     special_project = _special_reconstruction_project(zone, apartment_id)
     if special_project and not any(
             terminal(row.get('stageLabel')) or
@@ -631,6 +662,7 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
     selected = [row for row in selected if str(row.get('sourceDate') or row.get('checkedAt') or '') == latest]
     unique = {row['id']:row for row in selected}
     selected = select_current_projects(list(unique.values()))
+    planning_project = evidence.get('project') or {}
     evidence = [{k:row.get(k) for k in ('id','name','address','stageLabel','sourceUrl','sourceDate','checkedAt','sourcePriority')}
                 for row in matches]
     # A newer municipal notice can supply the current stage while the official
@@ -642,7 +674,17 @@ def for_apartment(entity, *, day=None, center=None, registry=None):
     for row in selected:
         public = {k:v for k,v in row.items() if k not in ('keys','geometry','point')}
         if project_kind(row) == 'reconstruction':
-            history_events = list(row.get('stageHistory') or [])
+            history_events = [*(row.get('stageHistory') or []), *_dated_municipal_events(row)]
+            verified = planning_project
+            if (row.get('id') == verified.get('projectId') or row.get('sourceUrl') in
+                    {source.get('url') for source in verified.get('sources', [])}):
+                history_events.extend(verified.get('stageHistory') or [])
+                for source in verified.get('sources', []):
+                    title = re.sub(r'\s+', '', source['title'])
+                    if (source.get('verified') and '정비구역지정' in title
+                            and not re.search('변경|취소|해제|공람|지정안', title)):
+                        history_events.append(dict(stageLabel='정비구역 지정', date=source['announcedAt'],
+                                                   sourceUrl=source['url']))
             if (row.get('sourceId') == 'verified-official-stage' and date(row.get('sourceDate'))
                     and re.search('인가$|승인$|정비구역지정$|사업시행자지정', compact(row.get('stageLabel')))):
                 history_events.append(dict(stageLabel=row['stageLabel'], date=row['sourceDate'], sourceUrl=row['sourceUrl']))

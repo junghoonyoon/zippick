@@ -29,6 +29,7 @@ import threading
 import datetime
 import re
 import statistics
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 import apartment_identity
@@ -79,7 +80,25 @@ OUTLIER_MIN_BAND_DEALS = 5  # 이 미만 표본의 밴드는 정상 거래 오�
 OUTLIER_LOCAL_WINDOW_MONTHS = 3
 _DISTRICT_BENCHMARK_LIMIT = 12
 _DISTRICT_BENCHMARK_MIN = 3
-_DISTRICT_MOMENTUM_CACHE = {}
+_SIGNAL_CACHE_LOCK = threading.Lock()
+_SIGNAL_CACHE_MAX = 256
+_DISTRICT_MOMENTUM_CACHE = OrderedDict()
+
+
+def _signal_cache_get(cache, key):
+    with _SIGNAL_CACHE_LOCK:
+        value = cache.get(key)
+        if value is not None:
+            cache[key] = cache.pop(key)
+        return value
+
+
+def _signal_cache_set(cache, key, value, max_size=_SIGNAL_CACHE_MAX):
+    with _SIGNAL_CACHE_LOCK:
+        cache.pop(key, None)
+        cache[key] = value
+        while len(cache) > max_size:
+            cache.pop(next(iter(cache)))
 LEADER_FORMULA_VERSION = 10
 LEADER_MIN_HOUSEHOLDS = 300
 LEADER_MIN_ANNUAL_DEALS = 6
@@ -132,7 +151,7 @@ _SCOPE_EXECUTOR = ThreadPoolExecutor(
     max_workers=config.MOMENTUM_SCOPE_MAX_WORKERS,
     thread_name_prefix="momentum-scope",
 )
-_LEADER_SCOPE_ENTITY_SIGNALS_CACHE = {}
+_LEADER_SCOPE_ENTITY_SIGNALS_CACHE = OrderedDict()
 
 SIGNAL_NOTE = (
     "최근 시장 신호는 국토부 실거래가 기반 최근 6개월 같은 평형대 가격 변화·"
@@ -686,8 +705,8 @@ def _district_leader_index():
     return _DISTRICT_LEADER_INDEX
 
 
-_DISTRICT_ENTITY_SIGNALS_CACHE = {}
-_DISTRICT_PEER_ENTITY_SIGNALS_CACHE = {}
+_DISTRICT_ENTITY_SIGNALS_CACHE = OrderedDict()
+_DISTRICT_PEER_ENTITY_SIGNALS_CACHE = OrderedDict()
 
 
 def _soft_region_key(value):
@@ -720,8 +739,9 @@ def _district_entity_signals(region, province=""):
     if not region_key:
         return []
     cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.market_revision())
-    if cache_key in _DISTRICT_ENTITY_SIGNALS_CACHE:
-        return _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key]
+    cached = _signal_cache_get(_DISTRICT_ENTITY_SIGNALS_CACHE, cache_key)
+    if cached is not None:
+        return cached
     pairs = []
     monthly_cache = {}
     entities = _one_district_province(_district_leader_index().get(region_key, []), region, province)
@@ -735,7 +755,7 @@ def _district_entity_signals(region, province=""):
         except Exception:
             continue
         pairs.append((entity, signals))
-    _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key] = pairs
+    _signal_cache_set(_DISTRICT_ENTITY_SIGNALS_CACHE, cache_key, pairs)
     return pairs
 
 
@@ -747,8 +767,9 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
         return _district_entity_signals(region, province)
     cache_key = (province, region, target, candidate_limit, id(real_estate_search.APARTMENT_MASTER),
                  shared_data.market_revision())
-    if cache_key in _DISTRICT_PEER_ENTITY_SIGNALS_CACHE:
-        return _DISTRICT_PEER_ENTITY_SIGNALS_CACHE[cache_key]
+    cached = _signal_cache_get(_DISTRICT_PEER_ENTITY_SIGNALS_CACHE, cache_key)
+    if cached is not None:
+        return cached
 
     entities = _one_district_province(_district_leader_index().get(region_key, []), region, province)
     entities = sorted(
@@ -771,7 +792,7 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
         except Exception:
             continue
         pairs.append((entity, signals))
-    _DISTRICT_PEER_ENTITY_SIGNALS_CACHE[cache_key] = pairs
+    _signal_cache_set(_DISTRICT_PEER_ENTITY_SIGNALS_CACHE, cache_key, pairs)
     return pairs
 
 
@@ -786,8 +807,9 @@ def _district_benchmark(region, province=""):
     if not region_key:
         return {"momentumPct": None, "count": 0}
     cache_key = (province, region, id(real_estate_search.APARTMENT_MASTER), shared_data.market_revision())
-    if cache_key in _DISTRICT_MOMENTUM_CACHE:
-        return _DISTRICT_MOMENTUM_CACHE[cache_key]
+    cached = _signal_cache_get(_DISTRICT_MOMENTUM_CACHE, cache_key)
+    if cached is not None:
+        return cached
     momentums = [
         signals["momentumPct"]
         for _entity, signals in _district_entity_signals(region, province)
@@ -797,7 +819,7 @@ def _district_benchmark(region, province=""):
         "momentumPct": round(statistics.median(momentums), 1) if len(momentums) >= _DISTRICT_BENCHMARK_MIN else None,
         "count": len(momentums),
     }
-    _DISTRICT_MOMENTUM_CACHE[cache_key] = benchmark
+    _signal_cache_set(_DISTRICT_MOMENTUM_CACHE, cache_key, benchmark)
     return benchmark
 
 
@@ -1066,8 +1088,9 @@ def _leader_scope_entity_signals(region, legal_dong):
         return _district_entity_signals(region)
     scope_key = (region_key, legal_dong_key)
     cache_key = (region_key, legal_dong_key, shared_data.market_revision())
-    if cache_key in _LEADER_SCOPE_ENTITY_SIGNALS_CACHE:
-        return _LEADER_SCOPE_ENTITY_SIGNALS_CACHE[cache_key]
+    cached = _signal_cache_get(_LEADER_SCOPE_ENTITY_SIGNALS_CACHE, cache_key)
+    if cached is not None:
+        return cached
     pairs = []
     for entity in _leader_scope_index().get(scope_key, []):
         try:
@@ -1079,7 +1102,7 @@ def _leader_scope_entity_signals(region, legal_dong):
         except Exception:
             signals = {"status": "error", "dealCount": 0}
         pairs.append((entity, signals))
-    _LEADER_SCOPE_ENTITY_SIGNALS_CACHE[cache_key] = pairs
+    _signal_cache_set(_LEADER_SCOPE_ENTITY_SIGNALS_CACHE, cache_key, pairs)
     return pairs
 
 

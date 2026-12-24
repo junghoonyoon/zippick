@@ -191,3 +191,15 @@ def test_shared_snapshot_validates_regional_counts_before_publication(source):
     path.write_text(json.dumps(data,ensure_ascii=False))
     with pytest.raises(shared_data.SharedDataError,match='정비계획 전체 건수'):
         shared_data._validate_snapshot(source,{plans.FILE:[path.stat().st_size,2]})
+
+
+def test_published_stage_dates_exclude_forecast_and_change_columns():
+    import datetime as dt
+    from reconstruction_stage_dates import gyeonggi_events, nowon_events
+    cutoff = dt.date(2026, 9, 30)
+    rows = gyeonggi_events(
+        {1:'정비구역 지정 예정일', 2:'정비구역지정', 3:'정비구역지정', 4:'추진위\n승인\n(최초)'},
+        {2:'최초',3:'변경'}, {1:'2024.01.01',2:'2025.05.29',3:'2026.06.01',4:'2026.10.01'}, cutoff, 'https://www.gg.go.kr/')
+    assert [(row['stageLabel'], row['date']) for row in rows] == [('정비구역지정','2025-05-29')]
+    assert nowon_events('<ul id="stepItems"><p>정비구역 지정<span class="redevelop-progress-date">2026.05.28.</span></ul>',
+                        cutoff, 'https://www.nowon.kr/')[0]['date'] == '2026-05-28'

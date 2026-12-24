@@ -447,6 +447,7 @@ def spatial(center,projects,day, *, bbox=None, include_routes=True):
     return {'zones':zones,'routes':routes,'zoneCoverage':map_zone_policy.coverage()}
 
 
+REVIEWED_PROJECTS = config.ROOT / 'data/living_area_reviewed_projects.json'
 BUNDANG_RADIUS_METERS = 2000
 PLAN_PARCELS = config.ROOT / 'data/renewal_plan_parcels.json'
 
@@ -744,6 +745,27 @@ def bundang_renewal_plan(identity, center, day):
                         source_url=data['report'] + '#page=133')
 
 
+def reviewed_neighbors(identity, candidates, day):
+    """One point per combined zone. An appointed trustee is not plan approval."""
+    from living_area_context import read
+    rows = [row for row in read(REVIEWED_PROJECTS)
+            if row['province'] == identity.get('province') and active(row, day)]
+    if not rows:
+        return
+    known = {(p.get('region'), p.get('legalDong'), str(p.get('jibun')))
+             for p in candidates if p.get('projectType') == 'reconstruction' and active(p, day)}
+    subject = (identity.get('district'), identity.get('legalDong'), str(identity.get('jibun')))
+    for row in rows:
+        lots = {(row['region'], row['legalDong'], lot) for lot in row['memberLots']}
+        if subject in lots or known.intersection(lots):
+            continue
+        anchor = dict(row['anchor'], province=row['province'], district=row['region'],
+                      legalDong=row['legalDong'], jibun=row['jibun'])
+        point = shared_station_center(anchor, day)
+        if point:
+            yield {k:v for k,v in row.items() if k not in ('anchor', 'memberLots')} | {'point': point}
+
+
 def attach(result,identity,day):
     if not supported(identity) or not OUT.exists():
         center = (result.get('center') or result.get('mapCenter') or center_for(identity, day)
@@ -782,6 +804,7 @@ def attach(result,identity,day):
     candidates=[p for p in bundle['projects'] if p['id'] not in {x['id'] for x in existing}
                 and (p.get('region'),p.get('legalDong'),p.get('jibun')) not in curated_keys]
     candidates+=existing
+    candidates.extend(reviewed_neighbors(identity, candidates, day))
     candidates=[p for p in candidates if p['id'] not in retired
                 and p.get('stage')!='completed' and not redevelopment_occupancy.completed_stage(p.get('stageLabel'))
                 and not redevelopment_occupancy.project_evidence(p)]

@@ -1,5 +1,6 @@
 import sys
 import unittest
+from collections import OrderedDict
 from pathlib import Path
 from unittest import mock
 
@@ -616,7 +617,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         with mock.patch.object(
             search_server,
             "APARTMENT_LEADER_CONTEXT_CACHE",
-            {},
+            OrderedDict(),
         ), mock.patch.object(
             search_server.budget_candidates,
             "resolve_apartment_identity",
@@ -669,7 +670,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         with mock.patch.object(
             search_server,
             "APARTMENT_LEADER_CONTEXT_CACHE",
-            {},
+            OrderedDict(),
         ), mock.patch.object(
             search_server.budget_candidates,
             "resolve_apartment_identity",

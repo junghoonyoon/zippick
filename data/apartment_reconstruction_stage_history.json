@@ -3,13 +3,49 @@
   "projects": {
     "cleanup:BLH5293": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=BLH5293",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000731F45&bsnsPk=11530-900000731",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-02-12",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "79b305c873cfb253c13340bf0ee582c327c88e4aa5410fd7ea73c8afa2f8ea41"
+    },
+    "cleanup:BulgwangMiseong": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=BulgwangMiseong",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=380900001416s36&bsnsPk=11380-900001416",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-05-19",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "3a5b5eed900ddbe1e09d15c2da63d2fee3f1911292239ed1e15ff109f5c13e69"
+    },
+    "cleanup:Changdong18": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=Changdong18",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=320900001542L57&bsnsPk=11320-900001542",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-07-29",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "8bb01dad1cbf3cce83d1af0635ec597105ea50d8d84f98d5a443c0fba6dfa4f3"
     },
     "cleanup:Cheongsol": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=Cheongsol",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "no_records",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=680900001600u24&bsnsPk=11680-900001600",
       "events": [],
@@ -55,25 +91,197 @@
     },
     "cleanup:HK58c6H3": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=HK58c6H3",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
     "cleanup:JYHY2024": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=JYHY2024",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215900001270s44&bsnsPk=11215-900001270",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2024-05-30",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-10-30",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "3ce0141f4d479d35559b731ea89c776e06f13d89533f9533ce75b0d288294418"
+    },
+    "cleanup:P2osCmVQ": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=P2osCmVQ",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=170100005005K76&bsnsPk=11170-100005005",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2003-05-10",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2020-05-29",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "1aca575febafb4057895644cd617f1261a15379fb2d0ce9611e3d016602edd54"
+    },
+    "cleanup:Q1qk5nF6": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=Q1qk5nF6",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710100002006X76&bsnsPk=11710-100002006",
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2006-03-20",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "안전진단",
+          "date": "2011-07-05",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2015-12-17",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2006-10-04",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-06-11",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "2a7706c679f6df978fe8a0ab0c370fbcabd29736ce9b4b6c1114d31445eda275"
+    },
+    "cleanup:Tw2w7Iwv": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=Tw2w7Iwv",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000108s28&bsnsPk=11710-900000108",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2015-05-06",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2017-07-06",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-12-07",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2018-04-02",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2023-08-31",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2025-12-31",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "f644e3c6a5e9917442f4ca742016b94e657252bfcdb401c52a12f10dc04b2603"
+    },
+    "cleanup:Uty8d5WM": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=Uty8d5WM",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=200900000046b55&bsnsPk=11200-900000046",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2011-11-29",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2017-09-26",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2020-05-18",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "71d9562c25a3ce281bf322ff10049c2cccc6419bd5617ab8006c4e892e8c4e0f"
+    },
+    "cleanup:VDv18hVZ": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=VDv18hVZ",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=170100005010j77&bsnsPk=11170-100005010",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2006-04-10",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2008-12-10",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "54d7b442f2eeb09149a4a254e9127e4c0b90e66f4c1005b713aef6681fec7c93"
     },
     "cleanup:XQq5uTwf": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=XQq5uTwf",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
+    "cleanup:YPshindongaapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=YPshindongaapt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560100003000k60&bsnsPk=11560-100003000",
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2017-07-06",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-04-23",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-08",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "791dde3b62b3f43bb6ea06fe3b8c8b00a835acd59e63b109440d322b67e94274"
+    },
     "cleanup:YQmcxT8c": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=YQmcxT8c",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
@@ -196,29 +404,95 @@
       ],
       "sha256": "6150e296328f48c22693e5e25757b079bf0e12788fbf40a4f4e5a4a245eeecb8"
     },
+    "cleanup:bangbae-samho": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=bangbae-samho",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000725z39&bsnsPk=11650-900000725",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2021-10-19",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "9f2e0285921da1114620c83efef25b417ec81e09221b9192adcd27ddb9476da7"
+    },
+    "cleanup:bangbaesinsamho": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=bangbaesinsamho",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000130Y69&bsnsPk=11650-900000130",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2016-09-08",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2004-05-14",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-03-15",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "a3097db0f23f5b910a9f502288907320c4800a28957e8c6721124468c09b6d41"
+    },
     "cleanup:banghwa3": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=banghwa3",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unrecognized_official_history"
     },
     "cleanup:banghwa5recons": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=banghwa5recons",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unrecognized_official_history"
     },
     "cleanup:banghwa6": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=banghwa6",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unrecognized_official_history"
     },
     "cleanup:bogwang": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=bogwang",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000630b81&bsnsPk=11530-900000630",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2016-03-31",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2017-05-02",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-04-28",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2023-03-10",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2026-06-11",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "2b3d248978764c4c49d650064c93bc1e827d12c42f93f97ca23e5daebdf9e31e"
     },
     "cleanup:bokwang": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=bokwang",
@@ -292,9 +566,23 @@
       ],
       "sha256": "b6e0c6758a2913171a9cf29050739478a31a789055f54d63ddbf4ba831771c10"
     },
+    "cleanup:changdong04": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=changdong04",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=320900001587q74&bsnsPk=11320-900001587",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-09-14",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "8373478a70e46e7dc7a0c4cd5c043a2ceec738c3be3401dd506d869e1925a312"
+    },
     "cleanup:cheonghak": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=cheonghak",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
@@ -400,6 +688,69 @@
       ],
       "sha256": "1075fea81944adf4bde8b31ccffbe5b8413277f123c38e5e0ea9d7b0f8fa9945"
     },
+    "cleanup:daegyo": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=daegyo",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001016D39&bsnsPk=11560-900001016",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2017-06-26",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2023-02-27",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2024-01-26",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2025-08-28",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2026-05-19",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "1f57827904908f4c0e4cadf4cbab609d796e7021d4f81e91ed1b0e2aeafb6946"
+    },
+    "cleanup:daelim": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=daelim",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000854k71&bsnsPk=11710-900000854",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2017-10-31",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2021-10-07",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2022-04-08",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-02-09",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "17f37ceda847701e5ed3604b47e4a0703070cc0016add057ddf83beb31e0e6aa"
+    },
     "cleanup:dam877": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dam877",
       "checkedAt": "2026-11-21",
@@ -416,7 +767,7 @@
     },
     "cleanup:dogokhd": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dogokhd",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "no_records",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=680900001601u81&bsnsPk=11680-900001601",
       "events": [],
@@ -505,23 +856,149 @@
       ],
       "sha256": "74864a64e479b960a38550b9115907ab31a784ab6e5159aacb6a58b8147e8c25"
     },
+    "cleanup:dohwaws": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dohwaws",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=440900001517p42&bsnsPk=11440-900001517",
+      "events": [],
+      "sha256": "7c8e2dfa7a2700f5e1826108cd15756854e434f7899db9433dc2416547e8d014"
+    },
     "cleanup:dongyang": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dongyang",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000677H57&bsnsPk=11530-900000677",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2017-07-13",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2018-03-15",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "f1dc6c13d8b92aa3bbeba12121d003a9a8c36c50141d62bd314b6c917836ecdb"
+    },
+    "cleanup:drwoosung": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=drwoosung",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001071Y49&bsnsPk=11560-900001071",
+      "events": [],
+      "sha256": "9b4d708035c29370010f72fa10ab6571df5a560c1501beb4291aac61fd41346c"
+    },
+    "cleanup:dsh2apt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dsh2apt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900000771T03&bsnsPk=11560-900000771",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-24",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-06-26",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "이주",
+          "date": "2026-09-15",
+          "event": "이주완료"
+        }
+      ],
+      "sha256": "7322e820527359c4acc0bee40194ecf35e59fd682f1522adae6b2ae7399d5e2e"
+    },
+    "cleanup:dshanyang": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dshanyang",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001067o95&bsnsPk=11560-900001067",
+      "events": [],
+      "sha256": "2262b2ac5cb10a471998b1a48aeee5a70f617106a73f44ce2c329d19e4a8e7ae"
+    },
+    "cleanup:dshyundai3": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dshyundai3",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001070G97&bsnsPk=11560-900001070",
+      "events": [],
+      "sha256": "5eb64e40a5787f5616cb1bead18d3951d3ab188146cdf7e6623292ba89b53d72"
+    },
+    "cleanup:dwhr1038": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=dwhr1038",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900001472n77&bsnsPk=11650-900001472",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-04-02",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "2fe5a4dbe9e00fdabd17f750fcf087d1781e65957c0cc732fbc9a9be38c87783"
+    },
+    "cleanup:edqat05F": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=edqat05F",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000072H13&bsnsPk=11650-900000072",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2004-05-18",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-03-12",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "a01a39b0f7159902fb500d80c1c31cffe5f44b0f68ff64c74a9576c789e30584"
+    },
+    "cleanup:eunhaa1": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=eunhaa1",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unrecognized_official_history"
     },
     "cleanup:evWMh9k7": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=evWMh9k7",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
     "cleanup:gaebong3": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gaebong3",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000006o40&bsnsPk=11530-900000006",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2010-05-13",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2006-04-27",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-08-02",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "9c1bfc11750c532fc3dca3863b2232a5df2a3d09633408aa78fc534f0663fea5"
     },
     "cleanup:gaepo5": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gaepo5",
@@ -597,11 +1074,27 @@
     },
     "cleanup:gaepowoosung": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gaepowoosung",
-      "checkedAt": "2026-11-21",
-      "status": "no_records",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=680900001502T86&bsnsPk=11680-900001502",
-      "events": [],
-      "sha256": "fbe5a9f0b9f384d73072ea1d32b5fedb25c9b1350bd86221f93d5377805a616f"
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2026-08-25",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2026-12-03",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-12-03",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "d58886dfad4ca2c0fc895d538d7e8cc3f28696c658e08266433b0809bdc0cceb"
     },
     "cleanup:gaepowoosung4": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gaepowoosung4",
@@ -621,6 +1114,83 @@
         }
       ],
       "sha256": "ca4c66df9f152345fd7aa7fb51c9d22cf20c1d35169437b8b3b9dfc49764fc6e"
+    },
+    "cleanup:gangbyeongangseo": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gangbyeongangseo",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=170900000734r04&bsnsPk=11170-900000734",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-10-29",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "1b391351c924b109285f323a61e2bbafa533ad8b6967667678e8bd634594dc47"
+    },
+    "cleanup:garakgd": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=garakgd",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000691T50&bsnsPk=11710-900000691",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2017-11-23",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2018-07-03",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-06-26",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2026-07-16",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "cb0e9b2acc6bbfaa1ada59efe7a86c516c7b3d7c28f8df83d65fd0f5497fa68f"
+    },
+    "cleanup:garakmirung": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=garakmirung",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000740E38&bsnsPk=11710-900000740",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2020-02-06",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2020-08-07",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-04-14",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-06-27",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2025-12-01",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "b55d25e9ef53887429d454fe6bd0f4df45ab8e5da49f664b2bfbc611a123728b"
     },
     "cleanup:garamapt": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=garamapt",
@@ -653,9 +1223,9 @@
     },
     "cleanup:garden": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=garden",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unrecognized_official_history"
     },
     "cleanup:gd1207": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gd1207",
@@ -670,6 +1240,20 @@
         }
       ],
       "sha256": "6dcf2164b686e169d2aa5c18f048880476c5324ab0536626ff96d63809df6f4e"
+    },
+    "cleanup:gdapt1028": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gdapt1028",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=440900000995V20&bsnsPk=11440-900000995",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-12-29",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "8edc21f04b8fcc585a99803ebbf10a84da6e3e784b77fb1f2a85f9b285af47a4"
     },
     "cleanup:godeokhyundai": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=godeokhyundai",
@@ -704,9 +1288,110 @@
       ],
       "sha256": "111695bef40a68eb4ebb93b040d0cf5338a12c0d3fe89cafc4f24716d14e2dc8"
     },
+    "cleanup:gongjak": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gongjak",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:gongwonhansin": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gongwonhansin",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001073l32&bsnsPk=11560-900001073",
+      "events": [],
+      "sha256": "908da11557c372643da76fc8d3a790d66177ee6558900098e64b28302aa74d04"
+    },
+    "cleanup:gpapt199": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gpapt199",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000663k58&bsnsPk=11710-900000663",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2017-07-20",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2017-12-01",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-03-28",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-01-11",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2025-03-14",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "019f024392ec396626a98b4b28ef98e7459073572ecbe6acdd9256e8df376062"
+    },
+    "cleanup:grsamik": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=grsamik",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000676r36&bsnsPk=11710-900000676",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2017-09-21",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2018-05-04",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-08-05",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2023-11-13",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2025-10-15",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "e200c905deeb5d29812ccbe1deb5f189e6cca44fa1d8e93983fe0a9f2d6cbad9"
+    },
+    "cleanup:gunyoung": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gunyoung",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001066B33&bsnsPk=11560-900001066",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-01-12",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-12-30",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "c5162de5224ddd5991e146ce898aa82309f77d522b7c260656d5f33331a5b03a"
+    },
     "cleanup:gwangsinzangmi": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gwangsinzangmi",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "no_records",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=740900001545Q46&bsnsPk=11740-900001545",
       "events": [],
@@ -714,19 +1399,47 @@
     },
     "cleanup:gy20181108": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gy20181108",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=620900000717P48&bsnsPk=11620-900000717",
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2011-10-20",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "안전진단",
+          "date": "2015-09-29",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2018-11-08",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2020-04-08",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-30",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "12a8c20b79964410d2162ab6ddf37b90c8f743f2a096d45f4cf0eda6e0227681"
     },
     "cleanup:gy6Ylg8x": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gy6Ylg8x",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
     "cleanup:gyongnam": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=gyongnam",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
@@ -746,9 +1459,46 @@
     },
     "cleanup:hanhyo1": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hanhyo1",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900001494d37&bsnsPk=11530-900001494",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2018-01-12",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2020-02-24",
+          "event": "정비구역(변경)지정안 수립 : 자치구"
+        }
+      ],
+      "sha256": "ba499d721a80e39aa23e07d795e07fd77fc55aba32af158f274a1ca654bf9809"
+    },
+    "cleanup:hansindsapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hansindsapt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001524H85&bsnsPk=11350-900001524",
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2025-12-18",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2026-05-20",
+          "event": "정비구역(변경)지정안 수립 : 자치구"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-10-23",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "6789b01c433c8cd3e410a80084ae6b3900348aa6e700837f5f463584e75fff21"
     },
     "cleanup:hansolapt": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hansolapt",
@@ -766,9 +1516,41 @@
     },
     "cleanup:hansung": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hansung",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900001159x85&bsnsPk=11530-900001159",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-11-16",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "4c4441204c434a72883e7f9d29047797e8a422bf47e3529706e32f3c44adc081"
+    },
+    "cleanup:hanyang1": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hanyang1",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=320900001327F92&bsnsPk=11320-900001327",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-03-02",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-06-25",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2025-12-30",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "c217adcbd9a9478db7ff4ed4c225e4365735b424d791754a111614137c9eed41"
     },
     "cleanup:hanyang7": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hanyang7",
@@ -786,11 +1568,60 @@
     },
     "cleanup:hd200220": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hd200220",
-      "checkedAt": "2026-11-21",
-      "status": "no_records",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=680900001464p70&bsnsPk=11680-900001464",
-      "events": [],
-      "sha256": "774e3ea39ac176030d009baeb7df8b96b8df626984f05cef7aa04521c2ca659c"
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-11-25",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "e94e13da322a49fcb97e54b7e991e82cf71a89874fce4c850a00bf003e24cbdf"
+    },
+    "cleanup:hgjangmi": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hgjangmi",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001424e95&bsnsPk=11350-900001424",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-05-29",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "25422602cac80aba92c720fdee4d20e36bc7050dc439f86c76ce1cfa8394607b"
+    },
+    "cleanup:hyundai": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=hyundai",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000689x43&bsnsPk=11710-900000689",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2017-11-16",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2018-07-06",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-07-19",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2025-01-24",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "3593c0755f9f6ff6f8329049c860c10008d0e03410b86985e64efc07eee8d0ea"
     },
     "cleanup:ilwongaepohs": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ilwongaepohs",
@@ -843,7 +1674,7 @@
     },
     "cleanup:j15171517": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=j15171517",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "connection_error"
     },
@@ -881,29 +1712,223 @@
       ],
       "sha256": "e6c5fc920151af8907d31b6c04d2cb7e2c9c87d09a4a21818308efd83ded4102"
     },
+    "cleanup:jangan-hyundaiapt1": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jangan-hyundaiapt1",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=230900000700H39&bsnsPk=11230-900000700",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2018-06-12",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-07-10",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-08-13",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2026-06-18",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "71d812aa260833812c07510c1769d766c14e500b7117b0a9facbbc0619106b43"
+    },
+    "cleanup:jangmi": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jangmi",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001058W09&bsnsPk=11560-900001058",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-05-21",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "97b033dd5f5f195681a196fa8d569060527d6df21763c7c39ec3c9da03c9a4f4"
+    },
+    "cleanup:jangmiapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jangmiapt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=260900001169Y50&bsnsPk=11260-900001169",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-12-14",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "768fd34619ddad4265692543ad73f2206e2a5a59cd16006339e61a6b7ac92270"
+    },
     "cleanup:jayang7": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jayang7",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215100002002c30&bsnsPk=11215-100002002",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2018-08-30",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2008-02-05",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-10-13",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "89f1ff3b0705d3c13426182c9222a275a3a4411d211e340aaf40e72b2d1d0701"
     },
     "cleanup:jgdw0918": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jgdw0918",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215900001367h84&bsnsPk=11215-900001367",
+      "events": [],
+      "sha256": "f5b5c433447708a2d792f9104312d97590c7a7402f19723cdda0217c8b2f57ca"
+    },
+    "cleanup:jggreen": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=350900001410n14",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001410n14&bsnsPk=11350-900001410",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-05-20",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "33edb077ba6cfaaec48a30ac633de6e70fa6fc3fed62fcf8f4147c1e818de59e"
+    },
+    "cleanup:jmapt1": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=jmapt1",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000615u63&bsnsPk=11710-900000615",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2005-12-25",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2016-06-28",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-03-24",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "48c9dd1aaefff8c8bea0f23227a600f0ca9924916fdf20fda2289706eafb926b"
     },
     "cleanup:junggokapt": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=junggokapt",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215900000150z26&bsnsPk=11215-900000150",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2014-11-13",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2021-03-23",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-02-16",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "851f93b722c0efe99449a576aceeda34a607123698ffd5d6420cd7f96f1cc337"
+    },
+    "cleanup:junggye4": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=junggye4",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001599k08&bsnsPk=11350-900001599",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-09-08",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "1224b3cc7ea6f35fdd1fd2a83cc63dee64d3336abe9e11a84aa488bf43f86241"
+    },
+    "cleanup:kS2r3HUz": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=kS2r3HUz",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unverified_history_link"
+    },
+    "cleanup:kd0391": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=kd0391",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900001482s60&bsnsPk=11710-900001482",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-03-11",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "9f44d878bf689113da7dff39bacd30f701d6b4305804850353289910ac350182"
+    },
+    "cleanup:ku3JHxDr": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ku3JHxDr",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=170900000111l96&bsnsPk=11170-900000111",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-12-30",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "00a4a898a578bf7b8651cbe306342a84ec4a0a55adc78b5eb620ffe092bf5cc2"
     },
     "cleanup:kukdong-reborn": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=kukdong-reborn",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215900001400T82&bsnsPk=11215-900001400",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-06-15",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2026-04-30",
+          "event": "구역지정(변경)고시 : 서울시"
+        }
+      ],
+      "sha256": "b2b437b46fc3d39dce2c7b4ed302f736110e1ad6620abec45d66e52c1b13f31a"
     },
     "cleanup:kvNK2YB3": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=kvNK2YB3",
@@ -954,11 +1979,49 @@
       ],
       "sha256": "17b7b15934c97dd967d594f33e3f0dd3e7b05e0a3a115b2df1f8f2be7a125041"
     },
+    "cleanup:madul231125": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=madul231125",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001591r36&bsnsPk=11350-900001591",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2025-03-24",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-09-15",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "722b76a13fec161cc5ac13a340195ed4c7c8f2d7483ff097ea8accf2eefa8437"
+    },
     "cleanup:magoksinan": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=magoksinan",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mggapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mggapt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=545900000654i62&bsnsPk=11545-900000654",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2018-03-23",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2021-06-30",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "579e97cda8cae34e71ef7e90255be05616d2369e649f3610d84d83b5e41f6abf"
     },
     "cleanup:mido511": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mido511",
@@ -976,9 +2039,315 @@
     },
     "cleanup:mire6821": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mire6821",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000719a66&bsnsPk=11530-900000719",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-03-19",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "23bbae306b3a0773aab616a34dec13bbc2a2503434acb4afddb4a3492e1a0cf7"
+    },
+    "cleanup:miseong280": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=miseong280",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001590m82&bsnsPk=11350-900001590",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-08-31",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "07ea4591be1cfa544802b375ab72b1eeb77655a8d53ab24e41e41f1629a0227c"
+    },
+    "cleanup:misung37": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=misung37",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900000041e66&bsnsPk=11560-900000041",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-09-16",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "54249c21e230648bac89fcd887242eb4bc73e656f2c223986d30e87bcfa70d50"
+    },
+    "cleanup:mizu01": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mizu01",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=230900001013Z07&bsnsPk=11230-900001013",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2024-10-04",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-02-04",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "92d5627b8cb49d6b6430f1f673d5297696811d07c61c03ec3a36e46cf37a70c5"
+    },
+    "cleanup:mms0612": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mms0612",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001513N47&bsnsPk=11350-900001513",
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2025-01-09",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-06-12",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-06-12",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "6d2ba9d9c8eb3f6bedb70b18fb4c8d2116bc6311abeb2770c1aecce14c07a20f"
+    },
+    "cleanup:mokdong1": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong1",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?bsnsPk=11470-900001434&cafeId=470900001434s66",
+      "events": [
+        {
+          "stageLabel": "정비구역 지정",
+          "date": "2025-12-04",
+          "event": "정비구역 지정 결정 고시 제2025-673호"
+        }
+      ]
+    },
+    "cleanup:mokdong10": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong10",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokdong11": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong11",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokdong12": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong12",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900001323E78&bsnsPk=11470-900001323",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-09-11",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-02-27",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "545acebe81ab550194eabcc6aca8a859005336c855e4a97ead988298fe24f083"
+    },
+    "cleanup:mokdong13": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong13",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokdong14": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong14",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokdong2": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong2",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokdong3": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong3",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900001353f30&bsnsPk=11470-900001353",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-12-04",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "b6efee48fe9ba0f153373b782ff3bffb6f90194c9498fb1ced06ae26c254a720"
+    },
+    "cleanup:mokdong4": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong4",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900001348N93&bsnsPk=11470-900001348",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-11-14",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-05-21",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "00f781040734c838999ecd37dee456eb9bceb34900184cb01c99b5e1c50c3bf1"
+    },
+    "cleanup:mokdong5": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong5",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokdong6danji": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong6danji",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900001247W70&bsnsPk=11470-900001247",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2024-08-16",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2025-05-22",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "ac08926ae9a8a2cfe1fa770c931f9330ebb3e79c3a22276eb0aa787d5a625e34"
+    },
+    "cleanup:mokdong7": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong7",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900001360h33&bsnsPk=11470-900001360",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-01-09",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-01-12",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-07-08",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "3a02ffa3cd8e857ac588d30237a6d36539e0d96743c30191d8551f9ed2d94323"
+    },
+    "cleanup:mokdong8": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong8",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900001361G81&bsnsPk=11470-900001361",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-02-23",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2025-03-13",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-09-11",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-04-03",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "a73ea015e9aea817eceeecca6f63028122619c422b40c2faf57c0ba2a5b19715"
+    },
+    "cleanup:mokdong9": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokdong9",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:mokhwa": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mokhwa",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560100003001p11&bsnsPk=11560-100003001",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-03-16",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2022-09-29",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "ffb6c31f4bb80ab766e2b6b9444a9ee3024b1951346fe06cbb14966c43fd5082"
+    },
+    "cleanup:mserim": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=mserim",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=200900000943S28&bsnsPk=11200-900000943",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2018-04-06",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2022-06-23",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2023-02-20",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2023-12-22",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "33d235027e25efab306f88c2448cf4eef0f86ffe0e1820f84c3ccd687f98e266"
     },
     "cleanup:myeongil-hanyang1": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=myeongil-hanyang1",
@@ -1027,23 +2396,101 @@
       ],
       "sha256": "d787281372779a4eb1b2533f361a3ed95b1ff5bfba300144f4fb44908010762d"
     },
+    "cleanup:namsung": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=namsung",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900000009Q09&bsnsPk=11560-900000009",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2010-06-15",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2013-09-05",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-08-26",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2017-08-28",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2021-07-23",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "badbb2f6378f591c359736373022289fcc5d9b2031ff3dcecaf568d99369a70c"
+    },
     "cleanup:newgaeyuldong": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=newgaeyuldong",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unrecognized_official_history"
     },
     "cleanup:nonhyun": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=nonhyun",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
+    "cleanup:pjapt2022": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=pjapt2022",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unverified_history_link"
+    },
+    "cleanup:pungnapms": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=pungnapms",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900001371x44&bsnsPk=11710-900001371",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2023-02-16",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2026-04-02",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-01-08",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "da22d830cf597e072027cec73e6965c7d3cd909b705601f1a77c07dbe0b5e189"
+    },
     "cleanup:rchEsG60": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=rchEsG60",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:rmrehd156": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=rmrehd156",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=590900001300d23&bsnsPk=11590-900001300",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2025-03-17",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "c933d90d30fafa1363c2d1a6177d7f50b98a55c7ec975b0c665a9ab746e0da22"
     },
     "cleanup:ruddngus": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ruddngus",
@@ -1058,6 +2505,12 @@
         }
       ],
       "sha256": "adabe3ef8c0829e0060ecf86c1e5705ef6c80b6fdeca9f288abe2fc18b6cf3d3"
+    },
+    "cleanup:s-injeong": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=s-injeong",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "connection_error"
     },
     "cleanup:sYHG6x74": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sYHG6x74",
@@ -1088,6 +2541,20 @@
       ],
       "sha256": "ef3d4638ca012cb6f23521ee783e05ba96473096cffd27e706d4e9a88430a7b0"
     },
+    "cleanup:samho4apt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samho4apt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001511P67&bsnsPk=11350-900001511",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-06-12",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "ced22c8969b4c09f29cde68d7b9cf3e6c2df174a56e14f5f5907d1560e221797"
+    },
     "cleanup:samhung": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samhung",
       "checkedAt": "2026-11-21",
@@ -1117,6 +2584,46 @@
       ],
       "sha256": "bc12560bc47f17c1a71ef3815152d1280a90756235fbfec35b3dd21541a628d2"
     },
+    "cleanup:samhwan": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samhwan",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000690B01&bsnsPk=11710-900000690",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2017-11-16",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2018-05-23",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-04-29",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-02-28",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2026-02-03",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "9e7c620da163f90f74344b9324f552c130ca09dae12a73ceb0855df1c6395607"
+    },
+    "cleanup:samhwandobong": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samhwandobong",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
     "cleanup:samic11a": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samic11a",
       "checkedAt": "2026-11-21",
@@ -1130,6 +2637,12 @@
         }
       ],
       "sha256": "24782cb3dc67b0818db9f68265f04c03557c930e939e58548a1b01681fa322ff"
+    },
+    "cleanup:samiik": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samiik",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
     },
     "cleanup:samik869": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samik869",
@@ -1227,6 +2740,42 @@
       ],
       "sha256": "5a63efb4620e90dc25eeacab2ab5a59b5c0a9e77a8daea93032c1fa05b5dcda3"
     },
+    "cleanup:samsungapart": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=samsungapart",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900000624D27&bsnsPk=11560-900000624",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2015-08-13",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2016-06-10",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2018-01-26",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "fc7409821d3e9784ff8b8076c29698cdeacedbb3f12df7fb1794501b196c7e26"
+    },
+    "cleanup:sanga1apt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sanga1apt",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:sanga1cha": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sanga1cha",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "connection_error"
+    },
     "cleanup:sangapt": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sangapt",
       "checkedAt": "2026-11-21",
@@ -1240,6 +2789,18 @@
         }
       ],
       "sha256": "786f32762be38408a48cd1aae98bb2ce940964fe711efd854a4193b0956f0cf0"
+    },
+    "cleanup:sanggye5": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sanggye5",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "connection_error"
+    },
+    "cleanup:sanggye6apt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sanggye6apt",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "connection_error"
     },
     "cleanup:sangilvilla": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sangilvilla",
@@ -1255,17 +2816,150 @@
       ],
       "sha256": "3e312665492f617ae8b478313791e5c4b0cf0cf93d5c4700933674b9a822d370"
     },
+    "cleanup:sanhoAPT": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sanhoAPT",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "connection_error"
+    },
     "cleanup:sanupin": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sanupin",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000672t75&bsnsPk=11530-900000672",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2016-11-10",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2018-11-20",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-05-12",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-06-05",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "ef443b3d1f2a0b517e16188a01338156330713198fcbb801f062b4a84a591eee"
+    },
+    "cleanup:sb0804": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sb0804",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "connection_error"
     },
     "cleanup:seongby": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=seongby",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000129A45&bsnsPk=11530-900000129",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2009-11-24",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2010-06-21",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2016-05-13",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2017-12-21",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "이주",
+          "date": "2021-01-12",
+          "event": "이주완료"
+        },
+        {
+          "stageLabel": "철거신고",
+          "date": "2021-06-14",
+          "event": "철거신고"
+        },
+        {
+          "stageLabel": "착공신고",
+          "date": "2022-12-09",
+          "event": "착공신고"
+        }
+      ],
+      "sha256": "5171fc42723d65a8481d165913f719f9ad5dbe2e2bb00955fdf90fa5dba1e147"
+    },
+    "cleanup:seongsansy": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=seongsansy",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=440900001230R53",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-03-14",
+          "event": "추진위원회 승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2025-12-22",
+          "event": "조합설립인가"
+        }
+      ]
+    },
+    "cleanup:seoull": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=seoull",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "connection_error"
+    },
+    "cleanup:sg4518": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sg4518",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?bsnsPk=11560-900000754&cafeId=560900000754x29",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2020-07-02",
+          "event": "정비구역 지정 고시"
+        },
+        {
+          "stageLabel": "사업시행자지정",
+          "date": "2020-09-24",
+          "event": "사업시행자 지정 인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-11-14",
+          "event": "사업시행인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2026-05-27",
+          "event": "관리처분인가"
+        }
+      ]
+    },
+    "cleanup:sgmido": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sgmido",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=350900001594d36&bsnsPk=11350-900001594",
+      "events": [],
+      "sha256": "643d89d61657e55c685eef1ab3a2c8bfc6ad3c68f938a6c3c2fd292f2d023814"
     },
     "cleanup:shinan": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=shinan",
@@ -1291,11 +2985,309 @@
       ],
       "sha256": "42dae69f63009c6781e2127129b203571c59b74882922fe6f26cd2f13593bc05"
     },
+    "cleanup:shinbanpo19": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=shinbanpo19",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000610y42&bsnsPk=11650-900000610",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2015-02-23",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2015-09-24",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2016-08-31",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "7954d148eb30d37a69afff4b68d9073e17fb5f595550b4f8609009444c89adbc"
+    },
+    "cleanup:shinbanpo7": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=shinbanpo7",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000608O06&bsnsPk=11650-900000608",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2002-12-24",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2015-05-08",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "b7fdfc1fe996c26f300ea069d014a7c5235b4195605659d1656db1e4fef3f07f"
+    },
+    "cleanup:shinbanpogungjun": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=shinbanpogungjun",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000590A09&bsnsPk=11650-900000590",
+      "events": [
+        {
+          "stageLabel": "기본계획수립",
+          "date": "2011-10-20",
+          "event": "기본계획수립(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "안전진단",
+          "date": "2011-12-09",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2015-05-07",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2025-11-21",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "ecf44b3240647fc9b1ef9e6ac6df13d23ac32ae4e5b1e861beed1e9c22293327"
+    },
+    "cleanup:shindongaapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=shindongaapt",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000760S41&bsnsPk=11650-900000760",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2020-09-02",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-12-31",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2022-07-08",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2023-10-12",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "이주",
+          "date": "2024-01-12",
+          "event": "이주완료"
+        },
+        {
+          "stageLabel": "철거신고",
+          "date": "2024-02-26",
+          "event": "철거신고"
+        },
+        {
+          "stageLabel": "착공신고",
+          "date": "2026-06-25",
+          "event": "착공연기신고"
+        }
+      ],
+      "sha256": "b83b3c90b1273a88e308c0d0853b22b4907ef11db6c38d975edbf6f2efc3fc17"
+    },
     "cleanup:shinhyang": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=shinhyang",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215900000923S35&bsnsPk=11215-900000923",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-04-17",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "08b3775df502cef2f4c089519e0c46d3803a8698ef8ec09b6de7ebfe1d6e8cbd"
+    },
+    "cleanup:sinbanpo12": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sinbanpo12",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000605h56&bsnsPk=11650-900000605",
+      "events": [
+        {
+          "stageLabel": "안전진단",
+          "date": "2014-09-24",
+          "event": "종합판정"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2015-09-17",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-04-20",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2024-06-04",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2025-09-22",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "이주",
+          "date": "2026-06-30",
+          "event": "이주완료"
+        }
+      ],
+      "sha256": "1321f37cf3710df9165946cc1347a293e4c81adb7602f79b008475b6b0468c8f"
+    },
+    "cleanup:sinbanpo2": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sinbanpo2",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650100002015F57&bsnsPk=11650-100002015",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2023-06-16",
+          "event": "정비구역(변경)지정안 수립 : 자치구"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2003-09-01",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-11-16",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2026-12-08",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "2752e819e81592459d120efecb420249b795558b702878c927296676b6eca6df"
+    },
+    "cleanup:sinbanpo20": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sinbanpo20",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000628L06&bsnsPk=11650-900000628",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2016-08-02",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2017-06-27",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "66c1d94564479265301380fe34b870a9f2cd8d6e4960dbd18e4c461890673124"
+    },
+    "cleanup:sinbanpo27": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sinbanpo27",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000648l45&bsnsPk=11650-900000648",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2017-02-28",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2018-06-26",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2023-01-12",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2025-09-23",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "00f36ef97a09b366f812b4390ddaed66d40f544a80d7e68300f6d0467fe1f8b1"
+    },
+    "cleanup:sinbanpo4": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sinbanpo4",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900000560N91&bsnsPk=11650-900000560",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2013-12-17",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-12-31",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "421cbc4d18de3070080fd97af24c78f8615245eb8e81c97d3e06a8e80dfdc6de"
+    },
+    "cleanup:sindonga85": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sindonga85",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=170900000657r01&bsnsPk=11170-900000657",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2017-10-13",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-01-07",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "243f3eb9919208960e20eaf4f8fb1f9f5fba117a9c97f2af6435aac2762666ac"
+    },
+    "cleanup:singilwoosung1": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=singilwoosung1",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001065X14&bsnsPk=11560-900001065",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-01-14",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "d7b7134c3b850b62f7d4aa12370261755c8cec418254080c6afb6dd0ff35787a"
+    },
+    "cleanup:siyoungapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=siyoungapt",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unrecognized_official_history"
     },
     "cleanup:sn6L45v9": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sn6L45v9",
@@ -1328,11 +3320,44 @@
     },
     "cleanup:snhdapt": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=snhdapt",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "no_records",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=740900001409m23&bsnsPk=11740-900001409",
       "events": [],
       "sha256": "8f24bb645404e2a8868fb611498f71089a25682e7a5bfa2427fd1224684f2a67"
+    },
+    "cleanup:songpa2": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=songpa2",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900000132y43&bsnsPk=11710-900000132",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2010-07-27",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-11-02",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "57b1e75804bd0e850b41ef3710e5400b95ce46eada51651c6bcb217a180c8214"
+    },
+    "cleanup:soojung32": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=soojung32",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900000661E33&bsnsPk=11560-900000661",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-09-21",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "695d008d60cbeed43877d7de0ffb8bc511370669b2ef50b86b29cf612313f99b"
     },
     "cleanup:ssang1": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ssang1",
@@ -1382,9 +3407,38 @@
       ],
       "sha256": "5187f4f64468a60ffe3058a22bf6142da881ba1a2c12a4c85ec736803b779005"
     },
+    "cleanup:sujung210118": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=sujung210118",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=470900000756K92&bsnsPk=11470-900000756",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2020-04-23",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2021-01-18",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2023-12-18",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "관리처분인가",
+          "date": "2024-12-31",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "ad8a80d2a73fec8ba4f83c921f4a267b2127c8e2e1615f145e16d05ff42f3366"
+    },
     "cleanup:suyou401": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=suyou401",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
       "errorCode": "unverified_history_link"
     },
@@ -1429,23 +3483,88 @@
     },
     "cleanup:tjsrud12": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=tjsrud12",
-      "checkedAt": "2026-11-21",
-      "status": "no_records",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=680900001467I54&bsnsPk=11680-900001467",
-      "events": [],
-      "sha256": "b99e0f94de137bc4b3819cd30ae63ce971b23062bf5aa6fd8877ea4cd8c97d6c"
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-12-09",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "d5ca649e0626a51168b5decb4e308ea2bf122ffc69abe131524cfd46f372c185"
     },
     "cleanup:tlsflaaltjd": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=tlsflaaltjd",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=620900000137F59&bsnsPk=11620-900000137",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2008-05-16",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2020-10-27",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2025-02-27",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "a20d509f99e09eabfc56e7236bd5de0f47b0e2332136e70c85694826ad30cfc6"
     },
     "cleanup:walkerhill1": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=walkerhill1",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=215900001363i54&bsnsPk=11215-900001363",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-09-10",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "2822b0410872d2fb3f60b0c3cdb8b65f068cb48521c3bd6a4950015de257e564"
+    },
+    "cleanup:wmhalla": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=wmhalla",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=650900001508Z28&bsnsPk=11650-900001508",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-11-10",
+          "event": "(변경)승인"
+        }
+      ],
+      "sha256": "373b1cdca1ea39b3837614b7c7e16208dd6a842ca2bf3e2df519edc9a2fb892a"
+    },
+    "cleanup:woochang": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=woochang",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=710900001370t54&bsnsPk=11710-900001370",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2026-02-05",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-10-16",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "683d5281d0cbbd074e5ad76722717fddef95969901ab771f5869556c705a19fe"
     },
     "cleanup:wooseong6": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=wooseong6",
@@ -1492,9 +3611,22 @@
     },
     "cleanup:wooshin": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=wooshin",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900001241D35&bsnsPk=11530-900001241",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2023-12-28",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-02-03",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "6e635decbd4bde539e718a3913a36bd166b74a4e8227e1a107e89483c14f2043"
     },
     "cleanup:woosung1": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=woosung1",
@@ -1527,15 +3659,36 @@
     },
     "cleanup:woosung23": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=woosung23",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "connection_error",
-      "errorCode": "connection_error"
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:woosung3": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=woosung3",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001069v91&bsnsPk=11560-900001069",
+      "events": [],
+      "sha256": "c1950fb51edd2188ef49699d4f25a4848d9f4fd51d95f22093a9427dbc888f57"
     },
     "cleanup:worldco2361": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=worldco2361",
-      "checkedAt": "2026-11-21",
-      "status": "connection_error",
-      "errorCode": "connection_error"
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=530900000743m03&bsnsPk=11530-900000743",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2019-12-31",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2026-04-01",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "c493f3c37c49094a034fa2a893b7f2ba5d8a53ddeca488da1476f7fb94b252f5"
     },
     "cleanup:ws260303": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ws260303",
@@ -1553,11 +3706,64 @@
     },
     "cleanup:yc2761": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=yc2761",
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-18",
       "status": "no_records",
       "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=500900001506M48&bsnsPk=11500-900001506",
       "events": [],
       "sha256": "f03a1d5d9fd14c707d6f61bbc19715efcbb8fcbf591f22fa15fbedee93efc2fc"
+    },
+    "cleanup:yeouidohanyang01": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=yeouidohanyang01",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
+    },
+    "cleanup:yeouidohwarang": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=yeouidohwarang",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001397q57&bsnsPk=11560-900001397",
+      "events": [
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2025-11-18",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "240ea85c07802b7d7406082ad0b9a2ea1ca4f5b7f38a5f5b3209cb001fbc762f"
+    },
+    "cleanup:yeouijinju": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=yeouijinju",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001063T84&bsnsPk=11560-900001063",
+      "events": [
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2025-06-02",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2026-06-04",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "f7f38bb56dfa837a314c6701a4a1748c24c9a5775ae7b9eaf2e9b4dcf2a50d94"
+    },
+    "cleanup:yphyundai2": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=yphyundai2",
+      "checkedAt": "2026-12-18",
+      "status": "no_records",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900001072f54&bsnsPk=11560-900001072",
+      "events": [],
+      "sha256": "cd1800a7117bc5405f65c68a5cefb4977e785fcd0628a477a4715ba6f937ce5f"
+    },
+    "cleanup:ysbapt": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ysbapt",
+      "checkedAt": "2026-12-18",
+      "status": "connection_error",
+      "errorCode": "unrecognized_official_history"
     },
     "cleanup:ysdong758": {
       "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=ysdong758",
@@ -1607,6 +3813,35 @@
         }
       ],
       "sha256": "cb83425aa64b70c3d6630af53663a391f6adccbaa5cfcc4a793b7c0da4a7a4a2"
+    },
+    "cleanup:yuwon2": {
+      "sourceUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeUrl=yuwon2",
+      "checkedAt": "2026-12-18",
+      "status": "records_found",
+      "historyUrl": "https://cleanup.seoul.go.kr/cafe/mainIndx/cleanup-prtnelapse/vscr.do?cafeId=560900000623s87&bsnsPk=11560-900000623",
+      "events": [
+        {
+          "stageLabel": "정비구역지정",
+          "date": "2015-07-30",
+          "event": "구역지정(변경)고시 : 서울시"
+        },
+        {
+          "stageLabel": "조합설립추진위원회승인",
+          "date": "2016-06-10",
+          "event": "(변경)승인"
+        },
+        {
+          "stageLabel": "조합설립인가",
+          "date": "2018-08-20",
+          "event": "(변경)인가"
+        },
+        {
+          "stageLabel": "사업시행인가",
+          "date": "2025-03-13",
+          "event": "(변경)인가"
+        }
+      ],
+      "sha256": "f87dbe5f3bf81d3db7f1086b3ccd779b0f7b33df0995913096a4a67c42ad4c91"
     }
   }
 }

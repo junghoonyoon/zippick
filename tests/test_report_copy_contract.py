@@ -66,7 +66,7 @@ for (const [price,meaning] of [[7,'저렴한 편이에요'],[8,'적정해요'],[
  for (const referenceOnly of [true,false]) for (const floor of ['matched','insufficient']) {
   const item={...base,latestDealPriceEok:price,valuation:{...base.valuation,referenceOnly,floorComparison:{status:floor}}};
   const before=JSON.stringify(item), rendered=zippickBuyBandHtml(item,{});
-  const headline=price>10 ? `${price}억으로 이 단지의 최근 시세보다 ${meaning}` : price<8 ? `최근 거래 ${price}억은 이 단지에서 ${meaning}` : `최근 거래 ${price}억은 단지 내 같은 평형 실거래가와 비교해 적정한 수준이에요`;
+  const headline=price>10 ? `같은 단지의 최근 시세보다 ${meaning}` : price<8 ? `최근 거래는 이 단지에서 ${meaning}` : `최근 거래는 단지 내 같은 평형 실거래가와 비교해 적정한 수준이에요`;
   assert.ok(rendered.includes(headline));
   assert.doesNotMatch(rendered,/<h4>[^<]*(가격대 안|범위 안)/);
   assert.equal(JSON.stringify(item),before);
@@ -100,7 +100,7 @@ const item={priceIdentityVerified:true,displayAreaLabel:'전용 59.87㎡',
  ]}};
 const before=JSON.stringify(item), rendered=zippickBuyBandHtml(item,{});
 assert.doesNotMatch(rendered,/zpr-buy-band-prior-list/);
-assert.match(rendered,/<h4>직전 거래는 9.19억이었어요\. 이번에는 9.3억으로 이 단지의 최근 시세보다 비싸게 거래됐어요<\/h4>/);
+assert.match(rendered,/<h4>같은 단지의 최근 시세보다 비싸게 거래됐어요<\/h4>/);
 assert.doesNotMatch(zippickBuyBandHtml({...item,roneEstimate:null},{}),/<h4>직전 거래는/);
 assert.match(rendered,/aria-label="이전 실거래 6건\. 1번 · 계약 당시 9.19억 · 2026-10-03 · 5층/);
 assert.match(rendered,/최근 실거래 9.3억<small>2026-10-20 · 9층/);
@@ -119,14 +119,19 @@ assert.doesNotMatch(zippickBuyBandHtml({...item,displayAreaLabel:'전용 84㎡'}
 
 
 def test_peer_price_comparison_does_not_confuse_cheap_with_less_cheap():
-    run(['zpNum','zippickPriceHeading'],r'''
-const zippickPricePeerLabel=()=> '비교 단지 2곳';
+    run(['zpNum','zippickPriceHeading','zippickPriceGapWording'],r'''
+const zippickPricePeerLabel=()=> '비교 단지';
 for (const [position,meaning] of [['low','저렴해요'],['similar','적정해요'],['high','비싸요']]) {
  const title=zippickPriceHeading({method:'usual_gap',currentGapPct:-6,usualGapPct:-12},position);
- assert.equal(title,`최근 평균 가격은 비교 단지 2곳과의 평소 가격 차이를 감안하면 ${meaning}`);
- assert.doesNotMatch(title,/비교 단지 2곳보다.*비싸/);
+ assert.equal(title,`최근 평균 가격은 비교 단지와의 평소 가격 차이를 감안하면 ${meaning}`);
+ assert.doesNotMatch(title,/비교 단지보다.*비싸/);
 }
-assert.equal(zippickPriceHeading({method:'simple',differencePct:-8},'low'),'비교 단지 2곳보다 8% 싸요');
+for (const [gap, wording] of [[-15,'많이 낮아요'],[-6.5,'약간 낮아요'],[-5,'비슷해요'],
+ [0,'비슷해요'],[5,'비슷해요'],[6.5,'약간 높아요'],[10,'약간 높아요'],[10.1,'많이 높아요']]) {
+ assert.equal(zippickPriceGapWording(gap),wording);
+}
+assert.equal(zippickPriceGapWording(NaN),'자료가 부족해 판단할 수 없어요');
+assert.equal(zippickPriceHeading({method:'simple',differencePct:-8},'low'),'비교 단지보다 약간 낮아요');
 ''')
 
 
@@ -157,7 +162,9 @@ for (const band of ['high','similar','low']) {
  const item={latestDealPriceEok:9,jeonseSalePriceBasisEok:10,latestJeonseDepositEok:4,jeonseRatioPct:40,
  peer:{band,total:5,median:50},policyImpact:{cashScenarios:[{priceEok:9,requiredCashEok:6}]}};
  const output=zippickFundingHtml(item),heading=output.match(/<h5>(.*?)<\/h5>/s)[1];
- assert.match(heading,/전세를 끼고.*내 돈 5억.*세금·중개비는 별도/);
+ assert.match(heading,/전세를 끼고 살 때 필요한 돈/);
+ assert.doesNotMatch(heading,/5억/);
+ assert.match(output,/내 돈 <b>5억<\/b>이 필요해요.*세금·중개비는 별도/);
  assert.doesNotMatch(heading,/자금 조건은 좋아요|자금 조건은 아쉬워요/);
  assert.match(output,/직접 들어가 산다면.*6억/);
 }
@@ -176,9 +183,10 @@ for (const band of ['illiquid','no_downturn','unknown']) {
  assert.equal(zippickSectionRatingData(item,'하락기 거래'),null);
  assert.doesNotMatch(zippickLiquidityHtml(item),/팔리는 데 시간이 걸릴|매도가 어려워요/);
 }
-for(const [band,ratio,meaning] of [['strong',.7,'좋아요'],['fair',.5,'보통이에요'],['weak',.1,'아쉬워요']]) {
+for(const [band,ratio,meaning] of [['strong',.7,'하락기에도 거래가 비교적 잘 이어졌어요'],['fair',.5,'하락기에는 평소보다 거래가 줄었어요'],['weak',.1,'하락기에는 평소보다 거래가 많이 줄었어요']]) {
  const item={stat:{...base,band,ratio}};
- assert.ok(zippickLiquidityHtml(item).includes(`하락기 거래 유지는 ${meaning}`));
+ assert.ok(zippickLiquidityHtml(item).includes(`<h5>${meaning}</h5>`));
+ assert.ok(zippickLiquidityHtml(item).includes(`<b>${Math.round(ratio * 100)}%</b>`));
  assert.notEqual(zippickSectionRatingData(item,'하락기 거래'),null);
 }
 assert.match(zippickLiquidityHtml({}),/판단할 수 없어요/);

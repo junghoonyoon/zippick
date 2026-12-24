@@ -93,10 +93,10 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         output = json.loads(result.stdout)
         rendered = output["rendered"]
         aligned = output["aligned"]
-        self.assertIn("전세를 끼고 사려면 내 돈 4억 8,000만원이 필요해요", aligned)
+        self.assertIn("전세를 끼고 사려면 내 돈 <b>4억 8,000만원</b>이 필요해요", aligned)
         self.assertIn("최근 실거래가 8억 6,000만원 기준으로 대출을 빼고 내 돈 <b>4억 1,100만원</b>", aligned)
         self.assertNotIn("4억 2,700만원", aligned)
-        self.assertIn("전세를 끼고 사려면 내 돈 5억 500만원이 필요해요", rendered)
+        self.assertIn("전세를 끼고 사려면 내 돈 <b>5억 500만원</b>이 필요해요", rendered)
         self.assertIn("다른 후보보다 전세금에 비해 매매가가 비싼 편이에요.", rendered)
         self.assertLess(rendered.index("다른 후보보다 전세금에 비해 매매가가 비싼 편이에요."), rendered.index('class="zpr-fund"'))
         self.assertIn("비슷한 후보 70곳 중간값 54%", rendered)
@@ -525,7 +525,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         # 세 갈래 해석이 모두 있어야 한다 (높다 / 비슷하다 / 낮다)
         self.assertIn("전세금 비중은 다른 후보보다", html)
         self.assertIn("직접 입주할 때 필요한 돈과는 다른 기준이에요", html)
-        self.assertIn("전세를 끼고 사려면 내 돈 ${transactionMoney(gap)}이 필요해요", html)
+        self.assertIn("전세를 끼고 사려면 내 돈 <b>${transactionMoney(gap)}</b>이 필요해요", html)
 
         # 당연한 말이나 근거 없는 기준은 쓰지 않는다
         for lazy in (
@@ -941,9 +941,9 @@ class FrontendApartmentSearchTest(unittest.TestCase):
 
         # 각 판정은 거래 사실이나 자료가 부족한 이유를 함께 설명한다.
         for heading in (
-            "하락기 거래 유지는 좋아요. 평소 거래의 70% 이상이 이어졌어요",
-            "하락기 거래 유지는 보통이에요. 평소 거래의",
-            "하락기 거래 유지는 아쉬워요. 평소 거래의",
+            "하락기에도 거래가 비교적 잘 이어졌어요",
+            "하락기에는 평소보다 거래가 줄었어요",
+            "하락기에는 평소보다 거래가 많이 줄었어요",
             "앞으로 팔리는 기간이나 가격을 보장하지는 않아요.",
             "가격이 내린 달의 자료가 부족해요",
             "하락기 거래는 판단할 수 없어요.",
@@ -2053,7 +2053,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('return `<svg class="budget-sparkline-svg${options.compact === true ? " is-compact" : options.candidate === true ? " is-candidate" : ""}"', html)
         self.assertIn(".candidate-insight .budget-sparkline-svg.is-candidate { height:290px; max-height:290px }", html)
         self.assertIn("candidateTrendPanelHtml(item, series, { candidate:true })", html)
-        self.assertIn("candidateTrendPanelHtml(item, null, { candidate:true })", html)
+        self.assertIn("candidateTrendExpandedContentHtml(item, series, chartHtml)", html)
         self.assertIn('candidateTrendPanelHtml(item, null, { compact:true, hideBasis:true })', html)
         self.assertIn('options.hideBasis === true ? "" : `<span class="spark-summary-basis">', summary_html_body)
         self.assertIn('options.hideBasis === true ? "" : `<span class="spark-basis">', chart_body)
@@ -3067,7 +3067,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("previousTrendPanel", refresh_body)
         self.assertIn("candidateVerdictHtml(item, { trendExpanded })", refresh_match.group("body"))
         self.assertIn("candidateShortlistReasonHtml(item)", refresh_match.group("body"))
-        self.assertIn("sparklineEl.hidden = !trendExpanded;", refresh_match.group("body"))
+        self.assertIn("sparklineEl.hidden = !trendExpanded || !chartHtml;", refresh_match.group("body"))
         self.assertNotIn("removeOverCapCandidate(item);", refresh_match.group("body"))
 
     def test_policy_impact_omits_manual_naver_asking_price_check(self):
