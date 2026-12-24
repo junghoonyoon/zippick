@@ -7728,6 +7728,8 @@
     let candidateMapEntries = [];
     let candidateMapClusterEntries = [];
     let candidateMapLocatedEntries = [];
+    let candidateMapSourceRows = [];
+    let candidateMapFilteredKeys = null;
     let candidateMapSelectedKey = "";
     let candidateMapPresentationMode = "clusters";
     let candidateMapLastLevel = null;
@@ -15736,7 +15738,9 @@
     }
 
     function candidateMapVisibleLocatedEntries(entries = candidateMapLocatedEntries) {
-      return (entries || []).filter(entry => candidateMapFundingFilters.has(candidateMapFundingKey(entry.item)));
+      return (entries || []).filter(entry =>
+        (!candidateMapFilteredKeys || candidateMapFilteredKeys.has(candidateIdentityKey(entry.item)))
+        && candidateMapFundingFilters.has(candidateMapFundingKey(entry.item)));
     }
 
     function syncCandidateMapFundingFilterControls() {
@@ -16326,10 +16330,52 @@
       setCandidateMapDetailOpen(false);
       const preview = candidateMapQuery("[data-candidate-map-preview]");
       if (preview) preview.hidden = true;
+      if (candidateMapFilteredKeys?.size === 0) {
+        setCandidateMapState("모든 후보에 자기자금이 더 필요해요", "‘추가 자기자금 필요 후보 포함’을 다시 켜면 단지가 보여요.");
+        return;
+      }
+      if (candidateMapFilteredKeys && !candidateMapLocatedEntries.some(entry => candidateMapFilteredKeys.has(candidateIdentityKey(entry.item)))) {
+        setCandidateMapState("지도에 표시할 주소를 찾지 못했어요", "목록에서 단지 주소를 확인해 주세요.");
+        return;
+      }
       setCandidateMapState("선택한 자금 상태의 후보가 없어요", "체크박스를 다시 켜면 지도에 표시돼요.");
     }
 
+    function updateBudgetMapFunding(rows) {
+      const view = candidateMapViewElement();
+      view.querySelectorAll("[data-additional-funding-toggle]").forEach(input => {
+        input.checked = includeAdditionalFundingCandidates;
+      });
+      const keys = new Set(rows.map(candidateIdentityKey));
+      if (candidateMapSelectedKey && !keys.has(candidateMapSelectedKey)) {
+        candidateMapSelectedKey = "";
+        setCandidateMapDetailOpen(false);
+        const preview = candidateMapQuery("[data-candidate-map-preview]");
+        if (preview) preview.hidden = true;
+      }
+      // 목록에서 이미 제외한 채 지도를 열었다면 새로 포함된 주소도 찾는다.
+      const source = new Set(candidateMapSourceRows.map(candidateIdentityKey));
+      if (rows.some(row => !source.has(candidateIdentityKey(row)))) {
+        renderCandidateMap(rows);
+        return;
+      }
+      // 주소를 찾는 중에 전부 제외하면 늦은 응답이 빈 화면 안내를 덮지 않게 한다.
+      if (!rows.length && !source.size) resetCandidateMap();
+      candidateMapFilteredKeys = keys;
+      const caption = candidateMapQuery("[data-candidate-map-caption]");
+      const located = candidateMapLocatedEntries.filter(entry => keys.has(candidateIdentityKey(entry.item)));
+      if (caption) {
+        caption.hidden = located.length === rows.length;
+        caption.textContent = `주소 확인 ${located.length}/${rows.length}곳`;
+      }
+      refreshCandidateMapFundingView(candidateMapKakao);
+    }
+
     function refreshCandidateMapFundingView(kakao, options = {}) {
+      if (candidateMapFilteredKeys?.size === 0) {
+        showCandidateMapFilteredEmptyState();
+        return;
+      }
       if (!candidateMap || !kakao) return;
       const visibleEntries = candidateMapVisibleLocatedEntries();
       if (!visibleEntries.length) {
@@ -16479,6 +16525,8 @@
       candidateMapClusterEntries = [];
       clearCandidateMapRedevelopmentLayers();
       candidateMapLocatedEntries = [];
+      candidateMapSourceRows = [];
+      candidateMapFilteredKeys = null;
       candidateMapPresentationMode = "clusters";
       candidateMapLastLevel = null;
       candidateMapSuppressPresentationSyncUntil = 0;
@@ -16607,6 +16655,8 @@
           }
           await new Promise(resolve => setTimeout(resolve, 0));
         }
+        if (generation !== candidateMapRenderGeneration || !container.isConnected) return;
+        candidateMapSourceRows = rows;
         if (!located.length && !candidateMapRedevelopmentFocus) {
           setCandidateMapState("지도에 표시할 주소를 찾지 못했어요", "목록에서 단지 주소를 확인해 주세요.");
           return;
@@ -30147,8 +30197,12 @@
       );
       const rows = allSortedRows.slice(0, candidateVisibleCount);
       document.body.classList.remove("candidate-sort-sheet-open");
-      removeCandidateMapPortal();
-      resetCandidateMap();
+      const keepMap = options.fundingToggle && candidateViewMode === "map" && candidateMapOrigin === "budget"
+        && candidateMapViewElement();
+      if (!keepMap) {
+        removeCandidateMapPortal();
+        resetCandidateMap();
+      }
       const resultCount = filteredRows.length;
       const policyExcludedCount = excludedRows.length
         ? Number(data.policyExcludedCount || excludedRows.length)
@@ -30181,13 +30235,20 @@
       syncCompareSelection();
       budgetResultEl.classList.add("show");
       if (!rows.length) {
-        candidateViewMode = "list";
-        document.body.classList.remove("candidate-map-open");
         const filtersHideResults = filterSourceRows.length > 0 && filteredRows.length === 0;
         const emptyMessage = filtersHideResults
           ? "선택한 필터에 해당하는 단지가 없어요."
           : data.allMatches ? "최대 구매가의 98~103%에 해당하는 단지가 없어요." : data.message || "예산 기준 후보를 찾지 못했어요.";
         replaceBudgetResultHtml(`${candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)}${budgetEmptyStateHtml(emptyMessage, data.nearbyRegions)}${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기</button></div>` : ""}`);
+        if (keepMap) updateBudgetMapFunding([]);
+        else if (candidateViewMode === "map" && !includeAdditionalFundingCandidates && shortRows.some(candidateMatchesActiveFilters)) {
+          budgetResultEl.insertAdjacentHTML("beforeend", candidateMapViewHtml([]));
+          mountCandidateMapPortal();
+          updateBudgetMapFunding([]);
+        } else {
+          candidateViewMode = "list";
+          document.body.classList.remove("candidate-map-open");
+        }
         return;
       }
       const excluded = Number(data.excludedCount || 0);
@@ -30244,8 +30305,13 @@
             </article>`).join("")}
         </div>
         ${candidateLoadMoreHtml(rows.length, allSortedRows.length)}
-        ${candidateMapViewHtml(rows, (includeAdditionalFundingCandidates && shortCount > 0) || viewingExcluded)}
+        ${keepMap ? "" : candidateMapViewHtml(rows, (includeAdditionalFundingCandidates && shortCount > 0) || viewingExcluded)}
         ${policyExcludedCount ? `<div class="policy-excluded-actions"><button class="policy-excluded-toggle" type="button" data-policy-excluded-toggle>${viewingExcluded ? "자금 조건 통과 후보로 돌아가기" : `추가 자금 필요 후보 ${esc(policyExcludedCount)}개 중 상위 ${esc(excludedRows.length)}개 보기`}</button></div>` : ""}`);
+      if (keepMap) {
+        updateBudgetMapFunding(allSortedRows);
+        syncCompareSelection();
+        return;
+      }
       mountCandidateMapPortal();
       syncCompareSelection();
       document.body.classList.toggle("candidate-map-open", candidateViewMode === "map");
@@ -31528,7 +31594,7 @@
       if (additionalFundingToggle && currentBudgetData) {
         includeAdditionalFundingCandidates = additionalFundingToggle.checked;
         candidateVisibleCount = CANDIDATE_PAGE_SIZE;
-        renderBudgetCandidates(currentBudgetData, { preserveSelection:true });
+        renderBudgetCandidates(currentBudgetData, { preserveSelection:true, fundingToggle:true });
         return;
       }
       const policyToggle = event.target.closest("[data-policy-excluded-toggle]");

@@ -151,3 +151,49 @@ const getJson = async url => {
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """,
     )
+
+
+def test_funding_toggle_keeps_map_and_restores_filtered_markers():
+    run_js(
+        ["renderBudgetCandidates", "updateBudgetMapFunding", "candidateMapVisibleLocatedEntries",
+         "refreshCandidateMapFundingView", "showCandidateMapFilteredEmptyState"],
+        r"""
+const rows = [{id:1, policyImpact:{status:"short"}}, {id:2, policyImpact:{status:"short"}}];
+const controls = [{checked:true},{checked:true}], preview = {hidden:false}, state = {};
+const candidateMapViewElement = () => ({querySelectorAll:()=>controls});
+const candidateMapQuery = sel => sel.includes("preview") ? preview : state;
+const candidateMap = {getLevel:()=>4}, candidateMapKakao = {}, candidateMapOrigin = "budget";
+const candidateMapSourceRows = rows, candidateMapLocatedEntries = rows.map(item=>({item}));
+const candidateMapFundingFilters = new Set(["fit"]), candidateMapFundingKey = () => "fit";
+const candidateIdentityKey = item=>item.id, candidateMapPresentationMode = "markers";
+let candidateMapFilteredKeys = null, candidateMapSelectedKey = 1, candidateViewMode = "map";
+let markers = rows, title, currentBudgetData, candidateVisibleCount = 10;
+let includeAdditionalFundingCandidates = false;
+const clearCandidateMapMarkers = ()=>{markers=[]}, clearCandidateMapClusters = ()=>{};
+const setCandidateMapState = text=>{title=text;state.hidden=false};
+const setCandidateMapDetailOpen = ()=>{}, renderCandidateMapMarkers = (_,entries)=>{markers=entries.map(e=>e.item)};
+const budgetResultsReady = ()=>true, candidateHasVerifiedSelectedArea = ()=>true;
+const candidateWithinBudgetRange = ()=>true, candidateMatchesActiveFilters = ()=>true;
+const showPolicyExcludedCandidates = false, budgetSort = "recommended", sortCandidateRows = rows=>rows;
+const CANDIDATE_PAGE_SIZE = 10, document = {body:{classList:{remove(){}}}};
+const setConditionStage = ()=>{}, syncCompareSelection = ()=>{}, budgetResultEl = {classList:{add(){}}};
+const replaceBudgetResultHtml = ()=>{}, candidateResultsToolbarHtml = ()=>"", budgetEmptyStateHtml = ()=>"";
+renderBudgetCandidates({allMatches:true,candidates:rows,budgetEok:6.66},
+  {preserveSelection:true,fundingToggle:true});
+assert.equal(candidateViewMode,"map");
+assert.deepEqual(currentBudgetData.mapCandidates,[]);
+assert.ok(controls.every(c=>!c.checked) && preview.hidden && !state.hidden);
+assert.match(title,/자기자금/);
+assert.deepEqual(markers,[]);
+includeAdditionalFundingCandidates = true;
+updateBudgetMapFunding(rows);
+assert.ok(controls.every(c=>c.checked) && state.hidden);
+assert.deepEqual(markers,rows);
+updateBudgetMapFunding([rows[1]]);
+assert.deepEqual(markers,[rows[1]]);
+candidateMapFundingFilters.clear();
+updateBudgetMapFunding(rows);
+assert.deepEqual(markers,[]);
+assert.match(title,/자금 상태/);
+""",
+    )
