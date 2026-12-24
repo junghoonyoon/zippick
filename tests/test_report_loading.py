@@ -25,6 +25,7 @@ def run_js(names, script):
 HARNESS = r'''
 const esc=String, spinnerHtml=()=>'<span>loading</span>';
 const reportViews=[];
+const refreshCandidatePurchaseSummary=()=>{};
 const trackDailyActiveUser=()=>{},syncCandidateDetailScrollLock=()=>{};
 const trackEvent=(name, props)=>{if(name==='apartment_report_viewed') reportViews.push(props);};
 const candidateDetailTitleHtml=(item,name)=>name, candidateBuildingAgeMeta=()=>'';
@@ -156,13 +157,15 @@ const aptMarketCandidate=(item,data)=>({...item,areaLabel:data.resolvedArea,pric
 const old={name:'남서울힐스테이트',areaLabel:'59',price:9.03};
 const aptCandidateResults=new Map([[0,old]]),currentAptSearchItems=[old];
 const button={disabled:false,setAttribute(){}},slot={innerHTML:'old data',classList:{add(){},remove(){}}};
+const summary={innerHTML:'old verdict'},candidatePurchaseBadgeHtml=item=>item.areaLabel+':'+item.price;
 const card={dataset:{aptCardIndex:'0',aptAreaRequest:'0',aptAreaState:'ready'},
- querySelector(selector){return selector==='[data-apt-affordability]' ? slot : selector==='[data-apt-area]' ? {} : null;},
+ querySelector(selector){return selector==='[data-purchase-summary]' ? summary : selector==='[data-apt-affordability]' ? slot : selector==='[data-apt-area]' ? {} : null;},
  querySelectorAll(selector){return selector==='[data-apt-report-name]' ? [button] : [];}};
 const requests=[];
 const fetchAptAffordability=(item,area)=>new Promise((resolve,reject)=>requests.push({area,resolve,reject}));
 (async()=>{
  const first=selectAptArea(card,'59');
+ assert.equal(summary.innerHTML,'');
  assert.equal(button.disabled,true);
  assert.equal(aptCandidateResults.has(0),false,'old selection must not remain report-openable');
  const second=selectAptArea(card,'84');
@@ -174,7 +177,9 @@ const fetchAptAffordability=(item,area)=>new Promise((resolve,reject)=>requests.
  assert.equal(aptCandidateResults.get(0).price,8.4);
  requests[0].resolve({resolvedArea:'59',price:9.03});await first;
  assert.equal(aptCandidateResults.get(0).price,8.4);
+ assert.equal(summary.innerHTML,'59:8.4');
  const failed=selectAptArea(card,'84');
+ assert.equal(summary.innerHTML,'');
  requests[3].reject({error:'연결 실패'});await failed;
  assert.equal(card.dataset.aptAreaState,'error');
  assert.equal(button.disabled,true);
@@ -185,6 +190,7 @@ const fetchAptAffordability=(item,area)=>new Promise((resolve,reject)=>requests.
  assert.equal(button.disabled,true,'HTTP 200 failure is not ready');
  const retry=selectAptArea(card,'84');
  requests[5].resolve({resolvedArea:'84',price:20});await retry;
+ assert.equal(summary.innerHTML,'84:20');
  assert.equal(button.disabled,false);
  assert.equal(aptCandidateResults.get(0).areaLabel,'84');
 })().catch(e=>{console.error(e);process.exitCode=1;});
@@ -306,3 +312,44 @@ assert.match(reportDensityHtml(item),/계획 건폐율 18%/);
 syncReportDensity(sheet,{...item,apartmentId:'2'});
 assert.equal(meta.innerHTML,'1,634세대');
 ''')
+
+
+def test_visible_purchase_summaries_share_requests_and_ignore_previous_selections():
+    run_js([*CORE, 'drainPurchaseSummaries', 'refreshCandidatePurchaseSummary'], HARNESS.replace(
+        'const refreshCandidatePurchaseSummary=()=>{};', ''
+    ) + r"""
+const calls=[], pending=[], purchaseSummaryQueue=new Map(),purchaseSummaryObserver={unobserve(){}};
+let purchaseSummaryActive=0;
+const fetchAptReport=(name,region,item)=>new Promise(resolve=>{
+  calls.push(name);
+  pending.push(()=>resolve(response(name,Number(item.areaLabel))));
+});
+const one=candidate('가',59.74),two=candidate('나',84.17),three=candidate('다',59.73);
+const first={isConnected:true}, second={isConnected:true}, third={isConnected:true};
+const slots={가:first,나:second,다:third};
+const CSS={escape:String},candidateIdentityKey=i=>i.name;
+const budgetReportRowIsCurrent=i=>i!==two, candidatePurchaseBadgeHtml=i=>i.name+i.areaLabel;
+const budgetResultEl={querySelector:s=>slots[s.split('"')[1]]};
+const aptCandidateResults=new Map([[0,two]]),aptSearchResults={querySelector:()=>second};
+const candidateViewMode='map', candidateMapLocatedEntries=[{item:one},{item:three}];
+const mapSlot={}, candidateMapQuery=()=>({querySelector:()=>mapSlot}),candidateMapUsesBottomSheet=()=>false;
+let candidateMapSelectedKey=one.name;
+(async()=>{
+  purchaseSummaryQueue.set(first,one).set(second,two).set(third,three);
+  drainPurchaseSummaries();
+  assert.deepEqual(calls,['가','나']);
+  const open=ensureZippickReportPeers(one);
+  assert.equal(calls.length,2,'opening a visible card repeated its report request');
+  candidateMapSelectedKey=three.name;
+  aptCandidateResults.set(0,candidate('나',59.74));
+  pending[0]();await open;await tick();
+  assert.equal(first.innerHTML,'가59.74');
+  assert.equal(mapSlot.innerHTML,undefined,'old marker response overwrote new popup');
+  assert.deepEqual(calls,['가','나','다']);
+  pending[1]();pending[2]();await tick();
+  assert.equal(second.innerHTML,undefined,'old area response overwrote new area');
+  assert.equal(mapSlot.innerHTML,third.innerHTML);
+  assert.equal(mapSlot.innerHTML,'다59.73');
+  assert.equal(purchaseSummaryActive,0);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+""")

@@ -237,7 +237,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           const peakBand = zippickBuyBandHtml(item, {peakGuard:{atPeak:true}});
           if (!peakBand.includes('단지 내 같은 평형 실거래가와 비교해 적정한 수준이에요. 다만 요즘 시세가 2년 중 가장 높은 구간이에요')) process.exit(31);
           if (peakBand.includes('<em>') || peakBand.includes('적정가격 안에 있어요')) process.exit(32);
-          if (!peakBand.includes('요즘 시세대로 사도 2년 중 가장 높은 구간의 값에 사는 거예요. 다음 거래를 지켜보세요.')) process.exit(33);
+          if ((peakBand.match(/2년 중 가장 높은 구간/g)||[]).length !== 1 || !peakBand.includes('다음 거래에서도 비슷한 가격이 이어지는지')) process.exit(33);
           const surgeBand = zippickBuyBandHtml(item, {peakGuard:{atPeak:false, surge:true}});
           if (!surgeBand.includes('다만 요즘 시세가 최근 석 달 새 빠르게 올랐어요') || surgeBand.includes('<em>')) process.exit(35);
           item.latestDealPriceEok = 9;
@@ -251,7 +251,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (!unmatchedFloorBand.includes('최근 실거래 9억') || !unmatchedFloorBand.includes('같은 단지·비슷한 면적(여러 층)') || unmatchedFloorBand.includes('<em>') || unmatchedFloorBand.includes('층 비교 부족')) process.exit(41);
           if (!unmatchedFloorBand.includes('zpr-buy-band-chart is-reference') || !unmatchedFloorBand.includes('zpr-buy-band-marker')) process.exit(42);
           if (!unmatchedFloorBand.includes('<strong>쌈</strong>') || !unmatchedFloorBand.includes('<strong>적정</strong>') || !unmatchedFloorBand.includes('<strong>비쌈</strong>')) process.exit(45);
-          if (!unmatchedFloorBand.includes('is-cheap is-current') || unmatchedFloorBand.includes('<small>싼지·비싼지 판단 보류</small>') || !unmatchedFloorBand.includes('여러 층 거래 기준이에요. 싸게 거래된 이유가 있는지')) process.exit(46);
+          if (!unmatchedFloorBand.includes('is-cheap is-current') || unmatchedFloorBand.includes('<small>싼지·비싼지 판단 보류</small>') || !unmatchedFloorBand.includes('층별 가격 차이는 보정하지 않았어요') || !unmatchedFloorBand.includes('싸게 거래된 이유가 있는지') || unmatchedFloorBand.includes('여러 층 거래 기준이에요.')) process.exit(46);
           if (!unmatchedFloorBand.includes('가격대 중심을 2.0% 내렸어요') || unmatchedFloorBand.includes('적정가격을')) process.exit(43);
           if (zippickPriceCheckBasis(item).label !== '여러 층 거래 참고 가격') process.exit(44);
           // 비교 단지와 비교하지 못하면 임시 별점을 붙이지 않는다.
@@ -366,7 +366,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           const expensivePeakBand = zippickBuyBandHtml(item, {peakGuard:{atPeak:true}});
           if (!expensivePeakBand.includes('비싸게 거래됐어요') || expensivePeakBand.includes('<em>')) process.exit(37);
           const tradeAtPeak = zippickBuyBandResultHtml(9.4, 10.8, 10, true, 'peak');
-          if (!tradeAtPeak.includes('요즘 시세대로 사도 2년 중 가장 높은 구간의 값에 사는 거예요.')) process.exit(38);
+          if (!tradeAtPeak.includes('다음 거래에서도 비슷한 가격이 이어지는지')) process.exit(38);
           delete item.valuation;
           item.statsThrough = '2020-01-01';
           if (zippickPriceCheckBasis(item).price !== 12) process.exit(2);

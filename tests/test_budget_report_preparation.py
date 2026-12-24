@@ -77,13 +77,17 @@ def test_completed_report_updates_visible_score_before_the_button_unlocks():
     run_js(['refreshMarketInsight'], r"""
 const item={name:'단지',locationScore:{score:66}};
 const badge={outerHTML:'old score 67'};
-const card={dataset:{candidateKey:'단지'},querySelector:selector=>selector==='.candidate-score-badges'?badge:null};
+const purchase={innerHTML:'old verdict'};
+const card={dataset:{candidateKey:'단지'},querySelector:selector=>selector==='.budget-main > .candidate-score-badges'?badge:
+  selector==='[data-purchase-summary]'?purchase:null};
+const candidatePurchaseBadgeHtml=i=>`grade for ${i.locationScore.score}`;
 const currentBudgetData={},candidateListMode='all',candidateViewMode='list';
 const budgetResultEl={querySelectorAll:()=>[card]};
 const candidateIdentityKey=i=>i.name;
 const candidateTopScoreBadgesHtml=i=>`score ${i.locationScore.score}`;
 refreshMarketInsight(item);
 assert.equal(badge.outerHTML,'score 66');
+assert.equal(purchase.innerHTML,'grade for 66');
 """)
 
 

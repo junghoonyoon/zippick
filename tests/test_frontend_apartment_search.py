@@ -1083,7 +1083,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         # 고시 전 단계는 기사로만 잡히므로, 통합검색 리포트에서도 뉴스를
         # 보강해야 재건축 추진 단지가 '확인된 개발 없음'으로 나오지 않는다.
         self.assertIn("void enrichNewsCatalysts([report], rerender);", html)
-        self.assertIn("const developmentHtml = zippickDevelopmentWithPlanningHtml(item);", html)
+        self.assertIn("const developmentHtml = zippickDevelopmentWithPlanningHtml({...item, reportHeadline:verdict.insightHeadline});", html)
         self.assertIn("${detail(\"주변 생활권 변화\", zippickLifestyleChangeHtml(item))}", html)
         self.assertIn("function zippickLifestyleChangeHtml(item)", html)
         self.assertIn("function zippickLifestyleDevelopmentZones(item)", html)
@@ -4383,6 +4383,7 @@ const assert = require('node:assert/strict');
 let candidateOpen = true, otherModalOpen = false;
 const classes = new Set(['candidate-detail-sheet-open']);
 const budgetResultEl = {
+  querySelectorAll: () => [],
   set innerHTML(html) {
     assert.match(html, /data-candidate-list/);
     candidateOpen = false;

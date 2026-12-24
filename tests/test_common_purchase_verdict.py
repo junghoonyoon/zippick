@@ -218,7 +218,7 @@ assert.match(incomplete,/별점 보류/);assert.match(incomplete,/단지 조건 
 assert.match(incomplete,/비슷한 주변 단지와 평균 거래 가격을 비교할 자료가 부족해요/);
 item.priceComparison.method='usual_gap';item.locationScore.parts[0].details=[];
 assert.deepEqual(verdict(item).scores,{price:4,property:null});
-""", ['zippickCommonDecisionHtml','zippickOverallRatingHtml','zippickDecisionHtml',
+""", ['zippickDecisionEvidence', 'zippickCommonDecisionHtml','zippickOverallRatingHtml','zippickDecisionHtml',
        'zippickSectionRatingData','zippickSectionRatingHtml','zippickNumberSteps'])
 
 
@@ -594,7 +594,7 @@ assert.match(historical.reviewHeadline,/남양주시 내 비슷한 단지와 비
 assert.equal(historical.peerPriceAssessment.comparisonLabel,'남양주시 내 비슷한 단지');
 assert.match(historical.reason,/단지 내에서 비싸게 거래됐지만/);
 assert.equal(historical.bandEvidence.historicalOnly,true);
-""", ['zippickCommonDecisionHtml','zippickOverallRatingHtml','zippickDecisionHtml',
+""", ['zippickDecisionEvidence', 'zippickCommonDecisionHtml','zippickOverallRatingHtml','zippickDecisionHtml',
        'zippickSectionRatingData','zippickSectionRatingHtml'])
 
 
@@ -1507,3 +1507,41 @@ assert.equal(weighted().purchaseAssessment.score,null);
 assert.match(zippickOverallRatingHtml(weighted(),weighted().label),/평가 보류/);
 """, ['zippickWeightedPurchaseVerdict','zippickTradeDeclineContinued','zippickOverallRatingHtml',
       'zippickRenewalDirectionHeadline','zippickDevelopmentCompletedOfficialZone'])
+
+
+def test_card_shares_the_report_grade_without_showing_the_score():
+    run(r"""
+const esc=String, spinnerHtml=()=>'<i>loading</i>', candidateShouldWaitForScores=()=>false;
+const zippickSectionRatingData=()=>({ratio:.8});
+const zippickLifestyleChangeRatingView=()=>({state:'scored',points:4});
+const zippickReportFinance=item=>({cash:item.cash,required:6});
+const zippickOwnDevelopmentModel=()=>null, zippickDevelopmentPolicyKind=()=>"";
+const item={...base(),apartmentId:'1',areaLabel:'59.74',reportPeerState:'ready'};
+item.reportPeerResolvedKey=zippickReportAreaKey(item);
+const text=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+for(const [score,cash,expected] of [[79,8,'좋음'],[79,5,'좋은 편'],[67,8,'보통'],[54,8,'아쉬움'],[null,8,'평가 보류']]){
+  item.locationScore.score=score;
+  item.cash=cash;
+  const result=zippickWeightedPurchaseVerdict(item,zippickCommonPurchaseVerdict(item));
+  const card=candidatePurchaseBadgeHtml(item);
+  const report=zippickOverallRatingHtml(result,result.label);
+  const reportTag=report.split('<h3')[0];
+  const scoreMarkup=/<span class="zpr-verdict-tag-score">\d+점<\/span>/;
+  assert.equal(text(card),text(reportTag.replace(scoreMarkup,'')));
+  assert.doesNotMatch(text(card),/\d+점/);
+  if(Number.isFinite(result.purchaseAssessment?.score)){
+    assert.match(reportTag,scoreMarkup);
+    assert.ok(text(reportTag).endsWith(`${result.purchaseAssessment.score}점`));
+  }
+  assert.ok(text(card).includes(expected),text(card));
+  assert.ok(text(report).includes(result.insightHeadline));
+  assert.ok(!text(card).includes(result.insightHeadline));
+  assert.doesNotMatch(card,/최근 시장 신호|종합 \d+점|<button/);
+}
+item.areaLabel='84.93';
+assert.match(candidatePurchaseBadgeHtml(item),/loading/);
+item.reportPeerState='error';
+assert.match(candidatePurchaseBadgeHtml(item),/다시 시도/);
+assert.doesNotMatch(candidatePurchaseBadgeHtml(item),/loading|평가 보류/);
+""", ['candidatePurchaseBadgeHtml','budgetCandidateReportReady','zippickReportAreaKey',
+      'zippickWeightedPurchaseVerdict','zippickTradeDeclineContinued','zippickOverallRatingHtml'])

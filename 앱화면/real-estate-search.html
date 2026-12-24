@@ -2513,6 +2513,28 @@
     .candidate-map-inline:hover { color:#0b57c8; background:#eef6ff }
     .candidate-map-inline:focus-visible { outline:3px solid rgba(18,103,216,.22); outline-offset:2px }
     .budget-meta { display:block; margin-top:4px; color:#667085; font-size:13px; font-weight:550; line-height:1.5; word-break:keep-all }
+    /* 카드에서는 단지명 옆에 매수 여건을 표시한다. */
+    .candidate-score-badges .zpr-verdict-tag {
+      margin:0; padding:4px 8px; gap:5px; border:0; border-radius:6px; transform:none;
+      font-size:calc(13px + 1pt); line-height:18px; background:#e6edf5; color:#344963;
+      box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+    }
+    .candidate-score-badges .zpr-verdict-tag:is(.is-yes, .is-good-leaning) { background:#dceee4; color:#18573d }
+    .candidate-score-badges .zpr-verdict-tag:is(.is-hold, .is-risk) { background:#f6e6e7; color:#87343d }
+    .candidate-score-badges .zpr-verdict-tag.is-missing { background:#eef0f2; color:#536170 }
+    .candidate-score-badges .zpr-verdict-tag::before { display:none }
+    .candidate-score-badges .zpr-verdict-tag-caption { font-size:inherit; font-weight:550 }
+    .candidate-score-badges .zpr-verdict-tag-grade { font-size:inherit; font-weight:900; letter-spacing:normal }
+    .candidate-top .budget-main { container-type:inline-size }
+    .candidate-heading { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0 }
+    .candidate-top.has-map-action .candidate-heading { padding-right:82px }
+    .candidate-top.has-map-action .candidate-heading :is(.candidate-name-row, .apartment-name-row) { padding-right:0 }
+    .candidate-heading .candidate-score-badges { margin-top:0; font-size:14px; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere }
+    .candidate-heading .candidate-score-badges [role="status"] { display:flex; align-items:center; min-height:26px; gap:6px; font-size:13px; color:#526071 }
+    .candidate-heading > :empty { display:none }
+    @container (max-width:310px) {
+      .candidate-score-badges .zpr-verdict-tag { padding-inline:5px; gap:3px; font-size:calc(12px + 1pt) }
+    }
     .budget-side { display:grid; justify-items:end; gap:8px; min-width:106px }
     .budget-price-row { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:7px; width:100% }
     .budget-price { color:#30343b; font-size:15px; font-weight:880; white-space:nowrap }
@@ -6979,7 +7001,13 @@
       document.body.classList.toggle("candidate-detail-sheet-open", Boolean(openSheet));
     }
     function replaceBudgetResultHtml(html) {
+      budgetResultEl.querySelectorAll("[data-purchase-summary]").forEach(slot => watchPurchaseSummary(slot, null));
       budgetResultEl.innerHTML = html;
+      const slots = budgetResultEl.querySelectorAll("[data-purchase-summary]");
+      if (slots.length) {
+        const visible = new Map((currentBudgetData?.visibleCandidates || []).map(row => [candidateIdentityKey(row), row]));
+        slots.forEach(slot => watchPurchaseSummary(slot, visible.get(slot.closest("[data-candidate-key]").dataset.candidateKey)));
+      }
       syncCandidateDetailScrollLock();
     }
     function setCandidateDetailOpen(sheet, open) {
@@ -13091,8 +13119,10 @@
       const trendExpanded = item.budgetTrendExpanded === true
         || previousTrendToggle?.getAttribute("aria-expanded") === "true"
         || (previousTrendPanel && !previousTrendPanel.hidden);
-      const scoreBadges = card?.querySelector(".candidate-score-badges");
+      const scoreBadges = card?.querySelector(".budget-main > .candidate-score-badges");
       if (scoreBadges) scoreBadges.outerHTML = candidateTopScoreBadgesHtml(item);
+      const purchase = card?.querySelector("[data-purchase-summary]");
+      if (purchase) purchase.innerHTML = candidatePurchaseBadgeHtml(item);
       const verdict = card?.querySelector(".candidate-verdict");
       if (verdict) verdict.innerHTML = candidateVerdictHtml(item, { trendExpanded });
       const shortlistReason = card?.querySelector(".candidate-shortlist-reason");
@@ -13792,6 +13822,84 @@
       return badges ? `<span class="candidate-score-badges">${badges}</span>` : "";
     }
 
+    function candidatePurchaseBadgeHtml(item) {
+      if (candidateShouldWaitForScores(item)) return "";
+      let content;
+      if (item.reportPeerState === "error") {
+        content = "매수 여건을 불러오지 못했어요. 아래 분석 버튼으로 다시 시도해 주세요.";
+      } else if (!budgetCandidateReportReady(item)) {
+        content = `<span role="status">${spinnerHtml("small")}매수 여건을 분석하고 있어요</span>`;
+      } else if (item.reportScope === "renewal_only") {
+        const status = item.priceDataCollection?.status;
+        content = status === "no_trade_area" ? "실거래 자료가 없어 정비 정보만 볼 수 있어요."
+          : ["queued", "collecting"].includes(status) ? "실거래 수집이 끝나면 집픽 분석에서 매수 여건을 볼 수 있어요."
+          : "가격 자료를 불러오지 못했어요. 집픽 분석에서 다시 시도해 주세요.";
+      } else {
+        const verdict = zippickWeightedPurchaseVerdict(item, zippickCommonPurchaseVerdict(item));
+        content = zippickOverallRatingHtml(verdict, verdict.label, true);
+      }
+      return `<span class="candidate-score-badges">${content}</span>`;
+    }
+
+    // 목록과 지도는 같은 평형 객체를 사용한다. 열린 리포트나 스크롤 위치는 건드리지 않는다.
+    function refreshCandidatePurchaseSummary(item) {
+      const key = candidateIdentityKey(item);
+      const slots = [];
+      if (budgetReportRowIsCurrent(item)) {
+        slots.push(budgetResultEl.querySelector(`[data-candidate-key="${CSS.escape(key)}"] [data-purchase-summary]`));
+      }
+      aptCandidateResults.forEach((row, index) => {
+        if (row === item) slots.push(aptSearchResults.querySelector(`[data-apt-card-index="${index}"] [data-purchase-summary]`));
+      });
+      const preview = candidateViewMode === "map" && candidateMapSelectedKey === key
+        && candidateMapLocatedEntries.some(entry => entry.item === item)
+        && candidateMapQuery("[data-candidate-map-preview]");
+      if (preview) slots.push(preview.querySelector("[data-purchase-summary]"));
+      if (!slots.some(Boolean)) return;
+      const html = candidatePurchaseBadgeHtml(item);
+      for (const slot of slots) if (slot && slot.innerHTML !== html) slot.innerHTML = html;
+      if (preview && !preview.hidden && candidateMapUsesBottomSheet() && !preview.classList.contains("is-dragging")) {
+        setupCandidateMapPreviewSheet(preview, {mode:preview.dataset.mobileState});
+      }
+    }
+
+    // 첫 화면을 기다리게 하지 않고 보이는 카드만 두 곳씩 준비한다.
+    const purchaseSummaryQueue = new Map();
+    let purchaseSummaryActive = 0;
+    function drainPurchaseSummaries() {
+      while (purchaseSummaryActive < 2 && purchaseSummaryQueue.size) {
+        const [slot, item] = purchaseSummaryQueue.entries().next().value;
+        purchaseSummaryQueue.delete(slot);
+        if (!slot.isConnected || budgetCandidateReportReady(item) || item.reportPeerState === "error") continue;
+        purchaseSummaryObserver.unobserve(slot);
+        purchaseSummaryActive++;
+        const areaKey = zippickReportAreaKey(item);
+        ensureZippickReportPeers(item).then(() => {
+          if (areaKey === zippickReportAreaKey(item)) refreshCandidatePurchaseSummary(item);
+        }).finally(() => {
+          purchaseSummaryActive--;
+          drainPurchaseSummaries();
+        });
+      }
+    }
+
+    const purchaseSummaryItems = new WeakMap();
+    const purchaseSummaryObserver = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        const item = purchaseSummaryItems.get(target);
+        if (isIntersecting && item) purchaseSummaryQueue.set(target, item);
+        else purchaseSummaryQueue.delete(target);
+      }
+      drainPurchaseSummaries();
+    });
+
+    function watchPurchaseSummary(slot, item) {
+      purchaseSummaryQueue.delete(slot);
+      purchaseSummaryObserver.unobserve(slot);
+      purchaseSummaryItems.set(slot, item);
+      if (item && !budgetCandidateReportReady(item) && item.reportPeerState !== "error") purchaseSummaryObserver.observe(slot);
+    }
+
     function locationScoreJudge(points, max) {
       const value = zpNum(points);
       const limit = Number(max || 0);
@@ -13990,13 +14098,13 @@
       const card = item?.locationScore?.verdictCard;
       if (!card || card.status !== "ok" || !card.breakeven) return "";
       const breakeven = card.breakeven;
-      // 대출 이자를 알면 표에도 한 줄로 넣어, 위 문장의 합계와 표의 합계를 같게 한다.
+      // 대출 이자를 알면 표에도 한 줄로 넣어, 비용 합계에 반영한다.
       const interestAmount = Number.isFinite(interestEok) && interestEok > 0 ? Math.round(interestEok * 100000000) : 0;
       const totalAmount = Number(breakeven.totalAmount || 0) + interestAmount;
       const ratePercent = interestAmount && Number(card.price) > 0
         ? Math.round(totalAmount / Number(card.price) * 1000) / 10
         : breakeven.ratePercent;
-      const headline = "매수할 때와 보유하는 동안 비용이 들어요";
+      const headline = "실제 비용은 더 들 수 있어요";
       const excludes = (breakeven.excludes || []).filter(label => !(interestAmount && label === "대출 이자"));
       const entries = [...(breakeven.items || []),
         ...(interestAmount ? [{ label:"첫 3년 대출 이자", amount:interestAmount, estimated:true }] : [])];
@@ -14015,7 +14123,7 @@
           </div>
           <div>
             <p class="verdict-headline">${esc(headline)}</p>
-            <p class="verdict-sub">${esc(verdictMoneyText(card.price))}에 산다고 가정하고, 계산할 수 있는 ${interestAmount ? "세금·중개비와 첫 3년 대출 이자" : "세금과 중개비"} ${esc(verdictMoneyText(totalAmount))}만 넣었어요. 실제로 메워야 할 돈은 더 많을 수 있어요.</p>
+            <p class="verdict-sub">${interestAmount ? "세금·중개비와 첫 3년 대출 이자를" : "계산할 수 있는 세금과 중개비를"} 더했어요. 합계 옆 비율은 매수가에서 비용이 차지하는 비중이에요.</p>
           </div>
           <div class="verdict-cost">
             ${rows}
@@ -14041,8 +14149,8 @@
       if (!card) return "";
       return `<section class="zpr-section" aria-label="매수와 보유 비용">
         <span class="zpr-kicker" data-zpr-step="매수·보유 비용"></span>
-        <h5>${complete ? "매수·보유 비용을 메우려면 산 가격보다 높게 팔아야 해요" : Number.isFinite(total) ? "세금·중개비를 계산했어요. 대출 이자는 별도예요" : "매수·보유 비용은 계산할 수 없어요. 비용 자료가 부족해요"}</h5>
-        <p class="zpr-lead">${complete ? `매수가 ${esc(transactionMoney(scenario.priceEok))} 기준으로 세금·중개비와 첫 3년 대출 이자는 합쳐 <b>${esc(transactionMoney(total / 100000000 + interest))}</b>입니다. 이 비용을 메우려면 매도가가 최소 이 금액만큼 더 높아야 해요. 원금 상환은 내 돈으로 남아 비용에 더하지 않았어요. 수리·이사비와 양도세는 별도입니다.` : "아래에 계산한 세금·중개비만큼은 매도가가 더 높아야 해요. 대출 이자·수리·이사비와 양도세는 별도예요."}</p>
+        <h5>${Number.isFinite(total) ? "계산한 비용을 메우려면 매수가보다 최소한 아래 합계만큼은 더 받아야 해요" : "자료가 부족해 매수·보유 비용을 계산할 수 없어요"}</h5>
+        <p class="zpr-lead">${complete ? "대출을 갚을 때 <b>원금</b>은 내 돈으로 남기 때문에 비용에 넣지 않았어요." : "대출 조건에 따라 이자 부담은 달라져요."}</p>
         ${card}
       </section>`;
     }
@@ -14669,7 +14777,11 @@
 
     function removeCandidateMapPortal() {
       const mapView = candidateMapViewElement();
-      if (mapView && mapView.parentElement === document.body) mapView.remove();
+      if (mapView && mapView.parentElement === document.body) {
+        const preview = mapView.querySelector("[data-candidate-map-preview]");
+        if (preview) watchPurchaseSummary(preview, null);
+        mapView.remove();
+      }
     }
 
     function mountCandidateMapPortal(source = budgetResultEl) {
@@ -15840,7 +15952,10 @@
             : ""}
           <div class="candidate-top" data-candidate-key="${esc(candidateIdentityKey(item))}">
             <div class="budget-main">
-              <span class="candidate-name-row">${candidateTitleHtml(item)}</span>
+              <span class="candidate-heading">
+                <span class="candidate-name-row">${candidateTitleHtml(item)}</span>
+                <span data-purchase-summary>${candidatePurchaseBadgeHtml(item)}</span>
+              </span>
               <span class="budget-meta">${candidateListMetaHtml(item)}</span>
               ${candidateTopScoreBadgesHtml(item)}
             </div>
@@ -16541,6 +16656,7 @@
           || (preview.classList.contains("is-expanded") ? "expanded" : "collapsed");
         preview.dataset.candidateKey = candidateIdentityKey(item);
         preview.innerHTML = candidateMapPreviewHtml(item);
+        watchPurchaseSummary(preview, item);
         delete preview.dataset.mobileExpanded;
         preview.hidden = false;
         setupCandidateMapPreviewSheet(preview, {
@@ -18558,9 +18674,12 @@
         : card?.querySelector("[data-apt-rivals]");
       if (!slot || !item?.name) return;
       try {
-        const data = await fetchAptReport(item.name, item.region || "", item);
-        if (!card.isConnected || String(card?.dataset?.aptAreaRequest || "0") !== String(requestToken)) return;
-        const report = data?.report || {};
+        // 통합검색은 라이벌 단지를 위해 이미 요청하는 같은 평형의 리포트를 함께 쓴다.
+        if (!budgetCandidateReportReady(item) && item.reportPeerState !== "error") await ensureZippickReportPeers(item);
+        if (!card.isConnected || String(card.dataset.aptAreaRequest || "0") !== String(requestToken)
+            || aptCandidateResults.get(Number(card.dataset.aptCardIndex)) !== item) return;
+        refreshCandidatePurchaseSummary(item);
+        const report = budgetCandidateReportReady(item) && item.reportScope !== "renewal_only" ? item : null;
         const html = aptSearchRivalsHtml(report);
         slot.innerHTML = html;
         slot.hidden = !html;
@@ -20066,13 +20185,13 @@
       }
       if (row.key === "education") {
         const fact = distance && place ? `${place}까지 확인된 거리는 ${distance[1]}m예요.` : recorded;
-        return `${fact} 교육 접근성은 ${meaning}. 가까운 학교 정보만으로 배정 학교를 확정하지 않아요. 실제 통학로와 동·호수별 배정은 따로 확인해야 해요.`;
+        return `${fact} 교육 접근성은 ${meaning}. 거리만으로 배정 학교를 확정하지 않아요. 통학로와 배정은 동·호수에 따라 달라질 수 있어요.`;
       }
       if (row.key === "households") {
         const matched = reason.match(/^([\d,]+)세대/);
         const homes = matched ? Number(matched[1].replaceAll(",", "")) : zpNum(item?.households);
         const fact = homes > 0 ? `${Math.round(homes).toLocaleString("ko-KR")}세대의 ${homes >= 2000 ? "대단지" : homes >= 500 ? "중간 규모 단지" : "소단지"}예요.` : recorded;
-        return `${fact} 세대수를 기준으로 단지 규모를 비교했어요. 실제 공용시설과 관리 상태는 별도로 확인해야 하며, 규모만으로 관리비나 매도 가능성을 판단하지 않아요.`;
+        return `${fact} 세대수만으로 공용시설 상태나 관리비, 매도 가능성은 알 수 없어요.`;
       }
       if (row.key === "age") {
         const age = zpNum(item?.buildingAge);
@@ -20082,14 +20201,19 @@
         const fact = Number.isFinite(age) && age >= 0
           ? `${year ? `${year[1]}년 사용승인을 받았고, ` : ""}준공 후 ${Math.round(age)}년이 지났어요.`
           : year ? `${year[1]}년 사용승인을 받은 건물이에요.` : recorded;
-        return `${fact} 연식 조건은 ${meaning}. 실제 건물 상태와 수선 계획은 별도로 확인해야 해요. 오래됐다는 사실만으로 재건축·리모델링 추진 여부를 판단하지 않아요.`;
+        return `${fact} 연식 조건은 ${meaning}. 연식만으로 건물 상태와 수선 계획, 재건축·리모델링 추진 여부는 알 수 없어요.`;
       }
       return reason;
     }
 
     function zippickCommonPropertyHtml(property, item = {}) {
+      const missingReason = row => {
+        if (row.reason && !/^(?:확인할 수 있는 )?자료가 (?:없어요|부족해요|부족해 판단할 수 없어요)[.]?$/.test(row.reason)) return row.reason;
+        return {station:"단지에서 역까지의 거리가 필요해요.", education:"학교까지의 거리 정보가 필요해요.",
+          households:"단지 전체 세대수가 필요해요.", age:"건물의 사용승인일이 필요해요."}[row.key] || "이 항목은 점수에서 제외했어요.";
+      };
       return `<div class="zpr-bars">${property.metrics.map(row => row.score === null
-        ? `<div class="zpr-bar"><div class="zpr-bar-top"><span class="zpr-bar-lb">${esc(row.label)}</span><span class="zpr-bar-vl">자료 부족</span></div><p class="zpr-bar-rs"><strong>자료가 부족해 판단할 수 없어요.</strong><span>${esc(row.reason || "확인할 수 있는 자료가 없어요.")}</span></p></div>`
+        ? `<div class="zpr-bar"><div class="zpr-bar-top"><span class="zpr-bar-lb">${esc(row.label)}</span><span class="zpr-bar-vl">자료 부족</span></div><p class="zpr-bar-rs"><strong>자료가 부족해 판단할 수 없어요.</strong><span>${esc(missingReason(row))}</span></p></div>`
         : zippickBarHtml(row.label, row.score, 100, zippickPropertyMetricReason(row, item))).join("")}</div>`;
     }
 
@@ -20106,11 +20230,186 @@
         </div>`;
     }
 
+    // 항목별 결론은 표시 중인 판정과 같은 자료를 쓴다. 별점만으로 거리나 거래 추세를 추정하지 않는다.
+    function zippickDecisionEvidence(item, verdict, lifestyle) {
+      const assessment = verdict.purchaseAssessment;
+      const grades = Object.fromEntries(assessment.breakdown.map(row => [row.label, row.grade]));
+      const peer = verdict.peerPriceAssessment || {};
+      const comparison = item.priceComparison || {};
+      const band = verdict.bandEvidence || {};
+      const price = () => {
+        if (comparison.status === "error" || item.reportPeerState === "error")
+          return "주변 거래를 불러오지 못했어요. 리포트를 다시 열어 주세요";
+        if (peer.loading || verdict.pending) return "선택한 평형과 비교할 거래를 찾고 있어요";
+        if (item.priceIdentityVerified === false && item.latestTradeStatus !== "no_selected_area_trade")
+          return "거래가 이 단지의 것인지 확인되지 않아 가격을 판단하기 어려워요";
+        if (item.latestTradeStatus === "no_selected_area_trade")
+          return "이 평형의 거래가 없어 다른 평형의 가격만으로는 판단하기 어려워요";
+        if (verdict.priceSource === "same_complex" && band.ready && !band.historicalOnly) {
+          const position = {low:"보다 낮아 가격 부담이 작아요", similar:"와 비슷해 적정한 편이에요", high:"보다 높아 가격 부담이 커요"}[band.position];
+          if (position) return `최근 거래가는 같은 단지의 이전 거래가${position}`;
+        }
+        if (!Number.isFinite(verdict.scores?.price)) {
+          if (peer.referencePast || peer.lastTradeReference || band.historicalOnly)
+            return "과거 거래만으로는 지금 가격이 적정한지 판단하기 어려워요";
+          if (peer.referenceOnly) return "주변 단지 거래만으로는 이 평형의 적정 가격을 판단하기 어려워요";
+          return "이 평형과 비교할 거래가 적어 가격이 싼지 비싼지 판단하기 어려워요";
+        }
+        if (verdict.scores.priceReference || peer.singleTrade) {
+          const position = {low:"보다 낮아요", similar:"과 비슷해요", high:"보다 높아요"}[verdict.price];
+          const limit = Number.isFinite(comparison.usualGapReference?.shiftPp)
+            ? "한 건이라 평소 시세와 다를 수 있어요" : "평소 동네별 가격 차이는 반영하지 못했어요";
+          return position ? `최근 한 건은 주변 평균${position}. ${limit}` : `한 건만으로는 적정 가격을 판단하기 어려워요. ${limit}`;
+        }
+        const peers = comparison.peers?.length;
+        const basis = peers ? `주변 단지 ${peers}곳` : "비교 단지들";
+        const direction = {
+          low:`${basis}과의 평소 가격 차이를 감안하면 저렴한 편이에요`,
+          similar:`${basis}과의 가격 차이가 평소와 비슷해 적정한 편이에요`,
+          high:`${basis}과의 평소 가격 차이를 감안하면 비싼 편이에요`,
+        }[verdict.price];
+        const limit = comparison.areaAdjusted ? ". 다른 면적은 같은 크기로 환산했어요"
+          : comparison.conditionsRelaxed ? ". 규모나 연식이 다른 단지도 포함했어요" : "";
+        if (verdict.priceSource === "usual_gap" && verdict.price === "low" && grades["가격"] === "보통"
+            && band.ready && !band.historicalOnly)
+          return "평소 가격 차이를 감안하면 저렴한 편이지만 같은 단지 거래까지 보면 가격 매력은 보통이에요" + limit;
+        if (verdict.priceSource === "usual_gap" && direction)
+          return direction + limit;
+        return ({좋음:"실거래가를 보면 가격 부담이 작은 편이에요", 보통:"실거래가를 보면 가격 부담은 보통이에요",
+          아쉬움:"실거래가를 보면 가격 부담이 큰 편이에요"})[grades["가격"]] || "가격 자료가 부족해 판단할 수 없어요";
+      };
+      const property = () => {
+        const metrics = verdict.property?.metrics || [];
+        const metric = key => metrics.find(row => row.key === key && Number.isFinite(row.score));
+        const station = metric("station"), education = metric("education");
+        const distance = row => {
+          const match = String(row?.reason || "").match(/(?:^|·).*?([\d,]+)\s*m\b/);
+          return match ? Number(match[1].replaceAll(",", "")) : null;
+        };
+        const stationMeters = distance(station);
+        const schoolMeters = distance(education);
+        const elementary = education?.reason?.includes("초등학교");
+        const school = elementary ? "초등학교" : "학교";
+        const nearStation = stationMeters !== null && station.score >= 65;
+        // 교육 점수에는 학원 등도 포함된다. 가까운 학교라는 표현에는 실제 거리가 필요하다.
+        const nearSchool = schoolMeters !== null && schoolMeters <= 700 && education.score >= 65;
+        const farStation = station?.score < 50 && (stationMeters !== null || /지하철역 없음/.test(station.reason));
+        const farSchool = elementary && schoolMeters > 1000;
+        const missing = metrics.filter(m => !Number.isFinite(m.score)).map(m => m.label);
+        const limit = missing.length ? `. ${missing.join("·")} 자료는 부족해요` : "";
+        const grade = grades["거주 여건"];
+        if (!grade) return missing.length
+          ? `${missing.join("·")} 자료가 부족해 실거주 여건을 판단하기 어려워요`
+          : "실거주 여건을 판단할 자료가 부족해요";
+        const age = metric("age"), size = metric("households");
+        const old = age?.score < 50 && zpNum(item.buildingAge) >= 20;
+        const small = size?.score < 50;
+        const close = nearStation && nearSchool ? `지하철역과 ${school}` : nearStation ? "지하철역" : nearSchool ? school : "";
+        if (close && !farStation && !farSchool && grade !== "좋음") {
+          const weakness = old && small ? "건물이 오래되고 단지 규모가 작아"
+            : old ? "건물이 오래돼" : small ? "단지 규모가 작아" : "전체적으로 보면";
+          const outcome = grade === "보통" ? "보통이에요" : "아쉬워요";
+          return `${close}${close === "지하철역" ? "은" : "는"} 가깝지만 ${weakness} 실거주 여건은 ${outcome}` + limit;
+        }
+        if (grade === "좋음" && (farStation || farSchool)) {
+          const far = farStation && farSchool ? "지하철역과 초등학교가" : farStation ? "지하철역이" : "초등학교가";
+          const strength = age?.score >= 65 && size?.score >= 65 ? "규모와 연식이 강점이라" : "전체적으로 보면";
+          return `${far} 멀지만 ${strength} 실거주 여건은 좋아요` + limit;
+        }
+        let fact;
+        if (nearStation && nearSchool) fact = `지하철역과 ${school}가 모두 가까워 출퇴근과 통학에 유리해요`;
+        else if (farStation && farSchool) fact = "지하철역과 초등학교가 모두 멀어 출퇴근과 통학이 불편할 수 있어요";
+        else if (nearStation && farSchool) fact = "지하철역은 가깝지만 초등학교가 멀어 통학이 불편할 수 있어요";
+        else if (farStation && nearSchool) fact = `${school}는 가깝지만 지하철역이 멀어 출퇴근이 불편할 수 있어요`;
+        else if (farStation) fact = "지하철역이 멀어 지하철로 출퇴근하기 불편할 수 있어요";
+        else if (farSchool) fact = "초등학교까지 거리가 멀어 통학이 불편할 수 있어요";
+        else if (nearStation) fact = "지하철역이 가까워 출퇴근에 유리해요";
+        else if (nearSchool) fact = `${school}가 가까워 통학에 유리해요`;
+        else if (station && education && station.score >= 65 && education.score >= 65)
+          fact = "교통과 교육 여건이 모두 좋은 편이에요";
+        else if (education && education.score < 50) fact = "학교와 학원 등 교육시설 접근성이 아쉬워요";
+        else if (station && station.score < 50) fact = "지하철을 이용하기에는 역 접근성이 아쉬워요";
+        else if (old) fact = "건물이 오래돼 실거주 여건에서 연식이 약점이에요";
+        else if (small) fact = "세대수가 적어 단지 규모는 아쉬운 편이에요";
+        else fact = {좋음:"교통과 단지 조건을 종합하면 살기 좋은 편이에요", 보통:"교통과 단지 조건을 종합하면 실거주 여건은 보통이에요",
+          아쉬움:"교통과 단지 조건을 종합하면 실거주 여건은 아쉬워요"}[grades["거주 여건"]];
+        return fact + limit;
+      };
+      const trade = () => {
+        const s = item.signals || {};
+        const market = Number.isFinite(assessment.market);
+        const liquidity = Number.isFinite(assessment.liquidity);
+        const grade = grades["거래 여건"];
+        const outcome = {좋음:"좋아요", 보통:"보통이에요", 아쉬움:"아쉬워요"}[grade];
+        const history = {5:"하락기에도 거래가 꾸준히 이어졌어요", 3.5:"하락기에는 거래가 다소 줄었어요",
+          1.5:"하락기에는 거래가 크게 줄었어요"}[assessment.liquidity];
+        const recentUnavailable = s.status === "error" ? "최근 실거래를 불러오지 못했어요. 리포트를 다시 열어 주세요"
+          : ["loading","pending"].includes(s.status) ? "최근 거래를 집계하고 있어요"
+          : s.status === "stale" ? "마지막 거래가 오래돼 최근 흐름은 알 수 없어요" : "";
+        if (liquidity && !market && history && outcome) {
+          const past = {5:"하락기에도 거래가 이어져", 3.5:"하락기에 거래가 다소 줄어", 1.5:"하락기에 거래가 크게 줄어"}[assessment.liquidity];
+          return `${past} 거래 여건은 ${outcome}${recentUnavailable ? ". " + recentUnavailable : ""}`;
+        }
+        if (!market && recentUnavailable) return recentUnavailable;
+        if (!market && item.liquidityHistory?.status === "error")
+          return "하락기 거래를 불러오지 못했어요. 리포트를 다시 열어 주세요";
+        if (!outcome) return verdict.tradeEvidence
+          ? `${verdict.tradeEvidence} 거래 여건 전체를 판단할 자료는 부족해요`
+          : "거래 기록이 적어 거래 여건을 판단하기 어려워요";
+        const counts = [s.priorDealCount, s.recentDealCount].every(n => Number.isInteger(n) && n >= 0);
+        const change = s.recentDealCount - s.priorDealCount;
+        const recent = counts ? change === 0 ? "최근 반년 거래량은 직전 반년과 같아요"
+          : `최근 반년 거래량은 직전 반년보다 ${change > 0 ? "늘었어요" : "줄었어요"}` : "";
+        const reason = verdict.tradeEvidence?.replace(/[.。]+$/, "") || recent;
+        if (reason) {
+          if (liquidity && grade === "아쉬움" && assessment.liquidity === 1.5)
+            return `${reason}. 하락기에 거래가 크게 줄어 거래 여건은 아쉬워요`;
+          if (liquidity && grade === "좋음" && assessment.liquidity === 5)
+            return `${reason}. 하락기에도 거래가 이어져 거래 여건은 좋아요`;
+          return `${reason}. ${liquidity ? "하락기까지 고려하면" : "최근 시장 흐름을 보면"} 거래 여건은 ${outcome}`;
+        }
+        return history ? `${history}. 최근 흐름까지 합친 거래 여건은 ${outcome}`
+          : `최근 시장 흐름으로 본 거래 여건은 ${outcome}`;
+      };
+      const change = () => {
+        const future = item.futureTransformation || {};
+        if (future.status === "pending") return "주거·교통 계획을 확인하고 있어요";
+        if (lifestyle.state === "error") return "생활권 자료를 불러오지 못했어요. 리포트를 다시 열어 주세요";
+        if (future.identityIssue) return future.headline || "계획 대상지와 단지 주소가 일치하는지 알 수 없어요";
+        if (lifestyle.scoreText === "최신 자료 확인 필요") return "최신 계획이 확인되지 않아 변화 폭을 판단하기 어려워요";
+        const plan = future.planRating || {};
+        if (lifestyle.state === "scored") {
+          const {housing, transport} = plan.subScores || {};
+          const scope = ![housing, transport].every(Number.isFinite) || housing === transport ? "주거·교통 계획을 보면"
+            : housing > transport ? "주거환경 개선 계획을 중심으로" : "교통 개선 계획을 중심으로";
+          return {좋음:`${scope} 주변 생활 여건이 크게 나아질 가능성이 있어요`,
+            보통:"주거·교통 계획에 따른 생활권 변화는 보통 수준이에요",
+            아쉬움:"현재 계획만으로는 주변 생활 여건이 크게 달라지기 어려워요"}[grades["주변 생활권 변화"]];
+        }
+        if (lifestyle.state === "partial") {
+          const scores = plan.subScores || {};
+          if (Number.isFinite(scores.housing) !== Number.isFinite(scores.transport))
+            return `${Number.isFinite(scores.housing) ? "교통" : "주거"} 계획 자료가 부족해 전체 변화를 판단하기 어려워요`;
+        }
+        return "주거·교통 계획 자료가 부족해 생활권 변화를 판단하기 어려워요";
+      };
+      return {"가격":price(), "거주 여건":property(), "거래 여건":trade(), "주변 생활권 변화":change()};
+    }
+
     function zippickCommonDecisionHtml(item, verdict) {
       const tradeEvidence = verdict.bandEvidence;
       const tradeRating = tradeEvidence?.ready && !Number.isFinite(verdict.scores?.price)
         ? zippickSectionRatingHtml(item, "마지막 거래 참고", verdict.scores) : "";
       const assessment = verdict.purchaseAssessment;
+      // 하락기 자료만 있는 경우 과거의 거래 기록을 최근 흐름처럼 쓰지 않는다.
+      const displayVerdict = assessment ? {...verdict} : verdict;
+      if (assessment && verdict.insightHeadline) {
+        displayVerdict.insightHeadline = verdict.insightHeadline
+          .replace("와 비교한 평균 거래 가격은", " 대비 평균가는")
+          .replace("최근 거래는 같은 단지의 비슷한 집과 비교해", "최근 거래는 단지 시세에 비춰");
+        if (!Number.isFinite(assessment.market) && Number.isFinite(assessment.liquidity))
+          displayVerdict.insightHeadline = displayVerdict.insightHeadline.replace("최근 거래 여건은 좋아요", "하락기에도 거래가 이어졌어요");
+      }
       const missingRating = '<span class="zpr-section-rating is-missing">별점 보류</span>';
       const formatCopy = copy => esc(copy).replace("최근 거래가 적어 참고로만 봐 주세요",
         '<strong class="zpr-single-trade-note">최근 거래가 적어 참고로만 봐 주세요</strong>');
@@ -20120,7 +20419,7 @@
       const lastTradeMonth = tradeRating && lastTradeAgeDays > 120
         ? zippickLatestTradeDetails(item).date.match(/^(\d{4})-(\d{2})-/) : null;
       const priceCopy = lastTradeMonth
-        ? `${priceSummary.replace(/[.。]+$/, "")}. 마지막 거래는 ${lastTradeMonth[1]}년 ${Number(lastTradeMonth[2])}월이에요. 거래한 지 오래됐으니 현재 매물가를 확인하세요.`
+        ? `${priceSummary.replace(/[.。]+$/, "")}. 마지막 거래는 ${lastTradeMonth[1]}년 ${Number(lastTradeMonth[2])}월이에요. 현재 매물가는 달라질 수 있어요.`
         : priceSummary;
       const currentProperty = (!verdict.propertyRenewalSummary && verdict.propertyHeading || verdict.property?.summary || verdict.summary || "")
         .replace(/(\d+)년차로 (?:연식은 약점이에요|건물은 오래됐어요)/g, "건물은 $1년차예요")
@@ -20131,27 +20430,31 @@
         .filter(Boolean).map(text => text.replace(/[.。\s]+$/, "")).join(". ");
       let summary;
       if (assessment) {
-        const firstSentence = copy => String(copy || "").trim().split(/(?<=[.!?。])\s+/, 1)[0].replace(/[.。]+$/, "");
-        const comment = copy => `<p class="zpr-rating-comment">${esc(firstSentence(copy))}.</p>`;
-        const tradeParts = [];
-        if (Number.isFinite(assessment.market)) tradeParts.push("최근 시장 흐름은 " + (assessment.market >= 4 ? "좋은 편" : assessment.market >= 3 ? "보통" : "약한 편"));
-        if (Number.isFinite(assessment.liquidity)) tradeParts.push("하락기 거래 여건은 " + (assessment.liquidity >= 4 ? "좋은 편" : assessment.liquidity >= 3 ? "보통" : "약한 편"));
-        const lifestyle = zippickLifestyleChangeRatingView(item);
-        const comments = {
-          "가격":assessment.priceText || priceCopy || "가격을 비교할 거래 자료가 부족해요",
-          "거주 여건":currentProperty || "거주 여건을 판단할 자료가 부족해요",
-          "거래 여건":verdict.tradeEvidence || (tradeParts.length ? tradeParts.join("이고, ") + "이에요" : "거래 여건을 판단할 자료가 부족해요"),
-          "주변 생활권 변화":item?.futureTransformation?.renewalPlanArea?.summary || (lifestyle.state === "scored"
-            ? `주거·교통 계획에 따른 생활권 변화는 ${lifestyle.points >= 4 ? "큰 편이에요" : lifestyle.points >= 3 ? "보통 수준이에요" : "작은 편이에요"}`
-              : item?.futureTransformation?.status === "pending" ? "주거·교통 계획을 확인하고 있어요"
-            : item?.futureTransformation?.identityIssue ? item.futureTransformation.headline
-            : lifestyle.state === "error" ? "생활권 변화 자료를 불러오지 못했어요"
-            : lifestyle.state === "partial" ? "일부 항목만 확인돼 전체 변화를 판단하기 어려워요"
-            : lifestyle.scoreText === "최신 자료 확인 필요" ? "최근 계획이 반영됐는지 확인이 필요해요"
-            : item?.futureTransformation?.planRating?.missingReasons?.transport
-              || item?.futureTransformation?.planRating?.missingReasons?.housing || "주거·교통 계획을 판단할 자료가 부족해요"),
+        const comments = zippickDecisionEvidence(item, verdict, zippickLifestyleChangeRatingView(item));
+        // 같은 결과 안에서만 문장을 공유한다. 평형 전환과 비동기 갱신 때마다 다시 구성한다.
+        const sentences = value => String(value || "").trim().split(/(?<=[.!?。])\s+/).filter(Boolean);
+        const key = text => text.replace(/[\s.。!?·,‘’“”]/g, "");
+        const used = new Set(sentences(displayVerdict.insightHeadline || displayVerdict.reviewHeadline).map(key));
+        const comment = (copy, fallback) => {
+          const unique = sentences(copy).filter(line => {
+            const id = key(line);
+            if (!id || used.has(id)) return false;
+            used.add(id);
+            return true;
+          });
+          // 결론과 같은 문구만 남은 경우에도 기존 설명 자리를 유지한다.
+          const text = unique.join(" ") || fallback;
+          if (!text) return "";
+          used.add(key(text));
+          return `<p class="zpr-rating-comment">${esc(text)}${/[.!?。]$/.test(text) ? "" : "."}</p>`;
         };
         const jump = label => `<button type="button" class="zpr-detail-jump" data-zpr-jump="${esc(label)}" aria-label="${esc(label)} 자세히 보기">자세히 보기</button>`;
+        const fallback = {
+          "가격":"비교에 쓴 거래와 기간은 가격 상세에 표시해요",
+          "거주 여건":"역과 학교까지 실제로 걷는 길은 다를 수 있어요",
+          "거래 여건":"과거 거래만으로 앞으로 얼마나 빨리 팔릴지는 알 수 없어요",
+          "주변 생활권 변화":"계획이 바뀌면 실제 일정도 달라질 수 있어요",
+        };
         const ratings = assessment.breakdown.map(row => {
           const label = ({"가격":"가격 매력도", "거주 여건":"실거주 여건"})[row.label] || row.label;
           const ratio = Number.isFinite(row.points) ? row.points / row.max : null;
@@ -20160,15 +20463,35 @@
             : {title:`${label} 별점`, ratio, stars:row.stars.toFixed(1)};
           const grade = row.grade;
           const score = zippickSectionRatingHtml(item, row.label, verdict.scores, rating) || missingRating;
-          return `<li><div class="zpr-rating-heading"><span>${esc(label)}</span><span class="zpr-rating-meta">${score}${grade ? `<span class="zpr-head-rating-grade">${grade}</span>` : ""}</span></div>${jump(label)}${comment(comments[row.label])}</li>`;
+          return `<li><div class="zpr-rating-heading"><span>${esc(label)}</span><span class="zpr-rating-meta">${score}${grade ? `<span class="zpr-head-rating-grade">${grade}</span>` : ""}</span></div>${jump(label)}${comment(comments[row.label], fallback[row.label])}</li>`;
         }).join("");
         const developmentSummary = {};
         const developmentRating = zippickDevelopmentSummaryRatingHtml(item, developmentSummary);
         const developmentPending = developmentRating.includes('role="status"');
+        // 사업명과 공식 단계는 단지 변화 상세 제목에서 보여준다.
+        const development = verdict.ownDevelopmentCopy;
+        const stageEvidence = development?.state === "confirmed" ? (
+          development.historicalStage ? "과거 인가 기록만으로는 현재 진행 상황을 알 수 없어요"
+          : development.tier === "early" ? "초기 단계라 사업 계획이 바뀔 수 있어요"
+          : development.phase === "construction" ? "실제 입주일은 공사 진행 속도에 따라 달라져요"
+          : development.phase === "approved" ? "사업 승인만으로 착공일이 정해지지는 않아요"
+          : development.phase === "association" ? "조합을 세웠지만 공사까지는 절차가 더 남았어요"
+          : "사업이 진행 중이지만 입주 시기는 아직 알기 어려워요"
+        ) : ({
+          unknown:"사업 자료만으로는 전체 절차 중 어디까지 왔는지 알기 어려워요",
+          signal:"추진 소식만으로는 사업 승인 여부를 알 수 없어요",
+          conflict:"공식 자료에 적힌 사업 종류가 서로 달라요",
+          stale:"최신 단계 점수를 보려면 리포트를 닫고 다시 열어 주세요",
+        })[development?.state];
+        // 연식 미확인 단지도 0으로 넘어오므로 올해 준공된 경우만 0년차로 본다.
+        const age = zpNum(item.buildingAge);
+        const newBuilding = ((age > 0 && age < 10) || (age === 0 && Number(item.buildYear) === new Date().getFullYear()))
+          && !["분양권", "입주권", "입주예정"].includes(String(item.status || "").trim());
+        const developmentNote = newBuilding ? "준공 10년 미만인 신축 아파트라 단지 변화 평가는 참고로만 봐 주세요. " : "";
         const developmentComments = developmentSummary.comments?.length
-          ? developmentSummary.comments.map(comment).join("")
-          : comment(developmentSummary.comment || assessment.projectReason?.copy || verdict.propertyRenewalSummary
-              || verdict.ownDevelopmentCopy?.headline || "확인된 정비사업 자료가 부족해요");
+          ? developmentSummary.comments.map((copy, index) => comment((index === 0 ? developmentNote : "") + copy, "실제 사업 일정은 달라질 수 있어요")).join("")
+          : comment(developmentNote + (developmentSummary.comment || stageEvidence || assessment.projectReason?.copy || verdict.propertyRenewalSummary
+              || development?.headline || "확인된 자료가 적어 정비사업 추진 여부를 판단하기 어려워요"), "사업 단계만으로 공사와 입주 시기를 알 수 없어요");
         const singleTrade = verdict.priceSource === "single_trade" || verdict.scores?.priceReference;
         const hasPriceScore = Number.isFinite(assessment.breakdown[0]?.points);
         let priceEvidenceNote = "";
@@ -20187,7 +20510,7 @@
       }
       const tradeCaution = !assessment ? verdict.tradeEvidence : "";
       return `<header class="zpr-head">
-        ${zippickOverallRatingHtml(verdict, verdict.label)}
+        ${zippickOverallRatingHtml(displayVerdict, verdict.label)}
         ${verdict.reconstructionAdjustment ? `<p class="zpr-sub" data-zpr-reconstruction-adjustment>재건축${verdict.reconstructionAdjustment.reconstructionStars ? ` ${verdict.reconstructionAdjustment.reconstructionStars}점` : ""} 반영 후 ${verdict.stars.toFixed(1)}/5점 (+${verdict.reconstructionAdjustment.points.toFixed(1)}점)</p>` : ""}
         ${summary}
         ${tradeCaution ? `<p class="zpr-sub zpr-review-caution"><b class="zpr-overall-caution">주의</b> ${esc(tradeCaution)}</p>` : ""}
@@ -22210,7 +22533,9 @@
         : "재건축은 상당히 진행됐고";
       const check = stage ? stage.checkedAt : own?.checkedAt;
       const sourceDate = stage?.sourceDate;
-      const stageLine = stage ? `${stage.stageLabel} 단계예요. 자료 표기는 ‘${stage.sourceStage}’예요.${sourceDate ? ` 자료 기준 ${sourceDate}.` : check ? ` 확인일 ${check}.` : ""}`
+      const sourceLabel = stage?.sourceStage && String(stage.sourceStage).replace(/\s/g, "") !== String(stage.stageLabel).replace(/\s/g, "")
+        ? ` 자료 표기는 ‘${stage.sourceStage}’예요.` : "";
+      const stageLine = stage ? `${stage.stageLabel} 단계예요.${sourceLabel}${sourceDate ? ` 자료 기준 ${sourceDate}.` : check ? ` 확인일 ${check}.` : ""}`
         : confirmed ? "단지와 연결된 공식 재건축 사업은 있지만 현재 단계는 확인하지 못했어요."
         : model.status === "loading" ? "공식 정비사업 자료를 수집하고 있어요."
         : plan.status === "not_collected" ? "공식 정비사업 자료가 아직 수집되지 않았어요."
@@ -22379,7 +22704,7 @@
         conclusion.stage?.sourceStage, conclusion.designationNotice ? conclusion.stageLine : "",
         conclusion.designationNotice ? "" : conclusion.stage?.sourceStage, completedStages, false, previewDates);
       const progress = hasOfficialProgress && zippickReconstructionPurchaseEvidence(item)?.progress;
-      const renewalSummary = progress?.active && progress.text ? {text:progress.text, timeline} : null;
+      const renewalSummary = progress?.active && progress.text ? {text:progress.text, timeline, headline:item.reportHeadline} : null;
       const reconstruction = zippickReconstructionHtml(item, {summarized:true,
         stageExplanation:conclusion.confirmed ? "" : conclusion.stageLine, renewalSummary});
       const unified = reconstruction.includes("data-zpr-renewal-summary");
@@ -22743,7 +23068,8 @@
             return `<div class="zpr-reconstruction" data-renewal-regulatory="renewal-regulatory-v1" data-renewal-active>
               <section class="zpr-renewal-option zpr-renewal-card" aria-label="리모델링 평가">
                 <article class="zpr-far-card zpr-renewal-summary" aria-label="리모델링 진행과 증축 여건" data-zpr-renewal-summary>
-                  <header><h5>${esc(renewalSummary.text.replace(/[.。]+$/, "") + ". " + takeaway)}</h5></header>
+                  <header><h5>${esc(renewalSummary.headline?.includes(renewalSummary.text.replace(/[.。]+$/, ""))
+                    ? takeaway : renewalSummary.text.replace(/[.。]+$/, "") + ". " + takeaway)}</h5></header>
                   ${renewalSummary.timeline}
                   ${hasRating ? "" : '<p class="zpr-score-note">증축 여건 · 자료 확인 필요</p>'}
                   ${remodelingChart}
@@ -23803,7 +24129,9 @@
       return `<section class="zpr-renewal-option zpr-planning" data-zpr-planning${rated ? " data-zpr-business-rated" : ""}${screening ? " data-zpr-business-scenario" : ""} aria-label="용도지역 및 재건축 계획">
         ${paired ? zippickRenewalChoiceHeading("재건축", zippickRenewalRatingHtml(rating)) : ""}
         ${combined ? `<article class="zpr-far-card zpr-renewal-summary" aria-label="재건축 진행과 사업성" data-zpr-renewal-summary>
-          <header><h5>${esc(renewalSummary.text.replace(/[.。]+$/, "") + ".")}</h5></header>
+          <header><h5>${esc(renewalSummary.headline?.includes(renewalSummary.text.replace(/[.。]+$/, ""))
+            ? "재건축으로 늘릴 수 있는 면적은 적용할 용적률에 따라 달라져요."
+            : renewalSummary.text.replace(/[.。]+$/, "") + ".")}</h5></header>
           ${renewalSummary.timeline}
           ${headroom || (economics ? `<p class="zpr-score-note">특별정비 기준 용적률 <strong>${format(estimate.facts.standardFar)}%</strong> ${estimate.draft ? "공람안 " : ""}가정 · ${estimate.districtOnly ? "구역 전체만 계산했어요." : "단지 별점은 자료가 부족해요."}</p>`
             : referenceChart ? '<p class="zpr-score-note">용적률 참고값 · 재건축 별점 보류</p>'
@@ -23980,7 +24308,7 @@
           const label = rating.state === "ready" && rawStage === rating.sourceStage ? rating.stageLabel
             : remodelingStage?.label || rawStage;
           const timeline = zippickReconstructionTimelineHtml(table, rawStage, "", label, completedStages, remodeling, previewDates);
-          renewalSummary = {text, timeline};
+          renewalSummary = {text, timeline, headline:item.reportHeadline};
         }
       }
       const allRows = zippickDevelopmentRows(item);
@@ -24507,6 +24835,9 @@
         label:analysis.briefing.planHeadline ? analysis.briefing.label : ({good:"변화 기대는 좋아요", normal:"변화 기대는 보통이에요", weak:"변화 기대는 아쉬워요", pending:"변화 기대는 판단할 수 없어요"})[analysis.briefing.verdict] || "변화 기대는 판단할 수 없어요",
         reason:String(analysis.briefing.reason).replaceAll("교통 가점은 없어요", "이 단지의 교통이 더 편리해진다는 근거는 부족해요"),
         caveats:(analysis.briefing.caveats || []).map(text => String(text).replaceAll("'약해요'", "'아쉬워요'"))} : null;
+      if (briefing?.verdict === "pending" && /^판단할 자료가 아직 부족해요[.]?$/.test(briefing.reason)) {
+        briefing.reason = partialScore ? partialHeadline : "사업 위치와 새 역까지의 거리가 평가에 필요해요.";
+      }
       const briefText = text => esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
       const briefGroup = (items, tone, title) => Array.isArray(items) && items.length
         ? `<div class="zpr-living-brief-group is-${tone}"><h6>${title}</h6><ul>${items.map(text => `<li>${briefText(text)}</li>`).join("")}</ul></div>` : "";
@@ -24970,7 +25301,7 @@
       if (hasLiveCash) lines.push(Number.isFinite(liveCashPrice)
         ? `직접 들어가 산다면, ${basisLabel} ${transactionMoney(liveCashPrice)} 기준으로 대출을 빼고 내 돈 <b>${transactionMoney(liveCash)}</b>이 필요해요. 실제 대출 심사에 따라 달라져요.`
         : `직접 들어가 산다면, 대출을 빼고 내 돈 <b>${transactionMoney(liveCash)}</b>이 필요할 것으로 봐요. 실제 대출 심사에 따라 달라져요.`);
-      if (!lines.length) lines.push("매매가와 전세금을 확인하면 필요한 돈을 비교할 수 있어요.");
+      if (!lines.length) lines.push("전세를 끼고 살 때는 매매가에서 전세금을 빼고 계산해요.");
       if (hasRatio && ratio >= 70) lines.push("전세를 끼고 산다면 만기에 전세금을 돌려줄 돈도 준비하세요.");
 
       const heading = hasGap
@@ -24980,7 +25311,7 @@
           : "필요한 내 돈은 계산할 수 없어요. 매매가와 같은 면적의 전세금 자료가 필요해요";
       if (hasRatio) lines.push(peer
         ? `전세금 비중은 다른 후보보다 ${peer.band === "high" ? "높아, 전세를 낀 매수에서 매매가 중 내 돈으로 채울 비중은 작은 편이에요" : peer.band === "low" ? "낮아, 전세를 낀 매수에서 매매가 중 내 돈으로 채울 비중은 큰 편이에요" : "비슷해요"}. 직접 입주할 때 필요한 돈과는 다른 기준이에요.`.replace("다른 후보보다 비슷", "다른 후보와 비슷")
-        : `전세금은 매매가의 ${zpPct(ratio)}예요. 비교 후보가 없어 자금 부담이 큰 편인지는 판단하지 않았어요.`);
+        : "비교 후보가 없어 자금 부담이 큰 편인지는 판단하지 않았어요.");
 
       // 가격 판단은 숫자 표 위에 먼저 보여주고, 자금 계산은 표 아래에 둔다.
       return `<section class="zpr-section" aria-label="자금 조건">
@@ -25093,7 +25424,7 @@
         return `<section class="zpr-section" aria-label="하락장 환금성">
           <span class="zpr-kicker" data-zpr-step="하락기 거래"></span>
           <h5>하락기 거래는 판단할 수 없어요. 거래 공백이 많고 하락기 자료가 적어요</h5>
-          <p class="zpr-insight">${esc(span)} 중 <b>${esc(stat.silentTotal)}개월</b>은 거래가 <b>한 건도 없었어요.</b> 하락 구간의 자료도 적어, 가격이 내릴 때 거래가 유지됐는지는 판단하기 어려워요.</p>
+          <p class="zpr-insight">${esc(span)} 중 <b>${esc(stat.silentTotal)}개월</b>은 거래가 <b>한 건도 없었어요.</b> 하락기와 평소를 비교하려면 가격이 내린 달이 3개월 이상 필요해요.</p>
           <p class="zpr-insight">과거 거래 공백 기록이며, 앞으로 팔리는 데 걸릴 시간을 뜻하지 않아요.</p>
         </section>`;
       }
@@ -25102,14 +25433,14 @@
         return `<section class="zpr-section" aria-label="하락장 환금성">
           <span class="zpr-kicker" data-zpr-step="하락기 거래"></span>
           <h5>하락기 거래는 판단할 수 없어요. 가격이 내린 달의 자료가 부족해요</h5>
-          <p class="zpr-insight">${esc(span)}에 3개월 전보다 가격이 1% 이상 낮았던 달은 <b>${esc(stat.downMonths)}개월</b>이에요. 판단에 필요한 3개월보다 적어, 하락기에 거래가 유지됐는지는 판단하기 어려워요.${stat.windowMonths < 60 ? " 5년을 살펴보려 했지만 원본이 연결된 기간만 사용했어요." : ""}</p>
+          <p class="zpr-insight">${esc(span)}에 3개월 전보다 가격이 1% 이상 낮았던 달은 <b>${esc(stat.downMonths)}개월</b>이에요. 비교 기준은 3개월 이상이에요.${stat.windowMonths < 60 ? " 5년을 살펴보려 했지만 원본이 연결된 기간만 사용했어요." : ""}</p>
         </section>`;
       }
       if (stat.band === "unknown") {
         return `<section class="zpr-section" aria-label="하락장 환금성">
           <span class="zpr-kicker" data-zpr-step="하락기 거래"></span>
           <h5>하락기 거래는 판단할 수 없어요. 평소 거래와 비교할 자료가 부족해요</h5>
-          <p class="zpr-insight">값이 내린 ${esc(stat.downMonths)}개월 동안 ${esc(stat.downDeals)}건이 거래됐어요. 다른 기간의 월평균 거래가 없어 거래가 유지됐는지는 비교하지 못했어요.</p>
+          <p class="zpr-insight">값이 내린 ${esc(stat.downMonths)}개월 동안 ${esc(stat.downDeals)}건이 거래됐어요. 그 외 기간에는 월평균 거래 건수를 계산할 수 없었어요.</p>
         </section>`;
       }
 
@@ -25129,11 +25460,11 @@
 
       const lines = [`하락기 월평균 거래는 평소의 <b>${Math.round(stat.ratio * 100)}%</b> 수준이에요.`];
       if (stat.band === "strong") {
-        lines.push("과거 거래가 유지된 기록이에요. 앞으로 팔리는 기간이나 가격을 보장하지는 않아요.");
+        lines.push("앞으로 팔리는 기간이나 가격을 보장하지는 않아요.");
       } else if (stat.band === "fair") {
         lines.push(`팔 때 가격 조정이 필요할 수 있어요.`);
       } else {
-        lines.push("과거에 거래가 적었던 기록이에요. 실제 매도 기간은 가격과 매물 조건에 따라 달라져요.");
+        lines.push("실제 매도 기간은 가격과 매물 조건에 따라 달라져요.");
       }
       if (stat.silentMonths >= 2) {
         lines.push(`그중 <b>${esc(stat.silentMonths)}개월</b>은 거래가 <b>한 건도 없었습니다.</b>`);
@@ -25311,23 +25642,29 @@
       const describeRebuild = () => {
         const assessed = valid(rebuild);
         const basis = assessed ? statutory || far : scenario.verdict;
-        const grade = assessed ? rebuild : reference;
-        const level = grade >= 4 ? "높아요" : grade === 3 ? "보통이에요" : "낮아요";
-        const comparison = [basis?.currentFar, basis?.targetFar].every(value => Number.isFinite(value) && value > 0)
-          ? "현재 용적률을 기준과 비교하면 " : "";
-        return `${comparison}재건축으로 연면적을 늘릴 여력은 ${level}`;
+        const points = assessed ? rebuild : reference;
+        const result = points >= 4 ? "큰 편이에요" : points === 3 ? "보통이에요" : "작은 편이에요";
+        const scope = assessed ? "" : "참고 기준으로 보면 ";
+        const outcome = `재건축으로 면적을 늘릴 여력은 ${result}`;
+        if (![basis?.currentFar, basis?.targetFar].every(value => Number.isFinite(value) && value > 0))
+          return scope + outcome;
+        if (basis.currentFar >= basis.targetFar && points < 3)
+          return `현재 용적률이 비교 기준${basis.currentFar === basis.targetFar ? "과 같아" : "보다 높아"} 재건축으로 면적을 늘리기 어려워요`;
+        if (basis.currentFar < basis.targetFar)
+          return `현재 용적률이 비교 기준보다 ${points < 3 ? "낮지만" : "낮고,"} ${outcome}`;
+        return scope + outcome;
       };
       const describeRemodeling = () => {
         const {horizontalScore, verticalScore, stars, buildingCoverage} = remodeling;
-        const level = ["매우 낮아요", "낮아요", "보통이에요", "높아요", "매우 높아요"][stars - 1];
+        const result = stars >= 4 ? "큰 편이에요" : stars === 3 ? "보통이에요" : "작은 편이에요";
         if (remodeling.scoreVersion !== "potential-v1" || !valid(horizontalScore) || !valid(verticalScore)
-            || Math.max(horizontalScore, verticalScore) !== stars) return `리모델링 여력은 ${level}`;
+            || Math.max(horizontalScore, verticalScore) !== stars) return `리모델링으로 집을 넓힐 여력은 ${result}. 사업 승인 여부는 별개예요`;
         const coverage = buildingCoverage?.estimated ? "추정 건폐율" : "건폐율";
         if (horizontalScore === verticalScore)
-          return `리모델링은 ${coverage}과 건물 층수를 보면 옆으로 넓힐 여력과 층을 더할 여력이 모두 ${level}`;
+          return `${coverage}과 층수를 보면 옆으로 넓히거나 층을 더할 여력은 모두 ${result}`;
         if (horizontalScore > verticalScore)
-          return `리모델링은 ${coverage}을 보면 옆으로 넓힐 여력이 ${level}`;
-        return `리모델링은 건물 층수를 보면 층을 더할 여력이 ${level}`;
+          return `${coverage}을 보면 층을 더하는 쪽보다 옆으로 넓히는 쪽이 유리해요`;
+        return "건물 층수를 보면 옆으로 넓히는 쪽보다 층을 더하는 쪽이 유리해요";
       };
       if (rebuildRating || remodelingRating) {
         summary.comments = [rebuildRating && describeRebuild(), remodelingRating && describeRemodeling()].filter(Boolean);
@@ -25353,7 +25690,7 @@
       return status("평가 자료 부족");
     }
 
-    function zippickOverallRatingHtml(verdict, label) {
+    function zippickOverallRatingHtml(verdict, label, compact = false) {
       if (verdict?.common) {
         const sentences = String(verdict.insightHeadline || verdict.reviewHeadline || "").split(/(?<=\.)\s+/);
         const text = verdict.purchaseAssessment ? sentences : sentences.filter(sentence => sentence !== "매수는 신중히 검토하세요.");
@@ -25371,14 +25708,17 @@
         const stamp = grade ? `
             <span class="zpr-verdict-tag-caption">매수 여건</span>
             <span class="zpr-verdict-tag-grade">${stampGrade}</span>
-            ${Number.isFinite(purchaseScore) ? `<span class="zpr-verdict-tag-score">${esc(purchaseScore)}점</span>` : ""}`
+            ${!compact && Number.isFinite(purchaseScore) ? `<span class="zpr-verdict-tag-score">${esc(purchaseScore)}점</span>` : ""}`
           : verdict.pending ? "평가 준비 중" : "평가 보류";
+        const tag = `<span class="zpr-verdict-tag is-${esc(verdict.tone || "missing")}${grade ? " is-graded" : ""}${stampGrade === "좋은 편" ? " is-good-leaning" : ""}">${stamp}</span>`;
+        if (compact) return tag;
         const headline = verdict.purchaseAssessment || verdict.reconstructionInHeadline || development?.remodelingPurchaseStage
           || verdict.reconstructionAdjustment && verdict.priceDisagreement ? esc(text.join(" "))
           : `${esc(headlineText)}${detailText ? ` <span class="zpr-overall-detail">${esc(detailText)}</span>` : ""}`;
+        const opinion = headline.replace("최근 거래가 적어 참고로만 봐 주세요", '<strong class="zpr-single-trade-note">최근 거래가 적어 참고로만 봐 주세요</strong>');
         return `<div class="zpr-overall-verdict is-common">
-          <span class="zpr-verdict-tag is-${esc(verdict.tone || "missing")}${grade ? " is-graded" : ""}${stampGrade === "좋은 편" ? " is-good-leaning" : ""}">${stamp}</span>
-          <h3 class="zpr-overall-opinion">${headline.replace("최근 거래가 적어 참고로만 봐 주세요", '<strong class="zpr-single-trade-note">최근 거래가 적어 참고로만 봐 주세요</strong>')}</h3>
+          ${tag}
+          <h3 class="zpr-overall-opinion">${opinion}</h3>
         </div>`;
       }
       const ratings = { yes:4.5, conditional:3, hold:2, risk:1 };
@@ -26144,7 +26484,17 @@
 
     function zippickLocationHeading(item, verdict) {
       // 공통 리포트의 요약과 상세는 상단 매수 판단에 쓴 단지 조건을 재사용한다.
-      if (verdict?.common) return verdict.propertyHeading || verdict.property.summary;
+      if (verdict?.common) {
+        const heading = verdict.propertyHeading || verdict.property.summary;
+        const project = verdict.ownDevelopmentCopy;
+        if (!verdict.purchaseAssessment || !project?.detail || !heading.endsWith(project.detail)) return heading;
+        // 공식 단계와 추진 여부는 단지 변화에서 다룬다. 실거주에는 일정의 한계만 남긴다.
+        const living = heading.slice(0, -project.detail.length).trim();
+        if (project.state !== "confirmed") return living || heading;
+        if (project.phase === "approved" && verdict.insightHeadline?.includes(project.word))
+          return `${living} ${project.word} 공사·입주 일정은 이 자료만으로 알 수 없어요`;
+        return heading;
+      }
       const score = zpNum(item?.locationScore?.score);
       const parts = zpScoredParts(item).filter(part => Number.isFinite(zpPartRatio(part)) && part.status !== "missing"
         && (!Array.isArray(part.details) || !part.details.length
@@ -26734,8 +27084,8 @@
     // 리포트 타이틀이 '가격 주의'일 때 밴드도 같은 말을 하도록 붙이는 문구.
     // peak: "peak"(2년 고점권) | "surge"(최근 급등 직후) | ""
     function zippickBuyBandPeakText(peak) {
-      return peak === "peak" ? { caution:"요즘 시세가 2년 중 가장 높은 구간이에요", buying:"2년 중 가장 높은 구간의 값에" }
-        : peak === "surge" ? { caution:"요즘 시세가 최근 석 달 새 빠르게 올랐어요", buying:"빠르게 오른 직후의 값에" }
+      return peak === "peak" ? { caution:"요즘 시세가 2년 중 가장 높은 구간이에요" }
+        : peak === "surge" ? { caution:"요즘 시세가 최근 석 달 새 빠르게 올랐어요" }
         : null;
     }
 
@@ -26812,16 +27162,16 @@
         ["적정", `${transactionMoney(low)}~${transactionMoney(high)}`, "fair"],
         ["비쌈", `${transactionMoney(high)} 초과`, "expensive"],
       ];
-      const conclusion = historicalOnly ? "과거 거래 가격대와 비교한 결과예요. 거래별 시세 변화를 보정하지 못해 현재 기준의 매수가격으로 쓰기에는 한계가 있어요."
+      const conclusion = historicalOnly ? "거래 시점마다 달랐던 시세를 반영하지 못했어요."
         : referenceOnly && latestTier >= 0 ? latestTier === 0
-          ? "비교한 실거래보다 낮은 가격이라 가격 면에서는 검토할 만해요. 층·향·수리 상태 차이와 현재 매물 가격은 별도로 확인하세요."
-          : latestTier === 1 ? "같은 단지의 비교 거래 기준으로 적정해요. 거래가 적어 판단이 달라질 수 있고, 층·향·수리 상태에 따라 가격 차이가 날 수 있어요."
-          : "비교한 실거래보다 높은 가격이라 가격 부담이 있어요. 층·향·수리 상태가 더 좋다는 근거가 없다면 이 가격의 매수는 신중해야 해요."
+          ? "현재 매물 가격과 실제 거래된 집의 층·향·수리 상태를 비교해 보세요."
+          : latestTier === 1 ? "거래가 적어 새 거래 한 건에도 가격대가 달라질 수 있어요. 층·향·수리 상태도 가격에 영향을 줘요."
+          : "층·향·수리 상태가 더 좋다는 근거가 없다면 이 가격의 매수는 신중해야 해요."
         : latestTier === 0 ? "싸게 거래된 이유가 있는지 층·향·집 상태를 확인하세요."
         : latestTier === 1 ? peakText
-          ? `요즘 시세대로 사도 ${peakText.buying} 사는 거예요. 다음 거래를 지켜보세요.`
+          ? "다음 거래에서도 비슷한 가격이 이어지는지 살펴보세요."
           : ""
-        : latestTier === 2 ? "같은 층·향·상태라면 비싼 편이에요. 차이가 없다면 협상하세요."
+        : latestTier === 2 ? "층·향·수리 상태가 비슷하다면 이전 거래가를 근거로 가격을 협상해 보세요."
         : hiddenReason || "비슷한 면적의 최근 실거래 위치를 확인할 수 없어요.";
       const chartLabel = `${floorLimited ? "여러 층 거래 기준 참고 가격대. " : ""}${cells.map(([label, range]) => `${label} ${range}`).join(", ")}.${showLatest ? ` 최근 실거래 ${transactionMoney(latestPrice)}.` : ""}`;
       return `<div class="zpr-buy-band-chart${floorLimited || referenceOnly ? " is-reference" : ""}${showLatest && latestTradeMeta ? " has-latest-meta" : ""}">
@@ -26832,7 +27182,7 @@
           </div>
           ${priorPins ? `<div class="zpr-buy-band-prior-rail" role="group" aria-label="${esc(prior.label)}" style="--zpr-prior-lanes:${lanes.length}">${priorPins}</div>` : ""}
         </div>
-        ${conclusion ? `<div class="zpr-buy-band-conclusion" role="status">${floorLimited ? "여러 층 거래 기준이에요. " : ""}${esc(conclusion)}</div>` : ""}`;
+        ${conclusion ? `<div class="zpr-buy-band-conclusion" role="status">${esc(conclusion)}</div>` : ""}`;
     }
 
     function zippickBuyBandHtml(item, verdict, headingHtml = "") {
@@ -27206,7 +27556,7 @@
       const repayment = f.scenario?.repayment;
       const debt = zpNum(profile.monthlyDebtPaymentManwon);
       return `<section class="zpr-section" aria-label="내 자금과 월 상환액">
-        <span class="zpr-kicker" data-zpr-step="내 자금"></span><h5>매수가에 따라 필요한 현금을 비교하세요</h5>
+        <span class="zpr-kicker" data-zpr-step="내 자금"></span><h5>매수가에 따라 필요한 현금이 달라져요</h5>
         <p class="zpr-insight">입력한 자기자금 <b>${money(profile.cashEok)}</b>. 예상 대출 한도를 모두 이용하는 경우입니다.</p>
         ${zippickReportTable(["가정한 매수가", "예상 대출", "매수 부대비용", "필요 현금", "자기자금과 차이"], rows)}
         ${repayment ? `<div class="zpr-summary"><div><span>새 주택담보대출 월 원리금</span><strong>${Math.round(repayment.monthlyPaymentManwon).toLocaleString()}만원</strong><small>비교 기준가 ${esc(transactionMoney(f.scenario.priceEok))}에 매수할 때</small></div><div><span>기존 대출 포함 월 상환액</span><strong>${Number.isFinite(debt) ? `${Math.round(repayment.monthlyPaymentManwon + debt).toLocaleString()}만원` : "기존 대출 입력 필요"}</strong><small>생활비·관리비·보유세 제외</small></div></div>
@@ -28772,6 +29122,7 @@
       const refreshConditions = () => {
         const content = sheet.querySelector("[data-signal-report]");
         if (content) content.innerHTML = candidateZippickReportHtml(item);
+        refreshCandidatePurchaseSummary(item);
         syncReportDensity(sheet, item);
         scheduleZippickReportMaps(sheet);
       };
@@ -28810,7 +29161,10 @@
           && item.futureTransformation?.status !== "error";
         syncBudgetReportButtons(item);
       }
-      if (!current()) return;
+      if (!current()) {
+        refreshCandidatePurchaseSummary(item);
+        return;
+      }
       if (item.reportPeerState === "ready" && item.priceDataCollection?.sourceRevision) {
         syncCandidateReportScores(item);
         if (!budgetCandidate) void refreshCollectedPriceScore(item, () => {
@@ -28843,6 +29197,38 @@
       </div>`;
     }
 
+    // 최근 시장 흐름과 하락기 거래는 별도로 집계한다. 한쪽이 없어도 다른 쪽의 근거를 유지한다.
+    function zippickMarketDetailNote(item, assessment) {
+      const s = item.signals || {};
+      const historyOnly = Number.isFinite(assessment.liquidity) && !Number.isFinite(assessment.market);
+      let heading, reason = "";
+      if (["loading", "pending"].includes(s.status)) {
+        return `<section class="zpr-section"><p class="zpr-insight" role="status"><span class="loading-spinner loading-spinner--small" aria-hidden="true"></span> 최근 거래를 집계하고 있어요.</p></section>`;
+      }
+      if (s.status === "error") {
+        heading = "최근 거래 자료를 불러오지 못했어요";
+        reason = "리포트를 닫았다가 다시 열어 주세요.";
+      } else if (s.status === "stale") {
+        heading = "마지막 거래가 오래돼 최근 시장 흐름은 알 수 없어요";
+      } else if (item.latestTradeStatus === "no_selected_area_trade") {
+        heading = "선택한 평형의 거래가 없어 최근 시장 흐름은 알 수 없어요";
+      } else if (s.status === "insufficient") {
+        heading = "거래가 적어 최근 시장 흐름은 판단하기 어려워요";
+        const recent = s.recentDealCount, prior = s.priorDealCount;
+        // 전체 표본이 적으면 기간별 집계 전에 반환되므로 초기값 0을 실제 건수로 표시하지 않는다.
+        if ([recent, prior].every(n => Number.isInteger(n) && n >= 0) && recent + prior > 0) {
+          reason = `최근 6개월 거래는 ${recent}건, 그전 6개월은 ${prior}건이에요.`;
+        }
+      } else if (Number.isFinite(assessment.market)) {
+        heading = "최근 시장 흐름의 세부 점수를 불러오지 못했어요";
+        reason = "리포트를 닫았다가 다시 열어 주세요.";
+      } else {
+        heading = "최근 시장 흐름을 계산할 자료가 없어요";
+      }
+      if (historyOnly) reason += " 거래 여건 별점에는 아래 하락기 거래만 반영했어요.";
+      return `<section class="zpr-section"><h5>${esc(heading)}</h5>${reason ? `<p class="zpr-insight">${esc(reason.trim())}</p>` : ""}</section>`;
+    }
+
     function candidateZippickReportHtml(item) {
       if (item?.zoneOnly && item.reportScope === "renewal_only") {
         return `<article class="zippick-report"><section class="zpr-section">
@@ -28867,7 +29253,7 @@
         const title = stage ? `${stage.replace(/[.。]+$/, "")}. ${noArea ? "실거래 평형이 없어 정비 정보만 보여드려요" : collecting
           ? "가격 비교 자료를 확인하고 있어요" : "실거래 자료를 불러오지 못했어요"}.` : "";
         return `<div class="zpr-report">${title ? `<h3 class="zpr-overall-opinion" role="status">${esc(title)}</h3>` : ""}
-          ${stage ? zippickDevelopmentWithPlanningHtml(item) : zippickDevelopmentWithPlanningHtml(item, section)}${title ? "" : `<p class="zpr-score-note" role="status">${priceNote}</p>`}
+          ${stage ? zippickDevelopmentWithPlanningHtml({...item, reportHeadline:title}) : zippickDevelopmentWithPlanningHtml(item, section)}${title ? "" : `<p class="zpr-score-note" role="status">${priceNote}</p>`}
           ${noArea ? "" : '<button type="button" class="candidate-analysis-action" data-candidate-report-retry>가격 자료 다시 불러오기</button>'}
           ${item.futureTransformation?.renewalPlanArea ? zippickLifestyleChangeHtml(item) : ""}</div>`;
       }
@@ -28876,7 +29262,7 @@
       const verdict = zippickWeightedPurchaseVerdict(item, zippickCommonPurchaseVerdict(item));
       const locationBars = zippickCommonPropertyHtml(verdict.property, item);
       const signalBars = zippickSignalBarsHtml(item);
-      const developmentHtml = zippickDevelopmentWithPlanningHtml(item);
+      const developmentHtml = zippickDevelopmentWithPlanningHtml({...item, reportHeadline:verdict.insightHeadline});
       const detail = (label, html) => html
         ? html.replace("<section ", `<section data-zpr-target="${label}" `)
         : `<section class="zpr-section" data-zpr-target="${label}"><h5>${label}</h5><p>상세 자료를 아직 확인하지 못했어요.</p></section>`;
@@ -28890,7 +29276,7 @@
         ${detail("실거주 여건", locationBars ? `<section class="zpr-section">
           <span class="zpr-kicker" data-zpr-step="단지 조건"></span>
           <h5>${esc(zippickLocationHeading(item, verdict))}</h5>
-          <p class="zpr-insight">역·학교까지의 거리와 세대수·연식을 항목별로 살펴봤어요. ${esc(verdict.floorAreaRatioText)}</p>
+          <p class="zpr-insight">교통과 교육은 거리, 단지 규모는 세대수가 기준이에요. ${esc(verdict.floorAreaRatioText)}</p>
           ${locationBars}
         </section>` : "")}
         ${zippickCommuteHtml(item)}
@@ -28901,7 +29287,7 @@
           ${signalBars}
           ${zippickSignalCapsHtml(item)}
           ${(text => text ? `<p class="zpr-insight">${text}</p>` : "")(zippickPriceContext(item))}
-        </section>` : "")}
+        </section>` : zippickMarketDetailNote(item, verdict.purchaseAssessment))}
         ${zippickLiquidityHtml(item)}
         ${showReconstructionFirst ? detail("단지 변화", developmentHtml) : ""}
         ${detail("주변 생활권 변화", zippickLifestyleChangeHtml(item))}
@@ -28911,7 +29297,7 @@
         <section class="zpr-section" aria-label="같은 가격대의 다른 선택지">${zippickAlternativesHtml(item)}</section>
         <div class="zpr-warn is-limit">
           <b>집픽은 호가를 보지 못합니다.</b><br>
-          국토부에 신고된 <b>실거래</b>만 받아옵니다. 지금 부동산에 걸린 매물이 얼마인지는 알 수 없어요.
+          국토부에 신고된 <b>실거래</b>를 기준으로 계산해요.
           이 리포트의 가격은 <b>기준선</b>이지 <b>살 수 있는 가격이 아닙니다.</b>
         </div>
         ${zippickViewingChecklistHtml(item)}
@@ -29686,20 +30072,16 @@
         if (rate !== null) facts.push(`최근 3개월 가격은 ${format(Math.abs(rate))}% ${rate > 0 ? "올랐습니다" : rate < 0 ? "내렸습니다" : "변화 없이 유지됐습니다"}`);
         if (recent !== null && prior !== null) facts.push(`거래는 이전 6개월 ${Math.round(prior)}건에서 최근 6개월 ${Math.round(recent)}건으로 ${recent > prior ? "늘었습니다" : recent < prior ? "줄었습니다" : "같았습니다"}`);
         reason = `${facts.length ? `${facts.join(". ")}. ` : ""}${scores}`;
-        if (rate !== null && rate > 0 && recent !== null && prior !== null && recent > prior) {
-          reason += " 가격 상승과 거래 증가가 함께 나타난다는 점이 먼저 살펴볼 이유입니다.";
-        } else {
-          reason += " 다만 점수가 앞선다는 이유만으로 가격이 계속 오른다고 보지는 않습니다.";
-        }
+        reason += " 과거 거래만으로 앞으로의 가격을 예측할 수는 없습니다.";
       } else if (focus.key === "transport") {
         title = `교통을 우선하면 ${name}부터 보겠습니다`;
         const distance = comparisonNumber(row.nearestStationDistance);
         const station = row.nearestStationName || "가까운 역";
-        reason = `${distance !== null && distance > 0 ? `${station}까지 직선거리 약 ${Math.round(distance).toLocaleString("ko-KR")}m입니다. ` : ""}${scores} 역 접근성을 중시한 답변에 더 맞는 후보입니다. 실제 걷는 길과 출근 시간은 따로 확인하겠습니다.`;
+        reason = `${distance !== null && distance > 0 ? `${station}까지 직선거리 약 ${Math.round(distance).toLocaleString("ko-KR")}m입니다. ` : ""}${scores} 실제 걷는 길과 출근 시간은 따로 확인하겠습니다.`;
       } else if (focus.key === "education") {
         title = `교육환경을 우선하면 ${name}부터 보겠습니다`;
         const detail = comparisonLocationScorePart(row, "demand")?.details?.find(item => item.key === "education");
-        reason = `${detail?.reason ? `${detail.reason} ` : ""}${scores} 학교와 교육환경을 중요하게 본 답변에서 이 항목이 앞섭니다. 실제 배정 학교는 주소로 다시 확인하겠습니다.`;
+        reason = `${detail?.reason ? `${detail.reason} ` : ""}${scores} 실제 배정 학교는 주소로 다시 확인하겠습니다.`;
       } else if (focus.key === "price") {
         title = `가격 조건부터 따지면 ${name}부터 보겠습니다`;
         const price = comparisonNumber(row.midPriceEok);
@@ -30363,7 +30745,10 @@
               ${activeSort === "recommended" && candidateIndex < CANDIDATE_SHORTLIST_SIZE ? candidateShortlistReasonHtml(item) : ""}
               <div class="candidate-top has-map-action">
                 <div class="budget-main">
-                  <span class="candidate-name-row">${candidateTitleHtml(item)}</span>
+                  <span class="candidate-heading">
+                    <span class="candidate-name-row">${candidateTitleHtml(item)}</span>
+                    <span data-purchase-summary>${candidatePurchaseBadgeHtml(item)}</span>
+                  </span>
                   <span class="budget-meta">${candidateListMetaHtml(item)}</span>
 	                  ${scoreDataReady ? candidateTopScoreBadgesHtml(item) : ""}
                 </div>
@@ -32242,7 +32627,10 @@
       aptSearchResults.innerHTML = items.map((item, index) => `<article class="apt-result-card budget-candidate" data-apt-card-index="${index}" data-candidate-name="${esc(item.name)}">
         <div class="candidate-top has-map-action">
           <div class="budget-main">
-            <span class="apartment-name-row" data-apt-result-name>${candidateTitleHtml(item, candidateDisplayName(item), apartmentStatusBadgeHtml(item.status))}</span>
+            <span class="candidate-heading">
+              <span class="apartment-name-row" data-apt-result-name>${candidateTitleHtml(item, candidateDisplayName(item), apartmentStatusBadgeHtml(item.status))}</span>
+              <span data-purchase-summary></span>
+            </span>
             <span class="budget-meta" data-apt-result-meta>${candidateListMetaHtml(item)}${reportDensityHtml(item) || ' <span data-density-loading>· 용적률·건폐율 확인 중</span>'}</span>
             <span data-apt-score-badges>${candidateTopScoreBadgesHtml(item)}</span>
           </div>
@@ -33781,6 +34169,7 @@
           && aptCandidateResults.get(index) === candidate;
         void refreshZippickReconstruction(candidate, () => {
           if (!isCurrent() || !meta) return;
+          refreshCandidatePurchaseSummary(candidate);
           const density = reportDensityHtml(candidate);
           meta.innerHTML = candidateListMetaHtml(candidate) + (density
             || (candidate.reconstructionLoading ? ' <span data-density-loading>· 용적률·건폐율 확인 중</span>'
@@ -33788,6 +34177,8 @@
         }, isCurrent);
       }
 	      if (scoreBadges) scoreBadges.innerHTML = candidateTopScoreBadgesHtml(candidate);
+      const purchaseSlot = card.querySelector("[data-purchase-summary]");
+      if (purchaseSlot) purchaseSlot.innerHTML = candidatePurchaseBadgeHtml(candidate);
       if (signalEl) {
         const state = aptCardSignalState(candidate, candidate.latestDealDate);
         signalEl.innerHTML = state.text;
@@ -33824,6 +34215,10 @@
     function setAptAreaLoadState(card, state) {
       if (!card) return;
       card.dataset.aptAreaState = state;
+      if (state === "loading" || state === "error") {
+        const summary = card.querySelector("[data-purchase-summary]");
+        if (summary) summary.innerHTML = "";
+      }
       card.querySelectorAll("[data-apt-report-name]").forEach(button => {
         button.disabled = state !== "ready" && state !== "renewal";
         button.setAttribute("aria-busy", String(state === "loading"));
@@ -34055,9 +34450,11 @@
           // 선택한 평형의 거래·밴드·비교 가격을 모두 받은 뒤 처음 표시한다.
           await ensureZippickReportPeers(report);
           if (!stillSelected()) {
+            refreshCandidatePurchaseSummary(report);
             if (requestId === aptReportRequestId) closeAptReport();
             return;
           }
+          if (report.reportPeerState !== "ready" || report.reportScope === "renewal_only") refreshCandidatePurchaseSummary(report);
           if (report.reportPeerState !== "ready") throw new Error(report.reportPeerError || "선택한 평형의 리포트 자료를 불러오지 못했어요.");
           if (report.reportScope !== "renewal_only") {
             refreshAptSearchTrendCandidate(report);

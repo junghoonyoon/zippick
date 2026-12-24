@@ -7,7 +7,7 @@ from test_common_purchase_verdict import HTML, run
 
 
 DEVELOPMENT_FUNCTIONS = [
-    'zippickFarBuildings', 'zippickFarReferenceRange', 'zippickFarHeadroomCard', 'zippickPlanningHtml',
+    'zippickFarBuildings', 'zippickFarHeadroomCard', 'zippickPlanningHtml',
     'zippickDevelopmentArticleSignalAllowed', 'zippickOwnDevelopmentNewsAllowed',
     'zippickValidatedNewsBundle', 'zippickDevelopmentEvidenceText',
     'zippickDevelopmentExclusionText', 'zippickDevelopmentRows',
@@ -129,6 +129,14 @@ assert.deepEqual(calculation(approved),calculation(original));
 assert.equal(approved.reviewHeadline,
  '평균 거래 가격은 평소보다 높아요. 재건축 사업계획이 인가됐어요. 입지는 좋아요.');
 assert.match(approved.propertyHeading,/건물이 오래된 점은 아쉬워요.*공사·입주 일정/);
+assert.doesNotMatch(approved.propertyHeading,/48년차/);
+const reportHeading=zippickLocationHeading(item,{...approved,purchaseAssessment:{},insightHeadline:approved.reviewHeadline});
+assert.match(reportHeading,/건물이 오래된 점은 아쉬워요.*재건축 공사·입주 일정/);
+assert.doesNotMatch(reportHeading,/사업시행계획 인가|사업계획이 인가/);
+const unknownHeading=zippickLocationHeading(item,{...approved,purchaseAssessment:{},
+  ownDevelopmentCopy:{...approved.ownDevelopmentCopy,state:"unknown"}});
+assert.match(unknownHeading,/건물이 오래된 점은 아쉬워요/);
+assert.doesNotMatch(unknownHeading,/사업시행계획 인가/);
 assert.equal(approved.propertyRenewalSummary,'재건축 사업계획이 인가됐어요');
 
 item.priceComparison.shiftPp=0;
@@ -316,6 +324,10 @@ assert.match(html,/<table[^>]*aria-label="리모델링 주요 수치"[\s\S]*주�
 assert.match(html,/<summary>리모델링 근거 보기<\/summary>[\s\S]*https:\/\/www.data.go.kr\/data\/15106866\/fileData.do/);
 assert.match(html,/<article class="zpr-active-renewal">[\s\S]*리모델링 평가[\s\S]*data-zpr-renewal-summary[\s\S]*<h5>리모델링 조합 설립이 승인됐어요\.[\s\S]*리모델링 진행 단계[\s\S]*조합 설립[\s\S]*추진 경과와 공식 자료[\s\S]*공식 자료 보기[\s\S]*<\/article>/);
 assert.match(html,/aria-label="리모델링 진행 현황"/);
+const enriched=zippickDevelopmentHtml({...item,reportHeadline:"리모델링 조합 설립이 승인됐어요. 입지는 좋아요."});
+assert.doesNotMatch(enriched,/<h5>리모델링 조합 설립이 승인됐어요/);
+assert.match(enriched,/data-zpr-renewal-summary[\s\S]*<h5>[^<]+<\/h5>[\s\S]*리모델링 진행 단계/);
+assert.deepEqual(enriched.match(/<[^>]+>/g),html.match(/<[^>]+>/g));
 assert.match(html,/aria-label="수평증축과 수직증축 개념도"[\s\S]*?<strong>수평증축<\/strong>[\s\S]*?<strong>수직증축<\/strong>/);
 assert.equal(html.includes('최고 21층 건물 위에 최대 3층을 더하는 방안'),HAS_SCORE);
 assert.doesNotMatch(html,/zpr-remodeling-chart/);
@@ -394,6 +406,13 @@ assert.match(combined,/최고 15층 건물 위에 최대 3층을 더하는 방�
 assert.doesNotMatch(combined,/data-zpr-heading-ready>재건축 진행 현황과 평가<\/span>\s*<span class="zpr-section-rating"/);
 assert.match(combined,/재건축 진행 현황과 평가[\s\S]*용적률 여력 별점 5점 만점에 5점[\s\S]*data-zpr-renewal-summary[\s\S]*<h5>재건축 정비구역이 지정됐고, 추진위원회도 승인을 받았어요\.<\/h5>[\s\S]*전체 단계 보기[\s\S]*용적률 330%로 재건축하면[^<]*<strong>약 120\.0% 늘어요[\s\S]*<summary>용적률 근거 보기<\/summary>/);
 assert.equal((combined.match(/class="zpr-renewal-stage-preview"/g)||[]).length,1);
+const displayedStage="재건축 정비구역이 지정됐고, 추진위원회도 승인을 받았어요.";
+const enriched=zippickDevelopmentHtml({...item,reportHeadline:displayedStage+' 입지는 좋아요.'});
+assert.doesNotMatch(enriched,/<h5>재건축 정비구역이 지정됐고, 추진위원회도 승인을 받았어요/);
+assert.match(enriched,/<h5>재건축으로 늘릴 수 있는 면적은 적용할 용적률에 따라 달라져요[.]<\/h5>/);
+assert.match(enriched,/전체 단계 보기/);
+assert.match(enriched,/용적률 근거 보기/);
+assert.deepEqual(enriched.match(/<[^>]+>/g),combined.match(/<[^>]+>/g));
 assert.match(combined,/조건부 최대 330% 이하 · 공식 고시 · 공공기여/);
 assert.doesNotMatch(combined,/>2\.5\/5<|<h5>재건축 사업성은/);
 assert.doesNotMatch(combined.match(/<section[^>]*data-zpr-business-rated[^>]*>[\s\S]*?<\/section>/)[0], />5\/5</);

@@ -81,7 +81,8 @@ class ComparisonReportTest(unittest.TestCase):
           assert.match(summary.reason,/최근 3개월 가격은 4.6% 올랐습니다/);
           assert.match(summary.reason,/이전 6개월 5건에서 최근 6개월 13건/);
           assert.match(summary.reason,/한신보다 최근 시장 신호가 8점/);
-          assert.match(summary.reason,/가격 상승과 거래 증가가 함께/);
+          assert.doesNotMatch(summary.reason,/가격 상승과 거래 증가가 함께/);
+          assert.match(summary.reason,/과거 거래만으로 앞으로의 가격을 예측할 수는 없습니다/);
           assert.match(summary.caution,/고점에 가까운/);
           row.signals = {recent3Pct:-3,recentDealCount:2,priorDealCount:4};
           const down = comparisonConsultationSummary(recommendation);
