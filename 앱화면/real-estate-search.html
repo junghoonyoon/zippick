@@ -2972,10 +2972,11 @@
       padding:2px 28px calc(36px + env(safe-area-inset-bottom));
     }
     @media screen and (max-width:700px) {
+      :is(.apt-report-sheet,.candidate-detail-sheet) { background:rgba(0,0,0,.18) }
       :is(.apt-report-sheet,.candidate-detail-sheet) > .result-info-backdrop { display:none }
       :is(.apt-report-sheet,.candidate-detail-sheet) > .candidate-detail-panel {
-        inset:0; width:100%; border-radius:0; padding-top:env(safe-area-inset-top);
-        box-shadow:none; transform:translateY(var(--report-sheet-drag,0px));
+        inset:calc(12px + env(safe-area-inset-top)) 0 0; width:100%; border-radius:20px 20px 0 0;
+        box-shadow:0 -3px 14px rgba(18,24,33,.13); transform:translateY(var(--report-sheet-drag,0px));
       }
       :is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > .result-info-grabber {
         display:grid; place-items:center; width:100%; height:28px; margin:0; background:transparent;
