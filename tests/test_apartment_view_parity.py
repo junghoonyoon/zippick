@@ -88,3 +88,46 @@ def test_sheet_does_not_restore_stale_year_or_trade(monkeypatch):
     assert row["locationScore"]["score"] is None
     monkeypatch.setattr(sales, "cached_month_coverage_for_apartment", lambda *a, **kw: {"complete": False})
     assert server._apartment_location_score(args, prepared={})[1] == 503
+
+
+def test_first_direct_card_collects_same_evidence_as_report_before_score(monkeypatch):
+    entity = search.CATALOGUE_BY_ID["11680120180009"]
+    events = []
+    station = {}
+    def collect(entities, **kwargs):
+        assert entities == [entity]
+        events.append("station")
+        station.update(stationDistanceLowerBound=2000)
+    def schools(site, allow_remote_lookup):
+        events.append(("school", allow_remote_lookup))
+        return {"score": 93 if allow_remote_lookup else None}
+    def scored(rows, resolve):
+        events.append(("score", rows[0]["educationEnvironment"]["score"]))
+    monkeypatch.setattr(budget.shared_data, "mode", lambda: "primary")
+    monkeypatch.setattr(budget, "_price_lookup_entity", lambda row: entity)
+    monkeypatch.setattr(budget.kakao_station_distances, "configured", lambda: True)
+    monkeypatch.setattr(budget.kakao_station_distances, "cached_station", lambda e: station)
+    monkeypatch.setattr(budget.kakao_station_distances, "cached_coordinates", lambda e: None)
+    monkeypatch.setattr(budget.kakao_station_distances, "enrich_entities", collect)
+    monkeypatch.setattr(budget.education_environment, "education_environment_for_entity", schools)
+    monkeypatch.setattr(budget.location_scores, "attach_scores", scored)
+    monkeypatch.setattr(budget, "_decision_support", lambda *a: {})
+    def run(selected):
+        row = dict(name=entity["name"], region=entity["district"], priceSource="molit",
+                   latestDealPriceEok=16.9, priceIdentityVerified=True)
+        budget._finalize_candidate_rows([row], budget_eok=0, selected_apartment=selected,
+                                        fast_mode=True, defer_report_data=True)
+        return row
+    run(False)
+    assert events == [("school", False), ("score", None)]
+    events.clear()
+    assert run(True)["stationDistanceLowerBound"] == 2000
+    assert events == ["station", ("school", True), ("score", 93)]
+    events.clear()
+    run(True)
+    assert events == [("school", True), ("score", 93)]
+    station.clear()
+    events.clear()
+    monkeypatch.setattr(budget.shared_data, "mode", lambda: "replica")
+    run(True)
+    assert events == [("school", False), ("score", None)]

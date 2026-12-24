@@ -1361,8 +1361,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     # 교육 접근성은 단지 좌표가 필요하다. 첫 조회에서도 좌표를 먼저 채운다.
     if entity:
         try:
-            if not shared_data.read_only() and kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
-                kakao_station_distances.enrich_entities([entity], retry_unavailable=True, limit=1)
+            budget_candidates.ensure_selected_station(entity)
         except Exception:
             _record_operation("externalDataFallbacks")
         cached_location = kakao_station_distances.cached_station(entity) or {}
@@ -1568,8 +1567,7 @@ def _apartment_location_score(arguments, *, prepared=None):
         return {"error": "단지 정보를 찾지 못했어요."}, 404
 
     try:
-        if not shared_data.read_only() and kakao_station_distances.configured() and not kakao_station_distances.cached_station(entity):
-            kakao_station_distances.enrich_entities([entity], retry_unavailable=True)
+        budget_candidates.ensure_selected_station(entity)
     except Exception:
         _record_operation("externalDataFallbacks")
 

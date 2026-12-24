@@ -2564,6 +2564,13 @@ def attach_price_comparison(row, entity, area_label):
             _COMPARISONS[key] = copy.deepcopy(comparison)
 
 
+def ensure_selected_station(entity):
+    """Single-complex requests prepare the same evidence before computing scores."""
+    if (not shared_data.read_only() and kakao_station_distances.configured()
+            and not kakao_station_distances.cached_station(entity)):
+        kakao_station_distances.enrich_entities([entity], retry_unavailable=True, limit=1)
+
+
 def _finalize_candidate_rows(
     rows,
     *,
@@ -2581,6 +2588,7 @@ def _finalize_candidate_rows(
     first_look_rows=None,
     defer_report_data=False,
     preview_mode=False,
+    selected_apartment=False,
 ):
     """Attach the common display, signal, link and verdict result model."""
     if progress_callback:
@@ -2616,7 +2624,18 @@ def _finalize_candidate_rows(
             row["displayNameSource"] = "naver_complex"
         row["displayRegion"] = _display_region(row, entity)
         row["mapAddress"] = _map_address(row, map_entity)
+        # A first direct search used to score before the report collected
+        # station and school data. Bulk discovery must stay cache-only.
+        single = selected_apartment and entity and _has_verified_price(row)
+        if single and shared_data.mode() == "primary":
+            try:
+                ensure_selected_station(entity)
+            except Exception:
+                row["stationLookupStatus"] = "error"
         cached_location = kakao_station_distances.cached_station(entity) if entity else None
+        if single:
+            row.update({k: v for k, v in (cached_location or {}).items() if k not in ("latitude", "longitude")})
+            cached_location = kakao_station_distances.cached_coordinates(entity) or cached_location
         if cached_location and not entity.get('sectionIdentity'):
             latitude = _float_value(cached_location.get("latitude"))
             longitude = _float_value(cached_location.get("longitude"))
@@ -2625,10 +2644,12 @@ def _finalize_candidate_rows(
                 row["longitude"] = longitude
         row["displayAreaLabel"] = _display_area_label(row.get("areaLabel"))
         if entity:
-            row["educationEnvironment"] = education_environment.education_environment_for_entity(
-                entity,
-                allow_remote_lookup=False,
-            )
+            try:
+                row["educationEnvironment"] = education_environment.education_environment_for_entity(
+                    entity, allow_remote_lookup=bool(single and shared_data.mode() == "primary"),
+                )
+            except Exception:
+                row["educationEnvironment"] = {"status": "error", "score": None}
         try:
             row["lifestyleChange"] = supply_forecast.lifestyle_change(row, entity)
         except Exception:
@@ -2934,6 +2955,7 @@ def apartment_candidate_result(
         move_timing=move_timing,
         price_strategy=price_strategy,
         region=scope_region,
+        selected_apartment=True,
     )
     candidate["budgetSource"] = context["budgetSource"]
     candidate["pipelineMinArea"] = minimum
