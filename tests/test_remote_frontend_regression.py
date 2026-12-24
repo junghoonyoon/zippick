@@ -50,6 +50,7 @@ class FrontendRemoteRegressionTest(unittest.TestCase):
           const rowsToRefresh = candidateRowsForLookup().filter(row => sameCandidateScoreIdentity(row,candidate));
           rowsToRefresh.forEach(row => Object.assign(row,{{locationScore:candidate.locationScore}}));
           const candidateTopScoreBadgesHtml = row => `score:${{row.locationScore.score}}`;
+          const purchaseSummaryItems = new WeakMap();
           const searchBadges = [{{innerHTML:''}},{{innerHTML:'score:62'}}];
           const aptSearchResults = {{querySelector:selector => ({{querySelector:() => searchBadges[Number(selector.match(/\\d+/)[0])]}})}};
           const budgetBadges = [{{innerHTML:''}},{{innerHTML:'score:62'}}];

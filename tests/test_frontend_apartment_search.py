@@ -379,7 +379,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
     def test_shortlist_keeps_only_prices_within_purchase_ceiling_band(self):
         html = APP_HTML.read_text(encoding="utf-8")
         function = html.split("    function shortlistCandidateRows(rows, budgetEok) {", 1)[1].split(
-            "    function candidateShortlistReasonHtml(row) {", 1,
+            "    function candidateResultsToolbarHtml(", 1,
         )[0]
         minimum = re.search(r"const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO = ([0-9.]+);", html).group(1)
         maximum = re.search(r"const CANDIDATE_SHORTLIST_MAX_PRICE_RATIO = ([0-9.]+);", html).group(1)
@@ -3066,7 +3066,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("previousTrendToggle", refresh_body)
         self.assertIn("previousTrendPanel", refresh_body)
         self.assertIn("candidateVerdictHtml(item, { trendExpanded })", refresh_match.group("body"))
-        self.assertIn("candidateShortlistReasonHtml(item)", refresh_match.group("body"))
+        self.assertNotIn("candidateShortlistReasonHtml(item)", refresh_match.group("body"))
         self.assertIn("sparklineEl.hidden = !trendExpanded || !chartHtml;", refresh_match.group("body"))
         self.assertNotIn("removeOverCapCandidate(item);", refresh_match.group("body"))
 
@@ -3566,7 +3566,7 @@ const getBudgetProgress = async () => {
         self.assertIn(".condition-stage-results .budget-meta { margin-top:7px; color:#8b95a1; font-size:14px; line-height:1.5 }", html)
 
         self.assertIn(".condition-stage-results .budget-meta { font-size:13px }", html)
-        self.assertIn(".candidate-score-badges { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:11px }", html)
+        self.assertIn("display:flex; align-items:flex-start; flex-direction:column; gap:6px; margin-top:11px;", html)
         self.assertIn(".candidate-price-label { align-items:flex-start; gap:4px; font-size:13px }", html)
         self.assertIn(".candidate-price-value { margin-top:6px; font-size:20px }", html)
         self.assertIn(".candidate-price-date, .candidate-price-direction { font-size:13px }", html)
@@ -3746,7 +3746,6 @@ const getBudgetProgress = async () => {
         render_body = render_match.group("body")
         click_body = click_match.group("body")
         focus_body = focus_match.group("body")
-        self.assertIn("const CANDIDATE_SHORTLIST_SIZE = 5;", html)
         self.assertIn('let budgetSort = "recommended";', html)
         self.assertIn("const allListRows = data.allMatches ? allRows : fundingRows;", render_body)
         self.assertIn("sortCandidateRows(filteredRows, activeSort, data.budgetEok)", render_body)
@@ -3770,7 +3769,6 @@ const getBudgetProgress = async () => {
         self.assertIn("function candidateBudgetUsageRatio(row, budgetEok)", html)
         self.assertIn("function candidateShortlistBudgetBand(row, budgetEok)", html)
         self.assertIn("function candidateShortlistBudgetScore(row, budgetEok)", html)
-        self.assertIn("function candidateShortlistBudgetReason(row, budgetEok)", html)
         self.assertNotIn("function candidateShortlistVerdict(row)", html)
         self.assertNotIn("function candidateShortlistReviewRank(row)", html)
         self.assertNotIn("function candidateShortlistReviewScore(row)", html)
@@ -3804,18 +3802,15 @@ const getBudgetProgress = async () => {
         self.assertIn("recovery < 95", html)
         self.assertIn("function candidateShortlistScore(row, budgetEok)", html)
         self.assertIn("function shortlistCandidateRows(rows, budgetEok)", html)
-        self.assertIn("function candidateShortlistReasonHtml(row)", html)
+        self.assertNotIn("candidate-shortlist-reason", html)
+        self.assertNotIn("종합점수가 높아 먼저 볼 만해요", html)
         self.assertNotIn("function candidateShortlistLabel(rank)", html)
         self.assertNotIn('<span class="candidate-shortlist-reason-label">검토 이유</span>', html)
         self.assertNotIn("const reviewLead = candidateShortlistReviewReason(row);", html)
-        self.assertIn("const reasonCopy = [budgetLead, reasonLead].filter(Boolean).join(\". \");", html)
         self.assertNotIn('"먼저 보기";', html)
         self.assertNotIn('"다음 보기";', html)
         self.assertNotIn('"함께 보기";', html)
         self.assertNotIn('`${rank}순위`', html)
-        self.assertIn("function candidateHasRecommendationReason(row)", html)
-        self.assertIn('activeSort === "recommended" && candidateIndex < CANDIDATE_SHORTLIST_SIZE', render_body)
-        self.assertIn("candidateShortlistReasonHtml(item)", html)
         self.assertNotIn("candidateRoleHtml", html)
         self.assertNotIn("candidate-role", html)
         self.assertIn("candidate-shortlist-info", html)
@@ -3834,9 +3829,6 @@ const getBudgetProgress = async () => {
         self.assertNotIn("상한보다 많이 낮아 조건 확인용이에요", html)
         self.assertIn("고점 근처지만 종합과 시장 신호가 함께 받쳐줘요", html)
         self.assertIn("최근 2년 고점보다", html)
-        self.assertIn("2년 가격 타이밍을 확인하고 있어요", html)
-        self.assertIn("차트에서 가격 흐름을 볼 수 있어요", html)
-        self.assertIn("차트를 불러오지 못해 가격 흐름을 판단하기 어려워요", html)
         self.assertNotIn('<div class="budget-head">', render_body)
 
     def test_review_report_titles_include_the_selected_area(self):
@@ -4383,7 +4375,7 @@ const assert = require('node:assert/strict');
 let candidateOpen = true, otherModalOpen = false;
 const classes = new Set(['candidate-detail-sheet-open']);
 const budgetResultEl = {
-  querySelectorAll: () => [],
+  querySelectorAll:()=>[],
   set innerHTML(html) {
     assert.match(html, /data-candidate-list/);
     candidateOpen = false;
@@ -4548,32 +4540,11 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIsNotNone(lookup_match)
         self.assertIsNotNone(preview_match)
 
-        readonly_score_match = re.search(
-            r"function candidateReadonlyScoreBadgeHtml\b(?P<body>.*?)"
-            r"\n    function candidateReadonlyFlowScoreBadgeHtml",
-            html,
-            re.DOTALL,
-        )
-        readonly_flow_match = re.search(
-            r"function candidateReadonlyFlowScoreBadgeHtml\b(?P<body>.*?)"
-            r"\n    function candidateTopScoreBadgesHtml",
-            html,
-            re.DOTALL,
-        )
-        top_badges_match = re.search(
-            r"function candidateTopScoreBadgesHtml\b(?P<body>.*?)"
-            r"\n    function locationScoreJudge",
-            html,
-            re.DOTALL,
-        )
-
-        self.assertIsNotNone(readonly_score_match)
-        self.assertIsNotNone(readonly_flow_match)
-        self.assertIsNotNone(top_badges_match)
-        self.assertIn('<span class="candidate-score-badge">종합', readonly_score_match.group("body"))
-        self.assertIn('최근 시장 신호 ${esc(label)}</span>', readonly_flow_match.group("body"))
-        self.assertNotIn("data-location-score-open", readonly_score_match.group("body"))
-        self.assertNotIn("data-flow-score-open", readonly_flow_match.group("body"))
+        summary = html.split("function candidateTopScoreBadgesHtml(item)", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("zippickOverallRatingHtml(verdict, verdict.label, true)", summary)
+        self.assertIn("candidateTopScoreBadgesHtml(item)", preview_match.group("body"))
+        self.assertNotIn("data-location-score-open", summary)
+        self.assertNotIn("data-flow-score-open", summary)
         self.assertIn(
             '<button class="location-score-badge" type="button" data-location-score-open',
             html,
@@ -4587,15 +4558,11 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("background:#f1f7ff; color:#1767c5; font-size:13px; font-weight:850;", html)
         self.assertIn("box-shadow:0 1px 2px rgba(49,130,246,.13)", html)
         self.assertIn("transform:translateY(-1px)", html)
-        self.assertIn('const measurable = Number.isFinite(score);', readonly_flow_match.group("body"))
-        self.assertIn('const label = measurable ? `${Math.round(score)}점` : "측정 불가";', readonly_flow_match.group("body"))
-        self.assertIn('최근 시장 신호 ${esc(label)}', readonly_flow_match.group("body"))
         self.assertIn("function candidateTopScoreBadgesHtml(item)", html)
         self.assertIn("function candidateHasScoreData(item)", html)
         self.assertIn("function candidateShouldWaitForScores(item)", html)
         self.assertIn("if (candidateShouldWaitForScores(item)) return \"\";", html)
         self.assertNotIn("if (currentBudgetData?.candidateScoreDataReady === false) return \"\";", html)
-        self.assertIn("const badges = `${candidateReadonlyScoreBadgeHtml(item)}${candidateReadonlyFlowScoreBadgeHtml(item)}`;", top_badges_match.group("body"))
         self.assertIn("signals:item?.signals || {}", html)
         self.assertIn("locationScore:item?.locationScore || null", html)
         self.assertNotIn("showFlowScore", html)
@@ -4905,7 +4872,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertNotIn("payload.zones.slice(0, 20)", body)
         self.assertIn("주변 구역 ${new Set(candidateMapRedevelopmentLayers.map(layer => layer.zone.id)).size.toLocaleString(\"ko-KR\")}곳 표시 중", body)
 
-    def test_candidate_map_preview_puts_rank_reason_above_apartment_name(self):
+    def test_candidate_map_preview_starts_with_apartment_name(self):
         html = APP_HTML.read_text(encoding="utf-8")
         preview_match = re.search(
             r"function candidateMapPreviewHtml\b(?P<body>.*?)"
@@ -4916,10 +4883,8 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
 
         self.assertIsNotNone(preview_match)
         body = preview_match.group("body")
-        self.assertLess(
-            body.index("candidateShortlistReasonHtml(item)"),
-            body.index('<div class="candidate-top"'),
-        )
+        self.assertNotIn("candidateShortlistReasonHtml", body)
+        self.assertRegex(body, r'<div class="candidate-map-sheet-content">\s*<div class="candidate-top"')
 
     def test_candidate_map_mobile_sheet_starts_compact_and_swipes_full(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -5129,10 +5094,10 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
 
     def test_recommended_sort_keeps_all_eligible_rows_in_rank_order(self):
         self.run_ui_functions(["shortlistCandidateRows", "sortCandidateRows", "candidateResultsToolbarHtml",
-                               "candidateSortHtml", "candidateLoadMoreHtml", "candidateHasRecommendationReason"], """
+                               "candidateSortHtml", "candidateLoadMoreHtml"], """
           const assert=require('node:assert/strict'),esc=String;
           const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO=.98,CANDIDATE_SHORTLIST_MAX_PRICE_RATIO=1.03;
-          const CANDIDATE_SHORTLIST_SIZE=5,CANDIDATE_PAGE_SIZE=10;
+          const CANDIDATE_PAGE_SIZE=10;
           const candidateBudgetUsageRatio=(r,b)=>r.price/b;
           const candidateShortlistScore=r=>r.rank;
           const candidateShortlistComparablePrice=r=>r.price;
@@ -5143,11 +5108,6 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
           const recommended=sortCandidateRows(rows,'recommended',24);
           assert.equal(recommended.length,12);
           assert.deepEqual(recommended.slice(0,5).map(r=>r.rank),[11,10,9,8,7]);
-          const currentBudgetData={candidates:recommended,candidateScoreDataReady:true};
-          assert.equal(candidateHasRecommendationReason(recommended[4]),true);
-          assert.equal(candidateHasRecommendationReason(recommended[5]),false);
-          budgetSort='budget_near';
-          assert.equal(candidateHasRecommendationReason(recommended[0]),false);
           assert.equal(sortCandidateRows(rows,'budget_near',24)[0].rank,0);
           const toolbar=candidateResultsToolbarHtml(recommended.length,'recommended',true);
           assert.match(toolbar,/조건에 맞는 단지 12곳/);

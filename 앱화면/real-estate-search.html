@@ -148,8 +148,7 @@
     .apt-suggest-name { overflow:hidden; font-size:15px; font-weight:800; text-overflow:ellipsis; white-space:nowrap }
     .apartment-name-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0 }
     .location-score-badge,
-    .flow-score-badge,
-    .candidate-score-badge {
+    .flow-score-badge {
       display:inline-flex; align-items:center; justify-content:center; gap:5px; flex:none; min-height:28px;
       border:1px solid #9dc8fb; border-radius:999px; padding:4px 9px 4px 11px;
       background:#f1f7ff; color:#1767c5; font-size:13px; font-weight:850; line-height:1.2; white-space:nowrap;
@@ -167,7 +166,11 @@
     .location-score-badge:hover { border-color:#6aaef8; background:#edf4ff; color:#1451a3; box-shadow:0 2px 6px rgba(49,130,246,.18); transform:translateY(-1px) }
     .location-score-badge:active { transform:translateY(0); box-shadow:0 1px 2px rgba(49,130,246,.13) }
     .location-score-badge:focus-visible { outline:3px solid rgba(49,130,246,.18); outline-offset:2px }
-    .candidate-score-badges { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:11px }
+    .candidate-score-badges {
+      display:flex; align-items:flex-start; flex-direction:column; gap:6px; margin-top:11px;
+      font-size:14px; line-height:1.55; color:#333d4b; font-weight:500; word-break:keep-all; overflow-wrap:anywhere;
+    }
+    .candidate-score-badges [role="status"] { display:flex; align-items:center; gap:6px; color:#526071 }
     .flow-score-badge::after {
       content:""; flex:none; width:6px; height:6px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor;
       transform:rotate(-45deg); opacity:.82;
@@ -918,15 +921,6 @@
     .candidate-shortlist-info-list strong { flex:0 0 auto; color:#1767c5; font-size:13px }
     .candidate-shortlist-basis { margin:9px 2px 0; color:#6b7684; font-size:14px; font-weight:650; line-height:1.55; word-break:keep-all }
     .candidate-shortlist-basis strong { color:#333d4b; font-weight:850 }
-    .candidate-shortlist-reason {
-      display:flex; align-items:flex-start; gap:9px; margin:0 0 14px; padding:0 0 12px;
-      border-bottom:1px solid #edf0f4; color:#4e5968; font-size:14px; font-weight:700; line-height:1.5; word-break:keep-all;
-    }
-    .candidate-shortlist-reason-label { flex:0 0 auto; color:#1767c5; font-weight:900 }
-    .candidate-shortlist-reason-copy { min-width:0 }
-      margin:0 0 14px; padding:0 0 12px; border-bottom:1px solid #edf0f4;
-      color:#6b7684; font-size:14px; font-weight:700; line-height:1.5; word-break:keep-all;
-    }
     .candidate-shortlist-info-close {
       position:absolute; top:8px; right:8px; width:26px; height:26px; border:0; border-radius:50%; background:transparent; color:#8b95a1;
       font-size:18px; font-weight:800; cursor:pointer;
@@ -2525,14 +2519,27 @@
     .candidate-score-badges .zpr-verdict-tag::before { display:none }
     .candidate-score-badges .zpr-verdict-tag-caption { font-size:inherit; font-weight:550 }
     .candidate-score-badges .zpr-verdict-tag-grade { font-size:inherit; font-weight:900; letter-spacing:normal }
-    .candidate-top .budget-main { container-type:inline-size }
-    .candidate-heading { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0 }
-    .candidate-top.has-map-action .candidate-heading { padding-right:82px }
-    .candidate-top.has-map-action .candidate-heading :is(.candidate-name-row, .apartment-name-row) { padding-right:0 }
-    .candidate-heading .candidate-score-badges { margin-top:0; font-size:14px; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere }
-    .candidate-heading .candidate-score-badges [role="status"] { display:flex; align-items:center; min-height:26px; gap:6px; font-size:13px; color:#526071 }
-    .candidate-heading > :empty { display:none }
+    .candidate-top:has(> .budget-main > .candidate-heading) {
+      display:grid; grid-template-columns:minmax(0, 1fr) auto;
+      align-items:start; gap:8px 12px; container-type:inline-size;
+      & > .budget-main { display:contents }
+      & .candidate-heading { grid-area:1 / 1 }
+      & :is(.candidate-name-row, .apartment-name-row) {
+        padding-right:0; overflow-wrap:anywhere; text-wrap:balance;
+      }
+      & .candidate-title-area { grid-column:1 / -1; color:#333d4b; font-size:15px; font-weight:700 }
+      & .candidate-title-area:empty { display:none }
+      & .budget-meta { grid-column:1 / -1; margin-top:0; overflow-wrap:anywhere }
+      & > .candidate-map-inline { position:static; grid-area:1 / 2; justify-self:end; align-self:start }
+    }
+    .candidate-heading {
+      display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0;
+      & > :empty { display:none }
+      & .candidate-score-badges { margin-top:0 }
+      & .candidate-score-badges [role="status"] { min-height:26px; font-size:13px }
+    }
     @container (max-width:310px) {
+      .candidate-top .budget-name { font-size:16px; word-break:normal }
       .candidate-score-badges .zpr-verdict-tag { padding-inline:5px; gap:3px; font-size:calc(12px + 1pt) }
     }
     .budget-side { display:grid; justify-items:end; gap:8px; min-width:106px }
@@ -2963,6 +2970,36 @@
     .candidate-detail-sheet-content {
       min-height:0; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
       padding:2px 28px calc(36px + env(safe-area-inset-bottom));
+    }
+    @media screen and (max-width:700px) {
+      :is(.apt-report-sheet,.candidate-detail-sheet) > .result-info-backdrop { display:none }
+      :is(.apt-report-sheet,.candidate-detail-sheet) > .candidate-detail-panel {
+        inset:0; width:100%; border-radius:0; padding-top:env(safe-area-inset-top);
+        box-shadow:none; transform:translateY(var(--report-sheet-drag,0px));
+      }
+      :is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > .result-info-grabber {
+        display:grid; place-items:center; width:100%; height:28px; margin:0; background:transparent;
+        cursor:ns-resize; touch-action:none;
+      }
+      :is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > .result-info-grabber::before {
+        content:""; width:54px; height:5px; border-radius:999px; background:#e2e5e9;
+      }
+      :is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > .result-info-sheet-head {
+        padding-block:8px 16px;
+      }
+      :is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > :is(.result-info-sheet-head,.candidate-detail-sheet-content) {
+        padding-left:max(20px,env(safe-area-inset-left)); padding-right:max(20px,env(safe-area-inset-right));
+      }
+      :is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > .candidate-detail-sheet-content { flex:1 1 auto }
+      :is(.apt-report-sheet,.candidate-detail-sheet) .apt-report-head-actions .result-info-sheet-close { width:40px; height:40px }
+      @media (prefers-reduced-motion:no-preference) {
+        :is(.apt-report-sheet,.candidate-detail-sheet):not([hidden]) {
+          animation:reportSheetEnter .24s cubic-bezier(.2,.8,.2,1);
+        }
+      }
+    }
+    @keyframes reportSheetEnter {
+      from { transform:translateY(100%) }
     }
     .candidate-detail-sheet-content .candidate-evidence { margin:0 0 12px }
     .candidate-detail-sheet-content .signal-panel {
@@ -5013,8 +5050,6 @@
       .candidate-map-preview .budget-name { font-size:21px }
       .condition-stage-results .budget-subtitle { margin-bottom:8px; font-size:16px }
       .candidate-shortlist-basis { font-size:13px }
-      .candidate-shortlist-reason { display:block; font-size:13px }
-      .candidate-shortlist-reason-label { display:block; margin-bottom:3px }
       .condition-stage-results .policy-summary { padding:0 0 8px; border-radius:0 }
       .condition-stage-results .policy-summary-head { gap:12px }
       .condition-stage-results .policy-summary-title,
@@ -7000,10 +7035,36 @@
       );
       document.body.classList.toggle("candidate-detail-sheet-open", Boolean(openSheet));
     }
+    document.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0 || !candidateMapUsesBottomSheet()) return;
+      const handle = event.target.closest(":is(.apt-report-sheet,.candidate-detail-sheet) .candidate-detail-panel > .result-info-grabber");
+      if (!handle) return;
+      const sheet = handle.closest(".result-info-sheet");
+      const startY = event.clientY;
+      const controller = new AbortController();
+      const options = {signal:controller.signal};
+      const finish = pointer => {
+        if (pointer.pointerId !== event.pointerId) return;
+        sheet.style.removeProperty("--report-sheet-drag");
+        controller.abort();
+        if (pointer.type === "pointerup" && pointer.clientY - startY >= 90) {
+          sheet.querySelector(".result-info-sheet-close")?.click();
+        }
+      };
+      sheet.setPointerCapture(event.pointerId);
+      sheet.addEventListener("pointermove", pointer => {
+        if (pointer.pointerId !== event.pointerId) return;
+        sheet.style.setProperty("--report-sheet-drag", `${Math.max(0,pointer.clientY - startY)}px`);
+      }, options);
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        sheet.addEventListener(type, finish, options);
+      }
+      event.preventDefault();
+    });
     function replaceBudgetResultHtml(html) {
-      budgetResultEl.querySelectorAll("[data-purchase-summary]").forEach(slot => watchPurchaseSummary(slot, null));
+      budgetResultEl.querySelectorAll("[data-candidate-score-badges]").forEach(slot => watchPurchaseSummary(slot, null));
       budgetResultEl.innerHTML = html;
-      const slots = budgetResultEl.querySelectorAll("[data-purchase-summary]");
+      const slots = budgetResultEl.querySelectorAll("[data-candidate-score-badges]");
       if (slots.length) {
         const visible = new Map((currentBudgetData?.visibleCandidates || []).map(row => [candidateIdentityKey(row), row]));
         slots.forEach(slot => watchPurchaseSummary(slot, visible.get(slot.closest("[data-candidate-key]").dataset.candidateKey)));
@@ -7761,7 +7822,6 @@
     let candidateViewMode = "list";
     let candidateMapOrigin = "budget";
     const leaderComparisonRetryInFlight = new Set();
-    const CANDIDATE_SHORTLIST_SIZE = 5;
     const CANDIDATE_PAGE_SIZE = 10;
     const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO = 0.98;
     const CANDIDATE_SHORTLIST_MAX_PRICE_RATIO = 1.03;
@@ -13119,16 +13179,10 @@
       const trendExpanded = item.budgetTrendExpanded === true
         || previousTrendToggle?.getAttribute("aria-expanded") === "true"
         || (previousTrendPanel && !previousTrendPanel.hidden);
-      const scoreBadges = card?.querySelector(".budget-main > .candidate-score-badges");
-      if (scoreBadges) scoreBadges.outerHTML = candidateTopScoreBadgesHtml(item);
-      const purchase = card?.querySelector("[data-purchase-summary]");
-      if (purchase) purchase.innerHTML = candidatePurchaseBadgeHtml(item);
+      const scoreBadges = card?.querySelector("[data-candidate-score-badges]");
+      if (scoreBadges) scoreBadges.innerHTML = candidateTopScoreBadgesHtml(item);
       const verdict = card?.querySelector(".candidate-verdict");
       if (verdict) verdict.innerHTML = candidateVerdictHtml(item, { trendExpanded });
-      const shortlistReason = card?.querySelector(".candidate-shortlist-reason");
-      if (shortlistReason) {
-        shortlistReason.outerHTML = candidateShortlistReasonHtml(item);
-      }
       const insightNumbersEl = card?.querySelector("[data-insight-numbers]");
       if (insightNumbersEl) insightNumbersEl.innerHTML = insightNumbersHtml(item);
       const signalReportEl = card?.querySelector("[data-signal-report]");
@@ -13775,14 +13829,9 @@
       return Number.isFinite(latestArea) && latestArea > 0 ? `${Math.floor(latestArea)}㎡` : "";
     }
 
-    function candidateTitleText(item, fallbackName = "") {
-      const name = String(fallbackName || candidateDisplayName(item) || item?.name || item?.apartmentName || "").trim();
-      const area = candidateTitleAreaText(item);
-      return [name, area].filter(Boolean).join(" · ");
-    }
-
     function candidateTitleHtml(item, fallbackName = "", extraHtml = "") {
-      return `<span class="budget-name">${esc(candidateTitleText(item, fallbackName))}</span>${extraHtml || ""}`;
+      const name = String(fallbackName || candidateDisplayName(item) || item?.name || item?.apartmentName || "").trim();
+      return `<span class="budget-name">${esc(name)}</span>${extraHtml || ""}`;
     }
 
     function candidateLocationScoreBadgeHtml(item) {
@@ -13801,28 +13850,7 @@
       return `<button class="flow-score-badge" type="button" data-flow-score-open title="${esc(title)}">최근 시장 신호 ${esc(label)}</button>`;
     }
 
-    function candidateReadonlyScoreBadgeHtml(item) {
-      const score = candidateLocationScoreNumber(item);
-      if (score === null) return "";
-      return `<span class="candidate-score-badge">종합 ${esc(Math.round(score))}점</span>`;
-    }
-
-    function candidateReadonlyFlowScoreBadgeHtml(item) {
-      const signals = item?.signals || {};
-      const score = candidateSignalNumber(item, "score");
-      if (!Number.isFinite(score) && !signals.status) return "";
-      const measurable = Number.isFinite(score);
-      const label = measurable ? `${Math.round(score)}점` : "측정 불가";
-      return `<span class="candidate-score-badge">최근 시장 신호 ${esc(label)}</span>`;
-    }
-
     function candidateTopScoreBadgesHtml(item) {
-      if (candidateShouldWaitForScores(item)) return "";
-      const badges = `${candidateReadonlyScoreBadgeHtml(item)}${candidateReadonlyFlowScoreBadgeHtml(item)}`;
-      return badges ? `<span class="candidate-score-badges">${badges}</span>` : "";
-    }
-
-    function candidatePurchaseBadgeHtml(item) {
       if (candidateShouldWaitForScores(item)) return "";
       let content;
       if (item.reportPeerState === "error") {
@@ -13846,17 +13874,17 @@
       const key = candidateIdentityKey(item);
       const slots = [];
       if (budgetReportRowIsCurrent(item)) {
-        slots.push(budgetResultEl.querySelector(`[data-candidate-key="${CSS.escape(key)}"] [data-purchase-summary]`));
+        slots.push(budgetResultEl.querySelector(`[data-candidate-key="${CSS.escape(key)}"] [data-candidate-score-badges]`));
       }
       aptCandidateResults.forEach((row, index) => {
-        if (row === item) slots.push(aptSearchResults.querySelector(`[data-apt-card-index="${index}"] [data-purchase-summary]`));
+        if (row === item) slots.push(aptSearchResults.querySelector(`[data-apt-card-index="${index}"] [data-apt-score-badges]`));
       });
       const preview = candidateViewMode === "map" && candidateMapSelectedKey === key
         && candidateMapLocatedEntries.some(entry => entry.item === item)
         && candidateMapQuery("[data-candidate-map-preview]");
-      if (preview) slots.push(preview.querySelector("[data-purchase-summary]"));
+      if (preview) slots.push(preview.querySelector("[data-candidate-score-badges]"));
       if (!slots.some(Boolean)) return;
-      const html = candidatePurchaseBadgeHtml(item);
+      const html = candidateTopScoreBadgesHtml(item);
       for (const slot of slots) if (slot && slot.innerHTML !== html) slot.innerHTML = html;
       if (preview && !preview.hidden && candidateMapUsesBottomSheet() && !preview.classList.contains("is-dragging")) {
         setupCandidateMapPreviewSheet(preview, {mode:preview.dataset.mobileState});
@@ -14239,7 +14267,8 @@
         const key = card.dataset.candidateKey || "";
         if (!keys.has(key)) return;
         const badges = card.querySelector("[data-candidate-score-badges]");
-        const row = rowsByKey.get(key) || item;
+        // 비교함에 같은 단지가 있어도 이 카드의 예산·통근 조건으로 판단한다.
+        const row = purchaseSummaryItems.get(badges) || rowsByKey.get(key) || item;
         if (badges) badges.innerHTML = candidateTopScoreBadgesHtml(row);
         repaintFacts(card, row);
       });
@@ -14574,16 +14603,6 @@
       return Math.max(0, ratio * 72);
     }
 
-    function candidateShortlistBudgetReason(row, budgetEok) {
-      const ratio = candidateBudgetUsageRatio(row, budgetEok);
-      if (ratio === null) return "";
-      const percent = Math.round(ratio * 100);
-      if (ratio >= 0.85 && ratio <= 1) return "";
-      if (ratio > 1) return `추가자금까지 보면 상한에 가까운 가격대예요`;
-      if (ratio >= CANDIDATE_SHORTLIST_MIN_BUDGET_USAGE) return `상한보다 낮지만 ${percent}%까지 쓰는 가격대예요`;
-      return "";
-    }
-
     function candidateShortlistScore(row, budgetEok) {
       const score = CANDIDATE_SHORTLIST_CRITERIA.reduce((total, item) => (
         total + candidateShortlistMetric(row, item.key, budgetEok) * item.weight / 100
@@ -14609,51 +14628,6 @@
         || (right._score || 0) - (left._score || 0)
         || Math.abs(left.budgetGapEok || 0) - Math.abs(right.budgetGapEok || 0)
       ));
-    }
-
-    function candidateShortlistReasonLeadForRow(row) {
-      const overall = candidateLocationScoreNumber(row);
-      const market = candidateSignalNumber(row, "score");
-      const timing = sparklineSeries(row)
-        ? candidateShortlistTiming(row)
-          : row?.marketInsightState === "error"
-            ? { label:"차트를 불러오지 못해 가격 흐름을 판단하기 어려워요" }
-            : row?.budgetReportRequired
-              ? { label:"차트에서 가격 흐름을 볼 수 있어요" }
-              : { label:"2년 가격 타이밍을 확인하고 있어요" };
-      return zippickMarketVerdict(row).shortlistReason
-        || candidateShortlistReasonLead(overall, market, timing.label);
-    }
-
-    function candidateShortlistReasonHtml(row) {
-      const budgetLead = candidateShortlistBudgetReason(row, currentBudgetData?.budgetEok);
-      const reasonLead = candidateShortlistReasonLeadForRow(row);
-      const reasonCopy = [budgetLead, reasonLead].filter(Boolean).join(". ");
-      return `<div class="candidate-shortlist-reason" aria-label="먼저 보는 이유">
-        <span class="candidate-shortlist-reason-copy">${esc(reasonCopy)}</span>
-      </div>`;
-    }
-
-    function candidateShortlistReasonLead(overall, market, timingLabel) {
-      const overallScore = Number(overall);
-      const marketScore = Number(market);
-      const timing = String(timingLabel || "");
-      const strongOverall = Number.isFinite(overallScore) && overallScore >= 70;
-      const goodOverall = Number.isFinite(overallScore) && overallScore >= 62;
-      const strongMarket = Number.isFinite(marketScore) && marketScore >= 85;
-      const goodMarket = Number.isFinite(marketScore) && marketScore >= 75;
-      const riskTiming = /추격매수|급상승/.test(timing);
-      if (strongOverall && strongMarket && riskTiming) return "점수는 높지만 가격 확인이 필요해요";
-      if (strongOverall && goodMarket) return "종합 점수가 높고 최근 가격·거래 움직임이 커요";
-      if (goodOverall) return "종합점수가 높아 먼저 볼 만해요";
-      if (goodMarket) return "최근 가격·거래 움직임이 커요";
-      return "입지·단지 조건과 최근 가격·거래 흐름을 함께 확인했어요";
-    }
-
-    function candidateHasRecommendationReason(row) {
-      return budgetSort === "recommended" && currentBudgetData?.candidateScoreDataReady !== false
-        && (currentBudgetData?.candidates || []).slice(0, CANDIDATE_SHORTLIST_SIZE)
-          .some(item => candidateIdentityKey(item) === candidateIdentityKey(row));
     }
 
     function candidateResultsToolbarHtml(totalCount, activeSort, scoreDataReady) {
@@ -15947,17 +15921,14 @@
     function candidateMapPreviewHtml(item) {
       return `<button class="candidate-map-sheet-handle" type="button" data-candidate-map-sheet-handle aria-expanded="false" aria-label="지도 상세 카드 펼치기"></button>
         <div class="candidate-map-sheet-content">
-          ${candidateHasRecommendationReason(item)
-            ? candidateShortlistReasonHtml(item)
-            : ""}
           <div class="candidate-top" data-candidate-key="${esc(candidateIdentityKey(item))}">
             <div class="budget-main">
               <span class="candidate-heading">
                 <span class="candidate-name-row">${candidateTitleHtml(item)}</span>
-                <span data-purchase-summary>${candidatePurchaseBadgeHtml(item)}</span>
+                <span data-candidate-score-badges>${candidateTopScoreBadgesHtml(item)}</span>
               </span>
+              <span class="candidate-title-area">${esc(candidateTitleAreaText(item))}</span>
               <span class="budget-meta">${candidateListMetaHtml(item)}</span>
-              ${candidateTopScoreBadgesHtml(item)}
             </div>
           </div>
           <div class="budget-side">
@@ -16017,7 +15988,7 @@
           void loadCandidateReportSheet(sheet, item);
         }
         requestAnimationFrame(() => {
-          sheet.querySelector("[data-candidate-map-detail-close]")?.focus();
+          sheet.querySelector(".result-info-sheet-close")?.focus();
           syncSparkAxisLabelSizes(sheet);
           scheduleZippickReportMaps(sheet);
         });
@@ -16671,7 +16642,7 @@
         if (wasOpen) {
           scheduleZippickReportMaps(detailSheet);
           requestAnimationFrame(() => {
-            detailSheet.querySelector("[data-candidate-map-detail-close]")?.focus();
+            detailSheet.querySelector(".result-info-sheet-close")?.focus();
             syncSparkAxisLabelSizes(detailSheet);
           });
         }
@@ -26588,7 +26559,6 @@
       if (price === "up" && volume === "down") return {
         summary:"거래는 줄고 가격만 올랐어요",
         barReason:`최근 6개월 가격은 ${zpPct(momentum)} 올랐지만 거래 건수는 ${Math.round((1 - turnover) * 100)}% 줄었어요(${turnover.toFixed(1)}배). 가격 상승만으로 매수에 유리하다고 볼 수 없으니 최근 실거래보다 비싼 매물은 피하세요.`,
-        shortlistReason:"최근 가격은 올랐지만 거래는 줄었어요",
         heading:"최근 시장 흐름은 아쉬워요. 가격은 올랐지만 거래가 줄었어요",
         action:"가격 상승을 거래량이 뒷받침하지 못해요. 최근 실거래보다 비싼 이유를 확인하세요",
       };
@@ -30766,15 +30736,14 @@
         <div class="decision-list" data-candidate-list${candidateViewMode === "map" ? " hidden" : ""}>
           ${rows.map((item, candidateIndex) => `
             <article class="budget-candidate" tabindex="-1" data-candidate-name="${esc(item.name)}" data-candidate-key="${esc(candidateIdentityKey(item))}">
-              ${activeSort === "recommended" && candidateIndex < CANDIDATE_SHORTLIST_SIZE ? candidateShortlistReasonHtml(item) : ""}
               <div class="candidate-top has-map-action">
                 <div class="budget-main">
                   <span class="candidate-heading">
                     <span class="candidate-name-row">${candidateTitleHtml(item)}</span>
-                    <span data-purchase-summary>${candidatePurchaseBadgeHtml(item)}</span>
+                    <span data-candidate-score-badges>${scoreDataReady ? candidateTopScoreBadgesHtml(item) : ""}</span>
                   </span>
+                  <span class="candidate-title-area">${esc(candidateTitleAreaText(item))}</span>
                   <span class="budget-meta">${candidateListMetaHtml(item)}</span>
-	                  ${scoreDataReady ? candidateTopScoreBadgesHtml(item) : ""}
                 </div>
                 ${candidateMapInlineButtonHtml(item)}
               </div>
@@ -32653,10 +32622,10 @@
           <div class="budget-main">
             <span class="candidate-heading">
               <span class="apartment-name-row" data-apt-result-name>${candidateTitleHtml(item, candidateDisplayName(item), apartmentStatusBadgeHtml(item.status))}</span>
-              <span data-purchase-summary></span>
+              <span data-apt-score-badges>${candidateTopScoreBadgesHtml(item)}</span>
             </span>
+            <span class="candidate-title-area">${esc(candidateTitleAreaText(item))}</span>
             <span class="budget-meta" data-apt-result-meta>${candidateListMetaHtml(item)}${reportDensityHtml(item) || ' <span data-density-loading>· 용적률·건폐율 확인 중</span>'}</span>
-            <span data-apt-score-badges>${candidateTopScoreBadgesHtml(item)}</span>
           </div>
           ${candidateMapInlineButtonHtml(item)}
         </div>
@@ -34161,6 +34130,7 @@
       const index = Number(card.dataset.aptCardIndex);
       const slot = card.querySelector("[data-apt-affordability]");
       const nameEl = card.querySelector("[data-apt-result-name]");
+      const areaEl = card.querySelector(".candidate-title-area");
       const meta = card.querySelector("[data-apt-result-meta]");
       const signalEl = card.querySelector("[data-apt-card-signal]");
       const scoreBadges = card.querySelector("[data-apt-score-badges]");
@@ -34184,6 +34154,7 @@
         }
       }
       if (nameEl) nameEl.innerHTML = candidateTitleHtml(candidate, candidateDisplayName(candidate), apartmentStatusBadgeHtml(candidate.status));
+      if (areaEl) areaEl.textContent = candidateTitleAreaText(candidate);
       if (meta) meta.innerHTML = candidateListMetaHtml(candidate) + (reportDensityHtml(candidate)
         || ' <span data-density-loading>· 용적률·건폐율 확인 중</span>');
       const canLoadDensity = candidate.apartmentId || (candidate.name && candidate.district && candidate.legalDong && candidate.jibun);
@@ -34200,9 +34171,7 @@
               : ' · 용적률·건폐율 확인 안 됨'));
         }, isCurrent);
       }
-	      if (scoreBadges) scoreBadges.innerHTML = candidateTopScoreBadgesHtml(candidate);
-      const purchaseSlot = card.querySelector("[data-purchase-summary]");
-      if (purchaseSlot) purchaseSlot.innerHTML = candidatePurchaseBadgeHtml(candidate);
+      if (scoreBadges) scoreBadges.innerHTML = candidateTopScoreBadgesHtml(candidate);
       if (signalEl) {
         const state = aptCardSignalState(candidate, candidate.latestDealDate);
         signalEl.innerHTML = state.text;
@@ -34240,7 +34209,7 @@
       if (!card) return;
       card.dataset.aptAreaState = state;
       if (state === "loading" || state === "error") {
-        const summary = card.querySelector("[data-purchase-summary]");
+        const summary = card.querySelector("[data-apt-score-badges]");
         if (summary) summary.innerHTML = "";
       }
       card.querySelectorAll("[data-apt-report-name]").forEach(button => {

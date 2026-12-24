@@ -1548,7 +1548,7 @@ for(const [score,cash,expected] of [[79,8,'좋음'],[79,5,'좋은 편'],[67,8,'�
   item.locationScore.score=score;
   item.cash=cash;
   const result=zippickWeightedPurchaseVerdict(item,zippickCommonPurchaseVerdict(item));
-  const card=candidatePurchaseBadgeHtml(item);
+  const card=candidateTopScoreBadgesHtml(item);
   const report=zippickOverallRatingHtml(result,result.label);
   const reportTag=report.split('<h3')[0];
   const scoreMarkup=/<span class="zpr-verdict-tag-score">\d+점<\/span>/;
@@ -1564,9 +1564,9 @@ for(const [score,cash,expected] of [[79,8,'좋음'],[79,5,'좋은 편'],[67,8,'�
   assert.doesNotMatch(card,/최근 시장 신호|종합 \d+점|<button/);
 }
 item.areaLabel='84.93';
-assert.match(candidatePurchaseBadgeHtml(item),/loading/);
+assert.match(candidateTopScoreBadgesHtml(item),/loading/);
 item.reportPeerState='error';
-assert.match(candidatePurchaseBadgeHtml(item),/다시 시도/);
-assert.doesNotMatch(candidatePurchaseBadgeHtml(item),/loading|평가 보류/);
-""", ['candidatePurchaseBadgeHtml','budgetCandidateReportReady','zippickReportAreaKey',
+assert.match(candidateTopScoreBadgesHtml(item),/다시 시도/);
+assert.doesNotMatch(candidateTopScoreBadgesHtml(item),/loading|평가 보류/);
+""", ['candidateTopScoreBadgesHtml','budgetCandidateReportReady','zippickReportAreaKey',
       'zippickWeightedPurchaseVerdict','zippickTradeDeclineContinued','zippickOverallRatingHtml'])

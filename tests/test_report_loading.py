@@ -157,9 +157,9 @@ const aptMarketCandidate=(item,data)=>({...item,areaLabel:data.resolvedArea,pric
 const old={name:'남서울힐스테이트',areaLabel:'59',price:9.03};
 const aptCandidateResults=new Map([[0,old]]),currentAptSearchItems=[old];
 const button={disabled:false,setAttribute(){}},slot={innerHTML:'old data',classList:{add(){},remove(){}}};
-const summary={innerHTML:'old verdict'},candidatePurchaseBadgeHtml=item=>item.areaLabel+':'+item.price;
+const summary={innerHTML:'old verdict'},candidateTopScoreBadgesHtml=item=>item.areaLabel+':'+item.price;
 const card={dataset:{aptCardIndex:'0',aptAreaRequest:'0',aptAreaState:'ready'},
- querySelector(selector){return selector==='[data-purchase-summary]' ? summary : selector==='[data-apt-affordability]' ? slot : selector==='[data-apt-area]' ? {} : null;},
+ querySelector(selector){return selector==='[data-apt-score-badges]' ? summary : selector==='[data-apt-affordability]' ? slot : selector==='[data-apt-area]' ? {} : null;},
  querySelectorAll(selector){return selector==='[data-apt-report-name]' ? [button] : [];}};
 const requests=[];
 const fetchAptAffordability=(item,area)=>new Promise((resolve,reject)=>requests.push({area,resolve,reject}));
@@ -328,7 +328,7 @@ const one=candidate('가',59.74),two=candidate('나',84.17),three=candidate('다
 const first={isConnected:true}, second={isConnected:true}, third={isConnected:true};
 const slots={가:first,나:second,다:third};
 const CSS={escape:String},candidateIdentityKey=i=>i.name;
-const budgetReportRowIsCurrent=i=>i!==two, candidatePurchaseBadgeHtml=i=>i.name+i.areaLabel;
+const budgetReportRowIsCurrent=i=>i!==two, candidateTopScoreBadgesHtml=i=>i.name+i.areaLabel;
 const budgetResultEl={querySelector:s=>slots[s.split('"')[1]]};
 const aptCandidateResults=new Map([[0,two]]),aptSearchResults={querySelector:()=>second};
 const candidateViewMode='map', candidateMapLocatedEntries=[{item:one},{item:three}];

@@ -105,8 +105,9 @@ def verify():
         ("용적률 비교 시각화", ".zpr-far-buildings"),
     ):
         _assert(marker in home, feature + " 기능이 배포본에서 빠졌어요.")
-    _assert('function candidateReadonlyScoreBadgeHtml' in home and 'function candidateReadonlyFlowScoreBadgeHtml' in home,
-            "클릭 없는 점수 표시 코드가 없어요.")
+    _assert('function candidateTopScoreBadgesHtml' in home
+            and 'zippickOverallRatingHtml(verdict, verdict.label, true)' in home,
+            "카드와 리포트에 같은 매수판정을 표시하는 코드가 없어요.")
     _assert('function getBudgetProgress' in home and 'page:"condition-results", budgetState:null' in home,
             "점수 계산 복구 코드가 없어요.")
     flow = _retry("온기지도 연결", lambda: _open("/api/market-flow"))

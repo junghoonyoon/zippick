@@ -23,8 +23,8 @@ class PaidReportTest(unittest.TestCase):
                  'zippickBandPriceEvidence', 'zippickPriceComparisonStars', 'zippickLatestTradeDetails', 'zippickTradeAreaScope',
                  'zippickAreaContains', 'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier',
                  'zippickValuationMatchesTrade', 'candidateSignalDataUnavailable', 'candidateSignalNumber',
-                 'candidateFlowScoreBadgeHtml', 'candidateReadonlyFlowScoreBadgeHtml',
-                 'candidateLocationScoreNumber', 'candidateLocationScoreBadgeHtml', 'candidateReadonlyScoreBadgeHtml',
+                 'candidateFlowScoreBadgeHtml',
+                 'candidateLocationScoreNumber', 'candidateLocationScoreBadgeHtml',
                  'candidateMapMarkerScoreText',
                  'signalBadgesHtml', 'candidateZippickReportHtml', 'zippickMarketDetailNote', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
                  'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage',
@@ -61,13 +61,11 @@ const zero = {...base,signals:{status:'ok',score:0}};
 assert.match(candidateZippickReportHtml(zero),/verdict:missing trade:0/);
 assert.match(signalBadgesHtml(zero),/최근 시장 신호 0점/);
 assert.match(signalBadgesHtml({...base,signals:{status:'insufficient',score:''}}),/표본 부족/);
-for (const badge of [candidateFlowScoreBadgeHtml, candidateReadonlyFlowScoreBadgeHtml]) {
-  assert.match(badge(zero),/최근 시장 신호 0점/);
-  for (const score of [null,undefined,'',0,90]) {
-    assert.match(badge({...base,signals:{status:'insufficient',score}}),/측정 불가/);
-  }
+assert.match(candidateFlowScoreBadgeHtml(zero),/최근 시장 신호 0점/);
+for (const score of [null,undefined,'',0,90]) {
+  assert.match(candidateFlowScoreBadgeHtml({...base,signals:{status:'insufficient',score}}),/측정 불가/);
 }
-for (const badge of [candidateLocationScoreBadgeHtml, candidateReadonlyScoreBadgeHtml, candidateMapMarkerScoreText]) {
+for (const badge of [candidateLocationScoreBadgeHtml, candidateMapMarkerScoreText]) {
   for (const score of [null,undefined,'']) assert.equal(badge({...base,locationScore:{score}}),'');
   assert.match(badge({...base,locationScore:{score:0}}),/0점/);
 }

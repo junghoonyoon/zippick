@@ -267,8 +267,8 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         html = APP.read_text(encoding="utf-8")
         self.assertLess(html.index('id="leaderEntry"'), html.index('id="flowEntry"'))
         self.assertIn('aria-controls="flowView"', html)
-        for name in ("candidateReadonlyScoreBadgeHtml", "candidateReadonlyFlowScoreBadgeHtml"):
-            body = re.search(r"function " + name + r"\(item\) \{.*?\n    \}", html, re.S).group()
+        for name in ("candidateTopScoreBadgesHtml", "zippickOverallRatingHtml"):
+            body = re.search(r"function " + name + r"\([^\n]*\) \{.*?\n    \}", html, re.S).group()
             self.assertIn("<span", body)
             self.assertNotIn("<button", body)
             self.assertNotIn("-open", body)
