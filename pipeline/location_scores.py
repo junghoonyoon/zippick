@@ -17,10 +17,12 @@ import kakao_station_distances
 import real_estate_search
 import redevelopment_analysis
 import redevelopment_track_record
+import report_price_comparison
 import supply_forecast
 
 
-SCORE_FORMULA_VERSION = "purchase-judgment-v7"
+SCORE_FORMULA_VERSION = "purchase-judgment-v8"
+LIMITED_EVIDENCE_WEIGHT = 0.5
 MIN_PRICE_RANK_PEERS = 3
 MAX_PRICE_RANK_NAMED_PEERS = 12
 HOUSEHOLD_SCORE_BANDS = (
@@ -563,9 +565,25 @@ def _price_rank_burden_score(row, signals):
         # 동네 차이로 원래 비싼 단지와 단순 비교하지 않고, 평소 가격 차이보다 벌어졌는지 본다.
         shift = _float_or_none(comparison.get("shiftPp"))
         count = len(comparison.get("peers") or [])
-        if shift is None or not count:
+        if comparison.get("method") != "usual_gap" or shift is None or count < report_price_comparison.MIN_PEERS:
             # 지금 가격만 비교한 결과는 동네 차이가 섞여 있어 점수에 넣지 않는다.
             return None, "비교 단지와의 평소 가격 차이를 계산할 거래가 적어 점수에 넣지 않았어요."
+        # 최근 거래가 한 건뿐이면 상세 참고 별점은 남겨도 현재 가격 점수에는 쓰지 않는다.
+        recent = _float_or_none(comparison.get("recentTransactionCount"))
+        months = _float_or_none(comparison.get("periodMonths"))
+        total = _float_or_none(comparison.get("transactionCount"))
+        if recent is None and months and months <= report_price_comparison.WINDOW_MONTHS:
+            recent = total
+        through = _parse_date(comparison.get("throughMonth"))
+        today = datetime.date.today()
+        age = (today.year - through.year) * 12 + today.month - through.month if through else None
+        if (row.get("priceIdentityVerified") is False or comparison.get("referenceOnly")
+                or comparison.get("historicalOnly") or not months or not 0 < months <= max(report_price_comparison.CURRENT_MONTHS)
+                or age is None or not 0 <= age < report_price_comparison.WINDOW_MONTHS
+                or not (total and total >= report_price_comparison.MIN_WINDOW_TRADES)
+                or not (recent and recent >= report_price_comparison.MIN_WINDOW_TRADES)
+                or not (_float_or_none(comparison.get("averagePriceEok")) or 0) > 0):
+            return None, "최근 거래로 확인할 수 없는 가격 차이는 참고로만 보여드려요."
         position = comparison.get("position")
         score = 90 if position == "low" else 40 if position == "high" else 72
         direction = "싸졌음" if shift < 0 else "비싸졌음" if shift > 0 else "그대로"
@@ -861,6 +879,39 @@ def _category_summary(key, score, metrics):
     return available[0]["reason"] if available else "반영할 데이터 없음"
 
 
+def _limit_evidence(metric, reason):
+    """Reduce a measured input's weight once, without altering its observed score."""
+    if metric["score"] is None or "baseMaxPoints" in metric:
+        return
+    metric["baseMaxPoints"] = metric["maxPoints"]
+    metric["maxPoints"] *= LIMITED_EVIDENCE_WEIGHT
+    metric["points"] = round(metric["score"] * metric["maxPoints"] / 100, 1)
+    metric["evidenceWeight"] = LIMITED_EVIDENCE_WEIGHT
+    metric["reason"] += f" · {reason} 반영 비중을 절반으로 줄였어요."
+
+
+def _apply_evidence_weights(row, signals, price_rank_metric, estimate_metric, flow_metric):
+    comparison = row.get("priceComparison")
+    if isinstance(comparison, dict) and price_rank_metric["score"] is not None:
+        expanded = (comparison.get("areaAdjusted") or comparison.get("conditionsRelaxed")
+                    or comparison.get("periodWidened") or comparison.get("scope") == "district"
+                    or float(comparison["periodMonths"]) > report_price_comparison.WINDOW_MONTHS)
+        few = report_price_comparison.LOW_DATA_TRADES
+        if expanded:
+            _limit_evidence(price_rank_metric, "비교 범위를 넓혀")
+        elif (comparison.get("lowData") or float(comparison["transactionCount"]) < few
+              or any(p.get("lowData") or (_float_or_none(p.get("transactionCount")) or 0) < few
+                     for p in comparison["peers"])):
+            _limit_evidence(price_rank_metric, "비교할 거래가 적어")
+    samples = _float_or_none(row.get("currentEstimateSampleCount"))
+    latest = _parse_date(row.get("latestDealDate"))
+    if row.get("estimatedPriceConfidence") == "낮음" or (samples is not None and samples < 3) or (
+            latest and (datetime.date.today() - latest).days > 90):
+        _limit_evidence(estimate_metric, "추정 시세의 신뢰도가 낮아")
+    if signals.get("sampleConfidence") == "low":
+        _limit_evidence(flow_metric, "거래 표본이 적어")
+
+
 def _category_part(key, label, weight, metrics):
     score, coverage = _weighted_score([
         {"score": metric.get("score"), "weight": metric.get("maxPoints")}
@@ -873,6 +924,14 @@ def _category_part(key, label, weight, metrics):
         reason = _category_summary(key, score, metrics)
         part = _part(key, label, weight, score, reason)
         part["basis"] = f"산식: 반영 지표 {len(available)}/{len(metrics)}개 · {score}/100 × {weight:g}점 = {part['points']:g}/{weight:g}점"
+    # 가중치를 줄인 만큼 다른 지표가 그 항목의 원래 배점을 모두 차지하지 않도록
+    # 대분류에도 실제 반영 배점을 전달한다. 수집된 자료의 비율과는 구분한다.
+    if any("baseMaxPoints" in m for m in metrics):
+        def nominal(m):
+            return m.get("baseMaxPoints", m["maxPoints"])
+        maximum = sum(map(nominal, metrics))
+        coverage = round(sum(map(nominal, available)) / maximum, 2)
+        part["effectiveCoverage"] = sum(m["maxPoints"] for m in available) / maximum
     part["coverage"] = coverage
     part["details"] = metrics
     return part
@@ -912,6 +971,10 @@ def _purchase_score_parts(row, entity, signals):
         price_rank_metric["comparisonPeers"] = price_rank.get("comparisonPeers") or []
         price_rank_metric["comparisonPeerCount"] = max(0, int(price_rank.get("count") or 0) - 1)
 
+    estimate_metric = _metric("estimate_range", "추정 시세 범위", 8, estimate_score, estimate_reason)
+    flow_metric = _metric("relative_flow", "지역·대장 대비 흐름", 6, relative_flow_score, relative_flow_reason)
+    _apply_evidence_weights(row, signals, price_rank_metric, estimate_metric, flow_metric)
+
     demand_metrics = [
         _metric("station", "역 접근성", 5, station_score, station_reason),
         _metric("education", "교육 접근성", 4, education_score, education_reason),
@@ -926,7 +989,7 @@ def _purchase_score_parts(row, entity, signals):
         _category_part("price", "가격 적정성", 30, [
             price_rank_metric,
             _metric("leader_gap", "대장 가격 차이", 7, leader_gap_score, leader_gap_reason),
-            _metric("estimate_range", "추정 시세 범위", 8, estimate_score, estimate_reason),
+            estimate_metric,
             _metric("recovery", "고점 회복률", 5, recovery_score, recovery_reason),
         ]),
         # 전세가율은 실제 전세 실거래나 저장된 실거래 스냅샷만 쓴다.
@@ -946,7 +1009,7 @@ def _purchase_score_parts(row, entity, signals):
         ]),
         _category_part("market", "거래 유동성·시장 신호", 10, [
             _metric("liquidity", "최근 거래량", 6, liquidity_score, liquidity_reason),
-            _metric("relative_flow", "지역·대장 대비 흐름", 6, relative_flow_score, relative_flow_reason),
+            flow_metric,
             _metric("sample_confidence", "표본 신뢰도", 3, confidence_score, confidence_reason),
         ]),
     ]
@@ -1004,7 +1067,7 @@ def _weighted_score_for_categories(parts):
     weighted_parts = []
     for part in parts:
         score = part.get("score")
-        coverage = _float_or_none(part.get("coverage"))
+        coverage = _float_or_none(part.get("effectiveCoverage", part.get("coverage")))
         weight = _float_or_none(part.get("maxPoints")) or 0
         if score is None or weight <= 0:
             continue
@@ -1016,7 +1079,8 @@ def _weighted_score_for_categories(parts):
         return None, 0.0
     score, _coverage = _weighted_score(weighted_parts)
     total_weight = sum(_float_or_none(part.get("maxPoints")) or 0 for part in parts)
-    available_weight = sum(part["weight"] for part in weighted_parts)
+    available_weight = sum(part["maxPoints"] * part.get("coverage", 1)
+                           for part in parts if part.get("score") is not None and part.get("maxPoints", 0) > 0)
     return score, round(available_weight / total_weight, 2) if total_weight else 0.0
 
 

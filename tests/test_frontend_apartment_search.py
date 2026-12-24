@@ -4605,7 +4605,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("openLocationScoreSheet(candidate, locationScoreOpen);", html)
         self.assertIn("openFlowScoreSheet(candidate, flowScoreOpen);", html)
         self.assertIn("function locationScoreNeedsRefresh(item)", html)
-        self.assertIn('const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";', html)
+        self.assertIn('const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v8";', html)
         self.assertIn("item?.locationScore?.scoreFormulaVersion !== LOCATION_SCORE_FORMULA_VERSION", html)
         self.assertIn("const jeonseRatio = Number(item?.jeonseRatioPct);", html)
         self.assertIn('if (!["price", "jeonse", "demand", "product", "market"].every(key => partKeys.has(key))) return true;', html)

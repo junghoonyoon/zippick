@@ -6778,7 +6778,7 @@
     // v11부터 매수 판단 밴드 계산값이 없는 예전 후보 응답은 다시 불러온다.
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
     const CANDIDATE_RESULT_SCHEMA_VERSION = 19;
-    const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
+    const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v8";
     const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v39.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
@@ -19855,13 +19855,27 @@
         const rating = zippickSectionRatingData(item, label, scores);
         return rating && Number.isFinite(rating.ratio) ? 5 * rating.ratio : null;
       };
-      const peerShare = 0.8;
+      // 원자료 별점은 유지하고, 서로 다른 근거를 합칠 때만 신뢰도를 적용한다.
+      const priceMetric = item.locationScore?.parts?.find(p => p.key === "price")?.details?.find(m => m.key === "price_rank");
+      const limitedPeer = scores.priceReference || priceMetric?.evidenceWeight === 0.5 || verdict.limitedPrice;
+      const limitedBand = band.limitation === "자료 적음";
+      const evidenceShare = (share, firstLimited, secondLimited) => {
+        const first = share * (firstLimited ? 0.5 : 1);
+        const second = (1 - share) * (secondLimited ? 0.5 : 1);
+        return first / (first + second);
+      };
+      const peerShare = evidenceShare(0.8, limitedPeer, limitedBand);
       const price = blend(peerPoints, bandPoints, peerShare);
       const commute = rate("업무지구 이동시간");
       const living = Number.isFinite(scores.property) ? blend(scores.property, commute, 0.8) : null;
       const market = rate("최근 시장 흐름");
       const liquidity = rate("하락기 거래");
-      const trade = blend(market, liquidity, 0.6);
+      const limitedMarket = item.signals?.sampleConfidence === "low";
+      const historyOnly = !Number.isFinite(market) && Number.isFinite(liquidity);
+      const trade = blend(market, liquidity, evidenceShare(0.6, limitedMarket, false));
+      // 보통 등급 안에서도 숫자만으로 '좋은 편'이 되지 않도록 카드와 리포트에 같은 상한을 준다.
+      const cautiousGrade = Boolean(historyOnly || scores.priceReference
+        || (verdict.tradeDrop && (limitedPeer || limitedBand) && Number.isFinite(price) && price <= 2));
       const lifestyle = zippickLifestyleChangeRatingView(item);
       const hasLifestyle = lifestyle.state === "scored" && Number.isFinite(lifestyle.points);
       const renewal = zippickReconstructionPurchaseEvidence(item);
@@ -19918,7 +19932,12 @@
         if (verdict.tradeDrop) cap(3, tradeReduction.replace(/[.。]+$/, ""), null, scoreLevel);
         if (possible < 100)
           cap(3, `일부 항목은 자료가 부족해요`, "확인할 수 있는 항목만으로 평가했어요");
-        if (price <= 2) cap(verdict.tradeDrop ? 2 : 3, "비교 가격이 높아요", "price", 3);
+        if (historyOnly) cap(3, "최근 시장 흐름은 판단하기 어려워요", false);
+        if (price <= 2) {
+          const confirmedHigh = (Number.isFinite(peerPoints) && peerPoints <= 2 && !limitedPeer)
+            || (bandPoints === 2 && !limitedBand);
+          cap(verdict.tradeDrop && confirmedHigh ? 2 : 3, "비교 가격이 높아요", "price", 3);
+        }
         if (cashShortfall)
           cap(3, "입력한 자기자금으로는 예상 필요 현금이 부족해요");
       }
@@ -19928,7 +19947,11 @@
       const rated = breakdown.filter(row => row.points !== null);
       const grade = ["", "매우 아쉬움", "아쉬움", "보통", "좋음", "매우 좋음"][level];
       // 3점(보통)과의 차이에 실제 배점을 적용해 종합점수에 영향을 준 항목을 찾는다.
-      const impact = row => row.points - row.max * 3 / 5;
+      const impact = row => {
+        const limited = row === breakdown[0] && (Number.isFinite(peerPoints) ? limitedPeer : limitedBand)
+          || row === breakdown[2] && (historyOnly || limitedMarket);
+        return (row.points - row.max * 3 / 5) * (limited ? 0.5 : 1);
+      };
       const weaker = rated.filter(row => row.grade === "아쉬움").sort((a, b) => impact(a) - impact(b));
       const stronger = rated.filter(row => row.grade === "좋음").sort((a, b) => impact(b) - impact(a));
       const driver = level < 3 ? weaker[0] : level === 3 ? weaker[0] || stronger[0] : stronger[0];
@@ -20018,7 +20041,7 @@
         : [lead, followUp];
       const insightHeadline = headline.map(sentence).filter(Boolean).map(copy => copy + ".").join(" ");
       return {...verdict, tone, label, stars:level || null, reconstructionAdjustment:undefined,
-        insightHeadline, purchaseAssessment:{score, grade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectReason, priceBasis, priceText, market, liquidity}};
+        insightHeadline, purchaseAssessment:{score, grade, cautiousGrade, breakdown, possible, limits:limits.map(limit => limit.copy), reason, cashShortfall, projectReason, priceBasis, priceText, market, liquidity}};
     }
 
     function zippickActiveRenewalStage(development, evidence) {
@@ -20775,7 +20798,8 @@
       } else if (zippickPriceRankExcluded(part)) {
         // 이 문장이 대장 단지 문장 바로 뒤에 붙으면 대장 비교가 빠진 것처럼 읽힌다.
         const leaderScored = Number.isFinite(Number(leader?.points)) && leader?.points !== null && !isSameLeader;
-        rankExcludedNote = `같은 구 비교 단지와의 가격 차이는 단지 조건이 달라 이 점수에 넣지 않았어요.${leaderScored ? " 대장 단지와의 차이는 점수에 넣었어요." : ""}`;
+        rankExcludedNote = rank.reason?.includes("참고로만") ? rank.reason
+          : `같은 구 비교 단지와의 가격 차이는 단지 조건이 달라 이 점수에 넣지 않았어요.${leaderScored ? " 대장 단지와의 차이는 점수에 넣었어요." : ""}`;
       } else if (rank?.reason) {
         rankSummary = String(rank.reason).replace(/^지역 후보/, "지역 가격대");
       }
@@ -25703,7 +25727,7 @@
           conditional:"보통", hold:"아쉬움", risk:"매우 아쉬움"}[verdict.tone];
         const purchaseScore = verdict.purchaseAssessment?.score;
         const stampGrade = grade === "보통" && Number.isFinite(purchaseScore)
-          ? purchaseScore >= 70 ? "좋은 편" : purchaseScore >= 65 ? "보통" : "아쉬운 편"
+          ? purchaseScore >= 70 && !verdict.purchaseAssessment.cautiousGrade ? "좋은 편" : purchaseScore >= 65 ? "보통" : "아쉬운 편"
           : grade;
         const stamp = grade ? `
             <span class="zpr-verdict-tag-caption">매수 여건</span>

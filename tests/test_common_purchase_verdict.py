@@ -1319,6 +1319,31 @@ const weighted=()=>{
 };
 let v=weighted();
 assert.deepEqual(v.purchaseAssessment.breakdown.map(row=>row.points),[30.4,22.8,15.2,8]);
+inputs.limitedPrice=true;
+assert.match(weighted().purchaseAssessment.priceBasis,/67%.*33%/);
+assert.equal(weighted().purchaseAssessment.breakdown[0].stars,3.7);
+delete inputs.limitedPrice;
+inputs.bandEvidence.limitation='자료 적음';
+assert.match(weighted().purchaseAssessment.priceBasis,/89%.*11%/);
+delete inputs.bandEvidence.limitation;
+item.signals={sampleConfidence:'low'};
+ratings['하락기 거래']=.3;
+assert.equal(weighted().purchaseAssessment.breakdown[2].stars,2.6);
+delete item.signals;
+ratings['하락기 거래']=1;
+delete ratings['최근 시장 흐름'];
+assert.equal(weighted().label,'조건부 검토');
+assert.equal(weighted().purchaseAssessment.breakdown[2].stars,5);
+assert.equal(weighted().purchaseAssessment.score,79);
+for (const compact of [true,false]) {
+  assert.match(zippickOverallRatingHtml(weighted(),weighted().label,compact),/zpr-verdict-tag-grade">보통</);
+}
+ratings['최근 시장 흐름']=.8;
+ratings['하락기 거래']=.7;
+const mixed=zippickWeightedPurchaseVerdict(item,{...inputs, scores:{price:1,property:4},
+  price:'high',limitedPrice:true,tradeDrop:true,bandEvidence:{ready:true,position:'similar',limitation:'자료 적음'}});
+assert.equal(mixed.purchaseAssessment.score,79);
+assert.match(zippickOverallRatingHtml(mixed,mixed.label,true),/zpr-verdict-tag-grade">보통</);
 assert.equal(v.purchaseAssessment.score,79);
 assert.match(v.purchaseAssessment.projectReason.label,/재건축 진행/);
 assert.match(v.insightHeadline,/조합 설립/);

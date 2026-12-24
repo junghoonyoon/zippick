@@ -1,3 +1,4 @@
+import datetime
 import json
 import sys
 import tempfile
@@ -14,6 +15,50 @@ import location_scores  # noqa: E402
 
 
 class LocationScoresTest(unittest.TestCase):
+    def test_price_evidence_changes_weight_once_without_changing_observation(self):
+        comparison = dict(status="ready", method="usual_gap", position="low", shiftPp=-8,
+                          transactionCount=6, recentTransactionCount=6, averagePriceEok=9,
+                          throughMonth=datetime.date.today().strftime("%Y-%m"), periodMonths=6,
+                          peers=[{"transactionCount": 6}, {"transactionCount": 5}])
+        def rank(**overrides):
+            row = {"priceComparison": {**comparison, **overrides}}
+            score, reason = location_scores._price_rank_burden_score(row, {})
+            metric = location_scores._metric("price_rank", "가격 비교", 10, score, reason)
+            other = location_scores._metric("other", "", 5, None, "")
+            location_scores._apply_evidence_weights(row, {}, metric, other, other)
+            return metric
+        full = rank()
+        self.assertEqual((full["score"], full["points"], full["maxPoints"]), (90, 9, 10))
+        for condition in [{"lowData": True}, {"areaAdjusted": True, "conditionsRelaxed": True},
+                          {"transactionCount": 2, "recentTransactionCount": 2},
+                          {"periodMonths": 12}, {"scope": "district"}]:
+            limited = rank(**condition)
+            self.assertEqual((limited["score"], limited["points"], limited["maxPoints"]), (90, 4.5, 5))
+            self.assertIn("절반", limited["reason"])
+        for condition in [{"recentTransactionCount": 1}, {"recentTransactionCount": 0},
+                          {"method": "simple"}, {"referenceOnly": True}, {"historicalOnly": True},
+                          {"throughMonth": "2010-01"}, {"periodMonths": 12, "recentTransactionCount": None}]:
+            self.assertIsNone(rank(**condition)["points"])
+
+    def test_evidence_adjustment_is_symmetric_and_separate_from_data_coverage(self):
+        stable = location_scores._metric("stable", "", 10, 60, "")
+        control = location_scores._category_part("control", "", 20, [stable])
+        for raw in (20, 100):
+            estimate = location_scores._metric("estimate_range", "", 10, raw, "")
+            flow = location_scores._metric("relative_flow", "", 6, raw, "")
+            missing = location_scores._metric("price_rank", "", 10, None, "")
+            original = location_scores._category_part("price", "", 20, [estimate, stable])
+            location_scores._apply_evidence_weights({"estimatedPriceConfidence": "낮음"},
+                                                    {"sampleConfidence": "low"}, missing, estimate, flow)
+            self.assertEqual(flow["maxPoints"], 3)
+            self.assertIsNone(missing["points"])
+            reduced = location_scores._category_part("price", "", 20, [estimate, stable])
+            self.assertEqual(reduced["effectiveCoverage"], .75)
+            old, _ = location_scores._weighted_score_for_categories([original, control])
+            new, coverage = location_scores._weighted_score_for_categories([reduced, control])
+            self.assertEqual(coverage, 1)
+            self.assertLess(abs(new - 60), abs(old - 60))
+
     def test_selected_area_without_trades_preserves_parts_but_has_no_purchase_total(self):
         evidence = [{"key":"demand","score":80}]
         with mock.patch.object(location_scores, "_purchase_score_parts", return_value=evidence), \
@@ -106,7 +151,7 @@ class LocationScoresTest(unittest.TestCase):
 
         self.assertEqual(result["status"], "ok")
         self.assertGreaterEqual(result["score"], 60)
-        self.assertEqual(result["scoreFormulaVersion"], "purchase-judgment-v7")
+        self.assertEqual(result["scoreFormulaVersion"], "purchase-judgment-v8")
         self.assertEqual(result["title"], "현재 데이터 기준 종합 점수")
         self.assertEqual(
             [part["label"] for part in result["parts"]],
