@@ -81,7 +81,7 @@ MAX_JOBS = 20
 BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
 _BUDGET_KEY_LOCKS = tuple(threading.Lock() for _ in range(64))
-BUDGET_CACHE_SCHEMA_VERSION = 31
+BUDGET_CACHE_SCHEMA_VERSION = 32
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
 BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
@@ -1592,10 +1592,8 @@ def _apartment_location_score(arguments, *, prepared=None):
         "apartmentId": entity.get("apartmentId") or "",
         "kaptCode": entity.get("kaptCode") or "",
         "complexNo": entity.get("complexNo") or "",
-        "households": int(entity.get("households") or arguments.get("households") or 0),
-        "approvedAt": building.get("approvedAt") or arguments.get("approvedAt") or "",
-        "buildYear": building.get("buildYear") or arguments.get("buildYear") or 0,
-        "buildingAge": building["buildingAge"] if building.get("buildYear") else arguments.get("buildingAge") or 0,
+        "households": int(entity.get("households") or 0),
+        **building,
         "status": entity.get("status") or arguments.get("status") or "",
     }
     cached_location = kakao_station_distances.cached_station(entity) or {}
@@ -1623,15 +1621,28 @@ def _apartment_location_score(arguments, *, prepared=None):
     # A name-only legacy request can ask to enrich its supplied sale basis
     # with rent facts. Only replace the whole snapshot for an identified unit.
     identified = (entity.get("apartmentId") or arguments.get("kaptCode")
-                  or arguments.get("complexNo") or (arguments.get("legalDong") and arguments.get("jibun")))
-    if label and identified and molit_transactions.configured():
-        for field in (*MARKET_SNAPSHOT_FIELDS, "midPriceEok", "priceComparison", "signals"):
+                  or arguments.get("complexNo") or (arguments.get("legalDong") and
+                  (arguments.get("jibun") or entity.get("status") in molit_transactions.PRESALE_STATUSES)))
+    rebuild_market = bool(label and identified and molit_transactions.configured())
+    if rebuild_market:
+        for field in (*MARKET_SNAPSHOT_FIELDS, "minPriceEok", "midPriceEok", "maxPriceEok",
+                      "estimatedMidPriceEok", "latestTradeStatus", "latestTrade", "priceComparison", "signals"):
             if field != "areaLabel":
                 row.pop(field, None)
         row["areaLabel"] = label
         row["tradeAreaScope"] = molit_transactions.area_scope(label)
         # Rebuild from the selected source, not the partial fields in a saved card.
         budget_candidates._apply_live_price(row, entity=entity)
+        if row.get("latestDealPriceEok"):
+            row["latestTradeStatus"] = "available"
+        else:
+            coverage = molit_transactions.cached_month_coverage_for_apartment(
+                row["name"], region=row["region"], entity=entity,
+                lookback_months=config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS,
+            )
+            if not coverage.get("complete"):
+                return {"error": "선택한 평형의 거래 자료를 불러오지 못했어요."}, 503
+            row["latestTradeStatus"] = "no_selected_area_trade"
         budget_candidates.attach_price_comparison(row, entity, label)
         momentum_signals.attach_signals([row])
     _apply_jeonse_snapshot(row, entity)
@@ -1665,6 +1676,10 @@ def _apartment_location_score(arguments, *, prepared=None):
             "buildYear": row.get("buildYear") or 0,
             "approvedAt": row.get("approvedAt") or "",
             **{key: row[key] for key in ("midPriceEok", "priceComparison", "signals") if key in row},
+            **({"tradeAreaScope": row["tradeAreaScope"], "latestTradeStatus": row.get("latestTradeStatus"),
+                "latestTrade": {"dealAmountEok": row.get("latestDealPriceEok"), "dealDate": row.get("latestDealDate"),
+                                "exclusiveArea": row.get("latestDealExclusiveArea"), "floor": row.get("latestDealFloor")},
+                "midPriceEok": row.get("midPriceEok")} if rebuild_market else {}),
             "status": row.get("status") or "",
             "latitude": row.get("latitude"),
             "longitude": row.get("longitude"),
@@ -1672,7 +1687,9 @@ def _apartment_location_score(arguments, *, prepared=None):
             **{
                 field: row.get(field)
                 for field in MARKET_SNAPSHOT_FIELDS
-                if row.get(field) not in (None, "")
+                if row.get(field) not in (None, "") or (
+                    rebuild_market and field not in ("valuation", "marketIndicators")
+                )
             },
             "educationEnvironment": row.get("educationEnvironment"),
             "lifestyleChange": row.get("lifestyleChange"),
@@ -2562,7 +2579,7 @@ def _apartment_affordability(arguments):
             key=lambda value: (abs(value - minimum_area), value),
         )
         area_fallback = abs(resolved_area - minimum_area) > 0.01
-        effective_area = f"{resolved_area:g}"
+        effective_area = molit_transactions.area_value(resolved_area)
         try:
             resolved_candidate = budget_candidates.apartment_candidate_result(
                 **{

@@ -271,3 +271,17 @@ def test_name_only_search_keeps_selected_scope_even_when_no_deal_was_found():
     assert row["locationScore"]["score"] is None
     assert row["locationScore"]["parts"][0]["score"] == 80
     total.assert_not_called()
+
+
+def test_requested_range_and_exact_decimal_survive_report_and_score_refresh():
+    run_js(r'''
+for (const label of ["98.4045","114.2802","전용 55~60㎡"]) {
+ const row={areaLabel:label,displayAreaLabel:"전용 55㎡"};
+ row.tradeAreaScope={...zippickTradeAreaScope(row),label};
+ assert.equal(locationScoreRefreshPayload(row).areaLabel,label);
+ assert.equal(aptReportContextParams(row).get("area_label"),label);
+}
+const stale={latestTradeStatus:"no_selected_area_trade",latestTrade:{dealAmountEok:15,
+ exclusiveArea:59.93,dealDate:"2026-01-03",floor:"4"}};
+assert.equal(zippickLatestTradeDetails(stale).price,0);
+''', ['aptReportContextParams','locationScoreRefreshPayload'])

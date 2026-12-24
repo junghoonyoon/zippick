@@ -44,7 +44,7 @@ SETTLED_MONTH_CACHE_TTL_SECONDS = config.MOLIT_SETTLED_MONTH_CACHE_TTL_SECONDS
 SETTLED_MONTH_RECENT_WINDOW_MONTHS = config.MOLIT_MONTH_CACHE_RECENT_WINDOW_MONTHS
 PRICE_BAND_CACHE_TTL_SECONDS = 60 * 60 * 12
 PRICE_BAND_EMPTY_CACHE_TTL_SECONDS = 30
-PRICE_BAND_CACHE_SCHEMA_VERSION = 23
+PRICE_BAND_CACHE_SCHEMA_VERSION = 24
 RECENT_LOOKBACK_MONTHS = config.MOLIT_TRANSACTION_LOOKBACK_MONTHS
 # 화성시는 2026-02-01 일반구 신설로 기존 41590에서 네 코드로 분리됐다.
 # 2025년 단지 마스터와 최근 12개월 거래를 함께 쓰므로 신·구 코드를 모두 읽는다.
@@ -1889,6 +1889,11 @@ def _matches_transaction(row, item, name, allow_relocated=False, transaction_law
     name_match = any(compact(value) and (compact(value) == item_name or compact(value) in item_name or item_name in compact(value)) for value in names)
     if not name_match:
         return False
+    # A project name containing a shorter building name is not proof of a
+    # sale at that site. Without a lot require the exact name and legal dong.
+    if not row_jibun and row.get("상태") in PRESALE_STATUSES:
+        if not row_dong or row_dong != item_dong or not exact_name_match:
+            return False
     if apartment_identity.phase_conflicts(name, item.get('apartment')):
         return False
     # A shared parcel alone cannot attribute an unnumbered trade to a section.
@@ -2457,6 +2462,35 @@ def _transactions_in_recent_months(transactions, lookback_months):
     ]
 
 
+def area_value(area):
+    """Keep all source decimals in requests and keys. Round only display text."""
+    return str(float(area)).removesuffix(".0")
+
+
+def selected_price_bands(price_band):
+    """Choose the same primary and comparison windows in cached and live paths."""
+    live = price_band()
+    if live and int(live.get("transactionCount") or 0) < 3:
+        extended = price_band(12)
+        if extended and int(extended.get("transactionCount") or 0) >= int(live.get("transactionCount") or 0):
+            live = extended
+    # 최근 6·12개월에 거래가 없다고 가격 칸을 비우지 않는다. 같은 단지·같은
+    # 평형으로 확인되는 공식 거래만, 제한된 과거 범위에서 한 번 더 찾는다.
+    if not live:
+        live = price_band(config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS)
+    if not live:
+        return None, None
+    comparison = live
+    if (
+        int(live.get("recent3TradeCount") or 0) < 5
+        and int(live.get("lookbackMonths") or RECENT_LOOKBACK_MONTHS) < 12
+    ):
+        extended = price_band(12)
+        if extended:
+            comparison = extended
+    return live, comparison
+
+
 def cached_market_bundle_for_apartment(
     name,
     region="",
@@ -2467,46 +2501,25 @@ def cached_market_bundle_for_apartment(
 ):
     """Build selected-area price bands and signal transactions in one cache scan."""
     lookback_months = int(lookback_months or config.MOLIT_SIGNAL_LOOKBACK_MONTHS)
-    transactions = transactions_for_apartment_cached(
-        name,
-        region=region,
-        area_label="",
-        lookback_months=lookback_months,
-        entity=entity,
-    )
-    selected = [
-        row for row in transactions
-        if _matches_area(row, area_label)
-    ] if area_label else list(transactions)
     selected_area_label = area_label
-    if not selected and float(min_area or 0) > 0:
-        selected = _minimum_area_transactions(transactions, float(min_area))
-        if selected:
-            display_area = max(
-                int(float(min_area)),
-                int(float(selected[0].get("exclusiveArea") or 0)),
-            )
-            selected_area_label = f"전용 {display_area}㎡"
-
-    recent = _transactions_in_recent_months(
-        selected,
-        RECENT_LOOKBACK_MONTHS,
+    selected = transactions_for_apartment_cached(
+        name, region=region, area_label=area_label, lookback_months=lookback_months, entity=entity,
     )
-    comparison = _transactions_in_recent_months(selected, 12)
-    band = _with_transaction_scope(_price_band_payload(
-        name,
-        region,
-        selected_area_label,
-        RECENT_LOOKBACK_MONTHS,
-        recent,
-    ), entity)
-    comparison_band = _with_transaction_scope(_price_band_payload(
-        name,
-        region,
-        selected_area_label,
-        12,
-        comparison,
-    ), entity)
+    # Only a minimum-area search can choose another unit. A specific selection
+    # without a trade must stay empty even when larger apartments were sold.
+    if not area_label and float(min_area or 0) > 0:
+        selected = _minimum_area_transactions(selected, float(min_area))
+        if selected:
+            selected_area_label = area_value(selected[0]["exclusiveArea"])
+
+    def price_band(months=RECENT_LOOKBACK_MONTHS):
+        window = min(months, lookback_months)
+        trades = _transactions_in_recent_months(selected, window)
+        return _with_transaction_scope(_price_band_payload(
+            name, region, selected_area_label, window, trades,
+        ), entity)
+
+    band, comparison_band = selected_price_bands(price_band)
     latest_observed = selected[0] if selected else {}
     return {
         "band": band,
@@ -2609,7 +2622,7 @@ def area_options_for_apartment(
             else f"전용 {low_label}~{high_label}㎡"
         )
         options.append({
-            "value": f"{representative:.2f}".rstrip("0").rstrip("."),
+            "value": area_value(representative),
             "label": label,
             "transactionCount": len(cluster["transactions"]),
             "latestDealDate": max(

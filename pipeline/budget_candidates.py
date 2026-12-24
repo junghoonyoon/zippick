@@ -39,7 +39,7 @@ MAX_PURCHASE_POWER_RATIO = 1.03
 FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v11: 최근 거래를 제외한 매수 판단 밴드 가격대가 모든 후보 응답에 포함된다.
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
-CANDIDATE_RESULT_SCHEMA_VERSION = 18
+CANDIDATE_RESULT_SCHEMA_VERSION = 19
 _ENTITY_LOOKUP = None
 _ENTITY_LOOKUP_MASTER = None
 _PARCEL_LOOKUP = None
@@ -808,8 +808,15 @@ def _price_lookup_entity(row):
         matches = [entity for entity in matches if apartment_identity.satisfies(identities, entity)]
     if len(matches) == 1:
         entity = matches[0]
-        if not entity.get("aggregate") and entity.get("legalDong") and _entity_jibun(entity):
-            return entity
+        if not entity.get("aggregate") and entity.get("legalDong"):
+            if _entity_jibun(entity) or identities:
+                return entity
+            # Pre-occupancy records may lack both parcel and ID. Require an
+            # exact, unique name in the supplied district and legal dong.
+            if (region and legal_dong and not jibun and not entity.get("apartmentId")
+                    and entity.get("status") in molit_transactions.PRESALE_STATUSES
+                    and real_estate_search.compact(name) == real_estate_search.compact(entity.get("name"))):
+                return entity
     if not identities and not matches and legal_dong and jibun and not named_matches:
         return {
             "name": name,
@@ -886,25 +893,9 @@ def _apply_live_price(row, preferred_min_area=0, *, entity=None, cached_only=Fal
                   else molit_transactions.price_band_for_apartment)
         return lookup(row["name"], area_label=row.get("areaLabel", ""), **options)
 
-    live = price_band()
-    if live and _int_value(live.get("transactionCount")) < 3:
-        extended = price_band(12)
-        if extended and _int_value(extended.get("transactionCount")) >= _int_value(live.get("transactionCount")):
-            live = extended
-    # 최근 6·12개월에 거래가 없다고 가격 칸을 비우지 않는다. 같은 단지·같은
-    # 평형으로 확인되는 공식 거래만, 제한된 과거 범위에서 한 번 더 찾는다.
-    if not live:
-        live = price_band(config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS)
+    live, comparison = molit_transactions.selected_price_bands(price_band)
     if not live:
         return row
-    comparison = live
-    if (
-        _int_value(live.get("recent3TradeCount")) < 5
-        and _int_value(live.get("lookbackMonths") or molit_transactions.RECENT_LOOKBACK_MONTHS) < 12
-    ):
-        extended = price_band(12)
-        if extended:
-            comparison = extended
     return _apply_live_band(row, live, comparison)
 
 
@@ -1311,7 +1302,7 @@ def _cached_budget_range_rows(
         if len(matching) != 1:
             continue
         entity = matching[0]
-        area_label = f"{area:g}"
+        area_label = molit_transactions.area_value(area)
         key = (id(entity), area_label)
         if key in checked:
             continue
@@ -2852,8 +2843,8 @@ def apartment_candidate_result(
         return None
     if not _matches_region({"name": name, "region": region}, entity, scope_region):
         return None
-    if _is_rental_apartment({"name": name}, entity):
-        return None
+    # This path analyzes a selected complex. Tenure filters apply only to
+    # discovery, since mixed-tenure sites can have verified private sales.
     households = real_estate_search._int_value(entity.get("households"))
     building = _building_profile(entity)
     if min_households and households < min_households:
@@ -2903,8 +2894,10 @@ def apartment_candidate_result(
         if seed:
             candidates.append(seed)
 
+    if not candidates:
+        return None
     if selected_area:
-        area_label = f"{selected_area:g}"
+        area_label = molit_transactions.area_value(selected_area)
         for row in candidates:
             row["areaLabel"] = area_label
             row["tradeAreaScope"] = molit_transactions.area_scope(area_label)
@@ -3369,7 +3362,7 @@ def budget_candidates(
         area = _float_value(row.get("latestDealExclusiveArea"))
         if (not fast_mode and row.get("priceIdentityVerified") and area > 0
                 and _price_in_purchase_range(_candidate_display_price(row), budget_eok)):
-            exact = f"{area:g}"
+            exact = molit_transactions.area_value(area)
             if row.get("areaLabel") != exact or id(row) in cached_range_ids:
                 resolved = {**row, "areaLabel": exact, "areaMin": area, "areaMax": area}
                 resolved.pop("priceIdentityVerified", None)

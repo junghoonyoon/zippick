@@ -6755,9 +6755,9 @@
     // v25부터 화면의 최대 구매가와 후보 가격 상한을 같은 값으로 쓴다.
     // v11부터 매수 판단 밴드 계산값이 없는 예전 후보 응답은 다시 불러온다.
     // 지금 v12: 주간 가격지수 보정용 거래 목록이 없는 예전 후보 응답은 다시 불러온다.
-    const CANDIDATE_RESULT_SCHEMA_VERSION = 18;
+    const CANDIDATE_RESULT_SCHEMA_VERSION = 19;
     const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v7";
-    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v38.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
+    const budgetBrowserCachePrefix = `realEstateSearch.budgetCandidates.v39.f${SIGNAL_FORMULA_VERSION}.l${LOCATION_SCORE_FORMULA_VERSION}:`;
     const budgetBrowserCacheTtlMs = 10 * 60 * 1000;
     try {
       Object.keys(localStorage)
@@ -7108,7 +7108,7 @@
         jeonseSourceNote:item?.jeonseSourceNote || "",
         transactionCount:item?.transactionCount || item?.recentDealCount || 0,
         recent3TradeCount:item?.recent3TradeCount || 0,
-        areaLabel:item?.areaLabel || item?.displayAreaLabel || "",
+        areaLabel:item?.tradeAreaScope?.label || item?.areaLabel || item?.displayAreaLabel || "",
         displayAreaLabel:item?.displayAreaLabel || item?.areaLabel || "",
         priceComparison:item?.priceComparison || null,
         commuteAccessRequested:Boolean(item?.commuteAccessRequested),
@@ -26678,6 +26678,9 @@
     }
 
     function zippickLatestTradeDetails(item) {
+      if (["no_selected_area_trade", "no_trade"].includes(item?.latestTradeStatus)) {
+        return {price:0, area:0, date:"", floor:""};
+      }
       const nested = [item?.latestTrade, item?.roneEstimate?.latestTrade].filter(row => row && typeof row === "object");
       const candidates = [{dealAmountEok:item?.latestDealPriceEok, exclusiveArea:item?.latestDealExclusiveArea,
         dealDate:item?.latestDealDate, floor:item?.latestDealFloor}, ...nested].map(trade => ({
@@ -27341,7 +27344,10 @@
           const sameAddress = item.legalDong && item.jibun && item.region && report.region
             && item.legalDong === report.legalDong && String(item.jibun) === String(report.jibun)
             && (String(item.region).endsWith(report.region) || String(report.region).endsWith(item.region));
-          const verifiedReportMatch = selected && returned && !identityConflict && (sameId || sameAddress);
+          const samePresale = !item.apartmentId && !report.apartmentId && !item.jibun && !report.jibun
+            && item.legalDong && item.legalDong === report.legalDong && item.region && item.region === report.region
+            && item.name && item.name === report.name && ["분양권", "입주권", "입주예정"].includes(report.status);
+          const verifiedReportMatch = selected && returned && !identityConflict && (sameId || sameAddress || samePresale);
           if (identityConflict) throw new Error("선택한 단지와 조회된 단지가 달라요.");
           const trade = zippickLatestTradeDetails(report);
           if (trade.price > 0 && trade.area > 0 && /^\d{4}-\d{2}-\d{2}$/.test(trade.date)
@@ -29169,7 +29175,7 @@
     }
 
     function comparisonTotalScoreCellHtml(row) {
-      const score = comparisonNumber(row?.locationScore?.score);
+      const score = candidateLocationScoreNumber(row);
       const coverage = comparisonNumber(row?.locationScore?.coverage);
       if (score === null) {
         return `<div class="comparison-score-cell">
@@ -33224,7 +33230,8 @@
       const oldScope = zippickTradeAreaScope(item);
       const sameArea = scope?.minSqm === oldScope?.minSqm && scope?.maxSqm === oldScope?.maxSqm
         && scope?.upperInclusive === oldScope?.upperInclusive;
-      const previous = sameArea && !["no_selected_area_trade", "no_trade"].includes(canonical.latestTradeStatus) ? item : {};
+      const previous = sameArea && data?.state !== "unavailable"
+        && !["no_selected_area_trade", "no_trade"].includes(canonical.latestTradeStatus) ? item : {};
       const transaction = zippickLatestTradeDetails({...canonical, latestTrade, tradeAreaScope:scope});
       const selectedTrade = scope && transaction.area > 0 && !zippickAreaContains(scope, transaction.area)
         ? {price:0, date:"", area:null, floor:""} : transaction;
@@ -33632,7 +33639,7 @@
         const low = Math.floor(Math.min(...cluster.areas));
         const high = Math.floor(Math.max(...cluster.areas));
         return {
-          value:String(Number(cluster.representative.toFixed(2))),
+          value:String(cluster.representative),
           label:low === high ? `전용 ${low}㎡` : `전용 ${low}~${high}㎡`,
           transactionCount:cluster.rows.length,
           latestDealDate:cluster.rows.reduce(

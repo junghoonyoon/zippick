@@ -100,6 +100,11 @@ def _address_proves(e, dong, lot):
     parcel = identity.entity_parcel(e)
     address = "".join((e.get("address") or "").split())
     written = re.search(re.escape(dong.split()[-1] + lot) + r"(?![0-9-])", address)
+    # The application feed sometimes joins the legal dong and lot in the
+    # written address but omits both structured fields. Require the exact site.
+    if not old and not parcel:
+        return bool(dong and written and re.search(r"(?:^|\s)" + re.escape(dong.split()[-1])
+                    + r"\s*" + re.escape(lot) + r"(?![0-9-])", e.get("address") or ""))
     if old == dong and (not parcel or lot == "산" + parcel):
         return bool(written)
     if parcel != lot:
