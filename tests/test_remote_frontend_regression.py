@@ -102,7 +102,7 @@ class FrontendRemoteRegressionTest(unittest.TestCase):
             [[[74, 33], [62, 61]], ["complex-1|84㎡"]],
         )
 
-    def test_location_heading_labels_school_distance_as_straight_line(self):
+    def test_location_heading_summarizes_access_without_repeating_distances(self):
         html = APP_HTML.read_text(encoding="utf-8")
         start = html.index("    function zippickLocationHeadingFact(item, part, positive) {")
         end = html.index("    function zippickLocationHeading(", start)
@@ -122,5 +122,5 @@ class FrontendRemoteRegressionTest(unittest.TestCase):
         """
         result = subprocess.run(["node"], input=script, text=True, capture_output=True, check=True)
         good, weak = json.loads(result.stdout)
-        self.assertEqual(good, "역은 직선 725m, 학교는 직선 186m로 가까워요")
-        self.assertEqual(weak, "학교까지 직선 186m로 통학 거리가 긴 편이에요")
+        self.assertEqual(good, "역과 학교가 가까워요")
+        self.assertEqual(weak, "통학 거리가 긴 편이에요")

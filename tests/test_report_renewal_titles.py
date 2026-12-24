@@ -128,7 +128,7 @@ const approved=verdict(item);
 assert.deepEqual(calculation(approved),calculation(original));
 assert.equal(approved.reviewHeadline,
  '평균 거래 가격은 평소보다 높아요. 재건축 사업계획이 인가됐어요. 입지는 좋아요.');
-assert.match(approved.propertyHeading,/48년차로 건물은 오래됐어요.*공사·입주 일정/);
+assert.match(approved.propertyHeading,/건물이 오래된 점은 아쉬워요.*공사·입주 일정/);
 assert.equal(approved.propertyRenewalSummary,'재건축 사업계획이 인가됐어요');
 
 item.priceComparison.shiftPp=0;
