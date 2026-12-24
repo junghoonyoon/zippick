@@ -167,7 +167,7 @@ let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
     @unittest.skipUnless(shutil.which('node'), 'Node required')
     def test_report_uses_matching_price_scenario_and_handles_missing_data(self):
         html = (ROOT / '앱화면/real-estate-search.html').read_text()
-        names = ['zpNum', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
+        names = ['zpNum', 'marketPeriod', 'shiftMarketPeriod', 'tradeWindowLabel', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
                  'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickPriceGapWording', 'zippickBandPriceEvidence',
                  'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
                  'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier', 'zippickValuationMatchesTrade',

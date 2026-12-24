@@ -10603,6 +10603,7 @@
             : `${months}개월 평균 ${missingAverage}`,
         label: `${months}개월 평균 실거래`,
         value: average ? policyMoney(average) : noRecentTrade ? "거래 없음" : missingAverage,
+        periodMonths: months,
         priceEok: average > 0 ? average : 0,
         countValue: count ? count.toLocaleString("ko-KR") : "",
         count: count ? `실거래 ${count.toLocaleString("ko-KR")}건` : "",
