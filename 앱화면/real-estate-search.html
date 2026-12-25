@@ -2222,16 +2222,6 @@
     .candidate-map-funding-swatch { width:9px; height:9px; border-radius:3px; background:#191f28 }
     .candidate-map-funding-swatch.is-short { background:#d97706 }
     .candidate-map-funding-swatch.is-roomy { background:#147a55 }
-    @media (max-width:700px) {
-      .candidate-map-funding-filters {
-        flex-wrap:nowrap; justify-content:flex-end; max-width:calc(100vw - 92px); gap:4px;
-      }
-      .candidate-map-funding-filter {
-        gap:4px; min-height:32px; padding:5px 7px 5px 5px; font-size:12px;
-      }
-      .candidate-map-funding-filter input { width:14px; height:14px }
-      .candidate-map-funding-swatch { width:8px; height:8px }
-    }
     .candidate-map-tool-rail {
       pointer-events:auto; display:grid; overflow:hidden; width:58px; border:1px solid rgba(224,230,238,.92);
       border-radius:14px; background:rgba(255,255,255,.97); box-shadow:0 8px 22px rgba(24,35,52,.16);
@@ -5048,10 +5038,120 @@
       .candidate-map-condition-label { font-size:13px; font-weight:700 }
       .candidate-map-condition-shortcut strong { max-width:none; font-size:13px; white-space:normal }
       .candidate-map-toolbar { display:flex; min-height:48px; padding:6px 12px }
-      .candidate-map-toolbar .additional-funding-toggle { font-size:14px }
       .candidate-map-shell { min-height:0; border-radius:0 }
       .candidate-map-canvas { height:100%; min-height:0 }
-      .candidate-map-map-tools { top:10px; max-width:calc(100% - 20px) }
+      /* 매수 후보·통합검색 지도에서만 작은 화면용 크기를 적용한다. */
+      [data-candidate-map-view] {
+        --map-station-width:110px;
+        --map-float-shadow:0 1px 4px rgba(24,35,52,.14),0 3px 10px rgba(24,35,52,.08);
+      }
+      [data-candidate-map-view] .candidate-map-header {
+        gap:4px; padding:max(6px,env(safe-area-inset-top)) 10px 6px 4px;
+      }
+      [data-candidate-map-view] .candidate-map-condition-copy { gap:0 8px }
+      [data-candidate-map-view] .candidate-map-condition-shortcut { gap:3px; min-height:24px; letter-spacing:-.03em }
+      [data-candidate-map-view] .candidate-map-condition-label { font-weight:500 }
+      [data-candidate-map-view] .candidate-map-condition-shortcut strong {
+        font-weight:700; text-decoration:none; overflow-wrap:anywhere;
+      }
+      [data-candidate-map-view] .candidate-map-condition-change { padding:0 10px; border-radius:8px; font-weight:700 }
+      [data-candidate-map-view] .candidate-map-toolbar { min-height:42px; padding:2px 12px; gap:6px }
+      .candidate-map-toolbar .additional-funding-toggle {
+        grid-template-columns:16px minmax(0,1fr); gap:7px; font-size:13px; font-weight:600;
+      }
+      .candidate-map-toolbar .additional-funding-toggle input { width:16px; height:16px }
+      .candidate-map-toolbar .additional-funding-copy { white-space:normal; word-break:keep-all }
+      .candidate-map-toolbar .candidate-map-compare-cart { font-size:13px; padding:0 9px; min-height:32px }
+
+      .candidate-map-map-tools { top:10px; right:10px; gap:7px; max-width:calc(100% - 20px) }
+      .candidate-map-funding-filters, .candidate-map-tool-rail {
+        border:1px solid rgba(24,35,52,.09); border-radius:10px; background:#fff; box-shadow:var(--map-float-shadow);
+      }
+      .candidate-map-funding-filters { flex-wrap:nowrap; max-width:100%; gap:0; padding:0 2px }
+      .candidate-map-funding-filter, .candidate-map-funding-filter:has(input:checked) {
+        position:relative; gap:4px; min-height:36px; border:0; border-radius:8px; padding:0 clamp(5px,2vw,10px);
+        font-size:12px; font-weight:600; letter-spacing:-.02em; color:#263244;
+        background:transparent; box-shadow:none; backdrop-filter:none;
+      }
+      .candidate-map-funding-filter + .candidate-map-funding-filter::before {
+        content:""; position:absolute; left:0; width:1px; height:14px; background:#e5e8eb;
+      }
+      .candidate-map-funding-filter:focus-within { outline:2px solid #3182f6; outline-offset:-2px }
+      .candidate-map-funding-filter input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+      .candidate-map-funding-swatch { display:grid; place-items:center; width:14px; height:14px; border-radius:4px }
+      .candidate-map-funding-filter input:checked + .candidate-map-funding-swatch::after {
+        content:""; width:4px; height:7px; border:solid #fff; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg);
+      }
+      .candidate-map-funding-filter input:not(:checked) + .candidate-map-funding-swatch {
+        background:#fff; border:1.5px solid #aeb7c3;
+      }
+      .candidate-map-funding-filter:has(input:not(:checked)) { color:#667085 }
+      .candidate-map-tool-rail { width:48px }
+      .candidate-map-layer-toggle, .candidate-map-measure-toggle { min-height:48px; padding:5px 1px; gap:2px }
+      .candidate-map-tool-icon, .candidate-map-tool-icon svg { width:19px; height:19px; stroke-width:2 }
+      .candidate-map-layer-toggle .candidate-map-tool-text, .candidate-map-tool-text {
+        font-size:11px; line-height:1.25; font-weight:650; letter-spacing:-.035em;
+      }
+      .candidate-map-zone-legend, .candidate-map-measure-status {
+        border-radius:7px; min-height:0; padding:4px 7px; font-size:11px; line-height:1.35; box-shadow:var(--map-float-shadow);
+      }
+      .candidate-map-zone-legend { display:grid; gap:2px; padding:5px; font-size:0 }
+      .candidate-map-zone-legend > span { font-size:11px; letter-spacing:-.04em }
+      .candidate-map-zone-legend .zone-color { font-size:0 }
+      .candidate-map-zone-legend .zone-color::before {
+        content:""; display:inline-block; width:6px; height:6px; margin-right:3px;
+        border-radius:2px; background:currentColor; vertical-align:2px;
+      }
+      [data-candidate-map-view] .candidate-map-preview:is(.is-expanded,.is-dragging) { z-index:7 }
+      [data-candidate-map-view] .candidate-map-preview:not(.is-expanded) { border-radius:20px 20px 0 0; box-shadow:0 -2px 12px rgba(24,35,52,.12) }
+      [data-candidate-map-view] .candidate-map-sheet-handle::before { width:44px; height:4px; top:12px; background:#d5dae2 }
+
+      .candidate-map-cluster {
+        min-width:48px; min-height:44px; padding:4px 6px; gap:1px; border:1px solid #c3d2e5;
+        border-radius:12px; text-align:center; box-shadow:var(--map-float-shadow);
+      }
+      .candidate-map-cluster strong { font-size:12px; font-weight:650 }
+      .candidate-map-cluster span { font-size:13px; font-weight:750 }
+      [data-candidate-map-view] .candidate-map-marker {
+        width:max-content; min-width:84px; max-width:138px; border:1px solid var(--candidate-map-funding-tone); border-radius:7px;
+        box-shadow:var(--map-float-shadow); font-variant-numeric:tabular-nums; letter-spacing:-.025em;
+      }
+      [data-candidate-map-view] .candidate-map-marker::after {
+        width:7px; height:7px; bottom:-4px; border-width:1px; border-color:inherit;
+      }
+      [data-candidate-map-view] .candidate-map-marker-price { border-radius:6px }
+      [data-candidate-map-view] .candidate-map-marker-compact-head {
+        justify-content:center; min-height:19px; padding:2px 5px; font-size:11px; font-weight:550;
+      }
+      [data-candidate-map-view] .candidate-map-marker-compact-head .area-prefix { display:none }
+      [data-candidate-map-view] .candidate-map-marker-compact-lines { gap:1px; padding:3px 6px 4px }
+      [data-candidate-map-view] .candidate-map-marker-compact-line {
+        justify-content:space-between; gap:4px; font-size:14px; line-height:1.2;
+      }
+      [data-candidate-map-view] .candidate-map-marker-compact-label { font-size:11px; font-weight:600 }
+      [data-candidate-map-view] .candidate-map-marker-compact-line strong { font-weight:750 }
+      [data-candidate-map-view] .candidate-map-marker-compact-line.is-average { font-size:13px }
+      [data-candidate-map-view] .candidate-map-marker-compact-line.is-average .candidate-map-marker-compact-label { color:#596576 }
+      [data-candidate-map-view] .candidate-map-marker.is-selected {
+        width:clamp(134px,37vw,146px); max-width:none; border:2px solid var(--candidate-map-selected-tone); border-radius:10px;
+        background:#fff; padding-bottom:6px; box-shadow:0 2px 8px rgba(18,103,216,.25);
+      }
+      [data-candidate-map-view] .candidate-map-marker-head { gap:1px; padding:4px 7px 5px; border-radius:7px 7px 0 0 }
+      [data-candidate-map-view] .candidate-map-marker-name { font-size:13px; font-weight:700; line-height:1.25 }
+      [data-candidate-map-view] .candidate-map-marker-area { font-size:11px; font-weight:500 }
+      [data-candidate-map-view] .candidate-map-marker-row { padding:5px 7px 0; grid-template-columns:1fr auto; gap:3px }
+      [data-candidate-map-view] .candidate-map-marker-row + .candidate-map-marker-row { padding-top:2px }
+      [data-candidate-map-view] .candidate-map-marker-row small { color:#596576; font-size:11px; font-weight:550 }
+      [data-candidate-map-view] .candidate-map-marker-row strong { color:#191f28; font-weight:700 }
+      [data-candidate-map-view] .candidate-map-marker-head + .candidate-map-marker-row strong { color:#1267d8; font-size:14px }
+      [data-candidate-map-view] .candidate-map-marker.is-selected::after { background:#fff; border-width:2px }
+      .candidate-map-station-marker {
+        display:grid; justify-items:center; gap:1px; width:var(--map-station-width); padding:5px 7px; border:1px solid white;
+        border-radius:10px; font-size:12px; font-weight:650; letter-spacing:-.025em; box-shadow:var(--map-float-shadow);
+        white-space:normal; word-break:keep-all; overflow-wrap:anywhere;
+      }
+      .candidate-map-station-marker::before, .candidate-map-station-divider { display:none }
+      .candidate-map-station-walk { color:#e1eeff; font-size:11px; font-weight:500 }
       .candidate-map-caption { display:none !important }
       .candidate-map-preview {
         right:0; bottom:0; left:0; width:auto;
@@ -15375,9 +15475,9 @@
 
     function redevelopmentZoneLegendHtml({ renewal = true, reference = false } = {}) {
       return [
-        renewal ? '<span style="color:#b74718">주황: 정비사업</span>' : "",
-        reference ? '<span style="color:#1185d8">파랑: 참고 구역</span>' : "",
-        renewal ? '<span style="color:#6b7280">회색: 확인 중</span>' : "",
+        renewal ? '<span style="color:#b74718"><span class="zone-color">주황: </span>정비사업</span>' : "",
+        reference ? '<span style="color:#1185d8"><span class="zone-color">파랑: </span>참고 구역</span>' : "",
+        renewal ? '<span style="color:#6b7280"><span class="zone-color">회색: </span>확인 중</span>' : "",
       ].filter(Boolean).join(" · ");
     }
 
@@ -16186,10 +16286,10 @@
       const average = candidateMapAveragePrice(item);
       const area = item.displayAreaLabel || item.areaLabel || "면적 미확인";
       const score = candidateMapMarkerScoreText(item);
-      const areaWithScore = score ? `${area} · ${score}` : area;
       if (!selected) {
+        const compactArea = esc(area).replace(/^전용\s+/, '<span class="area-prefix">전용 </span>');
         return `<span class="candidate-map-marker-price">
-          <span class="candidate-map-marker-compact-head">${esc(areaWithScore)}</span>
+          <span class="candidate-map-marker-compact-head"><span>${compactArea}${score ? ` · ${esc(score)}` : ""}</span></span>
           <span class="candidate-map-marker-compact-lines">
             <span class="candidate-map-marker-compact-line"><span class="candidate-map-marker-compact-label">실</span><strong>${esc(latest.value)}</strong></span>
             <span class="candidate-map-marker-compact-line is-average"><span class="candidate-map-marker-compact-label">${esc(average.label)}</span><strong>${esc(average.value)}</strong></span>
@@ -16349,6 +16449,17 @@
       );
     }
 
+    function mobileStationRoutePadding({ apartmentOnLeft, apartment, stationWidth, railWidth, filterHeight, canvasHeight, sheetPadding }) {
+      const apartmentHalf = Math.ceil(apartment.width / 2);
+      const stationHalf = Math.ceil(stationWidth / 2);
+      const left = (apartmentOnLeft ? apartmentHalf : stationHalf) + 4;
+      const right = (apartmentOnLeft ? stationHalf : apartmentHalf) + railWidth + 12;
+      // 단지 말풍선의 yAnchor가 1.2이므로 높이의 120%를 확보한다.
+      const top = filterHeight + Math.ceil(apartment.height * 1.2) + 22;
+      const bottom = Math.min(sheetPadding, Math.max(0, canvasHeight - top - 80));
+      return [top, right, bottom, left];
+    }
+
     async function showCandidateMapStationRoute(item) {
       if (!candidateMap || !candidateMapKakao || !item) return;
       const key = candidateIdentityKey(item);
@@ -16375,7 +16486,8 @@
         stationMarker.type = "button";
         stationMarker.className = "candidate-map-station-marker";
         const walk = candidateMapStationWalkingEstimate(station);
-        stationMarker.textContent = `${station.name || "가까운 역"} · 도보 약 ${walk.distanceLabel} · ${walk.minutesLabel}`;
+        stationMarker.innerHTML = `<span>${esc(station.name || "가까운 역")}<span class="candidate-map-station-divider"> ·</span></span>
+          <span class="candidate-map-station-walk">도보 약 ${walk.distanceLabel} · ${walk.minutesLabel}</span>`;
         stationMarker.setAttribute("aria-label", `${station.name || "가까운 역"} 도보 예상 ${walk.distanceLabel}, 약 ${walk.minutesLabel}. 네이버 지도에서 도보 길찾기`);
         stationMarker.addEventListener("click", event => {
           event.stopPropagation();
@@ -16410,20 +16522,37 @@
         // Keep the complete apartment name visible beside the route and above
         // the mobile detail card, including when the apartment is at an edge.
         const sheet = candidateMapQuery("[data-candidate-map-preview]");
+        // 카드를 다시 여는 도중에는 현재 높이가 손잡이 높이에 가까울 수 있다.
+        const collapsedHeight = sheet?.dataset.mobileState === "collapsed"
+          ? parseFloat(sheet.style.getPropertyValue("--candidate-map-sheet-collapsed-height")) || 0 : 0;
         const sheetPadding = window.matchMedia("(max-width: 760px)").matches
-          ? Math.min(320, Math.round(sheet?.getBoundingClientRect().height || 240)) + 24
+          ? Math.min(320, Math.max(collapsedHeight, Math.round(sheet?.getBoundingClientRect().height || 240))) + 24
           : 48;
         setCandidateMapCaption("가까운 역을 표시했어요. 연결선은 직선 거리 참고용이에요.");
         const canvasRect = candidateMapQuery(".candidate-map-canvas")?.getBoundingClientRect();
-        const toolsRect = candidateMapQuery(".candidate-map-map-tools")?.getBoundingClientRect();
-        const markerHeight = selectedEntry.element?.getBoundingClientRect().height || 110;
-        const topPadding = canvasRect && toolsRect
-          ? Math.max(170, Math.min(
-            Math.ceil(toolsRect.bottom - canvasRect.top + markerHeight * 1.2 + 12),
-            canvasRect.height - sheetPadding - 100,
-          ))
-          : 170;
-        candidateMap.setBounds(bounds, topPadding, 112, sheetPadding, 112);
+        if (candidateMapUsesBottomSheet() && canvasRect) {
+          // 두 말풍선이 들어갈 폭을 남기고, 오른쪽 도구와 아래 카드가 가리는 곳은 피한다.
+          const padding = mobileStationRoutePadding({
+            apartmentOnLeft:mapLatLngLng(selectedEntry.position) < mapLatLngLng(stationPosition),
+            apartment:selectedEntry.element.getBoundingClientRect(),
+            // 현재 지도 밖에 있는 역은 SDK가 아직 화면에 그리지 않아 너비가 0일 수 있다.
+            stationWidth:parseFloat(getComputedStyle(candidateMapContainer).getPropertyValue("--map-station-width")),
+            railWidth:candidateMapQuery(".candidate-map-tool-rail")?.offsetWidth || 0,
+            filterHeight:candidateMapQuery(".candidate-map-funding-filters")?.offsetHeight || 0,
+            canvasHeight:canvasRect.height, sheetPadding,
+          });
+          candidateMap.setBounds(bounds, ...padding);
+        } else {
+          const toolsRect = candidateMapQuery(".candidate-map-map-tools")?.getBoundingClientRect();
+          const markerHeight = selectedEntry.element?.getBoundingClientRect().height || 110;
+          const topPadding = canvasRect && toolsRect
+            ? Math.max(170, Math.min(
+              Math.ceil(toolsRect.bottom - canvasRect.top + markerHeight * 1.2 + 12),
+              canvasRect.height - sheetPadding - 100,
+            ))
+            : 170;
+          candidateMap.setBounds(bounds, topPadding, 112, sheetPadding, 112);
+        }
         selectCandidateMapItem(item, { pan:false });
       } catch (error) {
         if (candidateMapSelectedKey !== key) return;
