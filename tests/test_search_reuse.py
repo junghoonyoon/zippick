@@ -150,3 +150,86 @@ def test_warmup_defers_external_coordinates(monkeypatch):
     monkeypatch.setattr(peers, "_transactions", lambda e, a: trades)
     result = peers.compare({}, entities[0], [], "84", today=peers.datetime.date(2026, 10, 1), cached_only=True)
     assert result["status"] == "deferred"
+
+
+def test_deployed_comparison_reuses_only_the_same_inputs(comparison, monkeypatch, tmp_path):
+    import price_comparison_cache as store
+
+    entity, calls, version = comparison
+    monkeypatch.setattr(store, "PATH", tmp_path / "prepared.sqlite3")
+    monkeypatch.setattr(store, "shared_data", budget.shared_data)
+    row = {"cash": "private-input"}
+    budget.attach_price_comparison(row, entity, "84.67", prewarm=True)
+    assert len(calls) == 1
+    assert b"private-input" not in store.PATH.read_bytes()
+    budget._COMPARISONS.clear()
+    store._model.cache_clear()
+    new = {}
+    budget.attach_price_comparison(new, entity, "84.67")
+    assert len(calls) == 1 and new["priceComparison"] == row["priceComparison"]
+    assert budget.comparison_stats()["comparisonDiskHits"] == 1
+    for target, area in [(entity, "59.98"), ({**entity, "jibun": "2"}, "84.67")]:
+        budget.attach_price_comparison({}, target, area)
+    assert len(calls) == 3
+    version[0] = "source2"
+    budget.attach_price_comparison({}, entity, "84.67")
+    budget._COMPARISONS.clear()
+    monkeypatch.setattr(store, "_model", lambda: "new-logic")
+    budget.attach_price_comparison({}, entity, "84.67")
+    assert len(calls) == 5
+    budget._COMPARISONS.clear()
+    store.PATH.write_bytes(b"corrupt")
+    budget.attach_price_comparison(new, entity, "84.67")
+    assert len(calls) == 6 and new["priceComparison"]["status"] == "ready"
+
+
+def test_persistent_comparisons_are_bounded_and_drop_failures(monkeypatch, tmp_path):
+    import price_comparison_cache as store
+
+    monkeypatch.setattr(store, "PATH", tmp_path / "prepared.sqlite3")
+    monkeypatch.setattr(store, "shared_data", SimpleNamespace(mode=lambda: "replica"))
+    monkeypatch.setattr(store, "LIMIT", 2)
+    for key in ("a", "b", "c"):
+        store.write(key, {"status": "ready", "peers": [{"name": key}]})
+    store.write("other", {"status": "error"})
+    assert store.read("a") is None and store.read("other") is None
+    assert [store.read(k)["peers"][0]["name"] for k in ("b", "c")] == ["b", "c"]
+
+
+def test_staged_cache_survives_report_timestamp_changes_only(monkeypatch):
+    import search_server as server
+
+    revision = ["release-a"]
+    source = ["sales-one"]
+    monkeypatch.setattr(server.shared_data, "data_revision", lambda: source[0])
+    monkeypatch.setattr(server.future_transformation, "data_revision", lambda: revision[0])
+    monkeypatch.setattr(server.apartment_reconstruction, "revision", lambda: revision[0])
+    monkeypatch.setattr(server.education_environment, "_path_revision", lambda path: "live-schools")
+    monkeypatch.setattr(server.kakao_station_distances, "cache_revision", lambda: "station")
+    staged = {"defer_report_data": True, "budget": "9.9"}
+    key, browser = server._budget_cache_key(staged), server._budget_cache_key({})
+    full = server._budget_cache_key({"budget": "9.9"})
+    revision[0] = "release-b"
+    assert server._budget_cache_key(staged) == key and server._budget_cache_key({}) == browser
+    assert server._budget_cache_key({"budget": "9.9"}) != full
+    assert server._budget_cache_key({**staged, "budget": "9.8"}) != key
+    source[0] = "sales-two"
+    assert server._budget_cache_key(staged) != key and server._budget_cache_key({}) != browser
+
+
+def test_verified_wait_releases_job_lock_and_returns_before_scores(monkeypatch):
+    import search_server as server
+
+    job = {"startedAt": time.time(), "done": False}
+    monkeypatch.setattr(server, "BUDGET_JOBS", {"test": job})
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        response = pool.submit(server._budget_job_snapshot, "test", include_verified="full", wait=True)
+        payload = {"candidates": [{"apartmentId": "a"}]}
+        server._update_budget_job_verified_result("test", payload)
+        snapshot = response.result(timeout=2)
+        assert not snapshot["done"]
+        assert snapshot["verifiedResult"]["candidateScoreDataReady"] is False
+        assert snapshot["verifiedResult"]["candidates"] == payload["candidates"]
+        assert "verifiedResult" not in server._budget_job_snapshot("test")
+        job.update(done=True, result={"candidateScoreDataReady": True})
+        assert server._budget_job_snapshot("test", include_verified="full", wait=True)["done"]

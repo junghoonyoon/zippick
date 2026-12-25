@@ -89,6 +89,7 @@ _SOURCE_REVISION_LOCK = threading.RLock()
 _LAST_SOURCE_REVISION = None
 BUDGET_JOBS = {}
 BUDGET_JOBS_LOCK = threading.Lock()
+BUDGET_JOBS_CHANGED = threading.Condition(BUDGET_JOBS_LOCK)
 BUDGET_MAX_JOBS = 20
 BUDGET_OPTIONAL_LINK_KEYS = set()
 BUDGET_OPTIONAL_LINK_KEYS_LOCK = threading.Lock()
@@ -525,6 +526,12 @@ def _budget_cache_key(arguments):
         __file__,
         education_environment.__file__,
         education_environment.DATA_PATH,
+        education_environment.OVERLAY_PATH,
+        config.ROOT / "pipeline" / "apartment_identity.py",
+        config.ROOT / "pipeline" / "real_estate_search.py",
+        config.ROOT / "pipeline" / "kakao_station_distances.py",
+        config.ROOT / "pipeline" / "leader_trade_links.py",
+        config.ROOT / "pipeline" / "supply_forecast.py",
         location_scores.__file__,
         report_price_comparison.__file__,
         config.ROOT / "pipeline" / "region_adjacency.py",
@@ -582,6 +589,9 @@ def _budget_cache_key(arguments):
                 revisions.append("")
         BUDGET_SOURCE_REVISIONS = revisions
     source_revision = shared_data.data_revision()
+    # The version endpoint uses {} for the staged list. Deferred reports are
+    # fetched independently and carry their own reconstruction/living-area versions.
+    list_only = not arguments or arguments.get("defer_report_data")
     material = {
         "schema": BUDGET_CACHE_SCHEMA_VERSION,
         "date": datetime.date.today().isoformat(),
@@ -590,10 +600,13 @@ def _budget_cache_key(arguments):
         # 무효화한다. 내용 해시는 실제 로직·데이터가 바뀔 때만 키를 바꾼다.
         "revisions": BUDGET_SOURCE_REVISIONS,
         "stationRevision": kakao_station_distances.cache_revision(),
-        "educationRevision": education_environment._dataset_revision(),
+        "catalogueRevision": molit_transactions.catalogue_revision(),
+        # Bundled school files are already content-hashed above. Only the
+        # separate live records should depend on the current file timestamp.
+        "educationRevision": education_environment._path_revision(education_environment.RECORDS_PATH),
         "sharedDataRevision": source_revision,
-        "futureRevision": future_transformation.data_revision(),
-        "reconstructionRevision": apartment_reconstruction.revision(),
+        "futureRevision": None if list_only else future_transformation.data_revision(),
+        "reconstructionRevision": None if list_only else apartment_reconstruction.revision(),
     }
     encoded = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     key = hashlib.sha256(encoded).hexdigest()
@@ -3194,6 +3207,7 @@ def _update_budget_job_verified_result(job_id, payload):
         if job is None or job.get("done"):
             return
         job["verifiedResult"] = verified
+        BUDGET_JOBS_CHANGED.notify_all()
         job["progress"] = {
             "enrichmentStage": "flow_score",
             "processedCount": 0,
@@ -3300,11 +3314,18 @@ def _run_budget_enrichment(job_id, cache_key, candidate_arguments, preview_enabl
         job["done"] = True
         job["result"] = payload
         job["finishedAt"] = time.time()
+        BUDGET_JOBS_CHANGED.notify_all()
 
 
-def _budget_job_snapshot(job_id, *, include_verified=False):
-    with BUDGET_JOBS_LOCK:
+def _budget_job_snapshot(job_id, *, include_verified=False, wait=False):
+    with BUDGET_JOBS_CHANGED:
         job = BUDGET_JOBS.get(job_id)
+        if wait and job:
+            # Release the job lock while waiting. Wake the browser as soon as
+            # prices or final scores arrive, without repeatedly sending the list.
+            BUDGET_JOBS_CHANGED.wait_for(
+                lambda: job.get("done") or (include_verified and job.get("verifiedResult")), timeout=.6,
+            )
         if not job:
             return None
         if not job.get("done"):
@@ -4698,6 +4719,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = _budget_job_snapshot(
                 job_id,
                 include_verified=include_verified,
+                wait=params.get("wait", [""])[0] == "1",
             )
             if not payload:
                 self._json({"error": "후보 보강 작업을 찾지 못했어요."}, 404)

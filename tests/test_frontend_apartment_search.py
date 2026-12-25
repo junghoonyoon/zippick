@@ -3268,7 +3268,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('"no_recent_trade"', latest_match.group("body"))
         self.assertIn("최근 6개월 거래 없음", latest_match.group("body"))
 
-    def test_budget_candidates_render_only_after_all_steps(self):
+    def test_budget_candidates_render_verified_then_completed_results(self):
         html = APP_HTML.read_text(encoding="utf-8")
         render_match = re.search(
             r"function renderBudgetCandidates\b(?P<body>.*?)"
@@ -3298,7 +3298,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertNotIn("pendingCandidatesHtml", html)
         self.assertNotIn("displayRows.map", render_body)
         self.assertIn(
-            "await waitForCompletedBudgetCandidates(initialData, controller)",
+            "await waitForCompletedBudgetCandidates(initialData, controller, showVerifiedBudgetCandidates)",
             load_body,
         )
         self.assertIn(
@@ -3306,26 +3306,26 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             load_body,
         )
         self.assertLess(
-            render_body.index("if (!budgetResultsReady(data)) return;"),
+            render_body.index("if (!budgetResultsReady(data, true)) return;"),
             render_body.index("const allRows"),
         )
         self.assertLess(
-            load_body.index("const data = await waitForCompletedBudgetCandidates(initialData, controller)"),
+            load_body.index("const data = await waitForCompletedBudgetCandidates(initialData, controller, showVerifiedBudgetCandidates)"),
             load_body.index("renderBudgetCandidates(data)"),
         )
         self.assertNotIn("budgetEnrichmentHtml", render_body)
         self.assertIn("candidateScoreDataReady", render_body)
         self.assertIn("scoreDataReady ? candidateTopScoreBadgesHtml(item)", render_body)
         self.assertNotIn("&include_verified=true", html)
-        self.assertIn("7단계 검토가 끝나면 준비된 후보 카드를 보여드려요.", progress_body)
+        self.assertIn("실거래가를 확인한 후보부터 보여드려요.", progress_body)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js required")
-    def test_budget_loading_stays_on_seven_step_screen_until_scores_finish(self):
+    def test_budget_loading_reveals_verified_prices_once_before_scores_finish(self):
         html = APP_HTML.read_text(encoding="utf-8")
         names = (
             "budgetEnrichmentStageIndex", "budgetEnrichmentProgressHtml", "budgetEnrichmentHtml",
             "updateBudgetEnrichmentProgress", "updateBudgetLoading",
-            "startBudgetLoading", "waitForCompletedBudgetCandidates",
+            "startBudgetLoading", "waitForCompletedBudgetCandidates", "showVerifiedBudgetCandidates", "budgetResultsReady",
         )
         helpers = [re.search(
             rf"^    (?:async )?function {name}\([^\n]*\) \{{.*?^    \}}", html, re.M | re.S,
@@ -3375,7 +3375,12 @@ const esc = String;
 const spinnerHtml = () => '<span class="loading-spinner"></span>';
 const renderBudgetCandidates = data => { verifiedData = data; };
 const waitForBudgetPoll = async () => {};
-const verifiedResult = {candidates: [{name: '고덕숲아이파크'}]};
+const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=r=>r.latestDealPriceEok===10;
+const budgetRowsForAnalysis=data=>data.candidates;
+const verifiedResult = {enrichmentPending:true, verifiedResultReady:true, candidateScoreDataReady:false,
+  candidates: [{name:'고덕숲아이파크', priceIdentityVerified:true, latestDealDate:'2026-09-01', latestDealPriceEok:10},
+    {name:'범위 밖',priceIdentityVerified:true,latestDealDate:'2026-09-01',latestDealPriceEok:8},
+    {name:'주소 미확인',latestDealDate:'2026-09-01',latestDealPriceEok:10}]};
 const snapshots = [
   {enrichmentStage: 'transaction_fetch', processedCount: 9, totalCount: 49},
   {enrichmentStage: 'candidate_filter'},
@@ -3389,7 +3394,8 @@ const snapshots = [
   {done: true, candidateScoreDataReady: true, candidates: verifiedResult.candidates},
 ];
 let abortOnResponse = false;
-const getBudgetProgress = async () => {
+const getBudgetProgress = async (jobId, signal, needVerified) => {
+  assert.equal(needVerified, !verifiedData);
   if (abortOnResponse) {
     controller.abort();
     return {verifiedResult, enrichmentStage: 'location_score'};
@@ -3415,7 +3421,12 @@ const getBudgetProgress = async () => {
     assert.match(conditionAnalysisPanel.innerHTML, /data-budget-search-cancel/);
   }
   if (snapshots.length === 1) assert.equal(count.textContent, '7/7');
-  assert.equal(verifiedData, null);
+  if (snapshots.length > 4) assert.equal(verifiedData, null);
+  else {
+    assert.deepEqual(verifiedData.candidates.map(r=>r.name), ['고덕숲아이파크']);
+    assert.equal(budgetResultsReady(verifiedData, true), true);
+    assert.equal(budgetResultsReady(verifiedData), false);
+  }
   return snapshots.shift();
 };
 (async () => {
@@ -3424,9 +3435,11 @@ const getBudgetProgress = async () => {
   assert.match(conditionAnalysisPanel.innerHTML, /data-budget-enrichment-note/);
   assert.match(conditionAnalysisPanel.innerHTML, /data-budget-search-cancel/);
   const initial = {enrichmentPending: true, enrichmentJobId: 'job'};
-  const completed = await waitForCompletedBudgetCandidates(initial, controller);
+  assert.equal(showVerifiedBudgetCandidates({...verifiedResult,preliminaryResult:true},controller),false);
+  assert.equal(showVerifiedBudgetCandidates(verifiedResult,new AbortController()),false);
+  const completed = await waitForCompletedBudgetCandidates(initial, controller, showVerifiedBudgetCandidates);
   assert.equal(completed.candidateScoreDataReady, true);
-  assert.equal(verifiedData, null);
+  assert.equal(verifiedData.candidateScoreDataReady, false);
   updateBudgetEnrichmentProgress('final_rank', true);
   assert.equal(count.textContent, '7/7 완료');
   assert.equal(steps.every(step => step.dataset.state === 'done'), true);
@@ -3434,7 +3447,7 @@ const getBudgetProgress = async () => {
 
   abortOnResponse = true;
   verifiedData = null;
-  await assert.rejects(waitForCompletedBudgetCandidates(initial, controller), {name: 'AbortError'});
+  await assert.rejects(waitForCompletedBudgetCandidates(initial, controller, showVerifiedBudgetCandidates), {name: 'AbortError'});
   assert.equal(verifiedData, null);
   clearTimeout(budgetLoadingTimer);
 })().catch(error => { clearTimeout(budgetLoadingTimer); console.error(error); process.exit(1); });
@@ -3473,7 +3486,7 @@ const getBudgetProgress = async () => {
             load_body.index("const restoreMapAfterSearch"),
             load_body.index("startBudgetLoading();"),
         )
-        self.assertIn('if (restoreMapAfterSearch) {', load_body)
+        self.assertIn('if (restoreMapAfterSearch && !upgrading) {', load_body)
         self.assertIn('candidateMapOrigin = "budget";', load_body)
         self.assertIn('candidateViewMode = "map";', load_body)
         self.assertLess(

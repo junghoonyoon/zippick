@@ -23,6 +23,7 @@ import naver_complex
 import verdicts
 import policy_evaluator
 import price_valuation
+import price_comparison_cache
 import real_estate_search
 import region_adjacency
 import report_price_comparison
@@ -2541,7 +2542,7 @@ def _attach_policy_impacts(rows, policy_profile):
 _COMPARISONS = OrderedDict()
 _COMPARISON_LOCK = threading.Lock()
 _COMPARISON_FLIGHTS = weakref.WeakValueDictionary()
-_COMPARISON_STATS = {"comparisonHits": 0, "comparisonPrewarmed": 0, "comparisonPrewarmHits": 0}
+_COMPARISON_STATS = {"comparisonHits": 0, "comparisonPrewarmed": 0, "comparisonPrewarmHits": 0, "comparisonDiskHits": 0}
 
 
 def comparison_stats():
@@ -2589,16 +2590,25 @@ def attach_price_comparison(row, entity, area_label, *, prewarm=False):
                 row["priceComparison"] = copy.deepcopy(cached[0])
                 row["priceComparison"]["areaLabel"] = str(area_label).strip()
                 return
-        try:
-            comparison = report_price_comparison.compare(row, entity, [], area_label, cached_only=prewarm)
-        except Exception:
-            comparison = {"status": "error", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
+        comparison = price_comparison_cache.read(key) if key else None
+        restored = comparison is not None
+        if restored:
+            comparison["areaLabel"] = str(area_label).strip()
+            with _COMPARISON_LOCK:
+                _COMPARISON_STATS["comparisonDiskHits"] += 1
+        else:
+            try:
+                comparison = report_price_comparison.compare(row, entity, [], area_label, cached_only=prewarm)
+            except Exception:
+                comparison = {"status": "error", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
         row["priceComparison"] = comparison
         if key and comparison.get("status") == "ready" and key[0] == comparison_revision():
+            if not restored:
+                price_comparison_cache.write(key, comparison)
             snapshot = copy.deepcopy(comparison)
             with _COMPARISON_LOCK:
                 _COMPARISONS[key] = snapshot, prewarm
-                if prewarm:
+                if prewarm and not restored:
                     _COMPARISON_STATS["comparisonPrewarmed"] += 1
                 while len(_COMPARISONS) > 1024:
                     _COMPARISONS.popitem(last=False)

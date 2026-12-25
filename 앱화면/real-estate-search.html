@@ -7565,7 +7565,7 @@
     }
 
     function budgetReturnStatePayload() {
-      if (!currentBudgetData) return null;
+      if (!currentBudgetData || currentBudgetData.enrichmentPending) return null;
       return {
         savedAt:Date.now(),
         scrollY:window.scrollY,
@@ -7692,7 +7692,9 @@
         return !aptSearchView.hidden && currentAptSearchItems.length ? "apt-result" : "apt-landing";
       }
       if (["region", "leader", "flow"].includes(activeView)) return activeView;
-      if (conditionStage === "results" && currentBudgetData) return "budget-result";
+      if (conditionStage === "results" && currentBudgetData) {
+        return currentBudgetData.enrichmentPending ? "condition-results" : "budget-result";
+      }
       return `condition-${conditionStage}`;
     }
 
@@ -9527,11 +9529,14 @@
     }
     function setConditionStage(stage, shouldScroll = true) {
       const canChooseConditions = Boolean(currentPurchasePower);
-      const canViewResults = Boolean(currentBudgetData);
+      const canViewResults = Boolean(currentBudgetData) && !(currentBudgetData?.enrichmentPending && ["power", "preference"].includes(stage));
       const flowStepNumbers = { power:"1", preference:"2", results:"3" };
       if (stage === "preference" && !canChooseConditions) stage = "power";
       if (stage === "results" && !canViewResults) stage = canChooseConditions ? "preference" : "power";
-      if (conditionStage === "analysis" && ["power", "preference"].includes(stage)) budgetSearchController?.abort();
+      if (["power", "preference"].includes(stage) && budgetSearchController) {
+        budgetSearchController.abort();
+        if (currentBudgetData?.enrichmentPending) currentBudgetData = null;
+      }
       conditionStage = stage;
       if (stage !== "power") {
         purchasePowerResult.classList.remove("show", "is-sheet");
@@ -13936,6 +13941,8 @@
     });
 
     function watchPurchaseSummary(slot, item) {
+      // Wait for the final ranking before requesting reports for the visible cards.
+      if (item?.budgetReportRequired && currentBudgetData?.enrichmentPending && budgetReportRowIsCurrent(item)) item = null;
       purchaseSummaryQueue.delete(slot);
       purchaseSummaryObserver.unobserve(slot);
       purchaseSummaryItems.set(slot, item);
@@ -16576,7 +16583,7 @@
       }
       const selected = entries.find(entry => candidateIdentityKey(entry.item) === candidateMapSelectedKey)
         || (options.selectFirst ? entries[0] : null);
-      if (selected) selectCandidateMapItem(selected.item, { pan:options.pan !== false });
+      if (selected) selectCandidateMapItem(selected.item, { pan:options.pan !== false, preserveSheetState:options.pan === false });
       scheduleCandidateMapRedevelopmentZones(kakao, options.fit ? 320 : 0);
     }
 
@@ -30470,6 +30477,7 @@
     }
 
     function resetComparisonState() {
+      budgetSearchController?.abort();
       selectedCandidateNames.clear();
       compareCandidateCart.clear();
       compareCartCollapsed = false;
@@ -30544,7 +30552,7 @@
             return `<li class="budget-enrichment-step" data-budget-enrichment-step data-state="${state}"><span class="budget-enrichment-step-icon" aria-hidden="true"></span><span class="budget-enrichment-step-copy"><strong class="budget-enrichment-step-label">${esc(item.label)}</strong><span class="budget-enrichment-step-detail">${esc(item.detail)}</span></span></li>`;
           }).join("")}
         </ol>
-        <span class="budget-enrichment-message" data-budget-enrichment-message>7단계 검토가 끝나면 준비된 후보 카드를 보여드려요.</span>`;
+        <span class="budget-enrichment-message" data-budget-enrichment-message>실거래가를 확인한 후보부터 보여드려요.</span>`;
     }
 
     function updateBudgetEnrichmentProgress(activeStage, completed = false, progress = {}) {
@@ -30598,9 +30606,10 @@
 
     function candidateScorePendingHtml() {
       if (currentBudgetData?.enrichmentPending === false) {
-        return `<div class="candidate-score-pending"><span>종합 점수를 계산하지 못했어요. 다시 검색해 주세요.</span></div>`;
+        return '<div class="candidate-score-pending">점수를 계산하지 못했어요. 다시 검색해 주세요.</div>';
       }
-      return '<div class="candidate-score-pending">종합 점수를 계산하고 있어요</div>';
+      const message = budgetSort === "recommended" ? "점수를 계산한 뒤 추천순으로 보여드려요" : "점수를 계산하고 있어요";
+      return `<div class="candidate-score-pending">${spinnerHtml("small")}${message}</div>`;
     }
 
     function candidateRowPriceReady(row) {
@@ -30636,7 +30645,7 @@
     }
 
     function renderBudgetCandidates(data, options = {}) {
-      if (!budgetResultsReady(data)) return;
+      if (!budgetResultsReady(data, true)) return;
       const scoreDataReady = data.candidateScoreDataReady !== false;
       const activeSort = !scoreDataReady && ["recommended", "location_score", "flow_best", "region_strong"].includes(budgetSort)
         ? "budget_near" : budgetSort;
@@ -30662,6 +30671,10 @@
       const filterSourceRows = viewingExcluded ? excludedRows : allListRows;
       const filteredRows = filterSourceRows.filter(matchesFilters);
       const allSortedRows = sortCandidateRows(filteredRows, activeSort, data.budgetEok);
+      if (options.openKey) {
+        const index = allSortedRows.findIndex(row => candidateIdentityKey(row) === options.openKey);
+        candidateVisibleCount = Math.max(candidateVisibleCount, Math.ceil((index + 1) / CANDIDATE_PAGE_SIZE) * CANDIDATE_PAGE_SIZE);
+      }
       candidateVisibleCount = Math.min(
         Math.max(CANDIDATE_PAGE_SIZE, candidateVisibleCount),
         allSortedRows.length,
@@ -30863,9 +30876,12 @@
       shortlistCandidateRows(rows, data.budgetEok).forEach((row, index) => { row.budgetListRank = index; });
     }
 
-    function budgetResultsReady(data) {
-      return data?.candidateScoreDataReady === true && !data.enrichmentPending && !data.initialStage
-        && !data.resultLimited && !data.error;
+    function budgetResultsReady(data, allowVerified = false) {
+      if (!data || data.initialStage || data.preliminaryResult || data.resultLimited || data.error) return false;
+      if (data.candidateScoreDataReady === true && !data.enrichmentPending) return true;
+      // Only the live list can display the verified interim response. Never persist it.
+      return allowVerified && data.verifiedResultReady === true && data.enrichmentPending === true
+        && data.candidateScoreDataReady === false && data.verifiedPricesOnly === true;
     }
 
     async function enrichOptionalBudgetLinks(data, signal) {
@@ -30923,14 +30939,15 @@
       });
     }
 
-    async function getBudgetProgress(jobId, signal) {
+    async function getBudgetProgress(jobId, signal, needVerified = false) {
       const request = new AbortController();
       const cancel = () => request.abort();
       signal.addEventListener("abort", cancel, { once:true });
       const timeout = setTimeout(() => request.abort(), 15000);
       try {
         if (signal.aborted) request.abort();
-        return await getJson(`/api/budget-candidates/progress?id=${encodeURIComponent(jobId)}`, { signal:request.signal });
+        const extra = needVerified ? "&include_verified=full" : "";
+        return await getJson(`/api/budget-candidates/progress?id=${encodeURIComponent(jobId)}&wait=1${extra}`, { signal:request.signal });
       } catch (error) {
         if (signal.aborted) throw error;
         if (request.signal.aborted) throw { error:"점수 계산 상태를 확인하지 못했어요. 잠시 후 다시 검색해 주세요." };
@@ -30941,20 +30958,72 @@
       }
     }
 
-    async function waitForCompletedBudgetCandidates(data, controller) {
+    function showVerifiedBudgetCandidates(data, controller) {
+      if (!data || data.verifiedResultReady !== true || data.candidateScoreDataReady !== false
+        || data.enrichmentPending !== true || data.initialStage || data.preliminaryResult
+        || data.resultLimited || data.error || controller.signal.aborted || budgetSearchController !== controller) return false;
+      const verified = row => row.priceIdentityVerified && row.latestDealDate && Number(row.latestDealPriceEok) > 0
+        && candidateHasVerifiedSelectedArea(row) && candidateWithinBudgetRange(row, data.budgetEok);
+      const candidates = (data.candidates || []).filter(verified);
+      if (!candidates.length) return false;
+      const list = {...data, verifiedPricesOnly:true, candidates, allCandidates:candidates,
+        policyExcludedCandidates:(data.policyExcludedCandidates || []).filter(verified)};
+      for (const row of budgetRowsForAnalysis(list)) row.budgetReportRequired = true;
+      clearTimeout(budgetLoadingTimer);
+      renderBudgetCandidates(list);
+      return true;
+    }
+
+    function finishVerifiedBudgetCandidates(data) {
+      // Keep the references held by the map, compare cart and open reports.
+      const previous = new Map(budgetRowsForAnalysis(currentBudgetData).map(row => [candidateIdentityKey(row), row]));
+      const merge = row => {
+        const live = previous.get(candidateIdentityKey(row));
+        return live ? Object.assign(live, row) : row;
+      };
+      for (const field of ["candidates", "allCandidates", "policyExcludedCandidates"]) {
+        if (Array.isArray(data[field])) data[field] = data[field].map(merge);
+      }
+      const open = budgetResultEl.querySelector("[data-candidate-detail-sheet]:not([hidden])");
+      const key = open?.closest("[data-candidate-key]")?.dataset.candidateKey;
+      const sorting = budgetResultEl.querySelector("[data-candidate-sort-sheet]:not([hidden])");
+      const filtering = budgetResultEl.querySelector("[data-candidate-filter-sheet]:not([hidden])");
+      renderBudgetCandidates(data, {preserveSelection:true, fundingToggle:true, openKey:key});
+      if (key) {
+        const card = budgetResultEl.querySelector(`.budget-candidate[data-candidate-key="${CSS.escape(key)}"]`);
+        const placeholder = card?.querySelector("[data-candidate-detail-sheet]");
+        if (placeholder) {
+          const title = open.querySelector(".candidate-detail-sheet-title");
+          if (title) title.id = placeholder.getAttribute("aria-labelledby");
+          open.setAttribute("aria-labelledby", placeholder.getAttribute("aria-labelledby"));
+          placeholder.replaceWith(open);
+          card.querySelector("[data-candidate-detail-open]")?.setAttribute("aria-expanded", "true");
+          syncCandidateDetailScrollLock();
+        }
+      }
+      if (sorting) setCandidateSortOpen(true);
+      if (filtering) setCandidateFilterOpen(true);
+    }
+
+    async function waitForCompletedBudgetCandidates(data, controller, onVerified) {
       if (!data.enrichmentPending) return data;
       const jobId = data.enrichmentJobId;
       if (!jobId) throw { error:"후보 분석 진행 상태를 확인하지 못했어요." };
       updateBudgetEnrichmentProgress(data.enrichmentStage, false, data);
 
+      let received = onVerified?.(data, controller) || false;
       for (let attempt = 0; attempt < 820; attempt += 1) {
-        await waitForBudgetPoll(attempt < 8 ? 200 : 750, controller.signal);
+        await waitForBudgetPoll(attempt < 8 ? 60 : 200, controller.signal);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
-        const next = await getBudgetProgress(jobId, controller.signal);
+        const next = await getBudgetProgress(jobId, controller.signal, !received);
         controller.signal.throwIfAborted();
         if (budgetSearchController !== controller) return null;
         if (!next.done || next.enrichmentPending) {
+          if (!received && next.verifiedResult) {
+            received = true;
+            onVerified?.(next.verifiedResult, controller);
+          }
           updateBudgetEnrichmentProgress(next.enrichmentStage || "transaction_fetch", false, next);
           continue;
         }
@@ -31036,7 +31105,7 @@
         const initialData = cachedData || await postFinanceJson("/api/budget-candidates", params, {
           signal:AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
-        const data = await waitForCompletedBudgetCandidates(initialData, controller);
+        const data = await waitForCompletedBudgetCandidates(initialData, controller, showVerifiedBudgetCandidates);
         controller.signal.throwIfAborted();
         if (!data || budgetSearchController !== controller) return;
         if (!budgetResultsReady(data)) {
@@ -31050,14 +31119,16 @@
         }
         // 이전 서버가 보내는 선조회 차트도 카드 준비에 사용하지 않는다.
         delete data.budgetCharts;
-        if (restoreMapAfterSearch) {
+        const upgrading = currentBudgetData?.verifiedPricesOnly === true;
+        if (restoreMapAfterSearch && !upgrading) {
           candidateMapOrigin = "budget";
           candidateViewMode = "map";
         }
         if (!cachedData) finalizeBudgetCandidateOrder(data);
         clearTimeout(budgetLoadingTimer);
         updateBudgetEnrichmentProgress("final_rank", true);
-        renderBudgetCandidates(data);
+        if (upgrading) finishVerifiedBudgetCandidates(data);
+        else renderBudgetCandidates(data);
         if (cacheKey) writeBudgetBrowserCache(cacheKey, data);
         void enrichOptionalBudgetLinks(currentBudgetData, AbortSignal.timeout(25000));
         trackEvent("budget_search_completed", {
@@ -31069,6 +31140,15 @@
         saveRefreshPageState();
       } catch (error) {
         if (budgetSearchController !== controller) return;
+        if (controller.signal.aborted && conditionStage !== "analysis") return;
+        if (currentBudgetData?.verifiedPricesOnly) {
+          currentBudgetData = null;
+          removeCandidateMapPortal();
+          resetCandidateMap();
+          document.body.classList.remove("candidate-map-open");
+          replaceBudgetResultHtml("");
+          setConditionStage("analysis", false);
+        }
         console.error("[budget-candidate-load]", error);
         trackEvent("budget_search_failed", {
           aborted:error?.name === "AbortError",
@@ -32058,7 +32138,6 @@
       }
       const candidateLoadMore = event.target.closest("[data-candidate-load-more]");
       if (candidateLoadMore && currentBudgetData) {
-        if (budgetSearchController) return;
         candidateVisibleCount += CANDIDATE_PAGE_SIZE;
         renderBudgetCandidates(currentBudgetData, { preserveSelection:true });
         return;
