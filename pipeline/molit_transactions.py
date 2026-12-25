@@ -67,9 +67,9 @@ _PRICE_BAND_MEMORY_CACHE = OrderedDict()
 _PRICE_BAND_MEMORY_CACHE_MAX = 2000
 _MONTH_MEMORY_CACHE = OrderedDict()
 _MONTH_MEMORY_CACHE_MAX = 2048
-_MONTH_ADDRESS_INDEX = OrderedDict()
-_MONTH_NAME_INDEX = OrderedDict()
 _MONTH_MEMORY_CACHE_LOCK = threading.Lock()
+_MONTH_READ_LOCKS = tuple(threading.Lock() for _ in range(64))
+_MONTH_INDEX_SHARDS = tuple((threading.Lock(), OrderedDict(), OrderedDict()) for _ in range(32))
 
 
 def _lru_store(cache, key, value, max_size):
@@ -217,6 +217,14 @@ def _read_cached_month(
     allow_stale=False,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
 ):
+    entry = _read_month_entry(lawd_cd, deal_ymd, transaction_kind)
+    if entry is None or (not allow_stale and time.time() - entry[0] > _month_cache_ttl(deal_ymd)):
+        return None
+    return entry[1]
+
+
+def _read_month_entry(lawd_cd, deal_ymd, transaction_kind):
+    """Keep the source timestamp so an older month is never promoted to fresh."""
     path = _cache_path(lawd_cd, deal_ymd, transaction_kind)
     if not path.exists():
         return None
@@ -242,9 +250,7 @@ def _read_cached_month(
     # 구 캐시는 첫 1,000건만 저장됐을 수 있어 완결 표식이 없으면 다시 받는다.
     if len(items) >= 1000 and payload.get("complete") is not True:
         return None
-    if not allow_stale and time.time() - fetched_at > _month_cache_ttl(deal_ymd):
-        return None
-    return items
+    return fetched_at, items
 
 
 def _write_cached_month(
@@ -297,23 +303,28 @@ def _read_cached_month_memory(
     lawd_cd,
     deal_ymd,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
+    *,
+    allow_stale=False,
 ):
-    """Read a fresh month cache and reuse it across cache-only lookups."""
+    """Parse a file generation once, including when comparisons accept older sales."""
     memory_key = _month_memory_key(transaction_kind, lawd_cd, deal_ymd)
     with _MONTH_MEMORY_CACHE_LOCK:
-        memory_cached = _MONTH_MEMORY_CACHE.get(memory_key)
-        if memory_cached and time.time() - memory_cached[0] <= _month_cache_ttl(deal_ymd):
-            return memory_cached[1]
-    cached = _read_cached_month(
-        lawd_cd,
-        deal_ymd,
-        allow_stale=shared_data.read_only(),
-        transaction_kind=transaction_kind,
-    )
-    if cached is not None:
-        with _MONTH_MEMORY_CACHE_LOCK:
-            _lru_store(_MONTH_MEMORY_CACHE, memory_key, (time.time(), cached), _MONTH_MEMORY_CACHE_MAX)
-    return cached
+        entry = _MONTH_MEMORY_CACHE.get(memory_key)
+    if entry is None:
+        # Separate from the external fetch lock, which can call us under a file lock.
+        with _MONTH_READ_LOCKS[hash(memory_key) % len(_MONTH_READ_LOCKS)]:
+            with _MONTH_MEMORY_CACHE_LOCK:
+                entry = _MONTH_MEMORY_CACHE.get(memory_key)
+            if entry is None:
+                entry = _read_month_entry(lawd_cd, deal_ymd, transaction_kind)
+                if entry is None:
+                    return None
+                if memory_key == _month_memory_key(transaction_kind, lawd_cd, deal_ymd):
+                    with _MONTH_MEMORY_CACHE_LOCK:
+                        _lru_store(_MONTH_MEMORY_CACHE, memory_key, entry, _MONTH_MEMORY_CACHE_MAX)
+    if allow_stale or time.time() - entry[0] <= _month_cache_ttl(deal_ymd) or shared_data.read_only():
+        return entry[1]
+    return None
 
 
 def _entity_cache_identity(entity):
@@ -681,28 +692,14 @@ def _fetch_month_singleflight(
     deal_ymd,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
 ):
-    if shared_data.read_only():
-        cached = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
-        if cached is not None:
-            return cached
-        raise shared_data.SharedDataError("공용 원본에 해당 지역·월의 실거래가 아직 없어요. 로컬에서 따로 수집하지 않아요.")
-    memory_key = _month_memory_key(transaction_kind, lawd_cd, deal_ymd)
-    with _MONTH_MEMORY_CACHE_LOCK:
-        memory_cached = _MONTH_MEMORY_CACHE.get(memory_key)
-        if memory_cached and time.time() - memory_cached[0] <= _month_cache_ttl(deal_ymd):
-            return memory_cached[1]
-    cached = _read_cached_month(
-        lawd_cd,
-        deal_ymd,
-        transaction_kind=transaction_kind,
-    )
+    cached = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
     if cached is not None:
-        with _MONTH_MEMORY_CACHE_LOCK:
-            _lru_store(_MONTH_MEMORY_CACHE, memory_key, (time.time(), cached), _MONTH_MEMORY_CACHE_MAX)
         return cached
+    if shared_data.read_only():
+        raise shared_data.SharedDataError("공용 원본에 해당 지역·월의 실거래가 아직 없어요. 로컬에서 따로 수집하지 않아요.")
     # 국토부 API의 순간 지연 때문에 이미 확보한 실거래 데이터까지 버리지 않는다.
     # 새 요청이 실패하거나 회로가 잠시 열린 경우에만 이 만료 캐시를 사용한다.
-    stale_cached = _read_cached_month(
+    stale_cached = _read_cached_month_memory(
         lawd_cd,
         deal_ymd,
         allow_stale=True,
@@ -754,8 +751,9 @@ def _fetch_month_singleflight(
         transaction_kind=transaction_kind,
     )
     _mark_success(transaction_kind)
+    memory_key = _month_memory_key(transaction_kind, lawd_cd, deal_ymd)
     with _MONTH_MEMORY_CACHE_LOCK:
-        _lru_store(_MONTH_MEMORY_CACHE, _month_memory_key(transaction_kind, lawd_cd, deal_ymd), (time.time(), items), _MONTH_MEMORY_CACHE_MAX)
+        _lru_store(_MONTH_MEMORY_CACHE, memory_key, (time.time(), items), _MONTH_MEMORY_CACHE_MAX)
     return items
 
 
@@ -773,18 +771,17 @@ def prefetch_months(
     pending = []
     seen = set()
     now = time.time()
-    with _MONTH_MEMORY_CACHE_LOCK:
-        for lawd_cd, deal_ymd in pairs:
-            key = (str(lawd_cd), str(deal_ymd))
-            if not key[0] or not key[1] or key in seen:
-                continue
-            seen.add(key)
-            # 이미 메모리에 신선한 월 데이터가 있으면 스레드 풀을 거치지 않는다.
-            # 반복 검색에서 풀 생성·종료 비용이 계산 시간의 큰 몸을 차지했다.
-            memory_cached = _MONTH_MEMORY_CACHE.get(_month_memory_key(transaction_kind, key[0], key[1]))
-            if memory_cached and now - memory_cached[0] <= _month_cache_ttl(key[1]):
-                continue
-            pending.append(key)
+    for lawd_cd, deal_ymd in pairs:
+        key = (str(lawd_cd), str(deal_ymd))
+        if not key[0] or not key[1] or key in seen:
+            continue
+        seen.add(key)
+        memory_key = _month_memory_key(transaction_kind, *key)
+        with _MONTH_MEMORY_CACHE_LOCK:
+            memory_cached = _MONTH_MEMORY_CACHE.get(memory_key)
+        if memory_cached and (now - memory_cached[0] <= _month_cache_ttl(key[1]) or shared_data.read_only()):
+            continue
+        pending.append(key)
     if not pending or not enabled(transaction_kind):
         return 0
     workers = max(1, min(max_workers or config.MOLIT_PREFETCH_MAX_WORKERS, len(pending)))
@@ -808,29 +805,35 @@ def prefetch_months(
     return done
 
 
+def _month_index(items, *, by_name=False):
+    # Keep a strong reference to each list, so its id cannot be reused while
+    # indexed. Searches spanning a file replacement can use both generations.
+    key = id(items)
+    lock, addresses, names = _MONTH_INDEX_SHARDS[(key >> 6) % len(_MONTH_INDEX_SHARDS)]
+    cache = names if by_name else addresses
+    with lock:
+        cached = cache.get(key)
+        if cached is not None:
+            cache.move_to_end(key)
+            return cached[1]
+        index = {}
+        for item in items:
+            if by_name:
+                value = compact(item.get("apartment"))
+            else:
+                value = (_legal_dong_leaf(item.get("legalDong")), apartment_identity.parcel_key(item.get("jibun")))
+            index.setdefault(value, []).append(item)
+        _lru_store(cache, key, (items, index), _MONTH_MEMORY_CACHE_MAX // len(_MONTH_INDEX_SHARDS))
+        return index
+
+
 def _items_for_source_row(lawd_cd, deal_ymd, items, row, dong_only=False):
     """Narrow a district-month payload by parcel before matching names.
 
     dong_only=True면 지번 좁히기를 건너뛴다. 'N단지' 조회처럼 마스터 지번
     표기가 틀려도 이름의 단지 번호로 정확히 귀속할 수 있는 경우에 쓴다.
     """
-    transaction_kind = (
-        str(items[0].get("transactionKind") or TRANSACTION_KIND_APARTMENT)
-        if items
-        else TRANSACTION_KIND_APARTMENT
-    )
-    memory_key = (transaction_kind, str(lawd_cd), str(deal_ymd))
-    with _MONTH_MEMORY_CACHE_LOCK:
-        cached_index = _MONTH_ADDRESS_INDEX.get(memory_key)
-        if cached_index is None or cached_index[0] is not items:
-            address_index = {}
-            for item in items:
-                key = (_legal_dong_leaf(item.get("legalDong")), apartment_identity.parcel_key(item.get("jibun")))
-                address_index.setdefault(key, []).append(item)
-            _lru_store(_MONTH_ADDRESS_INDEX, memory_key, (items, address_index), _MONTH_MEMORY_CACHE_MAX)
-        else:
-            _MONTH_ADDRESS_INDEX.move_to_end(memory_key)
-            address_index = cached_index[1]
+    address_index = _month_index(items)
     dong = _legal_dong_leaf(_source_legal_dong(row))
     jibun = apartment_identity.parcel_key(_source_jibun(row))
     if dong and jibun and not dong_only:
@@ -852,22 +855,7 @@ def _relocated_candidates(lawd_cd, deal_ymd, items, row, name):
 
 
 def _items_for_exact_names(lawd_cd, deal_ymd, items, names):
-    transaction_kind = (
-        str(items[0].get("transactionKind") or TRANSACTION_KIND_APARTMENT)
-        if items
-        else TRANSACTION_KIND_APARTMENT
-    )
-    memory_key = (transaction_kind, str(lawd_cd), str(deal_ymd))
-    with _MONTH_MEMORY_CACHE_LOCK:
-        cached_index = _MONTH_NAME_INDEX.get(memory_key)
-        if cached_index is None or cached_index[0] is not items:
-            name_index = {}
-            for item in items:
-                name_index.setdefault(compact(item.get("apartment")), []).append(item)
-            _lru_store(_MONTH_NAME_INDEX, memory_key, (items, name_index), _MONTH_MEMORY_CACHE_MAX)
-        else:
-            _MONTH_NAME_INDEX.move_to_end(memory_key)
-            name_index = cached_index[1]
+    name_index = _month_index(items, by_name=True)
     keys = {compact(value) for value in names if compact(value)}
     return [
         item
@@ -2127,8 +2115,9 @@ def transactions_for_apartment_cached(
                 if key not in source_months:
                     items = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
                     if items is None and allow_stale:
-                        items = _read_cached_month(lawd_cd, deal_ymd, allow_stale=True,
-                                                   transaction_kind=transaction_kind)
+                        items = _read_cached_month_memory(
+                            lawd_cd, deal_ymd, transaction_kind=transaction_kind, allow_stale=True,
+                        )
                     source_months[key] = items
                 items = source_months[key]
                 if items is not None:

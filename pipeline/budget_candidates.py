@@ -6,6 +6,9 @@ import difflib
 import os
 import re
 import threading
+import weakref
+from collections import OrderedDict
+from contextlib import nullcontext
 
 import config
 import apartment_identity
@@ -2535,33 +2538,70 @@ def _attach_policy_impacts(rows, policy_profile):
         )
 
 
-_COMPARISONS = {}
+_COMPARISONS = OrderedDict()
 _COMPARISON_LOCK = threading.Lock()
+_COMPARISON_FLIGHTS = weakref.WeakValueDictionary()
+_COMPARISON_STATS = {"comparisonHits": 0, "comparisonPrewarmed": 0, "comparisonPrewarmHits": 0}
 
 
-def attach_price_comparison(row, entity, area_label):
-    """Use the same price-independent comparison for a list, a peer and a report."""
+def comparison_stats():
+    with _COMPARISON_LOCK:
+        return dict(_COMPARISON_STATS)
+
+
+def comparison_revision():
+    return (shared_data.market_revision(), datetime.date.today(),
+            molit_transactions.catalogue_revision(), kakao_station_distances.cache_revision())
+
+
+def _comparison_key(entity, area_label):
     scope = molit_transactions.area_scope(area_label)
+    if not scope or not entity.get("apartmentId") or shared_data.mode() == "isolated":
+        return None
+    return (comparison_revision(), entity["apartmentId"], entity.get("district"),
+            entity.get("legalDong"), entity.get("jibun"), entity.get("approvedAt"),
+            entity.get("households"), entity.get("latitude"), entity.get("longitude"),
+            scope["minSqm"], scope["maxSqm"], scope["upperInclusive"])
+
+
+def attach_price_comparison(row, entity, area_label, *, prewarm=False):
+    """Share only public price evidence, even when different budgets overlap."""
     entity = entity or {}
-    key = None
-    if scope and entity.get("apartmentId") and shared_data.mode() != "isolated":
-        key = (shared_data.data_revision(), datetime.date.today(), entity["apartmentId"],
-               entity.get("legalDong"), entity.get("jibun"), entity.get("approvedAt"),
-               entity.get("households"), scope["minSqm"], scope["maxSqm"], scope["upperInclusive"])
-        with _COMPARISON_LOCK:
-            if key in _COMPARISONS:
-                row["priceComparison"] = copy.deepcopy(_COMPARISONS[key])
+    key = _comparison_key(entity, area_label)
+    if key is None and prewarm:
+        return
+    # One builder per apartment/area/version. Never serialize unrelated comparisons.
+    with _COMPARISON_LOCK:
+        flight = _COMPARISON_FLIGHTS.setdefault(key, threading.Lock()) if key else nullcontext()
+    with flight:
+        if key:
+            with _COMPARISON_LOCK:
+                cached = _COMPARISONS.get(key)
+                if cached is not None:
+                    _COMPARISONS.move_to_end(key)
+                    if not prewarm:
+                        _COMPARISON_STATS["comparisonHits"] += 1
+                        if cached[1]:
+                            _COMPARISON_STATS["comparisonPrewarmHits"] += 1
+            if cached is not None:
+                if prewarm:
+                    return
+                row["priceComparison"] = copy.deepcopy(cached[0])
+                row["priceComparison"]["areaLabel"] = str(area_label).strip()
                 return
-    try:
-        comparison = report_price_comparison.compare(row, entity, [], area_label)
-    except Exception:
-        comparison = {"status": "error", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
-    row["priceComparison"] = comparison
-    if key and comparison.get("status") == "ready" and key[0] == shared_data.data_revision():
-        with _COMPARISON_LOCK:
-            if len(_COMPARISONS) >= 1024:
-                _COMPARISONS.pop(next(iter(_COMPARISONS)))
-            _COMPARISONS[key] = copy.deepcopy(comparison)
+        try:
+            comparison = report_price_comparison.compare(row, entity, [], area_label, cached_only=prewarm)
+        except Exception:
+            comparison = {"status": "error", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
+        row["priceComparison"] = comparison
+        if key and comparison.get("status") == "ready" and key[0] == comparison_revision():
+            snapshot = copy.deepcopy(comparison)
+            with _COMPARISON_LOCK:
+                _COMPARISONS[key] = snapshot, prewarm
+                if prewarm:
+                    _COMPARISON_STATS["comparisonPrewarmed"] += 1
+                while len(_COMPARISONS) > 1024:
+                    _COMPARISONS.popitem(last=False)
 
 
 def ensure_selected_station(entity):

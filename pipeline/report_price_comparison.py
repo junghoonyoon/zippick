@@ -491,16 +491,16 @@ def _reference_comparison(entity, area_label, today, reason, criteria):
     }
 
 
-def compare(row, entity, peers, area_label, today=None):
+def compare(row, entity, peers, area_label, today=None, *, cached_only=False):
     """Read each district-month once, scoped to one comparison and its fallback tiers."""
     token = _COMPARISON_MONTHS.set({})
     try:
-        return _compare(row, entity, peers, area_label, today)
+        return _compare(row, entity, peers, area_label, today, cached_only)
     finally:
         _COMPARISON_MONTHS.reset(token)
 
 
-def _compare(row, entity, peers, area_label, today=None):
+def _compare(row, entity, peers, area_label, today=None, cached_only=False):
     """비교 단지와의 가격 차이가 평소보다 벌어졌는지 좁혀졌는지로 판정한다.
 
     평소 차이를 계산할 단지가 부족하면 지금 가격만 비교하고 method를 simple로 표시한다.
@@ -596,7 +596,10 @@ def _compare(row, entity, peers, area_label, today=None):
             _, usual, current, delta = _gap_summary(own, reference_gaps, today, months)
             usual_reference = {"usualGapPct": usual, "currentGapPct": current, "shiftPp": delta,
                                "peerCount": len(reference_gaps)}
-    own_coordinates = _resolve_report_coordinates(entity)
+    # Background work must neither geocode externally nor cache incomplete distances.
+    if cached_only and any(peer["distanceMeters"] is None for peer in peer_rows):
+        return {"status": "deferred", "reasonCode": "coordinates_required"}
+    own_coordinates = None if cached_only else _resolve_report_coordinates(entity)
     for peer in peer_rows:
         peer_entity = peer.pop("_entity")
         peer.pop('_areaAdjusted', None)

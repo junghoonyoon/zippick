@@ -1112,8 +1112,12 @@ def _load_budget_payload(cache_key, candidate_arguments):
             ).isoformat()
             return payload
 
-        payload = budget_candidates.budget_candidates(**candidate_arguments)
-        _repair_budget_signals(payload)
+        with budget_report_cache.interactive_search():
+            payload = budget_candidates.budget_candidates(**candidate_arguments)
+            _repair_budget_signals(payload)
+        if config.BUDGET_PREWARM_ENABLED and not payload.get("error"):
+            budget_report_cache.remember(row for row in _budget_payload_rows(payload)
+                                         if row.get("priceIdentityVerified"))
         with BUDGET_CACHE_LOCK:
             saved_at = _write_budget_cache(cache_key, payload)
         payload["cacheHit"] = False

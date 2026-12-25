@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 from collections import Counter, OrderedDict
+from contextlib import contextmanager
 from itertools import zip_longest
 
 import apartment_identity
@@ -22,6 +23,7 @@ _REPORTS = OrderedDict()
 _HINTS = OrderedDict()
 _STATE = {"ready": 0, "warming": False}
 _BUSY_UNTIL = 0.
+_ACTIVE_SEARCHES = 0
 _RECENT = OrderedDict()
 
 
@@ -30,6 +32,24 @@ def prefer_interactive(seconds=4):
     global _BUSY_UNTIL
     with _LOCK:
         _BUSY_UNTIL = max(_BUSY_UNTIL, time.monotonic() + seconds)
+
+
+@contextmanager
+def interactive_search():
+    """Keep warming paused throughout a search, including long scoring steps."""
+    global _ACTIVE_SEARCHES
+    with _LOCK:
+        _ACTIVE_SEARCHES += 1
+    try:
+        yield
+    finally:
+        with _LOCK:
+            _ACTIVE_SEARCHES -= 1
+
+
+def _wait_for_idle():
+    while _ACTIVE_SEARCHES or _BUSY_UNTIL > time.monotonic():
+        time.sleep(.4)
 
 
 def _trade_key(row):
@@ -85,8 +105,9 @@ def revision():
 
 
 def state():
+    stats = budget_candidates.comparison_stats()
     with _LOCK:
-        return {**_STATE, "total": len(_HINTS)}
+        return {**_STATE, "total": len(_HINTS), **stats}
 
 
 def _warm(key, version, build, leader, extras):
@@ -138,7 +159,9 @@ def _recent_areas(directory):
             if stat.st_size > 16_000_000:
                 continue
             payload = json.loads(path.read_text(encoding="utf-8")).get("payload") or {}
-            rows = (payload.get("candidates") or []) + (payload.get("policyExcludedCandidates") or [])
+            rows = payload.get("allCandidates") or (
+                (payload.get("candidates") or []) + (payload.get("policyExcludedCandidates") or [])
+            )
             group = [key_for(row) for row in rows[:LIMIT] if row.get("apartmentId")]
             if group and group not in groups:
                 groups.append(group)
@@ -158,8 +181,7 @@ def _active_areas(entries, limit):
             frequency[code, trade["apartment"], trade["legalDong"], trade["jibun"], area] += 1
     found = []
     for (code, name, dong, jibun, area), _ in frequency.most_common(limit * 4):
-        while _BUSY_UNTIL > time.monotonic():
-            time.sleep(.4)
+        _wait_for_idle()
         entities = [e for e in budget_candidates._find_entities(name, legal_dong=dong, jibun=jibun)
                     if e.get("apartmentId") and not e.get("aggregate") and
                     code in molit_transactions.related_lawd_codes(molit_transactions._row_lawd_cd(e))]
@@ -178,12 +200,35 @@ def _active_areas(entries, limit):
     return found
 
 
+def _warm_comparisons(keys):
+    """Prepare exact public areas before the much more expensive full reports."""
+    version = budget_candidates.comparison_revision()
+    for key in keys:
+        _wait_for_idle()
+        if version != budget_candidates.comparison_revision():
+            break
+        try:
+            row = dict(zip(_FIELDS, key))
+            entity = budget_candidates._price_lookup_entity(row)
+            if entity and str(entity.get("apartmentId")) == key[2]:
+                budget_candidates.attach_price_comparison(row, entity, key[-1], prewarm=True)
+        except Exception:
+            LOG.exception("Cannot prepare comparison for %s", key[2])
+
+
 def warm_loop(directory, build, leader, extras):
     # Recover only public catalog lookups. No previous budget response is served.
     try:
         remember(dict(zip(_FIELDS, key)) for key in reversed(_recent_areas(directory)))
     except OSError:
         LOG.warning("Recent catalog entries changed during startup")
+    # Recent searches have exact decimal areas. Prioritize them over catalog guesses.
+    with _LOCK:
+        recent = list(reversed(_HINTS))
+    try:
+        _warm_comparisons(recent)
+    except Exception:
+        LOG.exception("Cannot prepare recent comparisons")
     # Build the shared geometry tree even if the first query interrupts prewarming.
     try:
         import living_area_metro
@@ -193,8 +238,7 @@ def warm_loop(directory, build, leader, extras):
     indexed = None
     while True:
         try:
-            while _BUSY_UNTIL > time.monotonic():
-                time.sleep(.4)
+            _wait_for_idle()
             version = revision()
             entries, _, _ = molit_transactions.sale_price_index()
             if indexed != version:
@@ -215,9 +259,9 @@ def warm_loop(directory, build, leader, extras):
                 keys = list(reversed(_HINTS))
                 _STATE.update(warming=True)
             started = time.monotonic()
+            _warm_comparisons(keys)
             for key in keys:
-                while _BUSY_UNTIL > time.monotonic():
-                    time.sleep(.4)
+                _wait_for_idle()
                 if version[:2] != (datetime.date.today(), shared_data.market_revision()):
                     break
                 try:
