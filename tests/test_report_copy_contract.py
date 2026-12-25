@@ -156,7 +156,7 @@ assert.doesNotMatch(flat,/가격과 거래가 크게 변하지/);
 
 
 def test_funding_is_scenario_specific_and_missing_is_not_bad():
-    run(['zpNum','zippickFundingHtml'],r'''
+    run(['zpNum','policyMoney','policyMoneyExact','readableGapMoney','policyImpactHtml','zippickFundingHtml'],r'''
 const esc=String,transactionMoney=v=>`${v}억`,zpPct=v=>`${v}%`,zippickJeonsePeerStat=i=>i.peer;
 for (const band of ['high','similar','low']) {
  const item={latestDealPriceEok:9,jeonseSalePriceBasisEok:10,latestJeonseDepositEok:4,jeonseRatioPct:40,
@@ -166,7 +166,7 @@ for (const band of ['high','similar','low']) {
  assert.doesNotMatch(heading,/5억/);
  assert.match(output,/내 돈 <b>5억<\/b>이 필요해요.*세금·중개비는 별도/);
  assert.doesNotMatch(heading,/자금 조건은 좋아요|자금 조건은 아쉬워요/);
- assert.match(output,/직접 들어가 산다면.*6억/);
+ assert.match(output,/예상 매수가 9억에 사면[\s\S]*내 돈 6억 필요/);
 }
 assert.match(zippickFundingHtml({}),/계산할 수 없어요.*전세금 자료가 없어요/);
 assert.doesNotMatch(zippickFundingHtml({jeonseRatioPct:40}),/<h5>[^<]*(좋아요|아쉬워요)/);

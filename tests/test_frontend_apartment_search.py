@@ -67,35 +67,33 @@ class FrontendApartmentSearchTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for report copy behavior checks")
     def test_funding_report_shows_two_clear_cash_scenarios_without_repeating_the_gap(self):
-        html = APP_HTML.read_text(encoding="utf-8")
-        body = html.split("    function zippickFundingHtml(item) {", 1)[1].split(
-            "    // ── 하락장 환금성", 1,
-        )[0]
-        script = f"""
-          const zpNum = value => value === null || value === undefined || value === '' ? NaN : Number(value);
-          const zpPct = (value, digits=1) => `${{Number(value).toFixed(digits).replace(/\\.0$/, '')}}%`;
-          const transactionMoney = value => ({{8.85:'8억 8,500만원',3.8:'3억 8,000만원',
-            5.05:'5억 500만원',4.27:'4억 2,700만원',8.6:'8억 6,000만원',4.8:'4억 8,000만원',
-            4.11:'4억 1,100만원'}})[Math.round(Number(value) * 100) / 100] || `${{value}}억원`;
-          const esc = value => String(value);
-          const zippickJeonsePeerStat = () => ({{total:70,median:54,band:'low'}});
-          function zippickFundingHtml(item) {{{body}
-          const rendered = zippickFundingHtml({{jeonseRatioPct:42.9,jeonseSalePriceBasisEok:8.85,
-            latestJeonseDepositEok:3.8,policyImpact:{{requiredCashEok:4.27}}}});
-          // 최근 실거래가가 있으면 전세 차이와 필요한 내 돈을 같은 가격으로 계산한다.
-          const aligned = zippickFundingHtml({{jeonseRatioPct:42.9,jeonseSalePriceBasisEok:8.85,
-            latestDealPriceEok:8.6,latestJeonseDepositEok:3.8,
-            policyImpact:{{requiredCashEok:4.27,cashScenarios:[{{priceEok:8.6,requiredCashEok:4.11}},{{priceEok:8.9,requiredCashEok:4.27}}]}}}});
-          console.log(JSON.stringify({{rendered, aligned}}));
-        """
-        result = subprocess.run(["node"], input=script, text=True, capture_output=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        output = json.loads(result.stdout)
+        output = json.loads(self.run_ui_functions([
+            "zpNum", "zpPct", "transactionMoney", "policyMoney", "policyMoneyExact",
+            "readableGapMoney", "policyImpactHtml", "zippickFundingHtml",
+        ], """
+          const esc = String;
+          const zippickJeonsePeerStat = () => ({total:70,median:54,band:'low'});
+          const item = {jeonseRatioPct:42.9,jeonseSalePriceBasisEok:8.85,latestJeonseDepositEok:3.8};
+          const rendered = zippickFundingHtml({...item,policyImpact:{requiredCashEok:4.27}});
+          const policyImpact = {requiredCashEok:4.27,cashGapEok:-.07,cashScenarios:[
+            {type:'latest_deal',priceEok:8.6,requiredCashEok:4.11,cashGapEok:.09},
+            {type:'recent3_average',priceEok:8.9,requiredCashEok:4.27,cashGapEok:-.07}
+          ]};
+          const aligned = zippickFundingHtml({...item,latestDealPriceEok:8.6,policyImpact});
+          const withoutJeonse = zippickFundingHtml({policyImpact});
+          console.log(JSON.stringify({rendered, aligned, withoutJeonse}));
+        """))
         rendered = output["rendered"]
         aligned = output["aligned"]
         self.assertIn("전세를 끼고 사려면 내 돈 <b>4억 8,000만원</b>이 필요해요", aligned)
-        self.assertIn("최근 실거래가 8억 6,000만원 기준으로 대출을 빼고 내 돈 <b>4억 1,100만원</b>", aligned)
-        self.assertNotIn("4억 2,700만원", aligned)
+        for report in (aligned, output["withoutJeonse"]):
+            latest, average = report.split("3개월 평균가 8.9억에 사면")
+            self.assertIn("최근 실거래가 8.6억에 사면", latest)
+            self.assertIn("내 돈 4억 1,100만원 필요", latest)
+            self.assertIn("900만원 남아요", latest)
+            self.assertIn("내 돈 4억 2,700만원 필요", average)
+            self.assertIn("700만원 부족해요", average)
+            self.assertNotIn("4억 2,700만원", latest)
         self.assertIn("전세를 끼고 사려면 내 돈 <b>5억 500만원</b>이 필요해요", rendered)
         self.assertIn("다른 후보보다 전세금에 비해 매매가가 비싼 편이에요.", rendered)
         self.assertLess(rendered.index("다른 후보보다 전세금에 비해 매매가가 비싼 편이에요."), rendered.index('class="zpr-fund"'))
@@ -103,7 +101,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertEqual(rendered.count('class="zpr-insight"'), 3)
         self.assertEqual(rendered.count("5억 500만원"), 1)
         self.assertIn("예상 시세 8억 8,500만원에서 같은 면적의 전세금을 뺀 금액이에요", rendered)
-        self.assertIn("직접 들어가 산다면, 대출을 빼고 내 돈 <b>4억 2,700만원</b>", rendered)
+        self.assertIn("내 돈 4억 2,700만원 필요", rendered)
         self.assertNotIn("비어 있습니다", rendered)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for report copy behavior checks")
@@ -3074,16 +3072,27 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         self.assertNotIn('data-asking-price-form', html)
         self.assertNotIn('getJson("/api/asking-price-financing"', html)
-        self.run_ui_functions(["policyImpactHtml"], """
+        self.run_ui_functions(["zpNum", "policyMoney", "policyMoneyExact", "readableGapMoney", "policyImpactHtml"], """
           const assert = require('node:assert/strict'); const esc = String;
-          const policyMoney = value => value.toFixed(1)+'억'; const readableGapMoney = policyMoney;
           assert.equal(policyImpactHtml(null),'');
-          const enough=policyImpactHtml({cashScenarios:[{requiredCashEok:3,cashGapEok:1},{requiredCashEok:4,cashGapEok:0}]});
-          assert.ok(enough.includes('3.0억~4.0억') && enough.includes('예산 범위 내'));
-          const short=policyImpactHtml({requiredCashEok:4,cashGapEok:-.5});
-          assert.ok(short.includes('추가 자금 0.5억 필요') && short.includes('is-risk'));
-          const unknown=policyImpactHtml({});
-          assert.ok(unknown.includes('확인 중') && !unknown.includes('예산 범위 내'));
+          const latest={type:'latest_deal',priceEok:10,requiredCashEok:5.47,cashGapEok:.53};
+          const average={type:'recent3_average',priceEok:10.88,requiredCashEok:6.39,cashGapEok:-.39};
+          const impact={cashScenarios:[latest,average],cashGapEok:-.39,requiredCashEok:6.39};
+          const card=policyImpactHtml(impact);
+          assert.match(card,/최근 실거래가 기준[^~]*is-ok[^~]*5,300만원 여유[^~]*3개월 평균가 기준[^~]*is-risk[^~]*3,900만원 부족/);
+          assert.doesNotMatch(card,/5.47|6.39|내 돈 5억|~/);
+          const detail=policyImpactHtml(impact,true);
+          assert.match(detail,/최근 실거래가 10억에 사면[^~]*내 돈 5억 4,700만원 필요[^~]*5,300만원 남아요/);
+          assert.match(detail,/3개월 평균가 10.88억에 사면[^~]*내 돈 6억 3,900만원 필요[^~]*3,900만원 부족해요/);
+          const single=policyImpactHtml({cashScenarios:[{...average,cashGapEok:0}]});
+          assert.match(single,/3개월 평균가 기준[^~]*차액 없음/);
+          assert.doesNotMatch(single,/최근 실거래가|여유|부족/);
+          assert.match(policyImpactHtml({requiredCashEok:4,cashGapEok:-.5}),/5,000만원 부족/);
+          for (const cashGapEok of [null,undefined,""]) {
+            const missing=policyImpactHtml({...impact,cashScenarios:[{...latest,cashGapEok}]});
+            assert.match(missing,/차액 계산 불가/);
+            assert.doesNotMatch(missing,/여유|부족|차액 없음/);
+          }
         """)
 
     def test_direct_apartment_search_omits_manual_asking_price_check(self):

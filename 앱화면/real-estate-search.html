@@ -2757,6 +2757,16 @@
       margin-top:13px; border:0; border-top:1px solid #edf0f4; border-radius:0; padding:12px 0 0;
       background:transparent;
     }
+    .cash-balance-list { display:grid; gap:8px; min-width:0; word-break:keep-all; overflow-wrap:anywhere }
+    .cash-balance-row { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 8px; color:#4e5968; font-size:15px; line-height:1.5; font-weight:600 }
+    .cash-balance-result { font-size:16px; font-weight:850; font-variant-numeric:tabular-nums }
+    .cash-balance-result.is-ok { color:#147a55 }
+    .cash-balance-result.is-risk { color:#a55404 }
+    .cash-balance-result.is-wait { color:#596273; font-size:14px }
+    .cash-balance-live { display:grid; gap:10px; font-size:16px }
+    .cash-balance-detail { gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)) }
+    .cash-balance-detail .cash-balance-row { display:grid; justify-content:stretch; gap:4px; background:#f7f9fb; border-radius:12px; padding:14px; break-inside:avoid }
+    .cash-balance-detail .cash-balance-price { color:#191f28; font-size:16px; font-weight:800 }
     .policy-impact-head { display:flex; align-items:center; justify-content:space-between; gap:10px }
     .policy-impact-title { color:#344054; font-size:13px; font-weight:900 }
     .policy-impact-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px }
@@ -13194,6 +13204,9 @@
       }
       const priceSummaryEl = card?.querySelector("[data-price-summary]");
       if (priceSummaryEl) priceSummaryEl.innerHTML = candidatePriceComparisonContentHtml(item);
+      const balance = card?.querySelector(":scope > .cash-balance-list");
+      if (balance) balance.outerHTML = policyImpactHtml(item.policyImpact);
+      else if (item.policyImpact) verdict?.insertAdjacentHTML("beforebegin", policyImpactHtml(item.policyImpact));
       const detailTriggerLabel = card?.querySelector("[data-candidate-signal-label]");
       if (detailTriggerLabel) detailTriggerLabel.textContent = "리포트 보기";
       const sparklineEl = card?.querySelector("[data-sparkline]");
@@ -15935,7 +15948,7 @@
           <div class="budget-side">
             ${candidatePriceComparisonHtml(item)}
           </div>
-          ${policyImpactHtml(item.policyImpact, item, currentBudgetData?.budgetEok)}
+          ${policyImpactHtml(item.policyImpact)}
           <div class="candidate-verdict">${candidateVerdictHtml(item)}</div>
         </div>
         <div class="candidate-map-sheet-actions">
@@ -18160,48 +18173,37 @@
       }
     }
 
-    function policyImpactHtml(impact, item = null) {
+    function policyImpactHtml(impact, detail = false) {
       if (!impact) return "";
-      const scenarios = Array.isArray(impact.cashScenarios) ? impact.cashScenarios : [];
-      const requiredCashValues = scenarios
-        .map(scenario => Number(scenario.requiredCashEok))
-        .filter(value => Number.isFinite(value) && value > 0);
-      const fallbackRequiredCash = Number(impact.requiredCashEok);
-      if (!requiredCashValues.length && Number.isFinite(fallbackRequiredCash) && fallbackRequiredCash > 0) {
-        requiredCashValues.push(fallbackRequiredCash);
-      }
-      const cashGapValues = scenarios
-        .map(scenario => Number(scenario.cashGapEok))
-        .filter(value => Number.isFinite(value));
-      const fallbackCashGap = Number(impact.cashGapEok);
-      if (!cashGapValues.length && Number.isFinite(fallbackCashGap)) cashGapValues.push(fallbackCashGap);
-      const requiredMin = requiredCashValues.length ? Math.min(...requiredCashValues) : null;
-      const requiredMax = requiredCashValues.length ? Math.max(...requiredCashValues) : null;
-      const maxShortage = cashGapValues.length
-        ? Math.max(0, ...cashGapValues.map(value => value < 0 ? Math.abs(value) : 0))
-        : null;
-      const requiredAmountText = requiredMin === null
-        ? "확인 중"
-        : requiredMax !== null && Math.abs(requiredMax - requiredMin) >= .05
-          ? `${policyMoney(requiredMin)}~${policyMoney(requiredMax)}`
-          : policyMoney(requiredMin);
-      const statusText = maxShortage === null
-        ? "부족한 돈 확인 중"
-        : maxShortage > 0
-          ? `추가 자금 ${readableGapMoney(maxShortage)} 필요`
-          : "예산 범위 내";
-      const toneClass = maxShortage === null ? "is-wait" : maxShortage > 0 ? "is-risk" : "is-ok";
-      const iconText = maxShortage === null ? "…" : maxShortage > 0 ? "!" : "✓";
-      return `<section class="policy-impact" aria-label="필요 자기자금">
-        <div class="policy-impact-grid policy-cash-grid">
-          <div class="policy-metric policy-cash-summary candidate-compact-row">
-            <span class="candidate-compact-icon ${esc(toneClass)}" aria-hidden="true">${esc(iconText)}</span>
-            <span class="candidate-compact-main">
-              예상 자기자금 <strong>${esc(requiredAmountText)}</strong> · ${esc(statusText)}
-            </span>
-          </div>
-        </div>
-      </section>`;
+      const scenarios = Array.isArray(impact.cashScenarios) ? impact.cashScenarios.filter(Boolean) : [];
+      // 한 줄에 같은 매수가의 집값·필요 현금·차액만 쓴다. 전체 차액은 두 가격 중 더 부족한 쪽이다.
+      const rows = scenarios.length ? scenarios : [impact];
+      const content = rows.map(row => {
+        const basis = row.type === "latest_deal" ? "최근 실거래가"
+          : row.type === "recent3_average" ? "3개월 평균가" : "예상 매수가";
+        const price = zpNum(row.priceEok);
+        const required = zpNum(row.requiredCashEok);
+        const gap = zpNum(row.cashGapEok);
+        const known = Number.isFinite(gap);
+        const tone = !known ? "is-wait" : gap < 0 ? "is-risk" : "is-ok";
+        const amount = known ? readableGapMoney(Math.abs(gap)) : "";
+        const result = !known ? "차액 계산 불가"
+          : gap === 0 ? (detail ? "내 돈과 딱 맞아요" : "차액 없음")
+          : gap < 0 ? amount + (detail ? " 부족해요" : " 부족")
+          : amount + (detail ? " 남아요" : " 여유");
+        const title = detail && price > 0 ? `${basis} ${policyMoney(price)}에 사면` : `${basis} 기준`;
+        return `<div class="cash-balance-row">
+          <span class="cash-balance-price">${esc(title)}</span>
+          ${detail ? `<span>${required >= 0 ? `내 돈 ${esc(policyMoneyExact(required))} 필요` : "필요한 내 돈 계산 불가"}</span>` : ""}
+          <strong class="cash-balance-result ${tone}">${esc(result)}</strong>
+        </div>`;
+      }).join("");
+      if (detail) return `<div class="cash-balance-live">
+          <strong>직접 입주할 때</strong>
+          <div class="cash-balance-list cash-balance-detail">${content}</div>
+          <p class="zpr-insight">집값에 매수 비용을 더하고 예상 대출금을 뺐어요. 실제 대출금은 은행 심사에 따라 달라져요.</p>
+        </div>`;
+      return `<section class="policy-impact cash-balance-list" aria-label="내 돈과 필요한 금액의 차이">${content}</section>`;
     }
 
     function syncCoBorrowerFields() {
@@ -25254,7 +25256,14 @@
       const hasRatio = Number.isFinite(ratio) && ratio > 0;
       const hasSale = Number.isFinite(sale) && sale > 0;
       const hasJeonse = Number.isFinite(jeonse) && jeonse > 0;
-      if (!hasRatio && !hasJeonse) return `<section class="zpr-section" aria-label="자금 조건"><span class="zpr-kicker" data-zpr-step="자금 조건"></span><h5>필요한 내 돈은 계산할 수 없어요. 같은 면적의 전세금 자료가 없어요</h5></section>`;
+      const impact = item?.policyImpact;
+      const hasLiveCash = (Array.isArray(impact?.cashScenarios) && impact.cashScenarios.some(row => zpNum(row?.requiredCashEok) >= 0))
+        || zpNum(impact?.requiredCashEok) > 0;
+      const liveDetail = hasLiveCash ? policyImpactHtml(impact, true) : "";
+      if (!hasRatio && !hasJeonse) return `<section class="zpr-section" aria-label="자금 조건">
+        <span class="zpr-kicker" data-zpr-step="자금 조건"></span>
+        <h5>전세를 끼고 살 때 필요한 돈은 계산할 수 없어요. 같은 면적의 전세금 자료가 없어요</h5>
+        ${liveDetail}</section>`;
 
       // 돈 계산(전세 차이·필요한 내 돈·매수 비용)은 모두 같은 가격으로 한다.
       // 리포트 아래 '매수·보유 비용'과 같은 최근 실거래가를 먼저 쓴다.
@@ -25263,15 +25272,6 @@
       const basisLabel = Number.isFinite(latestDeal) && latestDeal > 0 ? "최근 실거래가" : "예상 시세";
       const gap = Number.isFinite(basisPrice) && hasJeonse ? basisPrice - jeonse : NaN;
       const hasGap = Number.isFinite(gap) && gap > 0;
-
-      // 실거주(대출 받아 직접 들어감)와 전세 끼고 사는 경우는 필요한 돈이
-      // 전혀 다르다. 둘을 나란히 보여줘야 "내가 살 수 있는 집인가"에 답이 된다.
-      const basisScenario = (item?.policyImpact?.cashScenarios || [])
-        .find(row => Number.isFinite(basisPrice) && Math.abs(Number(row.priceEok) - basisPrice) < 0.005);
-      const scenarioCash = zpNum(basisScenario?.requiredCashEok);
-      const liveCash = Number.isFinite(scenarioCash) ? scenarioCash : zpNum(item?.policyImpact?.requiredCashEok);
-      const liveCashPrice = Number.isFinite(scenarioCash) ? basisPrice : NaN;
-      const hasLiveCash = Number.isFinite(liveCash) && liveCash > 0;
 
       const peer = zippickJeonsePeerStat(item, ratio);
 
@@ -25292,17 +25292,15 @@
       const priceAssessment = peer?.band === "low" && hasGap
         ? "다른 후보보다 전세금에 비해 매매가가 비싼 편이에요."
         : "";
+      const jeonseNote = hasGap
+        ? `전세를 끼고 사려면 내 돈 <b>${transactionMoney(gap)}</b>이 필요해요. 세금·중개비는 별도예요. ${basisLabel} ${transactionMoney(basisPrice)}에서 같은 면적의 전세금을 뺀 금액이에요. 전세를 낀 매수가 가능한지는 전입 의무와 대출 조건을 따로 확인해야 해요.`
+        : hasLiveCash ? "" : "전세를 끼고 살 때는 매매가에서 전세금을 빼고 계산해요.";
       const lines = [];
-      if (hasGap) lines.push(`전세를 끼고 사려면 내 돈 <b>${transactionMoney(gap)}</b>이 필요해요. 세금·중개비는 별도예요. ${basisLabel} ${transactionMoney(basisPrice)}에서 같은 면적의 전세금을 뺀 금액이에요. 전세를 낀 매수가 가능한지는 전입 의무와 대출 조건을 따로 확인해야 해요.`);
-      if (hasLiveCash) lines.push(Number.isFinite(liveCashPrice)
-        ? `직접 들어가 산다면, ${basisLabel} ${transactionMoney(liveCashPrice)} 기준으로 대출을 빼고 내 돈 <b>${transactionMoney(liveCash)}</b>이 필요해요. 실제 대출 심사에 따라 달라져요.`
-        : `직접 들어가 산다면, 대출을 빼고 내 돈 <b>${transactionMoney(liveCash)}</b>이 필요할 것으로 봐요. 실제 대출 심사에 따라 달라져요.`);
-      if (!lines.length) lines.push("전세를 끼고 살 때는 매매가에서 전세금을 빼고 계산해요.");
       if (hasRatio && ratio >= 70) lines.push("전세를 끼고 산다면 만기에 전세금을 돌려줄 돈도 준비하세요.");
 
       const heading = hasGap
         ? "전세를 끼고 살 때 필요한 돈을 확인했어요"
-        : hasLiveCash && Number.isFinite(liveCashPrice)
+        : hasLiveCash
           ? "직접 입주할 때 필요한 돈을 확인했어요"
           : "필요한 내 돈은 계산할 수 없어요. 매매가와 같은 면적의 전세금 자료가 필요해요";
       if (hasRatio) lines.push(peer
@@ -25323,6 +25321,8 @@
             </div>`).join("")}
           </div>
         </div>
+        ${jeonseNote ? `<p class="zpr-insight">${jeonseNote}</p>` : ""}
+        ${liveDetail}
         ${lines.map(line => `<p class="zpr-insight">${line}</p>`).join("")}
       </section>`;
     }
@@ -30753,7 +30753,7 @@
               <div class="budget-side">
                 ${candidatePriceComparisonHtml(item)}
               </div>
-              ${policyImpactHtml(item.policyImpact, item, data.budgetEok)}
+              ${policyImpactHtml(item.policyImpact)}
               <div class="candidate-verdict">${scoreDataReady ? candidateVerdictHtml(item) : candidateScorePendingHtml()}</div>
               ${budgetCandidateActionsHtml(item)}
               <div class="result-info-sheet candidate-detail-sheet" data-candidate-detail-sheet role="dialog" aria-modal="true" aria-labelledby="candidateDetailTitle${candidateIndex}" aria-hidden="true" hidden>
@@ -33800,7 +33800,7 @@
       return `<div class="budget-side">
           ${candidatePriceComparisonHtml(candidate)}
         </div>
-        ${aptPolicyImpactHtml(data, priceText)}
+        ${aptPolicyImpactHtml(candidate.policyImpact ? { ...data, policyImpact:candidate.policyImpact } : data, priceText)}
         <div class="candidate-verdict">${candidateVerdictHtml(candidate, { trendExpanded:candidate.aptSearchTrendExpanded === true })}</div>
         <div class="apt-price-basis">예상 매수가 ${esc(priceText)} · ${esc(basis)} · 대출 한도는 금융회사 심사 전 참고값</div>
         ${naverReferenceHtml}

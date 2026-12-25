@@ -1549,6 +1549,7 @@ for(const [score,cash,expected] of [[79,8,'좋음'],[79,5,'좋은 편'],[67,8,'�
   item.cash=cash;
   const result=zippickWeightedPurchaseVerdict(item,zippickCommonPurchaseVerdict(item));
   const card=candidateTopScoreBadgesHtml(item);
+  assert.doesNotMatch(card,/거래 자료 적음|가격 자료 적음/);
   const report=zippickOverallRatingHtml(result,result.label);
   const reportTag=report.split('<h3')[0];
   const scoreMarkup=/<span class="zpr-verdict-tag-score">\d+점<\/span>/;
