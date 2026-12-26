@@ -22565,15 +22565,17 @@
         return naverDisplay || {label, value:fact.value, text:`${format(fact.value)}%`, source,
           note:fact.scopeNote || fact.sourceLabel};
       }
-      const evidence = fact?.displayEvidence;
+      const evidence = fact?.savedWebEvidence || fact?.displayEvidence;
+      const savedWeb = evidence?.scope === "saved_web_complex";
       if (fact?.status === "unconfirmed" && evidence?.affectsScore === false
           && ["reference","estimated","planned"].includes(evidence.kind)
-          && !["loading","stale","connection_error","invalid_source","access_denied"].includes(model.status)
+          && (savedWeb || !["loading","stale","connection_error","invalid_source","access_denied"].includes(model.status))
           && Number.isFinite(evidence.value) && evidence.value >= 10 && evidence.value <= 1800) {
         const valid = url => zippickReconstructionSourceIsOfficial(url, true)
           || ["https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
               "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23"].includes(url)
-          || /^https:\/\/(?:(?:www\.)?kbland\.kr\/(?:se\/)?c\/\d+|hogangnono\.com\/apt\/[A-Za-z0-9]+(?:\/0)?|(?:(?:docs|m)\.)?aptgin\.com\/home\/popup\/pp_danji\/apt\/[A-Za-z0-9]+)\/?$/.test(url);
+          || /^https:\/\/(?:(?:www\.)?kbland\.kr\/(?:se\/)?c\/\d+|hogangnono\.com\/apt\/[A-Za-z0-9]+(?:\/0)?|(?:(?:docs|m)\.)?aptgin\.com\/home\/popup\/pp_danji\/apt\/[A-Za-z0-9]+)\/?$/.test(url)
+          || (savedWeb && /^https:\/\/(?:www\.naezipscan\.com|land\.wardenstone\.com|www\.danjizipsa\.kr|disco\.re|safehomes\.kr|apart-pick\.com|apt\.zaritalk\.com|map\.r114\.co\.kr|m\.r114\.com)\//.test(url));
         if (valid(evidence.sourceUrl)) {
           const approximate = evidence.kind === "estimated";
           const planned = evidence.kind === "planned";
@@ -22584,15 +22586,16 @@
           })[evidence.scope] || "용적률";
           const text = (approximate ? "약 " : "") + format(evidence.value) + "%";
           const tag = planned ? "계획값" : approximate ? "추정값" : "참고값";
-          const chartValue = planned ? null : evidence.value;
-          const privateSource = ["호갱노노", "KB부동산", "부동산지인"].includes(evidence.sourceLabel);
+          const chartValue = planned || savedWeb ? null : evidence.value;
+          const privateSource = !savedWeb && ["호갱노노", "KB부동산", "부동산지인"].includes(evidence.sourceLabel);
           const urls = Array.isArray(evidence.sourceUrls) ? evidence.sourceUrls : [evidence.sourceUrl];
           const links = urls.filter(valid).map((url, index) =>
             '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
             esc(index ? "근거 " + (index + 1) : evidence.sourceLabel) + ' ↗</a>').join(" · ");
-          const source = privateSource ? "" : " <small>" + links + " · " + esc(evidence.asOf) + " 기준</small>";
+          const source = privateSource ? "" : " <small>" + links + " · " + esc(evidence.asOf) + (savedWeb ? " 확인" : " 기준") + "</small>";
           const display = {label, chartValue, tag, text:text + " · " + tag, source, note:evidence.scopeNote,
             summary:label + " " + text + " (" + (privateSource ? "" : evidence.sourceLabel + " ") + tag + ")"};
+          if (savedWeb) return {...display, naver:naverDisplay?.naver};
           return naverDisplay ? {...naverDisplay, chartReference:display} : display;
         }
       }

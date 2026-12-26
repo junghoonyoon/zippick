@@ -1,13 +1,17 @@
 """Dated complex-level observations. Never modify official or statutory inputs."""
+import csv
 import json
 import re
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
-from redevelopment_planning import official_url
+from redevelopment_planning import date, identity as model_identity, official_url
 from renewal_regulatory_assessment import fresh, number, stamp
 
 FILE = Path(__file__).resolve().parents[1] / 'data' / 'private_ratio_references.json'
+WEB_FAR_FILE = FILE.with_name('web_far_references.csv')
+IDENTITY_FIELDS = ('apartmentId', 'province', 'district', 'legalDong', 'jibun', 'name', 'households')
 PROVIDERS = {
     'KB부동산': r'https://(?:www\.)?kbland\.kr/(?:se/)?c/\d+/?',
     '호갱노노': r'https://hogangnono\.com/apt/[A-Za-z0-9]+(?:/0)?/?',
@@ -21,12 +25,11 @@ def provider(url):
 
 
 def revision():
-    return stamp(Path(__file__)), stamp(FILE)
+    return stamp(Path(__file__)), stamp(FILE), stamp(WEB_FAR_FILE)
 
 
 def identity(entity):
-    return tuple(str(entity.get(k) or '').strip() for k in
-                 ('apartmentId', 'province', 'district', 'legalDong', 'jibun', 'name', 'households'))
+    return tuple(str(entity.get(k) or '').strip() for k in IDENTITY_FIELDS)
 
 
 @lru_cache(maxsize=2)
@@ -35,6 +38,68 @@ def _records(version):
         return {tuple(row['key']): row for row in json.loads(FILE.read_text())}
     except (OSError, ValueError, TypeError, KeyError):
         return {}
+
+
+def web_far_provider(url):
+    original = provider(url)
+    if original:
+        return original
+    try:
+        source = urlsplit(url or '')
+    except ValueError:
+        return None
+    if source.scheme != 'https' or source.username or source.password or source.netloc != source.hostname:
+        return None
+    known = {
+        'www.naezipscan.com': ('내집스캔', '/map/building/'),
+        'land.wardenstone.com': ('WardenStone', '/단지/'),
+        'www.danjizipsa.kr': ('단지집사', '/complex/'),
+        'disco.re': ('디스코', '/l/'),
+        'safehomes.kr': ('세이프홈즈', '/risk-map/'),
+        'apart-pick.com': ('아파트픽', '/apt/'),
+        'apt.zaritalk.com': ('자리톡', '/complex/'),
+        'map.r114.co.kr': ('부동산114', '/prop/'),
+        'm.r114.com': ('부동산114', '/'),
+    }
+    match = known.get(source.hostname)
+    if match:
+        path = unquote(source.path)
+        if path.startswith(match[1]) and path != match[1]:
+            return match[0]
+    return None
+
+
+@lru_cache(maxsize=2)
+def _web_far_records(path, revision):
+    if not revision:
+        return {}
+    try:
+        with path.open(encoding='utf-8-sig', newline='') as source:
+            rows = list(csv.DictReader(source))
+        result = {identity(row): row for row in rows}
+        return result if len(result) == len(rows) else {}
+    except (OSError, UnicodeError, csv.Error):
+        return {}
+
+
+def saved_web_far(entity, model, day):
+    key = identity(entity)
+    if (entity.get('aggregate') or entity.get('sectionIdentity') or not all(key[1:])
+            or model_identity(model.get('identity') or {}) != model_identity(entity)):
+        return None
+    row = _web_far_records(WEB_FAR_FILE, stamp(WEB_FAR_FILE)).get(key) or {}
+    try:
+        value = number(float(row.get('floorAreaRatio') or ''))
+    except ValueError:
+        return None
+    checked = date(row.get('checkedAt'))
+    url = row.get('sourceUrl')
+    label = web_far_provider(url)
+    if not (value and 10 <= value <= 1800 and checked and checked <= day and label):
+        return None
+    return {'value': value, 'kind': 'reference', 'scope': 'saved_web_complex', 'affectsScore': False,
+            'sourceLabel': label, 'sourceUrl': url, 'sourceUrls': [url], 'asOf': checked.isoformat(),
+            'scopeNote': '주소와 세대수가 일치하는 단지의 공개 참고값이에요.'}
 
 
 def corroborated(data, entity):

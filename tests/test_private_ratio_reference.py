@@ -1,3 +1,4 @@
+import csv
 import datetime as dt
 import json
 
@@ -5,6 +6,7 @@ import pytest
 
 import private_ratio_reference as refs
 from reconstruction_mixed_screening import _display_reference
+from redevelopment_planning import identity as model_identity
 
 DAY = dt.date(2026, 12, 17)
 ENTITY = dict(apartmentId="11320100000408", province="서울특별시", district="도봉구",
@@ -28,6 +30,22 @@ def test_catalogue_references():
                 providers = list(map(refs.provider, data["sourceUrls"]))
                 assert providers and all(providers) and len(providers) == len(set(providers))
             assert 0 < data["value"] <= (1800 if field == "far" else 100)
+
+
+def test_saved_web_far_catalogue_preserves_verified_coverage():
+    with refs.WEB_FAR_FILE.open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
+
+    # The first verified collection contained 68 complexes.
+    assert len(rows) >= 68
+    assert len(rows) == len({refs.identity(row) for row in rows})
+    for row in rows:
+        item = refs.saved_web_far(row, {"identity": model_identity(row)}, dt.date.today())
+        assert item, row
+        assert item["value"] == float(row["floorAreaRatio"])
+        assert item["sourceUrl"] == row["sourceUrl"]
+        assert item["asOf"] == row["checkedAt"]
+        assert item["affectsScore"] is False
 
 
 def test_private_reference_only_preliminary():
@@ -55,6 +73,44 @@ def test_bad_source(url):
 def test_stale():
     assert not refs.reference(ENTITY, MODEL, DAY + dt.timedelta(days=181), "far", FACT)
     assert not refs.reference(ENTITY, {"status":"stale"}, DAY, "far", FACT)
+
+
+@pytest.mark.parametrize("prior_value", [None, 222.3])
+def test_saved_web_far_is_read_without_expiry_and_keeps_exact_scope(tmp_path, monkeypatch, prior_value):
+    import current_far_display
+    from current_floor_area_ratio import resolve
+    from test_report_loading import run_js
+
+    entity = dict(ENTITY, apartmentId="fixture", name="별빛", jibun="777", households=120)
+    path = tmp_path / "web_far_references.csv"
+    fields = [*refs.IDENTITY_FIELDS, "floorAreaRatio", "sourceUrl", "checkedAt"]
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow(dict(entity, floorAreaRatio="223.45", sourceUrl="https://kbland.kr/se/c/12345",
+                             checkedAt="2025-12-17"))
+    monkeypatch.setattr(refs, "WEB_FAR_FILE", path)
+    model = dict(MODEL, identity=model_identity(entity), status="stale")
+    if prior_value:
+        prior = {"value": prior_value, "kind": "reference", "affectsScore": False,
+                 "sourceUrl": "https://www.data.go.kr/data/15134735/openapi.do"}
+        monkeypatch.setattr(current_far_display, "lookup", lambda *args: prior)
+    fact = resolve(entity, model, DAY)
+    evidence = fact.get("savedWebEvidence") or fact["displayEvidence"]
+    if prior_value:
+        assert fact["displayEvidence"] == prior
+    assert fact["status"] == "unconfirmed"
+    assert evidence["value"] == 223.45 and evidence["scope"] == "saved_web_complex"
+    assert not evidence["affectsScore"]
+    assert not refs.saved_web_far(dict(entity, households=121), model, DAY)
+    assert not refs.saved_web_far(dict(entity, jibun="778"), model, DAY)
+    assert not refs.saved_web_far(entity, model, dt.date(2025, 12, 16))
+    assert not _display_reference(fact, model, ASSESS, entity, DAY)
+    run_js(["zippickCurrentFarDisplay", "zippickReconstructionSourceIsOfficial"],
+           "const esc=String; const model=" + json.dumps({**model, "currentFloorAreaRatio": fact}) + ";"
+           + 'const r=zippickCurrentFarDisplay(model);'
+           + 'assert.match(r.text,/223[.]45% · 참고값/);'
+           + 'assert.match(r.source,/kbland[.]kr.*2025-12-17 확인/);')
 
 
 def test_planned_coverage_requires_same_plan():

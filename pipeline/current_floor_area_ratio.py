@@ -67,6 +67,11 @@ def resolve(entity, model, day):
                 private = refs.reference(entity, model, day, 'far', fact)
                 if not evidence or private and private['sourceLabel'] == '호갱노노':
                     evidence = private
+            saved = refs.saved_web_far(entity, model, day)
+            if evidence and saved:
+                fact['savedWebEvidence'] = saved
+            elif saved:
+                evidence = saved
         if evidence:
             fact['displayEvidence'] = evidence
     return fact
