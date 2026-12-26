@@ -18,19 +18,23 @@ class ComparisonReportTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_price_headroom_never_overrides_cash_shortage(self):
-        self.run_js(['comparisonNumber', 'comparisonFundingState', 'comparisonRequiredCashText', 'comparisonPriceGapText', 'comparisonValue'], r"""
-          const esc = value => String(value);
+        self.run_js(['zpNum', 'budgetPriceGapHtml', 'comparisonNumber', 'comparisonFundingState',
+                     'comparisonRequiredCashText', 'comparisonValue'], r"""
+          const esc = String;
           const readableGapMoney = value => `${Math.round(value * 10000)}만원`;
           const policyMoney = value => `${value}억`;
-          const row = {budgetGapEok:.65, fitStatus:'예산 안', policyImpact:{cashGapEok:-.17,requiredCashEok:4.17}};
+          let currentPurchasePower = {budgetEok:11};
+          const row = {latestDealPriceEok:10.8,recent3AveragePriceEok:11.12,budgetGapEok:.65,
+            policyImpact:{cashGapEok:-.21,requiredCashEok:5.21}};
           assert.equal(comparisonFundingState(row).kind, 'short');
-          assert.match(comparisonValue(row,'fit'), /1700만원 필요/);
-          assert.match(comparisonValue(row,'policyCash'), /1700만원 필요/);
-          assert.equal(comparisonValue(row,'gap'), '검토 기준선보다 6500만원 낮음');
-          for (const key of ['fit','gap','policyCash']) assert.doesNotMatch(comparisonValue(row,key), /구매 가능|예산 안/);
-          assert.equal(comparisonPriceGapText({}), '검토 기준선 확인 필요');
-          assert.equal(comparisonPriceGapText({budgetGapEok:0}), '검토 기준선과 같음');
-          assert.match(comparisonPriceGapText({budgetGapEok:-.1}), /높음/);
+          assert.match(comparisonValue(row,'fit'), /2100만원 필요/);
+          assert.match(comparisonValue(row,'policyCash'), /2100만원 필요/);
+          assert.equal(comparisonValue(row,'gap'), budgetPriceGapHtml(row,11));
+          assert.match(comparisonValue(row,'gap'), /2000만원 여유[^~]*1200만원 부족/);
+          assert.doesNotMatch(comparisonValue(row,'gap'), /2100만원|6500만원/);
+          assert.match(comparisonValue({},'gap'), /실거래 자료가 부족/);
+          currentPurchasePower = null;
+          assert.match(comparisonValue(row,'gap'), /최대 구매가를 먼저 계산/);
         """)
 
     def test_cash_scenarios_missing_zero_and_loan_restrictions(self):

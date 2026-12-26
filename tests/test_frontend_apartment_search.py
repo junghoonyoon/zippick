@@ -3072,24 +3072,37 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         self.assertNotIn('data-asking-price-form', html)
         self.assertNotIn('getJson("/api/asking-price-financing"', html)
-        self.run_ui_functions(["zpNum", "policyMoney", "policyMoneyExact", "readableGapMoney", "policyImpactHtml"], """
-          const assert = require('node:assert/strict'); const esc = String;
-          assert.equal(policyImpactHtml(null),'');
-          const latest={type:'latest_deal',priceEok:10,requiredCashEok:5.47,cashGapEok:.53};
-          const average={type:'recent3_average',priceEok:10.88,requiredCashEok:6.39,cashGapEok:-.39};
-          const impact={cashScenarios:[latest,average],cashGapEok:-.39,requiredCashEok:6.39};
-          const card=policyImpactHtml(impact);
-          assert.match(card,/최근 실거래가 기준[^~]*is-ok[^~]*5,300만원 여유[^~]*3개월 평균가 기준[^~]*is-risk[^~]*3,900만원 부족/);
-          assert.doesNotMatch(card,/5.47|6.39|내 돈 5억|~/);
-          const detail=policyImpactHtml(impact,true);
-          assert.match(detail,/최근 실거래가 10억에 사면[^~]*내 돈 5억 4,700만원 필요[^~]*5,300만원 남아요/);
-          assert.match(detail,/3개월 평균가 10.88억에 사면[^~]*내 돈 6억 3,900만원 필요[^~]*3,900만원 부족해요/);
-          const single=policyImpactHtml({cashScenarios:[{...average,cashGapEok:0}]});
+        self.run_ui_functions(["zpNum", "policyMoney", "policyMoneyExact", "readableGapMoney",
+                               "budgetPriceGapHtml", "policyImpactHtml", "aptPolicyImpactHtml"], """
+          const assert = require('node:assert/strict');
+          const esc = String;
+          let currentPurchasePower = {budgetEok:11};
+          const latest = {type:'latest_deal',priceEok:10.8,requiredCashEok:5.21,cashGapEok:-.21};
+          const average = {type:'recent3_average',priceEok:11.12,requiredCashEok:5.54,cashGapEok:-.54};
+          const impact = {cashScenarios:[latest,average],cashGapEok:-.54,requiredCashEok:5.54};
+          const item = {latestDealPriceEok:10.8,recent3AdjustedAveragePriceEok:11.12,
+            recent3AveragePriceEok:11.2,estimatedMidPriceEok:11.19,policyImpact:impact};
+          const card = budgetPriceGapHtml(item, 11);
+          assert.match(card,/최근 실거래가 기준[^~]*is-ok[^~]*2,000만원 여유[^~]*3개월 평균가 기준[^~]*is-risk[^~]*1,200만원 부족/);
+          assert.doesNotMatch(card,/2,100만원|5,400만원|내 돈/);
+          assert.equal(budgetPriceGapHtml({...item,policyImpact:null}, 11), card);
+          assert.match(aptPolicyImpactHtml(item, '10.8억'), /2,000만원 여유[^~]*1,200만원 부족/);
+          currentPurchasePower = null;
+          assert.match(aptPolicyImpactHtml(item, '10.8억'), /내 조건으로 계산/);
+          assert.doesNotMatch(aptPolicyImpactHtml(item, '10.8억'), /여유|부족/);
+          for (const budget of [null, undefined, '', 0, NaN]) assert.equal(budgetPriceGapHtml(item,budget),'');
+          assert.equal(budgetPriceGapHtml({policyImpact:impact,midPriceEok:11},11),'');
+          const single = budgetPriceGapHtml({recent3AveragePriceEok:11},11);
           assert.match(single,/3개월 평균가 기준[^~]*차액 없음/);
-          assert.doesNotMatch(single,/최근 실거래가|여유|부족/);
-          assert.match(policyImpactHtml({requiredCashEok:4,cashGapEok:-.5}),/5,000만원 부족/);
+          assert.doesNotMatch(single,/최근 실거래가/);
+          assert.match(budgetPriceGapHtml({lastObservedDealPriceEok:10.9999},11),/1만원 여유/);
+          assert.match(budgetPriceGapHtml({latestDealPriceEok:11.0001},11),/1만원 부족/);
+          const detail = policyImpactHtml(impact);
+          assert.match(detail,/최근 실거래가 10.8억에 사면[^~]*내 돈 5억 2,100만원 필요[^~]*2,100만원 부족해요/);
+          assert.match(detail,/3개월 평균가 11.12억에 사면[^~]*내 돈 5억 5,400만원 필요[^~]*5,400만원 부족해요/);
+          assert.equal(policyImpactHtml(null),'');
           for (const cashGapEok of [null,undefined,""]) {
-            const missing=policyImpactHtml({...impact,cashScenarios:[{...latest,cashGapEok}]});
+            const missing = policyImpactHtml({cashScenarios:[{...latest,cashGapEok}]});
             assert.match(missing,/차액 계산 불가/);
             assert.doesNotMatch(missing,/여유|부족|차액 없음/);
           }
