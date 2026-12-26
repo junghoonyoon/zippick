@@ -378,9 +378,18 @@ const activeRemodel={...referenceItem,stageRating:{...approved.stageRating,proje
   points:3.5,ratio:.7,stars:'3.5'}};
 const remodelSummary=render(activeRemodel);
 const remodelRow=zippickDevelopmentSummaryRatingHtml(activeRemodel);
-assert.match(remodelRow,/aria-label="리모델링 여력 참고 2.0\/5"[\s\S]*?2.0\/5<\/span>\s*<\/span><small class="zpr-head-rating-grade" data-grade="낮음">리모델링 여력 · 낮음<span class="zpr-development-stage-note">건축심의<\/span><\/small>/);
+assert.match(remodelRow,/aria-label="리모델링 여력 참고 2.0\/5"[\s\S]*?2.0\/5<\/span>\s*<\/span><small class="zpr-head-rating-grade" data-grade="낮음">리모델링 여력 · 낮음<span class="zpr-development-stage-note">건축심의 진행 중<\/span><\/small>/);
 assert.doesNotMatch(remodelRow,/<strong>리모델링|3.5\/5|is-stage|리모델링 여력 참고 ·/);
 assert.match(remodelRow,/<\/small><\/span><span class="zpr-development-rating-metric"><span[^>]*aria-label="재건축 여력 참고 3.0\/5"/);
+for (const [sourceStage,stageLabel,expected] of [
+  ['사업계획승인 접수','건축 심의','건축심의 완료'],
+  ['건축심의 접수','도시계획 심의','건축심의 접수'],
+  ['건축심의 예정','도시계획 심의','건축심의 예정']]) {
+  const summary=zippickDevelopmentSummaryRatingHtml({...activeRemodel,stageRating:{
+    ...activeRemodel.stageRating,stageLabel,sourceStage,usesCompletedHistory:true}});
+  assert.ok(summary.includes(`class="zpr-development-stage-note">${expected}</span>`));
+  assert.doesNotMatch(summary,/건축심의 진행 중/);
+}
 const otherStage=zippickDevelopmentSummaryRatingHtml({...activeRemodel,stageRating:{...activeRemodel.stageRating,stageLabel:'조합설립인가'}});
 assert.match(otherStage,/리모델링 여력 · 낮음<span class="zpr-development-stage-note">조합설립인가<\/span><\/small>/);
 assert.match(remodelSummary,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
@@ -424,7 +433,7 @@ const withRegulatory=changes=>({...referenceItem,reconstructionConditions:{...re
 for (const changes of [{sourceState:'connection_error'}, {identity:{...identity,jibun:'408'}},
   {remodelingAssessment:{status:'under_age',stars:5}}, {remodelingAssessment:{stars:6}}]) {
   const html=zippickDevelopmentSummaryRatingHtml({...withRegulatory(changes),stageRating:activeRemodel.stageRating});
-  assert.match(html,/리모델링 · 건축 심의/);
+  assert.match(html,/리모델링 · 건축심의 진행 중/);
   assert.doesNotMatch(html,/zpr-development-stage-note/);
   assert.doesNotMatch(html,/리모델링 여력 참고/);
   if (changes.sourceState || changes.identity) assert.doesNotMatch(html,/재건축 여력/);

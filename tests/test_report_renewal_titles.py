@@ -346,6 +346,13 @@ assert.equal(numbered.slice(0,summaryIndex).includes('zpr-renewal-rating'),HAS_S
 assert.equal((numbered.match(/class="zpr-renewal-option zpr-renewal-card"/g)||[]).length,1);
 assert.doesNotMatch(numbered.slice(summaryIndex),/zpr-section-rating/);
 assert.doesNotMatch(html,/재건축 평가|재건축 사업성|재건축과 리모델링 적용 기준 비교/);
+const receipt=attach(structuredClone(item),'리모델링','건축심의');
+const own=receipt.futureTransformation.ownDevelopment;
+Object.assign(own.rating,{sourceStage:'사업계획승인 접수',usesCompletedHistory:true,ratedSourceStage:'건축심의',ratedStageDate:'2025-04-17'});
+Object.assign(own.projects[0],{stageLabel:'사업계획승인 접수',stageHistory:[{stageLabel:'건축심의',date:'2025-04-17'}]});
+const track=zippickDevelopmentHtml(receipt).match(/<ol [^>]*aria-label="리모델링 진행 단계"[\s\S]*?<\/ol>/)[0];
+assert.equal((track.match(/건축 심의/g)||[]).length,1);
+assert.match(track,/건축 심의<\/span>\s*<span[^>]*>완료<\/span>[\s\S]*aria-current="step"[\s\S]*사업계획승인 접수/);
 item.futureTransformation.ownDevelopment.rating.state='missing';
 const unscored=zippickDevelopmentHtml(item);
 assert.doesNotMatch(unscored,/추진 단계 점수/);

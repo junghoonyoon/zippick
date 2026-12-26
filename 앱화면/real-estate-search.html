@@ -2053,6 +2053,13 @@
       .zpr-rating-heading, .zpr-rating-meta { column-gap:6px }
       .zpr-head-ratings .zpr-section-stars { font-size:16px }
     }
+    @media (max-width:385px) {
+      .zpr-rating-meta:has(.zpr-development-stage-note) .zpr-development-rating-metric { column-gap:4px }
+      .zpr-rating-meta:has(.zpr-development-stage-note) .zpr-head-rating-grade {
+        font-size:12px; padding-inline:5px; gap:4px;
+      }
+      .zpr-development-stage-note { padding-left:4px }
+    }
     .zpr-single-trade-note { padding:2px 6px; border-radius:5px; background:#fff0c2; color:#805100; font-size:inherit; font-weight:700; box-decoration-break:clone; -webkit-box-decoration-break:clone }
     .zpr-head-topic { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; margin-bottom:12px; color:#333d4b; font-size:15px; font-weight:650; line-height:1.5; letter-spacing:0 }
     .zpr-head-topic > strong { font-weight:700 }
@@ -24709,8 +24716,9 @@
           ? `리모델링은 ${remodelingStage.label} 단계예요` : "") : progress?.active ? progress.text : "";
         if (text) {
           const table = remodeling ? zippickReconstructionProgressHtml(item, null, completedStages, true, previewDates) : progressHtml;
-          const label = rating.state === "ready" && rawStage === rating.sourceStage ? rating.stageLabel
-            : remodelingStage?.label || rawStage;
+          // 접수 단계의 점수는 앞서 마친 단계에서 가져와도 진행표에는 현재 절차를 표시한다.
+          const label = rating.state === "ready" && !rating.usesCompletedHistory && rawStage === rating.sourceStage
+            ? rating.stageLabel : remodelingStage?.label || rawStage;
           const timeline = zippickReconstructionTimelineHtml(table, rawStage, "", label, completedStages, remodeling, previewDates);
           renewalSummary = {text, timeline, headline:item.reportHeadline};
         }
@@ -26001,7 +26009,13 @@
         && own.projects?.some(project => project.stageLabel === own.rating.sourceStage)
         && zippickDevelopmentPolicyKind(own.projects) === own.rating.projectType;
       const projectType = unrated ? own.rating.projectType : stageRating?.projectType;
-      const stageLabel = (stage || unrated) ? (unrated ? own.rating.sourceStage : stageRating.stageLabel || "추진 단계") : "";
+      const stageName = (stage || unrated) ? (unrated ? own.rating.sourceStage : stageRating.stageLabel || "추진 단계") : "";
+      let stageLabel = stageName;
+      if (projectType === "remodeling" && /^건축\s*심의$/.test(stageName)) {
+        const historical = own?.projects?.some(project => project.stageEvidenceScope === "historical_milestone");
+        stageLabel = stageRating?.usesCompletedHistory ? "건축심의 완료"
+          : historical ? "건축심의 이력" : "건축심의 진행 중";
+      }
       const kind = {reconstruction:"재건축", remodeling:"리모델링", renewal:"정비사업"}[projectType] || "정비사업";
       const stageBadge = text => `<small class="zpr-head-rating-grade is-stage">${esc(text)}</small>`;
       const progress = stageLabel ? stage + stageBadge(`${kind} · ${stageLabel}`) : "";
@@ -26046,7 +26060,9 @@
       };
       const rebuildRating = valid(rebuild) ? rating("재건축 여력", rebuild)
         : rating(scenario?.preliminary && scenario.current?.method !== "registered_title_comparison" ? "재건축 여력 예비평가" : "재건축 여력 참고", reference);
-      const remodelingStage = projectType === "remodeling" ? stageLabel.replace(/^건축 심의$/, "건축심의") : "";
+      const submission = /^건축(?:위원회)?심의(신청접수|접수|신청|예정)$/.exec(String(stageRating?.sourceStage || stageLabel).replace(/\s+/g, ""));
+      const remodelingStage = projectType !== "remodeling" || !stageLabel ? ""
+        : submission ? `건축심의 ${submission[1]}` : stageLabel;
       const remodelingRating = beforeRemodelingAge ? "" : rating("리모델링 여력 참고", remodeling?.stars, "리모델링 여력", remodelingStage);
       const describeRebuild = () => {
         const assessed = valid(rebuild);
