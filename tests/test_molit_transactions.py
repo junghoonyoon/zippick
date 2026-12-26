@@ -344,7 +344,7 @@ class MolitTransactionsTest(unittest.TestCase):
         self.assertIn("가장 최근 거래를 제외한", band["valuationEstimateMethod"])
         # 지역 가격지수 보정에 쓰도록 평가할 최근 거래를 뺀 거래만 넘긴다.
         self.assertEqual(
-            band["valuationTrades"],
+            [trade[:3] for trade in band["valuationTrades"]],
             [["2026-08-10", 9.0, "1"], ["2026-07-10", 9.2, "2"], ["2026-06-10", 9.4, "3"]],
         )
 

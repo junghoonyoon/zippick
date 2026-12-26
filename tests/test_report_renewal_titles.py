@@ -23,6 +23,7 @@ DEVELOPMENT_FUNCTIONS = [
     'zippickRenewalChoiceHeading', 'zippickRenewalRatingHtml',
     'zippickReconstructionHtml', 'zippickReconstructionVerdictCopy',
     'zippickReconstructionConclusion', 'zippickReconstructionReportHtml', 'zippickRenewalDirectionHeadline',
+    'zippickRenewalDirectionRatings',
     'zippickSectionRatingHtml',
 ]
 

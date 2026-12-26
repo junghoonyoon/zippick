@@ -60,14 +60,11 @@ class LocationScoresTest(unittest.TestCase):
             self.assertLess(abs(new - 60), abs(old - 60))
 
     def test_selected_area_without_trades_preserves_parts_but_has_no_purchase_total(self):
-        evidence = [{"key":"demand","score":80}]
-        with mock.patch.object(location_scores, "_purchase_score_parts", return_value=evidence), \
-             mock.patch.object(location_scores, "_weighted_score_for_categories") as combine:
-            score = location_scores.score_for_candidate({"tradeAreaScope":{"label":"59.96"}}, {})
-            self.assertIsNone(score["score"])
-            self.assertEqual(score["parts"], evidence)
-            self.assertEqual(score["status"], "insufficient")
-            combine.assert_not_called()
+        score = location_scores.score_for_candidate({"tradeAreaScope":{"label":"59.96"}}, {})
+        self.assertIsNone(score["score"])
+        self.assertEqual([p["maxPoints"] for p in score["parts"]], [45,30,18,7])
+        self.assertIn("꾸준한 거래", score["missing"])
+        self.assertEqual(score["status"], "insufficient")
 
     def test_missing_education_explains_why_it_was_not_scored(self):
         score, reason = location_scores._education_score({
@@ -149,25 +146,25 @@ class LocationScoresTest(unittest.TestCase):
 
         result = location_scores.score_for_candidate(row, self.entity)
 
-        self.assertEqual(result["status"], "ok")
-        self.assertGreaterEqual(result["score"], 60)
-        self.assertEqual(result["scoreFormulaVersion"], "purchase-judgment-v8")
-        self.assertEqual(result["title"], "현재 데이터 기준 종합 점수")
+        self.assertEqual(result["status"], "insufficient")
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["scoreFormulaVersion"], "purchase-v9-e-plus")
+        self.assertEqual(result["title"], "종합점수")
         self.assertEqual(
-            [part["label"] for part in result["parts"]],
+            [part["label"] for part in result["referenceParts"]],
             ["가격 적정성", "전세가율·입주물량·투자금", "입지·실수요", "상품성·희소성", "거래 유동성·시장 신호"],
         )
-        reasons = {part["label"]: part["reason"] for part in result["parts"]}
+        reasons = {part["label"]: part["reason"] for part in result["referenceParts"]}
         self.assertEqual(reasons["가격 적정성"], "최근 거래가 예상 가격과 잘 맞아요")
         self.assertEqual(reasons["전세가율·입주물량·투자금"], "전세가율 61.7% · 전세금 비중이 높아 내 돈 부담이 낮은 편이에요")
         self.assertEqual(reasons["입지·실수요"], "입지는 무난하지만 세부 확인이 필요해요")
         self.assertEqual(reasons["상품성·희소성"], "단지 규모와 연식이 좋은 편이에요")
         self.assertEqual(reasons["거래 유동성·시장 신호"], "거래 흐름은 보통이에요")
-        bases = {part["label"]: part.get("basis") for part in result["parts"]}
+        bases = {part["label"]: part.get("basis") for part in result["referenceParts"]}
         self.assertEqual(bases["가격 적정성"], "산식: 반영 지표 4/4개 · 87/100 × 30점 = 26.1/30점")
         details = {
             part["label"]: {detail["label"]: detail for detail in part["details"]}
-            for part in result["parts"]
+            for part in result["referenceParts"]
         }
         self.assertEqual(details["상품성·희소성"]["세대수"]["reason"], "1,500세대 · 1,000~1,999세대 구간")
         self.assertEqual(details["상품성·희소성"]["준공연도"]["reason"], "2018년 사용승인")
@@ -181,7 +178,7 @@ class LocationScoresTest(unittest.TestCase):
         self.assertEqual(result["areaAnalysis"]["parts"], [])
         self.assertTrue(any(
             detail["status"] == "missing"
-            for part in result["parts"]
+            for part in result["referenceParts"]
             for detail in part["details"]
         ))
 
@@ -203,7 +200,7 @@ class LocationScoresTest(unittest.TestCase):
         self.assertNotIn("jeonseRatioPct", row)
         self.assertNotIn("latestJeonseDepositEok", row)
         self.assertNotIn("jeonseSourceNote", row)
-        parts = {part["key"]: part for part in result["parts"]}
+        parts = {part["key"]: part for part in result["referenceParts"]}
         self.assertEqual(parts["jeonse"]["status"], "ok")
         self.assertNotIn("추정", parts["jeonse"]["reason"])
         details = {detail["key"]: detail for detail in parts["jeonse"]["details"]}
@@ -224,12 +221,12 @@ class LocationScoresTest(unittest.TestCase):
         }
 
         result = location_scores.score_for_candidate(row, self.entity)
-        reasons = {part["label"]: part["reason"] for part in result["parts"]}
+        reasons = {part["label"]: part["reason"] for part in result["referenceParts"]}
 
         self.assertIn("지역 안에서는 가격 부담이 있는 편이에요", reasons["가격 적정성"])
         product_details = {
             detail["label"]: detail
-            for part in result["parts"] if part["label"] == "상품성·희소성"
+            for part in result["referenceParts"] if part["label"] == "상품성·희소성"
             for detail in part["details"]
         }
         self.assertEqual(product_details["세대수"]["reason"], "800세대 · 500~999세대 구간")
@@ -263,7 +260,7 @@ class LocationScoresTest(unittest.TestCase):
         result = location_scores.score_for_candidate(row, self.entity)
         details = {
             part["label"]: {detail["label"]: detail for detail in part["details"]}
-            for part in result["parts"]
+            for part in result["referenceParts"]
         }
 
         self.assertIn("지역 대장보다 21.7% 낮음", details["가격 적정성"]["대장 가격 차이"]["reason"])
@@ -300,7 +297,7 @@ class LocationScoresTest(unittest.TestCase):
         result = location_scores.score_for_candidate(row, self.entity)
         demand_details = {
             detail["label"]
-            for part in result["parts"] if part["label"] == "입지·실수요"
+            for part in result["referenceParts"] if part["label"] == "입지·실수요"
             for detail in part["details"]
         }
 
@@ -327,7 +324,7 @@ class LocationScoresTest(unittest.TestCase):
             result = location_scores.score_for_candidate(row, self.entity)
         details = {
             detail["label"]: detail
-            for part in result["parts"] if part["label"] == "입지·실수요"
+            for part in result["referenceParts"] if part["label"] == "입지·실수요"
             for detail in part["details"]
         }
         redevelopment = details["주변 정비사업 영향"]
@@ -420,7 +417,7 @@ class LocationScoresTest(unittest.TestCase):
         self.assertEqual(status, "ok")
         self.assertEqual(projects, [])
 
-    def test_presale_candidate_gets_composite_score(self):
+    def test_presale_without_24_months_preserves_reference_only(self):
         row = {
             "name": "분양권점수아파트",
             "midPriceEok": 11.0,
@@ -438,14 +435,14 @@ class LocationScoresTest(unittest.TestCase):
         }
 
         result = location_scores.score_for_candidate(row, self.entity)
-        reasons = {part["label"]: part["reason"] for part in result["parts"]}
+        reasons = {part["label"]: part["reason"] for part in result["referenceParts"]}
 
-        self.assertEqual(result["status"], "ok")
-        self.assertIsInstance(result["score"], int)
+        self.assertEqual(result["status"], "insufficient")
+        self.assertIsNone(result["score"])
         self.assertIn("신축 예정이라 연식은 좋은 편이에요", reasons["상품성·희소성"])
         market_details = {
             detail["label"]: detail
-            for part in result["parts"] if part["label"] == "거래 유동성·시장 신호"
+            for part in result["referenceParts"] if part["label"] == "거래 유동성·시장 신호"
             for detail in part["details"]
         }
         self.assertEqual(market_details["최근 거래량"]["reason"], "최근 3개월 거래 2건")
@@ -469,7 +466,7 @@ class LocationScoresTest(unittest.TestCase):
 
         location_scores.attach_scores(rows, lambda _row: self.entity)
         reasons = [
-            {part["label"]: part["reason"] for part in row["locationScore"]["parts"]}["가격 적정성"]
+            {part["label"]: part["reason"] for part in row["locationScore"]["referenceParts"]}["가격 적정성"]
             for row in rows
         ]
 
@@ -478,7 +475,7 @@ class LocationScoresTest(unittest.TestCase):
         self.assertIn("지역 안에서는 가격 부담이 낮은 편이에요", reasons[3])
         self.assertNotIn("지역 최상위권", " ".join(reasons))
         price_metrics = [
-            next(detail for part in row["locationScore"]["parts"] if part["key"] == "price"
+            next(detail for part in row["locationScore"]["referenceParts"] if part["key"] == "price"
                  for detail in part["details"] if detail["key"] == "price_rank")
             for row in rows
         ]
@@ -489,7 +486,7 @@ class LocationScoresTest(unittest.TestCase):
         )
         self.assertNotIn("후보1아파트", [peer["name"] for peer in price_metrics[0]["comparisonPeers"]])
 
-    def test_purchase_score_changes_when_selected_area_market_changes(self):
+    def test_market_reference_changes_without_filling_missing_score(self):
         base = {
             "name": "평형고정아파트",
             "displayName": "평형고정아파트",
@@ -529,9 +526,10 @@ class LocationScoresTest(unittest.TestCase):
         small_result = location_scores.score_for_candidate(small, self.entity)
         large_result = location_scores.score_for_candidate(large, self.entity)
 
-        self.assertNotEqual(small_result["score"], large_result["score"])
-        small_reasons = {part["label"]: part["reason"] for part in small_result["parts"]}
-        large_reasons = {part["label"]: part["reason"] for part in large_result["parts"]}
+        self.assertIsNone(small_result["score"])
+        self.assertIsNone(large_result["score"])
+        small_reasons = {part["label"]: part["reason"] for part in small_result["referenceParts"]}
+        large_reasons = {part["label"]: part["reason"] for part in large_result["referenceParts"]}
         self.assertNotEqual(
             small_reasons["거래 유동성·시장 신호"],
             large_reasons["거래 유동성·시장 신호"],

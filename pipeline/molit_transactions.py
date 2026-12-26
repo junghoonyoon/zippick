@@ -44,7 +44,7 @@ SETTLED_MONTH_CACHE_TTL_SECONDS = config.MOLIT_SETTLED_MONTH_CACHE_TTL_SECONDS
 SETTLED_MONTH_RECENT_WINDOW_MONTHS = config.MOLIT_MONTH_CACHE_RECENT_WINDOW_MONTHS
 PRICE_BAND_CACHE_TTL_SECONDS = 60 * 60 * 12
 PRICE_BAND_EMPTY_CACHE_TTL_SECONDS = 30
-PRICE_BAND_CACHE_SCHEMA_VERSION = 24
+PRICE_BAND_CACHE_SCHEMA_VERSION = 25
 RECENT_LOOKBACK_MONTHS = config.MOLIT_TRANSACTION_LOOKBACK_MONTHS
 # 화성시는 2026-02-01 일반구 신설로 기존 41590에서 네 코드로 분리됐다.
 # 2025년 단지 마스터와 최근 12개월 거래를 함께 쓰므로 신·구 코드를 모두 읽는다.
@@ -1611,13 +1611,14 @@ VALUATION_TRADE_LIMIT = 200
 
 
 def _valuation_trades(transactions):
-    """적정 범위 계산에 쓴 거래의 계약일·가격·층을 남긴다.
+    """적정 범위와 특이 거래 확인에 쓸 계약일·가격·층·면적·거래유형을 남긴다.
 
     지역 가격지수로 거래마다 오늘 기준에 맞출 때 쓴다. 거래가 너무 많으면
     일부만 넘겨 다른 결과를 만들지 않도록 아예 비워 둔다.
     """
     trades = [
-        [str(row.get("dealDate") or "")[:10], round(float(row.get("dealAmountEok") or 0), 4), str(row.get("floor") or "")]
+        [str(row.get("dealDate") or "")[:10], round(float(row.get("dealAmountEok") or 0), 4), str(row.get("floor") or ""),
+         row.get("exclusiveArea"), row.get("dealType")]
         for row in transactions
         if float(row.get("dealAmountEok") or 0) > 0
     ]
@@ -2571,6 +2572,11 @@ def area_options_for_apartment(
                     TRANSACTION_KIND_PRESALE,
                 ),
             ])
+    return area_options_from_transactions(transactions)
+
+
+def area_options_from_transactions(transactions):
+    """Share the area selector with the read-only peer index."""
     clusters = []
     for transaction in sorted(
         transactions,
@@ -2664,7 +2670,7 @@ def latest_transaction_for_apartment(
                 "name": name,
                 "region": region,
                 "areaLabel": area_label,
-                "latestDealPriceEok": round(float(matched.get("dealAmountEok") or 0), 2),
+                "latestDealPriceEok": round(float(matched.get("dealAmountEok") or 0), 4),
                 "latestDealExclusiveArea": matched.get("exclusiveArea"),
                 "latestDealFloor": matched.get("floor", ""),
                 "latestDealDate": matched.get("dealDate", ""),
@@ -2747,7 +2753,7 @@ def _price_band_payload(name, region, area_label, lookback_months, transactions)
         "midPriceEok": round(statistics.median(prices), 2),
         "averagePriceEok": round(statistics.mean(prices), 2),
         "maxPriceEok": round(max(prices), 2),
-        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 2),
+        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 4),
         "latestDealExclusiveArea": latest.get("exclusiveArea"),
         "latestDealFloor": latest.get("floor", ""),
         "previousDealPriceEok": round(float(previous.get("dealAmountEok") or 0), 2),
@@ -2885,7 +2891,7 @@ def _minimum_area_price_band_payload(name, region, minimum, lookback_months, tra
         "midPriceEok": round(statistics.median(prices), 2),
         "averagePriceEok": round(statistics.mean(prices), 2),
         "maxPriceEok": round(max(prices), 2),
-        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 2),
+        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 4),
         "latestDealExclusiveArea": latest.get("exclusiveArea"),
         "latestDealFloor": latest.get("floor", ""),
         "previousDealPriceEok": round(float(previous.get("dealAmountEok") or 0), 2),

@@ -78,6 +78,59 @@ def test_verified_headroom_is_explained_without_a_score_or_project_stage():
     assert "rating" not in result["feasibility"]
 
 
+@pytest.mark.parametrize("title_area, residential_homes, expected", [
+    (64000, 884, "confirmed"),
+    (63200, 884, "reference"),
+    (64000, 880, None),
+])
+def test_zoning_refresh_error_does_not_discard_verified_register_fields(
+        tmp_path, monkeypatch, title_area, residential_homes, expected):
+    import renewal_regulatory_assessment as regulatory
+
+    lot = r.parcel(ENTITY)
+    pnu = r.parcel_pnu(ENTITY)
+    identity = {key: ENTITY[key] for key in
+                ("apartmentId", "province", "district", "legalDong", "jibun", "cortarNo")}
+    source_url = "https://www.eum.go.kr/parcel?pnu=" + pnu
+    stored = {"identity": identity, "lastError": {"status": "license_unverified", "errorCode": "attribution_missing"},
+              "parcelReference": {"pnu": pnu, "scope": "representative_parcel", "license": "공공누리 출처표시",
+                                  "sourceUrl": source_url, "zoneCoverageVerified": False,
+                                  "checkedAt": DAY.isoformat(), "parcelAreaSqm": 40000,
+                                  "zoneNames": ["제3종일반주거지역"], "districtPlans": []}}
+    (tmp_path / r.PLANNING_FILE).write_text(json.dumps({"records": {ENTITY["apartmentId"]: stored}}))
+    titles = {"identity": identity, "status": "ok", "snapshot": {
+        "parcel": lot, "recordType": "title", "fetchedAt": DAY.isoformat(), "totalCount": 2,
+        "sourceUrl": "https://www.hub.go.kr/official", "records": [
+            {**lot, "mgmBldrgstPk": "residential", "regstrKindCd": "3", "mainAtchGbCd": "0", "bylotCnt": 0,
+             "hhldCnt": residential_homes, "bldNm": ENTITY["name"], "mainPurpsCdNm": "공동주택",
+             "dongNm": "101동", "grndFlrCnt": 20, "vlRatEstmTotArea": title_area - 1000},
+            {**lot, "mgmBldrgstPk": "store", "regstrKindCd": "3", "mainAtchGbCd": "0", "bylotCnt": 0,
+             "hhldCnt": 0, "bldNm": ENTITY["name"], "mainPurpsCdNm": "제2종근린생활시설",
+             "dongNm": "상가", "grndFlrCnt": 1, "vlRatEstmTotArea": 1000},
+        ]}}
+    monkeypatch.setattr(r.building_register_crosscheck, "entry_for", lambda entity: titles)
+    monkeypatch.setattr(regulatory, "planning_zoning_evidence", lambda *args: {
+        "scope": "representative_parcel", "zones": ["제3종일반주거지역"], "pnu": pnu})
+    model = r.analyze(ENTITY, entry(hhldCnt=900, bylotCnt=0, mainBldCnt=2), day=DAY)
+    assert model["planningRefreshError"]["errorCode"] == "attribution_missing"
+    assert model["planningReferenceStatus"] == "stale"
+    assert model["registerSourceStatus"] == "ready"
+    assert model["profile"]["householdScopeDiffers"]
+    assert model["profile"]["households"] == 900
+    assert (model["profile"].get("floorAreaScopeReview") or {}).get("status") == expected
+    far = model["currentFloorAreaRatio"]
+    assert far["status"] == ("confirmed" if expected == "confirmed" else "unconfirmed")
+    assessment = model["statutoryAssessment"]
+    assert assessment["stars"] is None
+    review = assessment["preliminaryReview"]
+    if expected:
+        assert review["verdict"]["referencePoints"] == 4
+        assert review["affectsOverallScore"] is False
+        assert review["current"]["low"] == title_area / 400
+    else:
+        assert "verdict" not in review
+
+
 @pytest.mark.parametrize("change", [
     {"floorAreaRatio": 0}, {"kind": "proposed_plan"}, {"landAreaSqm": 50000},
     {"siteScopeVerified": False}, {"sourceUrl": "https://example.com/plan"},

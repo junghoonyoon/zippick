@@ -153,6 +153,7 @@ def revision(*, include_ai=True, include_parcels=True):
     import renewal_notices
     import reconstruction_statutory
     import current_floor_area_ratio
+    import station_site_overlap
     sources = [VERSION, FEASIBILITY_VERSION, _stamp(Path(__file__)), _stamp(Path(naver_complex_details.__file__)), shared_data.status().get("status"), building_register_identity.revision(), reconstruction_relief.VERSION, _stamp(Path(reconstruction_relief.__file__)), _stamp(shared_data.cache_path(FACT_FILE)) if include_parcels else None,
             _stamp(Path(building_register_single_site.__file__)), _stamp(shared_data.cache_path(building_register_single_site.FILE)),
             _stamp(shared_data.cache_path(PLANNING_FILE)) if include_parcels else None, _stamp(CONTEXT_PATH),
@@ -172,6 +173,7 @@ def revision(*, include_ai=True, include_parcels=True):
                     _stamp(Path(reconstruction_screening_jev.__file__)), reconstruction_screening_jev.revision(),
                     _stamp(Path(reconstruction_gap_evidence.__file__)), _stamp(reconstruction_gap_evidence.PATH), _stamp(reconstruction_gap_evidence.CATALOGUE_PATH), _stamp(reconstruction_gap_evidence.SHARED_INPUTS_PATH)))
     sources.append(resident_proposals.revision())
+    sources.append(station_site_overlap.revision())
     sources.extend((_stamp(Path(special_renewal_scenario.__file__)),
                     _stamp(special_renewal_scenario.STANDARDS), _stamp(apartment_development.REGIONAL_ZONES),
                     _stamp(apartment_development.BUNDANG_ZONES), renewal_notices.revision()))
@@ -387,6 +389,7 @@ def profile(entity, entry, *, parcel_area=None):
             "floorAreaForRatioSqm": area, "households": number(r.get("hhldCnt")),
             "mainBuildingCount": number(r.get("mainBldCnt")), "parkingSpaces": number(r.get("totPkngCnt")),
             "registerId": str(r["mgmBldrgstPk"]), "registerName": r.get("bldNm", ""),
+            "registeredParcel": p, "singleRegisteredParcel": r.get("bylotCnt") in (0, "0"),
             "approvedAt": r.get("useAprDay"), "recordCreatedAt": r.get("crtnDay"),
             "scope": "whole_registered_site", "source": snapshot.get("source"),
             "fieldIssues": field_issues,
@@ -502,6 +505,15 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
     parcel_reference = _parcel_reference(entity, context, day) if fresh_planning else None
     parcel_area = ((parcel_reference or result.get('planningReference') or {}).get('parcelAreaSqm')
                    if fresh_planning else None)
+    # A failed zoning refresh does not change a previously verified cadastral
+    # area. Use it for register matching, while keeping zoning marked stale.
+    error = result.get('planningRefreshError') or {}
+    if (parcel_area is None and result.get('planningSourceStatus') == 'stale'
+            and error.get('errorCode') == 'attribution_missing'):
+        last_parcel = _parcel_reference(entity, context, day)
+        if last_parcel:
+            parcel_area = last_parcel['parcelAreaSqm']
+            result['registerParcelEvidence'] = last_parcel
     if entry is None:
         try:
             path = shared_data.cache_path(FACT_FILE)
@@ -535,6 +547,8 @@ def _conditions(entity, entry=None, context=None, *, day=None, source_confirmed=
                 result['sharedScopeReview'] = review
         if facts.get('scope') == 'whole_registered_site':
             try:
+                if facts.get('householdScopeDiffers') and parcel_area == facts.get('landAreaSqm'):
+                    facts['independentParcelAreaMatched'] = True
                 facts=building_register_crosscheck.apply(entity,facts,building_register_crosscheck.entry_for(entity),day=day)
             except (OSError,ValueError,TypeError):
                 facts={**facts,'crosscheck':{'status':'connection_error','verifiedFields':[],

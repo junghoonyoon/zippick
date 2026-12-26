@@ -24,7 +24,6 @@ from urllib.parse import parse_qs, unquote, urlparse
 import config
 import shared_data
 import price_data_collection
-import budget_report_cache
 import apartment_development
 import apartment_reconstruction
 import redevelopment_planning
@@ -36,16 +35,17 @@ import apartment_leaders
 import collect_reconstruction_ordinance
 import collect_reconstruction_planning
 import collect_seoul_reconstruction_plans
-import collect_resident_proposals
 import collect_renewal_notices
-import renewal_notices
+import collect_resident_proposals
 import resident_proposals
+import renewal_notices
 import collect_building_register
 import redevelopment_occupancy
 import budget_candidates
 import budget_report_cache
 import education_environment
 import location_scores
+import competition_peers
 import kakao_station_distances
 import listing_review
 import market_indicators
@@ -81,7 +81,7 @@ MAX_JOBS = 20
 BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
 _BUDGET_KEY_LOCKS = tuple(threading.Lock() for _ in range(64))
-BUDGET_CACHE_SCHEMA_VERSION = 32
+BUDGET_CACHE_SCHEMA_VERSION = 33
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
 BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
@@ -533,6 +533,8 @@ def _budget_cache_key(arguments):
         config.ROOT / "pipeline" / "leader_trade_links.py",
         config.ROOT / "pipeline" / "supply_forecast.py",
         location_scores.__file__,
+        competition_peers.__file__,
+        config.ROOT / "pipeline" / "complex_competitiveness.py",
         report_price_comparison.__file__,
         config.ROOT / "pipeline" / "region_adjacency.py",
         config.ROOT / "pipeline" / "molit_transactions.py",
@@ -960,6 +962,7 @@ def _attach_market_snapshots(payload):
     _attach_cached_market_bands(rows)
     momentum_signals.attach_cached_signals(rows, only_missing=True)
     price_valuation.attach_valuations(rows)
+    location_scores.refresh_purchase_scores(rows)
     pending_count = sum(
         1
         for row in rows
@@ -1094,6 +1097,7 @@ def _repair_budget_signals(payload):
     if any(_signal_unavailable(row) for row in rows):
         momentum_signals.attach_signals(rows, include_leader_context=False)
     price_valuation.attach_valuations(rows)
+    location_scores.refresh_purchase_scores(rows)
 
 
 def _budget_key_lock(cache_key):
@@ -1269,16 +1273,19 @@ def _reconstruction_funding(row, entity, *, lookup_trade=False):
 
 def _zone_only_report(entity):
     import special_renewal_scenario
+    import station_site_overlap
     day = datetime.date.today()
-    model = {'apartmentId': entity['apartmentId']}
+    model = {'apartmentId': entity['apartmentId'],
+             'stationSiteOverlap': station_site_overlap.for_apartment(entity)}
     import living_area
     facts = living_area.analyze(entity, day=day)
     report = {**entity, 'reportScope': 'renewal_only', 'displayRegion': entity['address'],
               'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}
     scenario = special_renewal_scenario.for_apartment(entity, model, day)
+    report['reconstructionConditions'] = model
     if scenario:
         scenario = special_renewal_scenario.with_reference_rating(scenario, entity, model, day)
-        report['reconstructionConditions'] = dict(model, specialRenewalScenario=scenario)
+        report['reconstructionConditions']['specialRenewalScenario'] = scenario
     return {'report': report}
 
 
@@ -1502,7 +1509,6 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         for peer in score_rows[1:]:
             for field in ("score", "momentumPct", "recent3Pct"):
                 peer[field] = (peer.get("signals") or {}).get(field)
-    location_scores.attach_scores(score_rows, budget_candidates._price_lookup_entity)
     try:
         market_indicators.attach([row])
     except Exception:
@@ -1523,15 +1529,17 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
             pass
     row["reconstructionFunding"] = _reconstruction_funding(row, entity, lookup_trade=True)
     try:
-        price_valuation.attach_valuations([row])
+        price_valuation.attach_valuations(score_rows)
     except Exception:
         row["valuation"] = {
             "status": "unavailable",
             "reason": "가격 판단을 계산하지 못했어요.",
             "modelVersion": price_valuation.MODEL_VERSION,
         }
+    location_scores.attach_scores(score_rows, budget_candidates._price_lookup_entity)
     try:
-        row["liquidityHistory"] = liquidity_history.for_apartment(row, entity)
+        if "liquidityHistory" not in row:
+            row["liquidityHistory"] = liquidity_history.for_apartment(row, entity)
     except Exception:
         row["liquidityHistory"] = {"version": liquidity_history.VERSION, "status": "unavailable",
                                    "reason": "과거 실거래 원본을 불러오지 못했어요.", "months": []}
@@ -1670,6 +1678,7 @@ def _apartment_location_score(arguments, *, prepared=None):
         _record_operation("externalDataFallbacks")
         row["educationEnvironment"] = {"status": "error", "score": None}
     try:
+        price_valuation.attach_valuations([row])
         row["locationScore"] = location_scores.score_for_candidate(row, entity)
     except Exception:
         return {"error": "종합 점수를 다시 계산하지 못했어요."}, 502
@@ -2572,11 +2581,14 @@ def _apartment_affordability(arguments):
             and policy_evaluator._float(option.get("value")) > 0
         )
         if not available_areas:
-            # A missing transaction size must not hide a verified district report.
+            # A report with verified complex identity can show site information without an area selection.
             renewal_id = requested_ids["apartmentId"]
-            if (not renewal_id or not market_entity or str(market_entity.get("apartmentId")) != renewal_id
-                    or not (apartment_development.special_zone(market_entity, datetime.date.today()) or {}).get("projectType")):
+            if not renewal_id or not market_entity or str(market_entity.get("apartmentId")) != renewal_id:
                 renewal_id = None
+            elif not (apartment_development.special_zone(market_entity, datetime.date.today()) or {}).get("projectType"):
+                import station_site_overlap
+                if not station_site_overlap.for_apartment(market_entity).get("exitReference"):
+                    renewal_id = None
             return {
                 "state": "unavailable", "priceStatus": "no_trade_area",
                 "renewalReportId": renewal_id,
@@ -3959,13 +3971,20 @@ class Handler(BaseHTTPRequestHandler):
             purchase_cost_rate=raw.get("purchase_cost_rate", "") or "0",
             mortgage_rate_type=cleaned["rateType"] or "",
         )
-        review = policy_evaluator.purchase_power_review(
-            profile,
-            region_policy=cleaned["regionPolicy"],
-            loan_term_years=cleaned["loanTermYears"],
-            reserve_cash_eok=cleaned["reserveCashEok"],
-            rate_type=cleaned["rateType"],
-        )
+        reviews = [
+            policy_evaluator.purchase_power_review(
+                profile,
+                region_policy=region,
+                loan_term_years=cleaned["loanTermYears"],
+                reserve_cash_eok=cleaned["reserveCashEok"],
+                rate_type=cleaned["rateType"],
+            )
+            for region in cleaned["regionPolicies"]
+        ]
+        # 후보 화면의 단일 최대 구매가는 선택 지역 모두에서 적용할 수 있는 금액이다.
+        review = min(reviews, key=lambda row: row["budgetEok"] if row["maxPurchase"] else -1)
+        review["selectedRegionCodes"] = [region["regionCode"] for region in cleaned["regionPolicies"]]
+        review["usesLowestRegionalBudget"] = len({row["budgetEok"] for row in reviews}) > 1
         max_purchase = review["maxPurchase"]
         if not max_purchase:
             self._json({"error": "입력한 조건으로 최대 구매 가능 금액을 계산하지 못했어요."}, 400)
@@ -4381,6 +4400,7 @@ class Handler(BaseHTTPRequestHandler):
                 "mortgageRateTypes": purchase_capacity.RATE_TYPE_LABELS,
                 "creditScoreRateAdjustments": policy_snapshot.get("creditScoreRateAdjustments", []),
                 "regions": purchase_capacity.purchase_region_groups(policy_snapshot),
+                "districts": purchase_capacity.purchase_region_districts(policy_snapshot),
             })
             return
         if parsed.path == "/api/apartment-suggest":
@@ -4788,6 +4808,50 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+class WifiHandler(Handler):
+    """The optional local Wi-Fi listener takes direct browser requests only."""
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        address, port = self.server.server_address
+        if (self.headers.get_all("Host") != [f"{address}:{port}"]
+                or not self.path.startswith("/")
+                or urlparse(self.path).path.startswith("/api/admin/")):
+            self.send_error(403)
+            return False
+        # A phone is not a trusted reverse proxy.
+        del self.headers["X-Forwarded-For"]
+        return True
+
+
+class WifiSearchServer(SearchServer):
+    def __init__(self, interface, port):
+        self.network = interface.network
+        super().__init__((str(interface.ip), port), WifiHandler)
+
+    def verify_request(self, request, client_address):
+        return ipaddress.IPv4Address(client_address[0]) in self.network
+
+
+def local_wifi_server():
+    # Opt in on this computer only, with an exact LAN address and subnet.
+    if (HOST != "127.0.0.1" or PORT != 8766 or not shared_data.read_only()
+            or os.environ.get("ZIPPICK_PUBLIC_DEPLOYMENT") == "1"):
+        return None
+    try:
+        interface = ipaddress.IPv4Interface((ROOT / ".env.wifi").read_text(encoding="utf-8").strip())
+        if not any(interface.network.subnet_of(ipaddress.IPv4Network(cidr))
+                   for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            raise ValueError("private Wi-Fi address required")
+        return WifiSearchServer(interface, PORT)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        print(f"와이파이 주소를 열 수 없어 이 컴퓨터에서만 실행해요. .env.wifi 주소를 확인해 주세요. ({exc})")
+        return None
+
+
 _LAST_MARKET_REVISION = None
 
 
@@ -4843,9 +4907,10 @@ def main():
     shared_data.subscribe(_shared_data_changed)
     price_data_collection.subscribe(_transaction_data_changed)
     shared_data.start()
+    threading.Thread(target=competition_peers.warm, daemon=True, name="competition-peers").start()
     naver_complex.verified_search_names()
-    collect_resident_proposals.start()
     collect_renewal_notices.start()
+    collect_resident_proposals.start()
     collect_seoul_reconstruction_plans.request()
     collect_reconstruction_ordinance.request()
     import renewal_source_refresh
@@ -4866,7 +4931,17 @@ def main():
         threading.Thread(target=_prewarm_budget_transaction_cache_loop, daemon=True).start()
     # 10년 실거래 흐름은 계산량이 커서, 첫 화면 요청 전에 백그라운드에서 준비한다.
     threading.Thread(target=market_flow.prewarm_snapshot, daemon=True).start()
-    SearchServer((HOST, PORT), Handler).serve_forever()
+    with SearchServer((HOST, PORT), Handler) as server:
+        wifi = local_wifi_server()
+        if wifi is not None:
+            print(f"같은 와이파이에서 열기: http://{wifi.server_address[0]}:{PORT}/")
+            threading.Thread(target=wifi.serve_forever, name="wifi-preview", daemon=True).start()
+        try:
+            server.serve_forever()
+        finally:
+            if wifi is not None:
+                wifi.shutdown()
+                wifi.server_close()
 
 
 if __name__ == "__main__":

@@ -193,9 +193,10 @@ def verify():
     candidate = location_score.get("candidate") or {}
     _assert(float(candidate.get("jeonseRatioPct") or 0) > 0, "전세가율이 비어 있어요.")
     _assert(float(candidate.get("latestJeonseDepositEok") or 0) > 0, "전세 또는 추정 전세가 비어 있어요.")
+    location = candidate.get("locationScore") or {}
     parts = {
         part.get("key"): part
-        for part in ((candidate.get("locationScore") or {}).get("parts") or [])
+        for part in (location.get("referenceParts") or location.get("parts") or [])
         if isinstance(part, dict)
     }
     jeonse = parts.get("jeonse") or {}

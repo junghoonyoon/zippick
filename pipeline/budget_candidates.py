@@ -13,6 +13,7 @@ from contextlib import nullcontext
 import config
 import apartment_identity
 import apartment_reconstruction
+import building_register_identity
 import education_environment
 import kakao_station_distances
 import location_scores
@@ -43,7 +44,7 @@ MAX_PURCHASE_POWER_RATIO = 1.03
 FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v11: 최근 거래를 제외한 매수 판단 밴드 가격대가 모든 후보 응답에 포함된다.
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
-CANDIDATE_RESULT_SCHEMA_VERSION = 19
+CANDIDATE_RESULT_SCHEMA_VERSION = 21
 _ENTITY_LOOKUP = None
 _ENTITY_LOOKUP_MASTER = None
 _PARCEL_LOOKUP = None
@@ -1813,6 +1814,22 @@ def _contains_broad_region(region):
 
 def _matches_one_region(row, entity, region):
     region_key = real_estate_search.compact(region)
+    district_query = re.fullmatch(r"([가-힣]+)시\s+([가-힣]+구)", region)
+    if district_query:
+        city, district = district_query.groups()
+        exact_keys = {region_key, city + district}
+        entity = entity or {}
+        district_key = real_estate_search.compact(entity.get("district") or "")
+        if district_key in exact_keys:
+            return True
+        if district_key == district and real_estate_search.compact(entity.get("city") or "") == city + "시":
+            return True
+        if city == "화성" and (
+            district_key == "화성시" or str(entity.get("cortarNo") or "").startswith("41590")
+        ):
+            changes = building_register_identity.changes(entity)
+            return bool(changes and real_estate_search.compact(changes[-1]["toRegion"]) == "경기도" + region_key)
+        return not district_key and real_estate_search.compact(row.get("region") or "") in exact_keys
     if region_key in {"서울", "서울시", "서울특별시"}:
         province_key = real_estate_search.compact((entity or {}).get("province") or "")
         city_key = real_estate_search.compact((entity or {}).get("city") or "")
@@ -2777,7 +2794,6 @@ def _finalize_candidate_rows(
                 if label and row.get("priceIdentityVerified"):
                     row["tradeAreaScope"] = molit_transactions.area_scope(label)
                     attach_price_comparison(row, _price_lookup_entity(row), label)
-        location_scores.attach_scores(rows, _price_lookup_entity)
         if not fast_mode and include_naver_links:
             try:
                 naver_complex.attach_links(rows)
@@ -2792,6 +2808,7 @@ def _finalize_candidate_rows(
             price_valuation.attach_valuations(rows)
         except Exception:
             pass
+        location_scores.attach_scores(rows, _price_lookup_entity)
         try:
             if progress_callback:
                 progress_callback("final_rank", processed=len(rows), total=len(rows))

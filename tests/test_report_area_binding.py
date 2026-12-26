@@ -166,6 +166,7 @@ const facts={name:'표본',region:'예시구',apartmentId:'A',legalDong:'가동'
 const old={...facts,areaLabel:'84.98',latestDealExclusiveArea:84.98,latestDealPriceEok:31,
  statsThrough:"2026-11-01",recent3TradeCount:8,currentEstimateMidPriceEok:32,locationScore:{score:94},lastObservedDealPriceEok:30,latestJeonseDepositEok:8};
 const card=aptMarketCandidate(old,{resolvedArea:'59.96',candidate:facts,estimate:{midPriceEok:25.9,sampleCount:5}});
+assert.equal(candidateTitleAreaText(card),'59㎡ (전용 18평)');
 assert.equal(candidateDetailAreaText(card),'59.96㎡');
 assert.equal(card.recentAveragePriceEok,25.88);
 assert(!card.statsThrough && !card.recent3TradeCount && !card.currentEstimateMidPriceEok);
@@ -187,8 +188,26 @@ assert.equal(blank.locationScore,null);
 assert(!blank.latestDealPriceEok);
 assert(!blank.roneEstimate.latestTrade.dealAmountEok);
 ''',
-        ['aptMarketCandidate', 'candidateTitleAreaText', 'candidateDetailAreaText', 'candidateBuildingAgeMeta',
+        ['aptMarketCandidate', 'candidateSelectedAreaLabel', 'candidateTitleAreaText', 'candidateDetailAreaText', 'candidateBuildingAgeMeta',
          'aptSearchRivalMapItem','candidateMapDisplayPrice','policyMoney'])
+
+
+def test_card_area_uses_exclusive_pyeong_without_changing_the_selected_area():
+    run_js(r'''
+const selected={displayAreaLabel:'전용 84.97㎡',areaLabel:'84.97',latestDealExclusiveArea:59.96};
+assert.equal(candidateTitleAreaText(selected),'84㎡ (전용 25평)');
+assert.equal(candidateDetailAreaText(selected),'84.97㎡');
+assert.equal(selected.areaLabel,'84.97');
+assert.equal(candidateTitleAreaText({latestDealExclusiveArea:74.62}),'74㎡ (전용 22평)');
+assert.equal(candidateTitleAreaText({areaLabel:'114.92'}),'114㎡ (전용 34평)');
+assert.equal(candidateTitleAreaText({areaLabel:'49.91'}),'49㎡ (전용 15평)');
+assert.equal(candidateTitleAreaText({areaLabel:'84.04'}),'84㎡ (전용 25평)');
+assert.equal(candidateTitleAreaText({areaLabel:'84.6'}),'84㎡ (전용 25평)');
+assert.equal(candidateTitleAreaText({areaLabel:'84~85',displayAreaLabel:'전용 84㎡'}),'');
+assert.equal(candidateTitleAreaText({areaLabel:'84~85',latestDealExclusiveArea:84.61}),'84㎡ (전용 25평)');
+assert.equal(candidateTitleAreaText({areaLabel:'84~85',latestDealExclusiveArea:59.94}),'');
+assert.equal(candidateTitleAreaText({displayAreaLabel:'상관없음'}),'');
+''', ['candidateSelectedAreaLabel', 'candidateTitleAreaText', 'candidateDetailAreaText'])
 
 
 def test_report_identity_conflict_cannot_change_a_trade_and_missing_results_clear_the_old_record():
@@ -264,24 +283,12 @@ def test_name_only_search_keeps_selected_scope_even_when_no_deal_was_found():
          patch.object(budget, "_load_price_bands", return_value=[]), \
          patch.object(budget, "_apply_live_price"), patch.object(budget, "_apply_last_observed_deal"), \
          patch.object(budget, "_finalize_candidate_rows", side_effect=score), \
-         patch.object(budget.location_scores, "_purchase_score_parts", return_value=[{"key":"demand","score":80}]), \
+         patch.object(budget.location_scores, "_purchase_score_parts", return_value=[{"key":"demand","score":80, "details":[{"key":key,"score":80,"reason":"확인"} for key in ("station","education","supply_pressure")]}]), \
          patch.object(budget.location_scores, "_weighted_score_for_categories", return_value=(80, 1)) as total:
         row = budget.apartment_candidate_result("단지표본", region="테스트구", area="59.96")
     assert row["tradeAreaScope"] == molit.area_scope("59.96")
     assert row["locationScore"]["score"] is None
-    assert row["locationScore"]["parts"][0]["score"] == 80
+    assert row["locationScore"]["referenceParts"][0]["score"] == 80
+    assert row["locationScore"]["status"] == "insufficient"
+    assert not row["locationScore"]["firstLookEligible"]
     total.assert_not_called()
-
-
-def test_requested_range_and_exact_decimal_survive_report_and_score_refresh():
-    run_js(r'''
-for (const label of ["98.4045","114.2802","전용 55~60㎡"]) {
- const row={areaLabel:label,displayAreaLabel:"전용 55㎡"};
- row.tradeAreaScope={...zippickTradeAreaScope(row),label};
- assert.equal(locationScoreRefreshPayload(row).areaLabel,label);
- assert.equal(aptReportContextParams(row).get("area_label"),label);
-}
-const stale={latestTradeStatus:"no_selected_area_trade",latestTrade:{dealAmountEok:15,
- exclusiveArea:59.93,dealDate:"2026-01-03",floor:"4"}};
-assert.equal(zippickLatestTradeDetails(stale).price,0);
-''', ['aptReportContextParams','locationScoreRefreshPayload'])

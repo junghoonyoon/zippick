@@ -13,9 +13,10 @@ import statistics
 
 import molit_transactions
 import regional_price_index
+import price_evidence_review
 
 
-MODEL_VERSION = "zippick-current-value-v5"
+MODEL_VERSION = "zippick-current-value-e-plus"
 MIN_SAMPLE_COUNT = 3
 MAX_TRADE_AGE_DAYS = 120
 COMPARISON_WINDOWS = (6, 12, 24)
@@ -118,10 +119,13 @@ def _comparison_inputs(row, today):
             continue
         same_floor = latest_floor is None or _number(trade.get("floor")) == latest_floor
         same_area = target_area is None or (area is not None and abs(area - target_area) < 0.00001)
-        if not removed and date == latest_date and latest_price and abs(price - latest_price) < .005 and same_floor and same_area:
+        # Match the same rounding used by the transaction summary. A strict
+        # half-step tolerance keeps e.g. 0.895 in its own 0.90 comparison.
+        same_price = price == latest_price or round(price, 2) == latest_price
+        if not removed and date == latest_date and same_price and same_floor and same_area:
             removed = True
             continue
-        pool.append([date, price, str(trade.get("floor") or "")])
+        pool.append([date, price, str(trade.get("floor") or ""), area, trade.get("dealType")])
     # The supplied valuationTrades already exclude the evaluated transaction.
     supplied = [list(trade) for trade in row.get("valuationTrades") or []
                 if isinstance(trade, (list, tuple)) and len(trade) >= 2
@@ -139,7 +143,6 @@ def _comparison_inputs(row, today):
         if len(trades) >= MIN_SAMPLE_COUNT:
             break
     # 최근 다른 층 거래를 버리고 예전의 비슷한 층 거래만 고르지 않는다.
-    # 같은 기간 안에 비슷한 층 3건이 있으면 아래 valuation_for_candidate에서 고른다.
     chosen = next(((months, trades) for months, trades in candidates if len(trades) >= MIN_SAMPLE_COUNT), None)
     if chosen is None:
         if default_months > COMPARISON_WINDOWS[-1]:
@@ -161,7 +164,7 @@ def _comparison_inputs(row, today):
 
 
 def _floor_comparison(row):
-    """평가 거래와 층이 비슷한, 평가 거래를 제외한 실거래를 고른다."""
+    """층을 확인한 비교 거래 전체를 쓰고, 저층 거래 수는 따로 기록한다."""
     target = _positive(row.get("latestDealFloor"))
     trades = row.get("valuationTrades")
     if target is None or not isinstance(trades, list):
@@ -169,19 +172,36 @@ def _floor_comparison(row):
     target = int(target)
     known = [trade for trade in trades if isinstance(trade, (list, tuple)) and len(trade) >= 3
              and _positive(trade[2]) is not None]
-    # 저층은 별도 집단으로 보고, 그 밖의 층은 가까운 층끼리 비교한다.
-    matches = [trade for trade in known if (
-        int(float(trade[2])) <= 3 if target <= 3
-        else int(float(trade[2])) > 3 and abs(int(float(trade[2])) - target) <= 3
-    )]
-    status = "matched" if len(matches) >= MIN_SAMPLE_COUNT else "insufficient"
+    low_count = sum(float(t[2]) <= 3 for t in known)
     return {
-        "status": status,
-        "targetFloor": target,
-        "sampleCount": len(matches),
+        "status": "matched" if len(known) >= MIN_SAMPLE_COUNT else "insufficient",
+        "targetFloor": target, "lowFloorCount": low_count,
+        "sampleCount": low_count if target <= 3 else len(known),
         "knownFloorCount": len(known),
-        "rule": "1~3층" if target <= 3 else "앞뒤 3층",
-    }, matches
+        "rule": "층별 가격 차이 보정",
+    }, known
+
+
+def _premium(floor):
+    # 서울 2025년 동일 단지·면적·분기 실거래의 4~10층 대비 중앙값.
+    f = int(float(floor))
+    return (0.926391382405745 if f == 1 else 0.9638888888888889 if f == 2
+            else 0.9801264661294183 if f == 3 else 1.0 if f <= 10
+            else 1.008079001124098 if f <= 15 else 1.015625)
+
+
+def _trade_review(row):
+    area, amount = _positive(row.get("latestDealExclusiveArea")), _positive(row.get("latestDealPriceEok"))
+    if not area or not amount:
+        return {}
+    trades = [[x[0], _positive(x[3]), float(x[1]), x[2], x[4]]
+              for x in row.get("valuationTrades") or [] if len(x) >= 5 and x[4] == "중개거래"]
+    if not trades:
+        return {}
+    series = regional_price_index.series_for_region(regional_price_index.region_for_row(row))
+    return price_evidence_review.review_trade(
+        [row["latestDealDate"], area, amount, row.get("latestDealFloor"), "중개거래"],
+        trades, (series or {}).get("points") or [])
 
 
 def _market_context(row):
@@ -295,9 +315,10 @@ def _index_adjusted_estimate(row, today=None):
             -MAX_INDEX_ADJUSTMENT_PCT, MAX_INDEX_ADJUSTMENT_PCT,
         )
         original.append({"dealDate": deal_date, "dealAmountEok": price})
-        adjusted.append({"dealDate": deal_date, "dealAmountEok": price * (1 + change_pct / 100)})
+        ratio = _premium(row["latestDealFloor"]) / _premium(trade[2]) if row.get("_adjustFloor") else 1
+        adjusted.append({"dealDate": deal_date, "dealAmountEok": price * (1 + change_pct / 100) * ratio})
         adjustments.append({"dealDate": deal_date, "originalPriceEok": round(price, 4),
-                            "adjustedPriceEok": round(price * (1 + change_pct / 100), 4),
+                            "adjustedPriceEok": round(adjusted[-1]["dealAmountEok"], 4), "floorFactor": round(ratio, 6),
                             "changePct": round(change_pct, 2), "rawChangePct": round(raw_change_pct, 2),
                             "floor": str(trade[2]) if len(trade) > 2 else ""})
     before = molit_transactions._current_price_estimate(original)
@@ -305,6 +326,8 @@ def _index_adjusted_estimate(row, today=None):
     if not before or not after or not before.get("midPriceEok"):
         return None
     return {
+        "lowPrices": [v["dealAmountEok"] for v, t in zip(adjusted, trades)
+                      if row.get("_adjustFloor") and float(t[2]) <= 3],
         "low": after["minPriceEok"],
         "center": after["midPriceEok"],
         "high": after["maxPriceEok"],
@@ -391,14 +414,14 @@ def valuation_for_candidate(row, today=None):
     valuation_row = row
     if floor_comparison["status"] == "matched":
         floor_estimate = molit_transactions._current_price_estimate([
-            {"dealDate": trade[0], "dealAmountEok": trade[1]} for trade in floor_trades
+            {"dealDate": trade[0], "dealAmountEok": trade[1] * _premium(row["latestDealFloor"]) / _premium(trade[2])} for trade in floor_trades
         ])
         if floor_estimate:
             low = _positive(floor_estimate.get("minPriceEok")) or low
             center = _positive(floor_estimate.get("midPriceEok")) or center
             high = _positive(floor_estimate.get("maxPriceEok")) or high
             sample_count = len(floor_trades)
-            valuation_row = {**row, "valuationTrades": floor_trades}
+            valuation_row = {**row, "valuationTrades": floor_trades, "_adjustFloor": True}
         else:
             floor_comparison["status"] = "insufficient"
 
@@ -423,9 +446,8 @@ def valuation_for_candidate(row, today=None):
 
     # Old trades remain useful evidence, but without a complete time adjustment
     # their nominal prices must not become a confident current buy-price verdict.
-    reference_only = floor_comparison["status"] != "matched" or (
-        not index_estimate and (age_days > MAX_TRADE_AGE_DAYS or comparison["periodWidened"])
-    ) or bool(index_estimate and index_estimate["limited"])
+    reference_only = (floor_comparison["status"] != "matched" or not index_estimate
+                      or age_days > 365 or index_estimate["limited"])
 
     # 25~75백분위가 지나치게 좁을 때 표본 수·최신성에 맞는 최소 폭을 둔다.
     minimum_half_width_pct = 4.0 if sample_count >= 10 else 5.0 if sample_count >= 5 else 7.0
@@ -435,17 +457,24 @@ def valuation_for_candidate(row, today=None):
         minimum_half_width_pct += 2.0 if comparison["periodMonths"] <= 12 else 4.0
     if age_days > MAX_TRADE_AGE_DAYS:
         minimum_half_width_pct += min(4.0, (age_days - MAX_TRADE_AGE_DAYS) / 90)
-    if market["status"] != "available":
-        minimum_half_width_pct += 1.0
-    minimum_half_width = center * minimum_half_width_pct / 100
-    low = min(low, center - minimum_half_width)
-    high = max(high, center + minimum_half_width)
+    half = center * minimum_half_width_pct / 100
+    low, high = round(min(low, center - half), 2), round(max(high, center + half), 2)
+    is_low = 0 < (floor_comparison.get("targetFloor") or 0) <= 3
+    anchors = index_estimate["lowPrices"] if index_estimate and is_low else []
+    weight = {1: 0.15, 2: 0.25}.get(len(anchors), 0)
+    if weight:
+        new_center = round(center + weight * (statistics.median(anchors) - center), 2)
+        low, high = low + new_center - center, high + new_center - center
+        center = new_center
+    floor_comparison["lowFloorWeight"] = weight
+    minimum = 0.07 if is_low else 0.065
+    low, high = min(low, center * (1-minimum)), max(high, center * (1+minimum))
     width_pct = (high - low) / center * 100
 
     quality = "high" if sample_count >= 10 and age_days <= 45 and market["status"] == "available" else (
         "medium" if sample_count >= 5 and age_days <= 90 else "low"
     )
-    if reference_only or comparison["periodWidened"] or age_days > MAX_TRADE_AGE_DAYS:
+    if reference_only or (is_low and not anchors) or comparison["periodWidened"] or age_days > MAX_TRADE_AGE_DAYS:
         quality = "low"
     reasons = [f"비슷한 면적의 이전 실거래 {sample_count}건을 사용했어요."]
     reasons.append("평가할 최근 거래는 기준가격 계산에서 뺐어요.")
@@ -459,9 +488,13 @@ def valuation_for_candidate(row, today=None):
     elif market["status"] == "available":
         reasons.append("단지·같은 구·주변 비교 단지의 6개월 흐름을 함께 확인했어요.")
     else:
-        reasons.append("지역·주변 단지 흐름 자료가 부족해 실거래 범위를 더 넓게 잡았어요.")
+        reasons.append("지역·주변 단지 흐름 자료가 부족해요.")
     if floor_comparison["status"] == "matched":
-        reasons.append(f"최근 거래와 층이 비슷한 실거래 {sample_count}건으로 가격대를 계산했어요.")
+        reasons.append("각 거래를 최근 거래와 같은 층의 가격으로 맞췄어요.")
+        if weight:
+            reasons.append(f"1~3층 거래 {len(anchors)}건의 중간값을 중심가에 {weight:.0%} 반영했어요.")
+        elif is_low and not floor_comparison["lowFloorCount"]:
+            reasons.append("1~3층 비교 거래가 없어 다른 층 거래로 추정했어요.")
     else:
         reasons.append("최근 기간에 층이 비슷한 거래가 부족해 같은 면적의 여러 층 거래와 비교했어요. 층별 가격 차이는 보정하지 않았어요.")
     if comparison["periodWidened"]:
@@ -516,6 +549,7 @@ def valuation_for_candidate(row, today=None):
                               "floor": str(trade[2]) if len(trade) > 2 else ""}
                              for trade in valuation_row.get("valuationTrades") or []],
         "floorComparison": floor_comparison,
+        "tradeReview": _trade_review(row),
         "marketAdjustmentPct": round(adjustment_pct, 2),
         "indexAdjustment": {
             "status": "applied",

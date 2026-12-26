@@ -65,7 +65,7 @@ class ComparisonReportTest(unittest.TestCase):
           const row = {name:'가단지',total:85,flow:65,education:90};
           const runnerUp = {name:'나단지',total:70,flow:80,education:75};
           const html = comparisonDecisionReasonsHtml([row,runnerUp],{row,runnerUp});
-          assert.match(html,/나단지보다 단지·입지 종합점수가 15점 높아요/);
+          assert.match(html,/나단지보다 종합점수가 15점 높아요/);
           assert.match(html,/나단지보다 교육환경 점수가 15점 높아요/);
           assert.match(html,/최근 시장 신호는 나단지보다 15점 낮아요/);
           const missing = comparisonDecisionReasonsHtml([],{row:{name:'가'},runnerUp:{name:'나'}});

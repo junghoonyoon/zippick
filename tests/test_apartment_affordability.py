@@ -1406,7 +1406,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         candidate = payload["candidate"]
         self.assertEqual(candidate["jeonseRatioPct"], 64.9)
         self.assertEqual(candidate["latestJeonseDepositEok"], 6.1)
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         self.assertIn("전세가율 64.9%", parts["jeonse"]["reason"])
         refresh.assert_called_once()
         self.assertEqual(refresh.call_args.kwargs["area_label"], "전용 59㎡")
@@ -1470,7 +1470,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertEqual(candidate["jeonseDataStatus"], "cached")
         self.assertEqual(candidate["jeonseRatioPct"], 61.7)
         self.assertIn("저장된 전세 실거래", candidate["jeonseSourceNote"])
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         self.assertIn("전세가율 61.7%", parts["jeonse"]["reason"])
         cached_refresh.assert_called_once()
 
@@ -1545,7 +1545,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertEqual(candidate["jeonseRatioPct"], 71.3)
         self.assertEqual(candidate["latestJeonseDepositEok"], 6.7)
         self.assertIn("저장된 국토부 전세 실거래", candidate["jeonseSourceNote"])
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         details = {row["key"]: row for row in parts["jeonse"]["details"]}
         self.assertEqual(details["jeonse_ratio"]["status"], "ok")
         self.assertEqual(details["investment_gap"]["status"], "ok")
@@ -1612,7 +1612,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertNotIn("latestJeonseDepositEok", candidate)
         self.assertNotIn("임시 추정", candidate["jeonseSourceNote"])
         self.assertNotIn("API 권한", candidate["jeonseSourceNote"])
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         self.assertEqual(parts["jeonse"]["status"], "ok")
         details = {row["key"]: row for row in parts["jeonse"]["details"]}
         self.assertEqual(details["jeonse_ratio"]["status"], "missing")

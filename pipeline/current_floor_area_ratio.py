@@ -23,7 +23,9 @@ def _fact(value, source_url, label, as_of, scope, **details):
 def _register(profile, day):
     from building_register_crosscheck import resolved
 
-    if (profile.get('scope') != 'whole_registered_site' or profile.get('householdScopeDiffers')
+    scope_review = profile.get('floorAreaScopeReview') or {}
+    if (profile.get('scope') != 'whole_registered_site'
+            or (profile.get('householdScopeDiffers') and scope_review.get('status') != 'confirmed')
             or profile.get('status') not in ('ready', 'partial')
             or not official_url(profile.get('sourceUrl')) or not fresh(profile.get('fetchedAt'), day)):
         return None
@@ -52,6 +54,17 @@ def resolve(entity, model, day):
 
     fact = _official_fact(entity, model, day)
     if fact['status'] == 'unconfirmed':
+        if fact.get('reason') == 'register_title_area_disagrees':
+            from current_far_display import _display
+
+            profile = model['profile']
+            proof = profile['floorAreaScopeReview']
+            if fresh(profile.get('fetchedAt'), day):
+                evidence = _display(proof['registerFar'], 'reference', '건축물대장',
+                                    [profile['sourceUrl'], proof['sourceUrl']], profile['fetchedAt'],
+                                    '총괄대장에 적힌 값이에요. 동별 대장의 면적과 차이가 있어요.')
+                if evidence:
+                    return {**fact, 'displayEvidence': evidence}
         import verified_site_ratios
 
         site = verified_site_ratios.lookup(entity, model, fact.get('reason'), day)
@@ -105,6 +118,10 @@ def _official_fact(entity, model, day):
     if plan_matches and project_far:
         return _fact(project_far, plan['sourceUrl'], plan.get('sourceLabel') or '지자체 정비사업 자료',
                      plan.get('sourceDate'), 'official_project_area')
+
+    if (model.get('status') not in ('stale', 'connection_error', 'invalid_source', 'access_denied')
+            and (register.get('floorAreaScopeReview') or {}).get('status') == 'reference'):
+        return {'status': 'unconfirmed', 'reason': 'register_title_area_disagrees'}
 
     from apartment_reconstruction import parcel
     from building_register_identity import pnu_variants

@@ -3,12 +3,14 @@
 
 This is not an official creator formula. It is a data-backed complex score for
 quickly comparing apartment cards with the data already available in the app.
-Current listing asking prices and future supply are intentionally excluded from
-this free score because those feeds are not connected yet.
+Price contributes 30%. Rent, personal commute and market signals stay separate.
 """
 
+import complex_competitiveness
 import datetime
+import math
 import re
+import logging
 
 import apartment_leaders
 import breakeven
@@ -21,7 +23,7 @@ import report_price_comparison
 import supply_forecast
 
 
-SCORE_FORMULA_VERSION = "purchase-judgment-v8"
+SCORE_FORMULA_VERSION = "purchase-v9-e-plus"
 LIMITED_EVIDENCE_WEIGHT = 0.5
 MIN_PRICE_RANK_PEERS = 3
 MAX_PRICE_RANK_NAMED_PEERS = 12
@@ -1128,42 +1130,66 @@ def verdict_card(row, entity, years=3):
     return card
 
 
+def apply_purchase_score(row, result):
+    """9차. 재조회해도 원래 단지 점수에만 가격을 합산한다."""
+    base = result.setdefault("competitionScore", result.get("score"))
+    valuation = row.get("valuation") or {}
+    band = valuation.get("fairPrice") or {}
+    comparison = row.get("priceComparison") or {}
+    shift = _float_or_none(comparison.get("shiftPp"))
+    floor = _float_or_none(row.get("latestDealFloor"))
+    floor_info = valuation.get("floorComparison") or {}
+    no_low = bool(floor and 1 <= floor <= 3 and floor_info.get("lowFloorCount") == 0)
+    low, high = (_float_or_none(band.get(k)) for k in ("lowEok", "highEok"))
+    price = _float_or_none(row.get("latestDealPriceEok"))
+    local = peer = total = penalty = current = None
+    conflict = False
+    if shift is not None and math.isfinite(shift) and _price_rank_burden_score(row, row.get("signals") or {})[0] is not None:
+        peer = min(100, max(0, 60 - shift * (4 if shift < 0 else 6)))
+    if (row.get("priceIdentityVerified") is True and valuation.get("status") == "ready"
+            and not valuation.get("referenceOnly") and row.get("latestTradeStatus") not in ("no_selected_area_trade", "no_trade")
+            and valuation.get("latestTradeExcluded") and low and high and 0 < low < high and price and price > 0):
+        z = (2 * price - low - high) / (high - low)
+        if price < low:
+            local = min(100, 90 + 100 * (1 - price / low))
+        elif price > high:
+            local = max(0, 25 - 250 * (price / high - 1))
+        else:
+            local = 60 - z * (30 if z < 0 else 35)
+        penalty = min(15, max(0, 100 * (price / high - 1)))
+    if peer is not None and local is not None:
+        current = (peer + local) / 2
+        conflict = (price < low and shift > 3) or (price > high and shift < -3)
+        if base is not None:
+            total = max(0, math.floor(.7 * base + .15 * (peer + local) - penalty + .50000000001))
+    missing = [name for name, value in (("주변 단지 가격", peer), ("같은 단지 가격대", local)) if value is None]
+    result.update(scoreFormulaVersion=SCORE_FORMULA_VERSION, score=total, title="종합점수", label=complex_competitiveness.grade_for(total),
+                  status="ok" if total is not None else "insufficient", priceMissing=missing,
+                  currentPriceScore=current, peerPriceScore=peer, bandPriceScore=local, pricePenalty=penalty,
+                  priceConflict=conflict, lowFloorWithoutComparison=no_low,
+                  firstLookEligible=total is not None and not no_low and not (valuation.get("tradeReview") or {}).get("hold"),
+                  summary="단지 경쟁력 70%에 주변 단지와 비교한 가격 15%, 같은 단지와 비교한 가격 15%를 더해요. 적정가격 상한을 넘으면 1%당 1점씩 최대 15점을 빼요.")
+    return result
+
+
+def refresh_purchase_scores(rows):
+    for row in rows:
+        result = row.get("locationScore") or {}
+        if result.get("scoreFormulaVersion") == SCORE_FORMULA_VERSION and "competitionScore" in result:
+            apply_purchase_score(row, result)
+
+
 def score_for_candidate(row, entity):
     signals = row.get("signals") or {}
-    parts = _purchase_score_parts(row, entity, signals)
-    # Keep the available evidence, but never turn a missing selected-area sale
-    # into a purchase score based only on the building and its surroundings.
-    if (row.get("latestTradeStatus") in ("no_selected_area_trade", "no_trade")
-            or (row.get("tradeAreaScope") and not row.get("latestDealPriceEok")
-                and not row.get("lastObservedDealPriceEok"))):
-        return {"status": "insufficient", "scoreFormulaVersion": SCORE_FORMULA_VERSION,
-                "score": None, "parts": parts}
-    score, coverage = _weighted_score_for_categories(parts)
-    if score is None:
-        return {"status": "insufficient", "score": None, "parts": parts}
-    if score >= 80:
-        label = "매우 좋음"
-    elif score >= 65:
-        label = "좋음"
-    elif score >= 50:
-        label = "보통"
-    else:
-        label = "확인 필요"
-    summary = "실거래가, 전세 실거래, 입지, 단지 조건, 거래 흐름을 함께 본 점수예요."
-    return {
-        "status": "ok",
-        "scoreFormulaVersion": SCORE_FORMULA_VERSION,
-        "score": score,
-        "label": label,
-        "coverage": coverage,
-        "title": "현재 데이터 기준 종합 점수",
-        "summary": summary,
-        "parts": parts,
-        "verdictCard": verdict_card(row, entity),
-        "areaAnalysis": {"parts": []},
-        "source": "현재 앱 데이터 기준",
-        "apartmentKey": real_estate_search.compact(row.get("displayName") or row.get("name")),
-    }
+    if entity and not (row.get("latitude") and row.get("longitude")):
+        row.update(kakao_station_distances.cached_coordinates(entity) or {})
+    reference = _purchase_score_parts(row, entity, signals)
+    observed = {m["key"]: m for part in reference for m in part["details"]}
+    result = complex_competitiveness.calculate(row, entity, observed)
+    result.update(referenceParts=reference, verdictCard=verdict_card(row, entity),
+                  areaAnalysis={"parts": []}, source="집픽 공용 자료",
+                  apartmentKey=real_estate_search.compact(row.get("displayName") or row.get("name")))
+    return apply_purchase_score(row, result)
 
 
 def attach_scores(rows, entity_lookup):
@@ -1175,6 +1201,7 @@ def attach_scores(rows, entity_lookup):
             entity = entity_lookup(row)
             row["locationScore"] = score_for_candidate(row, entity)
         except Exception:
+            logging.exception("단지 경쟁력 계산 실패 %s", row.get("apartmentId"))
             row["locationScore"] = {"status": "error", "score": None, "parts": []}
         finally:
             row.pop("_locationPriceRank", None)

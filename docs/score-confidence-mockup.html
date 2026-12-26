@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>집픽 · 자료 신뢰도 안내 시안</title>
+<style>
+  :root{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#253244;background:#f3f6fa}
+  *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}
+  .page{max-width:1320px;margin:auto;padding:34px 28px 60px}.eyebrow{font-size:13px;color:#347cf5;font-weight:800;letter-spacing:.03em}
+  h1{font-size:30px;letter-spacing:-.05em;margin:10px 0 8px}.intro{color:#627084;font-size:15px;line-height:1.6;margin:0 0 28px}
+  .panes{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:28px;align-items:start}.panel-title{font-size:13px;font-weight:800;color:#617085;margin:0 0 10px}
+  .report,.phone{background:#fff;border:1px solid #e2e8f1;box-shadow:0 18px 50px #24395512}.report{border-radius:22px;padding:32px 42px 44px}
+  .identity{border-bottom:1px solid #e5eaf1;padding-bottom:23px}.identity h2{font-size:25px;letter-spacing:-.045em;margin:0 0 8px}.meta{color:#8090a3;font-size:14px;margin:0}
+  .verdict{border-bottom:1px solid #e5eaf1;padding:26px 0}.topline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tag{background:#ecf5f0;color:#276a4a;border:1px solid #c7e4d2;border-radius:6px;padding:5px 8px;font-size:14px;font-weight:700}.score{font-size:27px;font-weight:800;letter-spacing:-.04em}.summary{margin:15px 0 0;font-size:17px;line-height:1.55;font-weight:700;letter-spacing:-.025em}
+  .trust{display:flex;gap:9px;align-items:flex-start;margin-top:14px;padding:12px 14px;background:#f5f8fc;border-radius:10px;color:#51637a;font-size:14px;line-height:1.5}.trust-icon{color:#2b76e9;font-weight:900}.trust b{color:#27374b}
+  .rating{padding:26px 0;border-bottom:1px solid #e5eaf1}.rating-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.rating-head strong{font-size:20px;letter-spacing:-.035em}.stars{color:#efa117;font-size:25px;letter-spacing:-.13em;margin-right:4px;white-space:nowrap}.dim{color:#cdd5de}.number{color:#617085;font-size:18px}.grade{color:#617085;font-size:17px}.rating p{font-size:17px;color:#405064;line-height:1.55;margin:12px 0 0}.link{margin-left:auto;color:#1669d8;background:none;border:0;font-size:15px;font-weight:700;padding:5px}.link:after{content:' ›';font-size:24px;vertical-align:-2px}
+  .evidence{margin-top:17px;border:1px solid #d9e6f6;border-radius:12px;overflow:hidden;background:#fff}.evidence-head{padding:14px 18px;background:#f4f8ff;font-size:15px;font-weight:800}.evidence-row{display:flex;justify-content:space-between;gap:20px;padding:15px 18px;border-top:1px solid #e9eef5;font-size:15px}.evidence-row small{display:block;font-size:13px;color:#69798b;line-height:1.5;margin-top:5px}.weight{white-space:nowrap;color:#286ed5;font-weight:800}.ref{color:#69798b}.policy{margin:0;padding:14px 18px;border-top:1px solid #e9eef5;background:#fafbfd;color:#66778a;line-height:1.6;font-size:13px}
+  .phone-wrap{padding:0 14px}.phone{border:8px solid #1b2637;border-radius:36px;overflow:hidden;min-height:580px}.phone-status{height:34px;text-align:center;font-size:12px;padding-top:9px;color:#0d1829;font-weight:800}.phone-inner{padding:14px 17px 28px}.brand{font-size:17px;color:#235ef1;font-weight:900;margin:2px 0 30px}.phone h3{font-size:19px;letter-spacing:-.045em;margin:0 0 7px}.phone .meta{font-size:12px}.mini-score{border-top:1px solid #e5eaf1;margin-top:22px;padding-top:18px}.mini-score .topline{gap:6px}.mini-score .score{font-size:23px}.mini-score .tag{font-size:12px}.mini-score .summary{font-size:14px;margin-top:12px}.mini-score .trust{font-size:12px;padding:10px 11px}.mini-button{display:block;background:#317cf5;color:#fff;text-align:center;border-radius:9px;font-size:13px;font-weight:800;margin-top:22px;padding:13px}.phone .muted{font-size:11px;color:#8897aa;margin-top:12px;line-height:1.5}
+  .caption{font-size:12px;color:#8592a4;margin:12px 2px 0;line-height:1.6}
+  @media(max-width:950px){.panes{grid-template-columns:1fr}.phone-wrap{padding:0}.phone{max-width:365px}.report{padding:26px}.page{padding:26px 18px}}
+  @media(max-width:560px){h1{font-size:25px}.report{padding:20px;border-radius:16px}.rating-head strong{font-size:18px}.rating p{font-size:15px}.link{margin-left:0}.evidence-row{font-size:14px}}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="eyebrow">집픽 화면 시안 · 자료 신뢰도 설명</div>
+  <h1>점수의 근거를 쉽게 보여주기</h1>
+  <p class="intro">현재 화면의 항목 순서를 유지한 예시입니다. 단지명과 점수는 화면 설명을 위한 가상 값입니다.</p>
+  <div class="panes">
+    <section><p class="panel-title">리포트 화면 · 점수와 상세 근거</p><div class="report">
+      <div class="identity"><h2>예시 아파트 84㎡</h2><p class="meta">서울특별시 · 2018년 준공 · 최근 실거래 확인</p></div>
+      <div class="verdict"><div class="topline"><span class="tag">매수 여건 보통</span><span class="score">72점</span></div>
+        <p class="summary">입지는 좋지만, 가격 비교 자료가 적어 판단에 주의가 필요해요.</p>
+        <div class="trust"><span class="trust-icon">ⓘ</span><span><b>자료가 적은 판단은 점수에 적게 반영했어요.</b><br>어떤 항목을 조정했는지 아래에서 볼 수 있어요.</span></div>
+      </div>
+      <div class="rating"><div class="rating-head"><strong>가격 매력도</strong><span class="stars">★★★<span class="dim">★★</span></span><span class="number">3.0/5</span><span class="grade">보통</span><button class="link" type="button">자세히 보기</button></div>
+        <p>비슷한 단지와 비교할 거래가 적어 가격 판단은 조심스럽게 봤어요.</p>
+        <div class="evidence"><div class="evidence-head">가격 점수에 사용한 자료</div>
+          <div class="evidence-row"><div><b>주변 단지 가격 비교</b><small>비교할 거래가 적어요. 이 판단의 영향만 줄였어요.</small></div><span class="weight">반영 비중 50%</span></div>
+          <div class="evidence-row"><div><b>추정 시세 범위</b><small>자료가 충분해 기존 기준대로 반영했어요.</small></div><span class="weight">그대로 반영</span></div>
+          <div class="evidence-row"><div><b>과거 가격 비교</b><small>현재 가격을 판단하기에는 거래가 오래됐어요.</small></div><span class="ref">참고만 표시</span></div>
+          <p class="policy">반영 비중 50%는 전체 점수를 절반으로 만든다는 뜻이 아니에요. 해당 가격 비교가 점수에 미치는 영향만 줄인 집픽의 기준이에요.</p>
+        </div>
+      </div>
+      <div class="rating"><div class="rating-head"><strong>실거주 여건</strong><span class="stars">★★★★<span class="dim">★</span></span><span class="number">4.0/5</span><span class="grade">좋음</span><button class="link" type="button">자세히 보기</button></div><p>지하철역과 초등학교가 가까워 생활하기 좋아요.</p></div>
+      <div class="rating"><div class="rating-head"><strong>거래 여건</strong><span class="stars">★★★<span class="dim">★★</span></span><span class="number">3.0/5</span><span class="grade">보통</span><button class="link" type="button">자세히 보기</button></div><p>최근 거래량은 확인됐지만, 앞으로의 거래는 보장할 수 없어요.</p></div>
+    </div><p class="caption">시안은 기존 리포트의 해당 위치에 안내가 들어가는 모습을 보여줍니다.</p></section>
+    <section><p class="panel-title">검색 카드 · 짧은 안내</p><div class="phone-wrap"><div class="phone"><div class="phone-status">9:41</div><div class="phone-inner"><div class="brand">◆ 집픽</div><h3>예시 아파트</h3><p class="meta">84㎡ · 서울특별시 · 2018년 준공</p><div class="mini-score"><div class="topline"><span class="tag">매수 여건 보통</span><span class="score">72점</span></div><p class="summary">입지는 좋지만, 가격 비교 자료가 적어요.</p><div class="trust"><span class="trust-icon">ⓘ</span><span>자료가 적은 가격 판단은 점수에 적게 반영했어요.</span></div></div><div class="mini-button">집픽 분석 보기</div><p class="muted">자세한 근거는 기존 분석 화면에서 확인해요.</p></div></div></div><p class="caption">카드에서는 비중과 계산 설명을 반복하지 않습니다.</p></section>
+  </div>
+</main>
+</body>
+</html>

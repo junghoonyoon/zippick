@@ -66,8 +66,7 @@ def format_korean_money(eok):
     return f"{man_part:,}만원"
 
 
-# 구매력 입력용 큰 지역 묶음. 상세 지역은 집 조건에서 고르고, 후보 카드는 단지별로
-# 다시 판정한다. 규제지역 여부는 정책 설정의 규제지역 목록에서 가져온다.
+# 이전 저장값과 API 호출에 쓰이는 지역 묶음. 새 입력은 시·군·구 정책을 사용한다.
 PURCHASE_REGION_GROUPS = [
     {"regionCode": "seoul", "label": "서울", "province": "서울특별시", "isCapitalArea": True, "regulated": "allSeoul"},
     {"regionCode": "gyeonggi_regulated", "label": "경기 규제지역", "province": "경기도", "isCapitalArea": True, "regulated": True},
@@ -114,12 +113,21 @@ def resolve_region_policy(region_code, snapshot=None):
     region = next((item for item in load_purchase_regions() if item["code"] == code), None)
     if not region:
         return None
+    return _district_region_policy(region, snapshot)
+
+
+def purchase_region_districts(snapshot=None):
+    snapshot = snapshot or policy_evaluator.load_policy_snapshot()
+    return [_district_region_policy(region, snapshot) for region in load_purchase_regions()]
+
+
+def _district_region_policy(region, snapshot):
     context = policy_evaluator._region_context(
         {"region": region["district"]},
         {"city": region["province"], "district": region["district"]},
     )
     return {
-        "regionCode": code,
+        "regionCode": region["code"],
         "province": region["province"],
         "district": region["district"],
         "label": f"{region['province']} {region['district']}",
@@ -428,13 +436,20 @@ def _number(raw, name, errors, *, required=False, minimum=0.0, maximum=None, pos
 def validate_purchase_inputs(raw):
     """서버로 들어온 입력을 검사한다. 오류 문장 목록과 정리된 값을 돌려준다."""
     errors = []
-    region_policy = None
-    if not str(raw.get("purchase_region") or "").strip():
+    region_policies = []
+    region_codes = str(raw.get("purchase_region") or "").strip()
+    if not region_codes:
         errors.append("구매 희망지역을 선택해주세요")
     else:
-        region_policy = resolve_region_policy(raw.get("purchase_region"))
-        if not region_policy:
+        snapshot = policy_evaluator.load_policy_snapshot()
+        policies = {row["regionCode"]: row for row in [
+            *purchase_region_groups(snapshot), *purchase_region_districts(snapshot),
+        ]}
+        codes = dict.fromkeys(code.strip() for code in region_codes.split(","))
+        if any(code not in policies for code in codes):
             errors.append("구매 희망지역을 다시 선택해 주세요.")
+        else:
+            region_policies = [policies[code] for code in codes]
     ownership = str(raw.get("home_ownership") or "").strip()
     if ownership not in {"no_home", "conditional_one_home", "one_home_keep", "multi_home"}:
         errors.append("보유 주택을 선택해 주세요.")
@@ -457,7 +472,8 @@ def validate_purchase_inputs(raw):
     for key, label in (("spouse_annual_income", "배우자 연소득"), ("spouse_monthly_debt_payment", "배우자 월 대출 상환액")):
         _number(raw.get(key), key, errors, maximum=MAX_ANNUAL_INCOME_MANWON, label=label)
     return errors, {
-        "regionPolicy": region_policy,
+        "regionPolicy": region_policies[0] if region_policies else None,
+        "regionPolicies": region_policies,
         "cashEok": cash,
         "reserveCashEok": reserve or 0.0,
         "annualIncomeManwon": income,

@@ -338,8 +338,9 @@ assert.doesNotMatch(render(),/data-zpr-rating-scope/);
     subprocess.run(['node', '-e', script], input=json.dumps(s), text=True, check=True)
 
 
-def test_no_trade_size_offers_renewal_report_only_for_exact_special_member(monkeypatch):
+def test_no_trade_size_offers_renewal_report_for_exact_member_or_exit_reference(monkeypatch):
     import search_server as server
+    import station_site_overlap
     entity = dict(HANSOL, name='한솔4단지주공')
     monkeypatch.setattr(server.budget_candidates, 'apartment_candidate_result', lambda **kw: None)
     monkeypatch.setattr(server.budget_candidates, '_price_lookup_entity', lambda *args: entity)
@@ -350,7 +351,11 @@ def test_no_trade_size_offers_renewal_report_only_for_exact_special_member(monke
     assert data['renewalReportId'] == entity['apartmentId']
     assert server._apartment_affordability(dict(params, apartment_id='other'))[0]['renewalReportId'] is None
     entity['jibun'] = '112'
+    monkeypatch.setattr(station_site_overlap, 'for_apartment', lambda _: {})
     assert server._apartment_affordability(params)[0]['renewalReportId'] is None
+    monkeypatch.setattr(station_site_overlap, 'for_apartment', lambda _: {'exitReference': {'percent': 56.76}})
+    assert server._apartment_affordability(params)[0]['renewalReportId'] == entity['apartmentId']
+    assert server._apartment_affordability(dict(params, apartment_id='other'))[0]['renewalReportId'] is None
 
 
 def test_parcel_reference_requires_all_households_and_single_lot(monkeypatch):

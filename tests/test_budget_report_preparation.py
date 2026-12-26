@@ -76,14 +76,15 @@ opening.catch(error=>{console.error(error);process.exitCode=1;});
 def test_completed_report_updates_visible_score_before_the_button_unlocks():
     run_js(['refreshMarketInsight'], r"""
 const item={name:'단지',locationScore:{score:66}};
-const badge={innerHTML:'old verdict'};
-const card={dataset:{candidateKey:'단지'},querySelector:selector=>selector==='[data-candidate-score-badges]'?badge:null};
+const badge={outerHTML:'old verdict'};
+const card={dataset:{candidateKey:'단지'},querySelector:selector=>selector==='.candidate-score-badges'?badge:null};
 const currentBudgetData={},candidateListMode='all',candidateViewMode='list';
 const budgetResultEl={querySelectorAll:()=>[card]};
 const candidateIdentityKey=i=>i.name;
 const candidateTopScoreBadgesHtml=i=>`grade for ${i.locationScore.score}`;
+const budgetPriceGapHtml=()=>'';
 refreshMarketInsight(item);
-assert.equal(badge.innerHTML,'grade for 66');
+assert.equal(badge.outerHTML,'grade for 66');
 """)
 
 

@@ -106,19 +106,18 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_complete_scores_freeze_the_order_before_any_report_is_loaded(self):
-        self.run_js(["budgetRowsForAnalysis", "finalizeBudgetCandidateOrder", "budgetResultsReady", "sortCandidateRows"], """
+    def test_recommendation_order_uses_complete_scores_and_ignores_report_loading(self):
+        self.run_js(["budgetRowsForAnalysis", "markBudgetReportRows", "budgetResultsReady", "candidateLocationScoreNumber", "sortCandidateRows"], """
           const assert=require('node:assert/strict');
           const candidateHasVerifiedSelectedArea=row=>!row.wrongArea;
           const candidateWithinBudgetRange=row=>!row.outside;
-          const shortlistCandidateRows=rows=>[...rows].sort((a,b)=>b.score-a.score);
-          const rows=Array.from({length:24},(_,score)=>({score}));
+          const rows=Array.from({length:24},(_,score)=>({score,locationScore:{score},budgetListRank:score}));
           const outside={score:99,outside:true};
           const excluded={score:18.5};
           const data={candidateScoreDataReady:true, allCandidates:[...rows,outside], candidates:rows,
             policyExcludedCandidates:[excluded]};
           assert.equal(budgetResultsReady(data),true);
-          finalizeBudgetCandidateOrder(data);
+          markBudgetReportRows(data);
           const original=sortCandidateRows(rows,'recommended',24);
           assert.deepEqual(original.slice(0,10).map(row=>row.score),[23,22,21,20,19,18,17,16,15,14]);
           assert.equal(sortCandidateRows(rows,'recommended',24).slice(0,20).length,20);
@@ -129,6 +128,8 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           rows[0].score=99;
           assert.equal(budgetResultsReady(data),true);
           assert.deepEqual(sortCandidateRows(rows,'recommended',24),original);
+          rows[0].locationScore.score=99;
+          assert.equal(sortCandidateRows(rows,'recommended',24)[0],rows[0]);
         """)
 
     def test_on_demand_chart_load_can_fail_retry_then_reopen_without_request(self):
@@ -253,6 +254,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           const sessionStorage={getItem:()=>JSON.stringify(state),removeItem(){}};
           let currentPurchasePower=null,searches=0,view='';
           const renderPurchasePower=()=>{},closePurchasePowerSheet=()=>{},setActiveView=v=>view=v;
+          const purchasePowerMatchesRegion=()=>true;
           const loadBudgetCandidates=async()=>{searches++};
           const requestAnimationFrame=f=>f();const window={scrollTo(){}};
           (async()=>{

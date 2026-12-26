@@ -202,7 +202,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (modelBand.includes('<input') || modelBand.includes('입력한 매물')) process.exit(16);
           if (modelBand.includes('집픽이 지키는') || modelBand.includes('왜 이렇게 판단했나요?')) process.exit(18);
           // 판정 근거는 비교 대상·범위·최근 거래 위치를 한 문단으로 말한다.
-          if (!modelBand.includes('최신 거래 · 비교 8건') || !modelBand.includes('같은 단지·비슷한 면적·비슷한 층 거래로 가격대를 계산했어요') || !modelBand.includes('9.4억~10.8억') || !modelBand.includes('같은 단지의 최근 시세보다 비싸게 거래됐어요')) process.exit(48);
+          if (!modelBand.includes('최신 거래 · 비교 8건') || !modelBand.includes('같은 단지·비슷한 면적 거래로 가격대를 계산했어요') || !modelBand.includes('9.4억~10.8억') || !modelBand.includes('같은 단지의 최근 시세보다 비싸게 거래됐어요')) process.exit(48);
           if (!modelBand.includes('최근 2년 가격 흐름') || !modelBand.includes('data-reused-price-chart')) process.exit(39);
           const holdBand = zippickBuyBandHtml({...item, valuation:{status:'unavailable', reason:'비슷한 면적의 거래가 3건 미만이라 가격 판단을 보류했어요.'}}, {});
           if (!holdBand.includes('단지 조건과 거래 흐름은 아래에서 따로 볼 수 있어요') || holdBand.includes('<input')) process.exit(19);

@@ -363,7 +363,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("부대비용 고려 예상 구매가", html)
         self.assertIn("본 결과는 입력한 정보와 현재 금융정책을 기준으로 한 예상값이며", html)
         self.assertIn("정책 기준일 ${policyDate}", html)
-        self.assertIn('id="policyPurchaseRegion"', html)
+        self.assertIn('id="budgetRegionPicker"', html)
         self.assertIn("구매 희망지역", html)
         self.assertNotIn("data-power-review-band", html)
         self.assertNotIn("매물 가격으로 확인하기", html)
@@ -373,36 +373,33 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertNotIn("매수 가능 상한", html)
         self.assertNotIn("매매가 상한", html)
 
-    @unittest.skipUnless(shutil.which("node"), "Node.js is required for the shortlist behavior check")
-    def test_shortlist_keeps_only_prices_within_purchase_ceiling_band(self):
+    def test_recommendations_rank_eligible_rows_by_overall_score_only(self):
         html = APP_HTML.read_text(encoding="utf-8")
-        function = html.split("    function shortlistCandidateRows(rows, budgetEok) {", 1)[1].split(
-            "    function candidateResultsToolbarHtml(", 1,
-        )[0]
-        minimum = re.search(r"const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO = ([0-9.]+);", html).group(1)
-        maximum = re.search(r"const CANDIDATE_SHORTLIST_MAX_PRICE_RATIO = ([0-9.]+);", html).group(1)
-        script = f"""
-          const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO = {minimum};
-          const CANDIDATE_SHORTLIST_MAX_PRICE_RATIO = {maximum};
-          function candidateBudgetUsageRatio(row, budget) {{ return row.price / budget; }}
-          function candidateShortlistScore(row) {{ return row.score; }}
-          function candidateShortlistBudgetScore() {{ return 0; }}
-          function candidateShortlistBudgetBand() {{ return 0; }}
-          function candidateShortlistMetric() {{ return 0; }}
-          function shortlistCandidateRows(rows, budgetEok) {{{function}
-          const rows = [
-            {{name:'싼 고점수', price:10.7, score:100}},
-            {{name:'하한', price:22.834, score:30}},
-            {{name:'상한', price:23.999, score:40}},
-            {{name:'상한 초과', price:24.00, score:120}},
-          ];
-          console.log(JSON.stringify({{
-            matched:shortlistCandidateRows(rows, 23.3).map(row => row.name),
-            empty:shortlistCandidateRows(rows.slice(0, 1), 23.3).length,
-          }}));
-        """
-        result = subprocess.run(["node"], input=script, text=True, capture_output=True, check=True)
-        self.assertEqual(json.loads(result.stdout), {"matched": ["상한", "하한"], "empty": 0})
+        constants = re.findall(r"^    const CANDIDATE_SHORTLIST_\w+ = [^;]+;", html, re.M)
+        self.run_ui_functions([
+            "candidateLocationScoreNumber", "candidateShortlistComparablePrice", "candidateBudgetUsageRatio",
+            "candidateWithinBudgetRange", "candidatePurchaseCapPrices", "sortCandidateRows",
+        ], "\n".join(constants) + """
+          const assert=require('node:assert/strict');
+          const row=(name,price,score,market=60)=>({name,latestDealPriceEok:price,midPriceEok:24,
+            locationScore:{score},signals:{status:'ok',score:market,momentumPct:4,recoveryPct:90}});
+          const order=(items,budget=24)=>sortCandidateRows(
+            items.filter(r=>candidateWithinBudgetRange(r,budget)),'recommended',budget);
+          const better={...row('높음',24.72,87,0),budgetListRank:9};
+          better.signals.sampleConfidence='low';
+          const lower={...row('낮음',23.52,86,100),budgetListRank:0};
+          const outside=[row('상한 초과',24.73,100),row('하한 미달',23.51,100),row('철산자이더헤리티지',20.1,100)];
+          assert.deepEqual(order([lower,better,...outside]),[better,lower]);
+          assert.deepEqual(order(outside),[]);
+          const a=row('가',24.01,80,10), b=row('나',23.99,80,99);
+          assert.deepEqual(order([b,a]),[a,b]);
+          assert.deepEqual(order([a,b],24.2),order([b,a],23.9));
+          assert.deepEqual(sortCandidateRows([b,a],'budget_near',24.2),[a,b]);
+          assert.deepEqual(sortCandidateRows([a,b],'budget_near',23.9),[b,a]);
+          const missing=row('가',24,null,100),zero=row('나',24,0);
+          const wrongArea={...row('다',24,100),latestTradeStatus:'no_selected_area_trade'};
+          assert.deepEqual(order([wrongArea,missing,zero,a]),[a,zero,missing,wrongArea]);
+        """)
 
     def test_all_candidates_filter_and_sort_on_the_recent_deal_at_24_eok(self):
         self.run_ui_functions([
@@ -435,7 +432,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
           const zpScoredParts=()=>[];const zippickPricePositionSentence=()=>'';
           const item={locationScore:{score:80},signals:{score:85}};
           const active=zippickVerdictReasonBody(item,{tone:'yes'});
-          assert.match(active,/단지·입지 80점, 최근 시장 신호 85점/);
+          assert.match(active,/종합점수 80점, 최근 시장 신호 85점/);
           assert.match(active,/단지 조건과 지금 흐름이 모두 좋습니다/);assert.match(active,/앞순위로 검토/);
           assert.doesNotMatch(active,/판단 보류|약점을 받아들일/);
           const hold=zippickVerdictReasonBody(item,{tone:'hold'});
@@ -1317,7 +1314,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('mortgage_rate: useSimpleDefaults || (!mortgageRateManuallyEdited && !policyCreditScore.value.trim()) ? ""', html)
         self.assertIn('loan_term_years: useSimpleDefaults ? ""', html)
         self.assertIn('purchase_cost_rate: "",', html)
-        self.assertIn("purchase_region: policyPurchaseRegion.value", html)
+        self.assertIn('purchase_region: selectedPurchaseRegionCodes(regions).join(",")', html)
         self.assertIn('<select id="policyRateType"', html)
         self.assertIn('<option value="periodic" selected>주기형 (5년마다 금리 재산정)</option>', html)
         self.assertIn("rate_type: policyRateType.value,", html)
@@ -2479,26 +2476,64 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("if (activeSearchQuery && !searchSuspended) suspendSearchView();", html)
         self.assertIn('aptSearchPageBack.addEventListener("click", closeAptSearchView);', html)
 
-    def test_condition_region_selection_refreshes_selected_chips(self):
-        html = APP_HTML.read_text(encoding="utf-8")
-        sync_match = re.search(
-            r"function syncConditionEditRegionSelectedChips\b(?P<body>.*?)"
-            r"\n    function conditionEditFieldHtml",
-            html,
-            re.DOTALL,
-        )
-        change_match = re.search(
-            r'conditionItemEditForm\.addEventListener\("change", event => \{(?P<body>.*?)'
-            r"\n    \}\);",
-            html,
-            re.DOTALL,
-        )
+    def test_condition_region_editor_mounts_and_restores_the_shared_picker(self):
+        self.run_ui_functions(
+            ["mountRegionPickerInForm", "showConditionRegionPicker", "applyMultiSelection",
+             "cancelMultiSelection", "closeConditionItemEdit"],
+            """
+            const assert = require('node:assert/strict');
+            const slot = () => ({append(node) { node.parentElement = this; }});
+            const purchaseRegionSlot = slot(), preferenceRegionSlot = slot();
+            const conditionItemEditSheet = Object.assign(slot(), {
+              classList:{add(){}, remove(){}}, setAttribute(){}, hidden:false,
+            });
+            const budgetRegionPicker = {open:false, parentElement:purchaseRegionSlot};
+            const attributes = new Map();
+            const budgetRegionPanel = {
+              setAttribute(key, value) { attributes.set(key, value); },
+              removeAttribute(key) { attributes.delete(key); }, focus(){},
+            };
+            let conditionStage = 'preference', activeRegionPickerTab, regionSearchQuery;
+            let conditionItemEditRequest = 0, activeConditionEditTarget = '';
+            const changeLabel = {}, $ = () => changeLabel;
+            const conditionSummaryPanel = {inert:true};
+            const conditionItemEditReturnFocus = {focus(){}};
+            const budgetRegionOptions = {scrollTop:20};
+            const multiSelections = {region:new Set(['수원시 영통구'])};
+            const multiDraftSelections = {region:new Set()};
+            const purchaseRegionGroups = {gyeonggi:{districts:['수원시 영통구']}};
+            const syncMultiDraft = type => {multiDraftSelections[type] = new Set(multiSelections[type]);};
+            const closeMultiPicker = () => {budgetRegionPicker.open = false;};
+            const renderMultiPickers = () => {};
+            const syncMobileRegionPickerState = () => {};
+            const setConditionRegionApplyStatus = () => {};
+            const requestAnimationFrame = callback => callback();
+            const selectedPurchaseRegionCodes = values => [...values];
+            let summaryDraft, formDraft;
+            const applyConditionRegionSelection = values => {summaryDraft = values;};
+            const changePurchaseRegions = values => {formDraft = values;};
 
-        self.assertIsNotNone(sync_match)
-        self.assertIsNotNone(change_match)
-        self.assertIn("chips.outerHTML = conditionEditRegionSelectedChipsHtml();", sync_match.group("body"))
-        self.assertIn("syncConditionRegionChoices(event.target);", change_match.group("body"))
-        self.assertIn("syncConditionEditRegionSelectedChips();", change_match.group("body"))
+            mountRegionPickerInForm();
+            assert.equal(budgetRegionPicker.parentElement, preferenceRegionSlot);
+            assert.equal(changeLabel.hidden, false);
+            showConditionRegionPicker();
+            assert.equal(budgetRegionPicker.parentElement, conditionItemEditSheet);
+            assert.equal(attributes.get('role'), 'dialog');
+            assert.equal(activeRegionPickerTab, 'gyeonggi');
+            assert.equal(budgetRegionPicker.open, true);
+            multiDraftSelections.region.add('마포구');
+            applyMultiSelection('region');
+            assert.deepEqual([...summaryDraft], ['수원시 영통구', '마포구']);
+            assert.deepEqual([...multiSelections.region], ['수원시 영통구']);
+            cancelMultiSelection('region');
+            assert.equal(budgetRegionPicker.parentElement, preferenceRegionSlot);
+            assert.equal(attributes.get('role'), 'group');
+            assert.equal(budgetRegionPicker.open, false);
+            assert.deepEqual([...multiDraftSelections.region], ['수원시 영통구']);
+            applyMultiSelection('region');
+            assert.deepEqual([...formDraft], ['수원시 영통구']);
+            """,
+        )
 
     def test_region_picker_keeps_selected_chips_removable(self):
         # The latest picker scrolls selected regions instead of hiding choices in a count.
@@ -3163,7 +3198,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("라이벌 아파트", html)
         self.assertIn("가격, 흐름, 규모를 나란히 보며 비교할", html)
         self.assertIn("const score = candidateLocationScoreNumber(peer);", html)
-        self.assertIn("종합 ${esc(Math.round(score))}점", html)
+        self.assertIn("종합점수 ${esc(Math.round(score))}점", html)
         self.assertNotIn("peer.locationScore?.score ?? peer.score", html)
         self.assertIn("apt-rival-rate ${rateTone}", html)
         self.assertIn("const recent3 = zpNum(peer.recent3Pct);", html)
@@ -3211,7 +3246,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("currentAptSearchRivalItems = nextItems;", html)
         self.assertIn("void renderCandidateMap(aptSearchMapRows());", html)
         self.assertIn("function aptPeerSelectedItem(peer)", html)
-        self.assertIn("const match = matches.length === 1 ? matches[0] : null;", html)
+        self.assertIn("const matches = currentAptSearchRivalItems.filter(item =>", html)
         self.assertIn("const legalDong = String(peer?.dataset?.aptPeerLegalDong || \"\").trim();", html)
         self.assertIn("const jibun = String(peer?.dataset?.aptPeerJibun || \"\").trim();", html)
         self.assertIn("const preferredArea = String(peer?.dataset?.aptPeerPreferredArea || \"\").trim();", html)
@@ -3255,7 +3290,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             2,
         )
         self.assertIn("policyExcludedCandidates: excludedRows", body)
-        self.assertIn("realEstateSearch.budgetCandidates.v39", html)
+        self.assertIn("realEstateSearch.budgetCandidates.v40", html)
         self.assertIn("budgetPayloadUsesCurrentLocationScoreFormula(data)", html)
 
     def test_completed_no_trade_state_is_not_rendered_as_still_checking(self):
@@ -3351,6 +3386,7 @@ let budgetSearchController = controller;
 let budgetLoadingTimer = null;
 let verifiedData = null;
 const title = {textContent: '후보 단지를 고르고 있어요'};
+const tip = {textContent: BUDGET_ENRICHMENT_STAGES[0].tip, hidden: false};
 const count = {textContent: '1/7'};
 const subcount = {hidden: true};
 const slow = {hidden: true};
@@ -3358,6 +3394,7 @@ const footer = {};
 const steps = Array.from({length: 7}, (_, i) => ({dataset: {state: i ? 'pending' : 'active'}}));
 const children = {
   '[data-budget-enrichment-title]': title,
+  '[data-budget-enrichment-tip]': tip,
   '[data-budget-enrichment-count]': count,
   '.budget-enrichment-subcount': subcount,
   '.budget-enrichment-slow': slow,
@@ -3407,6 +3444,7 @@ const snapshots = [
   {done: true, candidateScoreDataReady: true, candidates: verifiedResult.candidates},
 ];
 let abortOnResponse = false;
+const expectedStageByPoll = [0, 1, 1, 1, 2, 3, 4, 5, 5, 6];
 const getBudgetProgress = async (jobId, signal, needVerified) => {
   assert.equal(needVerified, !verifiedData);
   if (abortOnResponse) {
@@ -3414,6 +3452,10 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
     return {verifiedResult, enrichmentStage: 'location_score'};
   }
   if (snapshots.length === 9) updateBudgetLoading();
+  const stage = BUDGET_ENRICHMENT_STAGES[expectedStageByPoll.at(-snapshots.length)];
+  assert.ok(stage.tip);
+  assert.equal(tip.textContent, stage.tip);
+  assert.equal(tip.hidden, false);
   const expectedCounts = {9: '2/7', 8: '2/7', 7: '2/7', 6: '3/7', 5: '4/7'};
   if (expectedCounts[snapshots.length]) {
     assert.equal(count.textContent, expectedCounts[snapshots.length]);
@@ -3430,7 +3472,7 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
   if (snapshots.length === 6) assert.equal(subcount.hidden, true);
   if (snapshots.length === 4) assert.match(title.textContent, /시장 신호/);
   if (snapshots.length === 3 || snapshots.length === 2) {
-    assert.match(title.textContent, /종합 점수/);
+    assert.match(title.textContent, /종합점수/);
     assert.match(conditionAnalysisPanel.innerHTML, /data-budget-search-cancel/);
   }
   if (snapshots.length === 1) assert.equal(count.textContent, '7/7');
@@ -3447,6 +3489,9 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
   assert.equal(resultsHtml, "");
   assert.match(conditionAnalysisPanel.innerHTML, /data-budget-enrichment-note/);
   assert.match(conditionAnalysisPanel.innerHTML, /data-budget-search-cancel/);
+  assert.ok(conditionAnalysisPanel.innerHTML.includes(
+    `data-budget-enrichment-tip>${BUDGET_ENRICHMENT_STAGES[0].tip}</p>`,
+  ));
   const initial = {enrichmentPending: true, enrichmentJobId: 'job'};
   assert.equal(showVerifiedBudgetCandidates({...verifiedResult,preliminaryResult:true},controller),false);
   assert.equal(showVerifiedBudgetCandidates(verifiedResult,new AbortController()),false);
@@ -3455,6 +3500,7 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
   assert.equal(verifiedData.candidateScoreDataReady, false);
   updateBudgetEnrichmentProgress('final_rank', true);
   assert.equal(count.textContent, '7/7 완료');
+  assert.equal(tip.hidden, true);
   assert.equal(steps.every(step => step.dataset.state === 'done'), true);
   renderBudgetCandidates(completed);
 
@@ -3532,9 +3578,11 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         submit = re.search(r'async function submitConditionItemEdit\b(.*?)\n    function renderConditionSummary', html, re.S).group(1)
         self.assertIn('applyConditionEditValues(config)', submit)
         self.assertIn('currentPurchasePower = data', submit)
-        self.assertIn('closeConditionItemEdit(false)', submit)
-        self.assertIn('renderConditionSummary()', submit)
-        self.assertIn('syncConditionSummaryCta()', submit)
+        self.assertIn('finishConditionItemEdit()', submit)
+        finish = re.search(r'function finishConditionItemEdit\b(.*?)\n    async function applyConditionRegionSelection', html, re.S).group(1)
+        self.assertIn('closeConditionItemEdit(false)', finish)
+        self.assertIn('renderConditionSummary()', finish)
+        self.assertIn('syncConditionSummaryCta()', finish)
         self.assertNotIn('loadBudgetCandidates(', submit)
         self.assertIn('if (!commit) restoreConditionSummaryState();', html)
         complete = re.search(r'conditionSummaryComplete.addEventListener\("click", \(\) => \{(.*?)\n    \}\);', html, re.S).group(1)
@@ -3786,24 +3834,15 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertIn("sortCandidateRows(filteredRows, activeSort, data.budgetEok)", render_body)
         self.assertIn("const rows = allSortedRows.slice(0, candidateVisibleCount);", render_body)
         self.assertIn("const resultCount = filteredRows.length;", render_body)
-        self.assertIn("candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)", render_body)
+        self.assertIn("candidateResultsToolbarHtml(resultCount, activeSort)", render_body)
         self.assertNotIn("data-candidate-list-mode", html)
         self.assertIn("${candidateLoadMoreHtml(rows.length, allSortedRows.length)}", render_body)
         self.assertIn("candidateVisibleCount += CANDIDATE_PAGE_SIZE;", click_body)
         self.assertIn("mapCandidates: allSortedRows", render_body)
         self.assertIn("Math.ceil((targetIndex + 1) / CANDIDATE_PAGE_SIZE)", focus_body)
-        self.assertIn("const CANDIDATE_SHORTLIST_MIN_BUDGET_USAGE = 0.9;", html)
-        self.assertNotIn("const CANDIDATE_SHORTLIST_MAX_BUDGET_USAGE", html)
-        self.assertIn("const CANDIDATE_SHORTLIST_TARGET_BUDGET_USAGE = 0.95;", html)
-        self.assertIn("const CANDIDATE_SHORTLIST_CRITERIA = [", html)
-        self.assertNotIn('key:"review", label:"분석 판정"', html)
-        self.assertIn('key:"budget", label:"예산 활용", weight:35', html)
-        self.assertIn('key:"overall", label:"종합점수", weight:30', html)
-        self.assertIn('key:"market", label:"최근 시장 신호", weight:25', html)
-        self.assertIn('key:"timing", label:"2년 가격 타이밍", weight:10', html)
+        self.assertNotIn("CANDIDATE_SHORTLIST_CRITERIA", html)
+        self.assertNotIn("function candidateShortlistScore(", html)
         self.assertIn("function candidateBudgetUsageRatio(row, budgetEok)", html)
-        self.assertIn("function candidateShortlistBudgetBand(row, budgetEok)", html)
-        self.assertIn("function candidateShortlistBudgetScore(row, budgetEok)", html)
         self.assertNotIn("function candidateShortlistVerdict(row)", html)
         self.assertNotIn("function candidateShortlistReviewRank(row)", html)
         self.assertNotIn("function candidateShortlistReviewScore(row)", html)
@@ -3811,32 +3850,10 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertNotIn("분석 결과는 급매만 검토예요", html)
         self.assertIn("const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO = 0.98;", html)
         self.assertIn("const CANDIDATE_SHORTLIST_MAX_PRICE_RATIO = 1.03;", html)
-        self.assertIn("const nearBudgetRows = rows.filter(row => {", html)
         self.assertIn("ratio >= CANDIDATE_SHORTLIST_MIN_PRICE_RATIO", html)
         self.assertIn("ratio <= CANDIDATE_SHORTLIST_MAX_PRICE_RATIO", html)
         self.assertNotIn("const sourceRows = nearBudgetRows.length >= shortlistLimit ? nearBudgetRows : rows;", html)
-        self.assertIn("return nearBudgetRows.sort((left, right) => (", html)
-        self.assertLess(
-            html.index("candidateShortlistScore(right, budgetEok) - candidateShortlistScore(left, budgetEok)"),
-            html.index("Math.abs((candidateBudgetUsageRatio(left, budgetEok) ?? 999) - 1)"),
-        )
-        self.assertIn("candidateShortlistBudgetScore(right, budgetEok) - candidateShortlistBudgetScore(left, budgetEok)", html)
         self.assertNotIn("candidateShortlistReviewRank(left) - candidateShortlistReviewRank(right)", html)
-        self.assertIn("function candidateShortlistTiming(row)", html)
-        self.assertIn("const series = sparklineSeries(row);", html)
-        self.assertIn("const temperature = candidateMarketTemperature(row, series);", html)
-        self.assertIn('"최근 급상승해 추격매수 구간이에요":strongBase ? 62 : 32', html)
-        self.assertIn('"급등 뒤 눌림을 딛고 다시 오르고 있어요":strongBase ? 70 : 56', html)
-        self.assertIn('"급등 뒤 잠깐 쉬었다가 다시 오르고 있어요":strongBase ? 70 : 56', html)
-        self.assertIn('"급등 뒤 다시 고점에 가까워지고 있어요":80', html)
-        self.assertIn('"급등 뒤 고점 부근에서 쉬어가고 있어요":70', html)
-        self.assertIn('"급등 뒤 아직 눌림 구간이에요":88', html)
-        self.assertIn('"상승세가 강하게 이어지고 있어요":strongBase ? 68 : 48', html)
-        self.assertIn('"고점을 천천히 높이고 있어요":76', html)
-        self.assertIn("momentum >= 12", html)
-        self.assertIn("recovery < 95", html)
-        self.assertIn("function candidateShortlistScore(row, budgetEok)", html)
-        self.assertIn("function shortlistCandidateRows(rows, budgetEok)", html)
         self.assertNotIn("candidate-shortlist-reason", html)
         self.assertNotIn("종합점수가 높아 먼저 볼 만해요", html)
         self.assertNotIn("function candidateShortlistLabel(rank)", html)
@@ -3854,16 +3871,14 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertIn("candidate-shortlist-info-title", html)
         self.assertIn("data-candidate-shortlist-info-close", html)
         self.assertIn("popover.hidden = !open", html)
-        self.assertIn("조건에 맞는 단지 ${esc(totalCount)}곳", html)
+        self.assertIn('candidateFirstLookOnly ? "먼저 볼 후보" : "조건에 맞는 단지"', html)
         self.assertIn("최대 구매가의 98~103%에 해당하는 후보만 보여드려요.", html)
-        self.assertIn('["recommended", "집픽 추천순",', html)
+        self.assertIn('["recommended", "집픽 추천순"]', html)
         self.assertNotIn("가격대를 먼저 자르지 않아요.", html)
         self.assertNotIn("같은 상승률이라도 집값이 높을수록 자산 증가액이 커집니다.", html)
         self.assertNotIn("매수 상한의 90%~105% 후보가 없어요", html)
         self.assertNotIn("추천 기준</strong> 예산 안 후보 · 예산 상한에 가까운 가격대", html)
         self.assertNotIn("상한보다 많이 낮아 조건 확인용이에요", html)
-        self.assertIn("고점 근처지만 종합과 시장 신호가 함께 받쳐줘요", html)
-        self.assertIn("최근 2년 고점보다", html)
         self.assertNotIn('<div class="budget-head">', render_body)
 
     def test_review_report_titles_include_the_selected_area(self):
@@ -4212,7 +4227,7 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertIsNotNone(series_match)
         self.assertIn("attempt < 2", retry_match.group("body"))
         self.assertIn("requestRoneEstimate(target)", retry_match.group("body"))
-        self.assertNotIn("addVariant", retry_match.group("body"))
+        self.assertIn("if (error?.httpStatus === 409) throw error;", retry_match.group("body"))
         self.assertIn("scheduleLeaderComparisonRetry", html)
         self.assertIn("LEADER_COMPARISON_RETRY_DELAYS_MS", html)
         self.assertIn("comparisonNotices", series_match.group("body"))
@@ -4607,13 +4622,9 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("openLocationScoreSheet(candidate, locationScoreOpen);", html)
         self.assertIn("openFlowScoreSheet(candidate, flowScoreOpen);", html)
         self.assertIn("function locationScoreNeedsRefresh(item)", html)
-        self.assertIn('const LOCATION_SCORE_FORMULA_VERSION = "purchase-judgment-v8";', html)
+        self.assertIn('const LOCATION_SCORE_FORMULA_VERSION = "purchase-v9-e-plus";', html)
         self.assertIn("item?.locationScore?.scoreFormulaVersion !== LOCATION_SCORE_FORMULA_VERSION", html)
-        self.assertIn("const jeonseRatio = Number(item?.jeonseRatioPct);", html)
-        self.assertIn('if (!["price", "jeonse", "demand", "product", "market"].every(key => partKeys.has(key))) return true;', html)
-        self.assertIn('if (!["jeonse_ratio", "jeonse_freshness", "investment_gap"].every(key => jeonseDetailKeys.has(key))) return true;', html)
-        self.assertIn('["jeonse", "transport", "education"].includes(key)', html)
-        self.assertIn('["jeonse_ratio", "jeonse_freshness", "investment_gap", "station", "education"].includes(String(detail?.key || ""))', html)
+        self.assertIn('!["ok", "insufficient"].includes(item.locationScore.status)', html)
         self.assertIn('getJson("/api/apartment-location-score"', html)
         self.assertIn("const originalKey = candidateIdentityKey(item);", html)
         self.assertIn("candidateIdentityKey(row) === previousRowKeys[index] && sameCandidateScoreIdentity(row, item)", html)
@@ -4626,7 +4637,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("preview.dataset.candidateKey = candidateIdentityKey(item);", html)
         self.assertIn("preview.dataset.candidateKey = candidateIdentityKey(candidate);", html)
         self.assertIn(".location-score-sheet { z-index:170 }", html)
-        self.assertIn("종합 점수표", html)
+        self.assertIn("종합점수표", html)
         self.assertIn("function locationScoreJudge(points, max)", html)
         self.assertIn("function locationScoreJudgeHtml(points, max)", html)
         self.assertIn('return { label:"판단불가", tone:"missing" };', html)
@@ -4692,7 +4703,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn("locationScoreTitle.textContent = `${candidateDisplayName(item)} 최근 시장 신호표`;", html)
         self.assertIn("locationScoreContent.innerHTML = candidateLegacySignalReportHtml(item);", html)
         self.assertIn('aria-label="최근 시장 신호 계산 기준"', html)
-        self.assertIn("현재 매물 호가는 아직 반영하지 않았어요. 입주 물량은 전세 여건 점수에 반영했어요.", html)
+        self.assertIn("현재 가격은 최근 실거래가 기준이에요. 매물 호가는 반영하지 않아요.", html)
         self.assertIn("${candidateMapActionsHtml(item)}", preview_match.group("body"))
         self.assertNotIn("data-candidate-map-detail-open", preview_match.group("body"))
         self.assertNotIn("검토 리포트", preview_match.group("body"))
@@ -5116,39 +5127,85 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         self.assertIn('data-candidate-sort-open',html)
         self.assertIn('data-candidate-sort-option',html)
         self.assertIn('data-candidate-filter-open',html)
-        self.run_ui_functions(["candidateFiltersHtml"], """
+        self.run_ui_functions(["candidateFiltersHtml","candidateMatchesActiveFilters"], """
           const assert=require('node:assert/strict');const esc=String;
-          let candidateTradeAgeFilter='';let candidateConfidenceFilter=false;let includeAdditionalFundingCandidates=true;
+          let candidateTradeAgeFilter='';let candidateConfidenceFilter=false, candidateFirstLookOnly=false;let includeAdditionalFundingCandidates=true;
+          const candidateSameAreaTradeAgeDays=()=>1;
+          const rows=[{locationScore:{score:76,firstLookEligible:false}},{locationScore:{score:76,firstLookEligible:true}}];
+          assert.equal(rows.filter(candidateMatchesActiveFilters).length,2);
+          candidateFirstLookOnly=true;
+          assert.deepEqual(rows.filter(candidateMatchesActiveFilters),[rows[1]]);
+          candidateFirstLookOnly=false;
+          assert.deepEqual(rows.filter(candidateMatchesActiveFilters),rows);
           let result=candidateFiltersHtml();
-          for (const key of ['trade_1m','trade_3m','confidence','funding_5']) assert.ok(result.includes('data-candidate-filter="'+key+'"'));
+          for (const key of ['first_look','trade_1m','trade_3m','confidence','funding_5']) assert.ok(result.includes('data-candidate-filter="'+key+'"'));
           assert.match(result,/1개월 이내 거래/);assert.match(result,/3개월 이내 거래/);assert.match(result,/거래자료 충분/);
           assert.match(result,/같은 가격 범위/);assert.match(result,/role="dialog"/);assert.match(result,/aria-modal="true"/);
           candidateTradeAgeFilter='1m';candidateConfidenceFilter=true;
           result=candidateFiltersHtml();assert.match(result,/candidate-filter-trigger-count/);assert.match(result,/aria-checked="true"/);
         """)
 
+    def test_nearby_price_sort_uses_current_report_gap_for_every_page(self):
+        self.run_ui_functions(["candidateNearbyPriceGap", "zippickHasPriceComparison", "zpNum", "sortCandidateRows"], """
+          const assert=require('node:assert/strict');
+          const now=new Date();
+          const month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+          const row=(gap,fields={})=>({priceComparison:{
+            status:'ready',method:'usual_gap',peers:[{},{}],averagePriceEok:24,peerAveragePriceEok:25,
+            periodMonths:6,throughMonth:month,transactionCount:3,recentTransactionCount:3,
+            currentGapPct:gap,shiftPp:-gap,differencePct:20,...fields}});
+          const missing=[{},row(null),row(-25,{status:'reference_only'}),row(-30,{throughMonth:'2000-01'}),
+            row(-45,{periodMonths:12,recentTransactionCount:1}),row(-17,{status:'error'}),row(-12,{transactionCount:0}),
+            {...row(-18),priceIdentityVerified:false}];
+          const simple=row(null,{method:'simple',differencePct:-8,lowData:true});
+          const loading={...row(-10),reportPeerState:'loading'};
+          const regular=[row(9),row(0),row(-2),row(12),row(15),row(1)];
+          const rows=[...missing,...regular,simple,loading];
+          const original=rows.slice();
+          const sorted=()=>sortCandidateRows(rows,'nearby_price',24);
+          assert.deepEqual(sorted().map(r=>candidateNearbyPriceGap(r)),[-10,-8,-2,0,1,9,12,15,...missing.map(()=>null)]);
+          assert.deepEqual(sorted().slice(-missing.length),missing);
+          assert.deepEqual(rows,original);
+          loading.reportPeerState='ready';
+          assert.equal(sorted()[0],loading);
+          assert.deepEqual(sortCandidateRows([],'nearby_price',24),[]);
+        """)
+
     def test_recommended_sort_keeps_all_eligible_rows_in_rank_order(self):
-        self.run_ui_functions(["shortlistCandidateRows", "sortCandidateRows", "candidateResultsToolbarHtml",
-                               "candidateSortHtml", "candidateLoadMoreHtml"], """
+        self.run_ui_functions(["candidateLocationScoreNumber", "sortCandidateRows", "candidateResultsToolbarHtml",
+                               "candidateSortOptions", "candidateSortHtml", "candidateLoadMoreHtml"], """
           const assert=require('node:assert/strict'),esc=String;
-          const CANDIDATE_SHORTLIST_MIN_PRICE_RATIO=.98,CANDIDATE_SHORTLIST_MAX_PRICE_RATIO=1.03;
           const CANDIDATE_PAGE_SIZE=10;
-          const candidateBudgetUsageRatio=(r,b)=>r.price/b;
-          const candidateShortlistScore=r=>r.rank;
           const candidateShortlistComparablePrice=r=>r.price;
           const candidateFiltersHtml=()=>'<button>필터</button>';
           const candidateIdentityKey=r=>r.name;
-          let budgetSort='recommended';
-          const rows=Array.from({length:12},(_,rank)=>({name:String(rank),rank,price:24+rank*.02}));
+          let budgetSort='recommended', candidateFirstLookOnly=false;
+          const rows=Array.from({length:12},(_,rank)=>({name:String(rank),rank,locationScore:{score:rank},price:24+rank*.02}));
           const recommended=sortCandidateRows(rows,'recommended',24);
           assert.equal(recommended.length,12);
           assert.deepEqual(recommended.slice(0,5).map(r=>r.rank),[11,10,9,8,7]);
           assert.equal(sortCandidateRows(rows,'budget_near',24)[0].rank,0);
-          const toolbar=candidateResultsToolbarHtml(recommended.length,'recommended',true);
+          const toolbar=candidateResultsToolbarHtml(recommended.length,'recommended');
           assert.match(toolbar,/조건에 맞는 단지 12곳/);
           assert.match(toolbar,/집픽 추천순/);
           assert.match(toolbar,/예산에 가까운 순/);
-          assert.match(toolbar,/종합 점수 높은 순/);
+          assert.doesNotMatch(toolbar,/종합점수 높은 순/);
+          const labels=['집픽 추천순','예산에 가까운 순','실거래가 낮은 순',
+                        '주변 시세 대비 저렴한 순','신축 순','세대수 많은 순'];
+          assert.deepEqual(candidateSortOptions().map(option=>option[1]),labels);
+          for(const [key,label] of candidateSortOptions()) {
+            const sheet=candidateSortHtml(key);
+            assert.equal((sheet.match(/data-candidate-sort-option=/g)||[]).length,6);
+            assert.equal((sheet.match(/aria-selected="true"/g)||[]).length,1);
+            const buttons=sheet.split('data-candidate-sort-option=').slice(1).map(part=>part.split('</button>')[0]);
+            const selected=buttons.find(button=>button.includes('aria-selected="true"'));
+            assert.ok(selected.includes('<span>'+label));
+            assert.ok(selected.includes('candidate-sort-option-check'));
+            assert.equal(buttons.filter(button=>button.includes('candidate-sort-hint')).length,1);
+            assert.ok(buttons[0].includes('집픽 추천순<span class="candidate-sort-hint">단지 경쟁력 70%와 현재 가격 30%를 합쳐 점수가 높은 순으로 보여드려요.'));
+            assert.ok(!sheet.split('data-candidate-sort-sheet')[0].includes('candidate-sort-hint'));
+            assert.doesNotMatch(sheet,/candidate-sort-section|candidate-sort-option-help/);
+          }
           assert.doesNotMatch(toolbar,/role="tablist"/);
           assert.match(candidateLoadMoreHtml(10,12),/2개 더보기/);
         """)

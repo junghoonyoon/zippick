@@ -58,7 +58,9 @@ def _verified_current_far(model, regulatory, day):
         return None
     profile = model.get("profile") or {}
     if (regulatory.get("sourceState") or profile.get("scope") != "whole_registered_site"
-            or profile.get("status") not in ("ready", "partial") or profile.get("householdScopeDiffers")
+            or profile.get("status") not in ("ready", "partial")
+            or (profile.get("householdScopeDiffers")
+                and (profile.get("floorAreaScopeReview") or {}).get("status") != "confirmed")
             or not official_url(profile.get("sourceUrl")) or not fresh(profile.get("fetchedAt"), day)):
         return None
     if positive(far := profile.get("floorAreaRatio")) and not any(
@@ -343,6 +345,7 @@ def _evaluate(model, entity, day, special):
             "building_source_unavailable": "단지와 건축물대장의 범위를 맞춰야 해요.",
             "verified_current_far_missing": "단지 전체의 현재 용적률을 확인해야 해요.",
             "current_far_scope_differs": "현재 용적률이 어느 건물까지 포함하는지 확인해야 해요.",
+            "register_title_area_disagrees": "대장마다 용적률 산정 면적이 달라요.",
         }
         return {**result, "needsReview": True, "reasonCode": code, "reason": reason,
                 "headline": headlines[code]}
@@ -422,6 +425,8 @@ def _evaluate(model, entity, day, special):
     result.update(zone=zones[0], targetFar=target)
     if current.get("basis") == "reviewed_representative_parcel":
         return missing("representative_zoning_only", "단지 전체의 대지 범위를 확인하면 재건축 여력을 비교할 수 있어요.")
+    if fact.get("reason") == "register_title_area_disagrees":
+        return missing("register_title_area_disagrees", "총괄대장과 동별 대장의 면적을 각각 적용해 비교했어요.")
     observed = regulatory.get("observed") or {}
     evidence = regulatory.get("ratioEvidence") or {}
     profile = model.get("profile") or {}
@@ -443,6 +448,8 @@ def _evaluate(model, entity, day, special):
             if scenario:
                 result["referenceScenario"] = scenario
             return missing("verified_current_far_missing", "건축물대장에서 확인한 현재 용적률이 필요해요.")
+    if profile.get("floorAreaScopeReview") and current.get("scope") == "representative_parcel":
+        return missing("representative_zoning_only", "대표 필지의 상한을 적용한 참고 비교예요. 단지 전체의 상한은 확인이 필요해요.")
     if profile.get("householdScopeDiffers") and not (
             profile.get("scope") == "whole_registered_site"
             and positive(profile.get("landAreaSqm")) and positive(profile.get("floorAreaForRatioSqm"))
@@ -463,7 +470,8 @@ def _rate_site(result, regulatory, profile, entity, far, label):
     target = result["targetFar"]
     measured = {"floorAreaRatio": far}
     coverage = observed.get("buildingCoverageRatio")
-    if positive(coverage) and coverage <= 100 and not evidence.get("buildingCoverageRatio", {}).get("estimated"):
+    if (positive(coverage) and coverage <= 100 and not evidence.get("buildingCoverageRatio", {}).get("estimated")
+            and not (profile.get("floorAreaScopeReview") and profile.get("householdScopeDiffers"))):
         measured["buildingCoverageRatio"] = coverage
     peers = density_peer_comparison(entity, profile) if "buildingCoverageRatio" in measured else {}
     site = site_assessment(measured, {}, {}, {"ordinaryFar": target, "scoreBasis": result["basis"]},

@@ -124,8 +124,8 @@ def reviewed_hogang(data, entity):
 
 def reference(entity, model, day, field, fact):
     if (entity.get('aggregate') or entity.get('sectionIdentity')
-            or model.get('status') not in ('ready', 'partial', 'no_records', 'reference_partial', 'identity_unverified')
-            or model.get('planningReferenceStatus') == 'stale'):
+            or model.get('status') not in ('ready', 'partial', 'basis_missing', 'not_collected',
+                                           'no_records', 'reference_partial', 'identity_unverified')):
         return None
     row = _records(stamp(FILE)).get(identity(entity)) or {}
     data = row.get(field) or {}

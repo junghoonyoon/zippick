@@ -13,7 +13,7 @@ def run(names, script, extra=''):
 
 
 def test_conditional_stamp_uses_one_label_and_keeps_reasons_in_headline():
-    run(['zippickOverallRatingHtml'], r'''
+    run(['currentPriceLabel', 'zippickOverallRatingHtml'], r'''
 const esc=String;
 const reason='입지는 좋지만 가격은 부담돼요.';
 for(const label of ['조건부 검토','매수는 신중히 검토하세요.']) {
@@ -23,7 +23,7 @@ for(const label of ['조건부 검토','매수는 신중히 검토하세요.']) 
  assert.ok(html.includes(`<h3 class="zpr-overall-opinion">${reason}</h3>`));
  assert.equal(JSON.stringify(verdict),before);
 }
-for(const [tone,label,grade] of [['yes','매수 검토','좋음'],['yes','우선 검토','매우 좋음'],['hold','매수 보류','아쉬움'],['risk','다른 후보 우선','매우 아쉬움'],['missing','판단 보류','평가 보류']]) {
+for(const [tone,label,grade] of [['yes','매수 검토','좋음'],['yes','우선 검토','매우 좋음'],['hold','매수 보류','아쉬움'],['risk','다른 후보 우선','매우 아쉬움'],['missing','판단 보류','종합점수 평가 보류 · 자료 부족']]) {
  const html=zippickOverallRatingHtml({common:true,tone,label,reviewHeadline:reason},label);
  assert.ok(html.includes(`zpr-verdict-tag is-${tone}`));
  assert.ok(html.includes(`>${grade}</span>`));
@@ -32,20 +32,20 @@ for(const [tone,label,grade] of [['yes','매수 검토','좋음'],['yes','우선
 
 
 
-def test_overall_stamp_splits_only_the_final_normal_grade_by_score():
-    run(['zippickOverallRatingHtml'], r'''
+def test_overall_stamp_uses_the_same_grade_as_the_score_sheet():
+    run(['currentPriceLabel', 'zippickPurchaseGrade', 'zippickOverallRatingHtml'], r'''
 const esc=String;
-for (const [grade,tone,score,displayed] of [
- ['보통','conditional',60,'아쉬운 편'],['보통','conditional',64,'아쉬운 편'],
- ['보통','conditional',65,'보통'],['보통','conditional',69,'보통'],
- ['보통','conditional',70,'좋은 편'],['보통','conditional',74,'좋은 편'],
- ['보통','conditional',78,'좋은 편'],
- ['좋음','yes',78,'좋음'],['아쉬움','hold',62,'아쉬움'],
- ['보통','conditional',null,'보통']
+for (const [score,displayed] of [
+ [0,'확인 필요'],[49,'확인 필요'],[50,'보통'],[64,'보통'],[65,'좋음'],
+ [69,'좋음'],[70,'좋음'],[79,'좋음'],[80,'매우 좋음'],[81,'매우 좋음'],[100,'매우 좋음']
 ]) {
+ const grade=zippickPurchaseGrade(score),tone='conditional';
  const verdict={common:true,tone,insightHeadline:'거래 여건을 확인했어요.',purchaseAssessment:{score,grade}};
  const html=zippickOverallRatingHtml(verdict);
+ const card=zippickOverallRatingHtml(verdict,verdict.label,true);
  assert.ok(html.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),html);
+ assert.ok(card.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),card);
+ assert.doesNotMatch(card,/zpr-verdict-tag-score|\d+점/);
  assert.equal(verdict.purchaseAssessment.grade,grade);
  assert.equal(verdict.purchaseAssessment.score,score);
  if (score===null) assert.doesNotMatch(html,/zpr-verdict-tag-score/);

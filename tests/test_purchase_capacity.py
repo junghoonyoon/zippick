@@ -279,6 +279,22 @@ class ValidationTest(unittest.TestCase):
     def test_missing_region(self):
         self.assertIn("구매 희망지역을 선택해주세요", self.base(purchase_region=""))
 
+    def test_multiple_detail_regions_use_each_district_policy(self):
+        yeongtong = region_code("수원시 영통구")
+        gwonseon = region_code("수원시 권선구")
+        errors, cleaned = pc.validate_purchase_inputs({
+            "purchase_region": f"{yeongtong},{gwonseon},{yeongtong}",
+            "home_ownership": "no_home",
+            "first_time": "false",
+            "cash_eok": "2",
+            "annual_income": "10000",
+        })
+        self.assertEqual(errors, [])
+        policies = cleaned["regionPolicies"]
+        self.assertEqual([p["regionCode"] for p in policies], [yeongtong, gwonseon])
+        self.assertEqual([p["isRegulatedArea"] for p in policies], [True, False])
+        self.assertIn("구매 희망지역을 다시 선택해 주세요.", self.base(purchase_region=f"{yeongtong},unknown"))
+
     def test_invalid_numbers(self):
         self.assertIn("연소득은 0보다 커야 해요.", self.base(annual_income="0"))
         self.assertIn("자기자금은 0보다 커야 해요.", self.base(cash_eok="0"))

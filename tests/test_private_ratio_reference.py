@@ -113,6 +113,19 @@ def test_saved_web_far_is_read_without_expiry_and_keeps_exact_scope(tmp_path, mo
            + 'assert.match(r.source,/kbland[.]kr.*2025-12-17 확인/);')
 
 
+def test_saved_ratio_survives_parcel_refresh_failure_but_comparison_needs_official_zoning():
+    model = {**MODEL, "planningReferenceStatus": "stale"}
+    item = refs.reference(ENTITY, model, DAY, "far", FACT)
+    assert item["value"] == 201
+    assert item["affectsScore"] is False
+    assert refs.reference(dict(ENTITY, jibun="999"), model, DAY, "far", FACT) is None
+    fact = dict(FACT, displayEvidence=item)
+    assert not _display_reference(fact, model, ASSESS, ENTITY, DAY)
+    zoning = {"sourceUrl": "https://www.eum.go.kr/parcel", "asOf": DAY.isoformat()}
+    assert _display_reference(fact, model, dict(ASSESS, zoningSource=zoning), ENTITY, DAY)["displayOnly"]
+    assert not _display_reference(fact, model, dict(ASSESS, zoningSource=dict(zoning, asOf="2025-01-01")), ENTITY, DAY)
+
+
 def test_planned_coverage_requires_same_plan():
     row = next(r for r in json.loads(refs.FILE.read_text()) if r.get("coverage", {}).get("kind") == "planned")
     entity = dict(zip(("apartmentId","province","district","legalDong","jibun","name","households"),row["key"]))

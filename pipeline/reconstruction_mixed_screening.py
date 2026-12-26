@@ -1,5 +1,6 @@
 """Reconstruction screening for catalogued apartments without a verified comparison basis."""
 import math
+from urllib.parse import parse_qs, urlsplit
 
 from redevelopment_planning import date, identity, official_url
 from renewal_regulatory_assessment import fresh, number, reconstruction_headroom, reconstruction_headroom_stars, reconstruction_headroom_vote
@@ -18,10 +19,19 @@ def _display_reference(fact, model, assessment, entity, day):
     scope = e.get("scope")
     plan = (model.get("redevelopmentPlanning") or {}).get("planning") or {}
     reason = assessment.get("reasonCode")
+    url = e.get("sourceUrl")
+    label = e.get("sourceLabel")
+    private = bool(label and label == provider(url) and e.get("kind") == "reference")
+    zoning = assessment.get("zoningSource") or {}
+    parcel_refresh_failed = model.get("planningReferenceStatus") == "stale"
+    # A stored ratio can be compared after a parcel refresh fails if zoning was
+    # independently resolved from a still-valid official source.
+    independent_zoning = private and official_url(zoning.get("sourceUrl")) and fresh(zoning.get("asOf"), day)
     if (fact.get("status") != "unconfirmed" or e.get("kind") not in ("estimated", "reference")
             or e.get("affectsScore") is not False or not fresh(e.get("asOf"), day)
-            or model.get("status") not in ("ready", "partial", "no_records", "reference_partial", "identity_unverified")
-            or model.get("planningReferenceStatus") == "stale"
+            or (model.get("status") not in ("ready", "partial", "no_records", "reference_partial", "identity_unverified")
+                and not (private and model.get("status") in ("basis_missing", "not_collected")))
+            or (parcel_refresh_failed and not independent_zoning)
             or not all(identity(entity).values()) or not entity.get("name")
             or reason not in ("verified_current_far_missing", "building_source_unavailable",
                               "mixed_site_building_scope", "mixed_current_far_unverified", "mixed_zone_limits_separate")
@@ -32,10 +42,7 @@ def _display_reference(fact, model, assessment, entity, day):
             or scope == "registered_building" and not e.get("registerId")
             or assessment.get("sharedSite") or not assessment.get("zones")):
         return None
-    url = e.get("sourceUrl")
-    label = e.get("sourceLabel")
     value = _bounds(e.get("value"))
-    private = label == provider(url) and e["kind"] == "reference"
     if not label or not (private or official_url(url)) or not value or value < 10:
         return None
     if "landAreaSqm" in e or "numeratorAreaSqm" in e:
@@ -70,6 +77,24 @@ def _parcel_average(assessment, scenario, areas, limits):
 
 
 def _current(model, assessment, entity, day):
+    scope_review = (model.get("profile") or {}).get("floorAreaScopeReview") or {}
+    fact = model.get("currentFloorAreaRatio") or {}
+    profile = model.get("profile") or {}
+    if (scope_review.get("status") in ("confirmed", "reference")
+            and (fact.get("reason") == "register_title_area_disagrees" or fact.get("scope") == "whole_registered_site")
+            and assessment.get("scope") in ("representative_parcel", "whole_site", None)
+            and not assessment.get("sharedSite")
+            and fresh(scope_review.get("asOf"), day) and fresh(profile.get("fetchedAt"), day)
+            and official_url(scope_review.get("sourceUrl")) and official_url(profile.get("sourceUrl"))
+            and all(_bounds(scope_review.get(key)) for key in ("registerFar", "titleFar"))):
+        low, high = sorted([scope_review["registerFar"], scope_review["titleFar"]])
+        note = ("총괄대장과 동별 대장의 면적이 달라 두 값으로 범위를 계산했어요."
+                if scope_review["status"] == "reference" else "같은 대지에 있는 주거동과 총괄대장을 대조했어요.")
+        return {"low": low, "high": high, "value": scope_review["registerFar"],
+                "label": "대장 용적률", "quality": "reference", "displayOnly": True,
+                "method": "registered_title_comparison", "note": note,
+                "sources": [{"url": profile["sourceUrl"], "label": "총괄대장"},
+                            {"url": scope_review["sourceUrl"], "label": "동별 건축물대장"}]}
     if value := _bounds(assessment.get("currentFar")):
         source = assessment.get("currentFarSource") or {}
         url = source.get("sourceUrl")
@@ -154,6 +179,36 @@ def _same_registered_parcel_without_plan_overlap(model, assessment, land):
     )
 
 
+def _no_known_plan_overlap(model, zoning):
+    plan = (model.get("redevelopmentPlanning") or {}).get("planning") or {}
+    return (plan.get("dataStatus") == "ready" and plan.get("status") == "current_only"
+            and not plan.get("synthetic") and not plan.get("matchedAreas") and not plan.get("conflicts")
+            and not zoning.get("districtPlanName"))
+
+
+def _same_single_parcel(entity, model, zoning, day):
+    from building_register_identity import pnu_variants
+    from reconstruction_gap_evidence import CATALOGUE_PATH, _catalogue_indexes
+    from renewal_regulatory_assessment import stamp
+
+    profile = model.get("profile") or {}
+    fact = model.get("currentFloorAreaRatio") or {}
+    land = number(profile.get("landAreaSqm"))
+    url = zoning.get("sourceUrl") or ""
+    if not official_url(url) or not fresh(zoning.get("asOf"), day):
+        return False
+    ids = [zoning["pnu"]] if zoning.get("pnu") else parse_qs(urlsplit(url).query).get("pnu", [])
+    if not (profile.get("singleRegisteredParcel") is True and profile.get("registeredParcel")
+            and profile.get("scope") == "whole_registered_site"
+            and fact.get("status") == "confirmed" and fact.get("scope") == "whole_registered_site"
+            and official_url(fact.get("sourceUrl")) and fresh(fact.get("asOf"), day)
+            and land and land == number(zoning.get("parcelAreaSqm")) and len(ids) == 1):
+        return False
+    lots = pnu_variants(entity, profile["registeredParcel"], day=day)
+    shared_lots = _catalogue_indexes(stamp(CATALOGUE_PATH))[1]
+    return ids[0] in lots and not any(pnu in shared_lots for pnu in lots)
+
+
 def _target(model, assessment):
     if official := assessment.get("officialReference"):
         basis = official["basis"]
@@ -172,6 +227,14 @@ def _target(model, assessment):
              for zone in assessment.get("zones", []) if zone in NATIONAL_RANGES}
     limits = {zone: limit for zone, limit in limits.items() if number(limit)}
     if not limits:
+        stored = model.get("registerParcelEvidence") or {}
+        stored_zones = stored.get("zoneNames") or []
+        if (len(stored_zones) == 1 and stored_zones[0] in NATIONAL_RANGES and not stored.get("districtPlanName")
+                and (model.get("profile") or {}).get("floorAreaScopeReview")):
+            value = NATIONAL_RANGES[stored_zones[0]][1]
+            return {"low": value, "high": value, "basis": "retained_parcel_reference",
+                    "label": "마지막으로 확인한 대표 필지의 상한",
+                    "note": "토지 자료 갱신에 실패해 마지막으로 확인한 대표 필지 기준을 참고했어요."}
         if assessment.get("reasonCode") == "verified_zoning_missing":
             residential = [NATIONAL_RANGES[f"제{level}종일반주거지역"][1] for level in (1, 2, 3)]
             return {"low": min(residential), "high": max(residential),
@@ -232,7 +295,8 @@ def _target(model, assessment):
 
 
 def evaluate(model, assessment, entity, day):
-    zoning_basis = (assessment.get("zoningSource") or {}).get("basis")
+    zoning = assessment.get("zoningSource") or {}
+    zoning_basis = zoning.get("basis")
     scoped_zoning = zoning_basis in ("verified_register_parcel_link", "reviewed_representative_parcel")
     if (assessment.get("status") != "insufficient" or not (entity.get("apartmentId") or scoped_zoning)
             or entity.get("aggregate") or identity(model.get("identity") or {}) != identity(entity)):
@@ -249,8 +313,20 @@ def evaluate(model, assessment, entity, day):
                 "detail": "같은 사업의 다른 단지와 대지 범위가 달라요. 이 단지의 건축 대지와 적용 용적률을 대조해야 해요."}
     target = _target(model, assessment)
     official = assessment.get("officialReference") or {}
-    use_current = official.get("scope") != "project_only" and zoning_basis != "reviewed_representative_parcel"
+    parcel_comparison = (
+        assessment.get("reasonCode") == "representative_zoning_only"
+        and target and target["basis"] == "designated_zone_reference"
+        and _no_known_plan_overlap(model, zoning) and _same_single_parcel(entity, model, zoning, day)
+    )
+    use_current = official.get("scope") != "project_only" and (
+        zoning_basis != "reviewed_representative_parcel" or parcel_comparison)
     current = _current(model, assessment, entity, day) if use_current else None
+    if current and current.get("method") == "registered_title_comparison":
+        plan = (model.get("redevelopmentPlanning") or {}).get("planning") or {}
+        if (not target or target["basis"] not in ("designated_zone_reference", "retained_parcel_reference")
+                or plan.get("status") == "conflict" or plan.get("conflicts")
+                or plan.get("matchedAreas") or (assessment.get("zoningSource") or {}).get("districtPlanName")):
+            current = None
     if use_current and current is None and target and target["low"] == target["high"]:
         from renewal_title_evidence import lookup
         current = lookup(entity, model, assessment, day)
@@ -278,6 +354,7 @@ def evaluate(model, assessment, entity, day):
     if target is None:
         return {**result, "outcome": "target_missing", "kind": "verified_facts",
                 "headline": assessment["headline"], "detail": assessment.get("reason")}
+    same_zone_rating = False
     if target["basis"] == "zone_limits_scenario" and target["low"] < target["high"]:
         headline = "용도지역마다 기준이 달라 단지 전체에 적용할 용적률을 확인해야 해요."
         review = {**result, "kind": "zoning_range", "outcome": "zone_limits_separate", "headline": headline}
@@ -286,7 +363,23 @@ def evaluate(model, assessment, entity, day):
                                       "high": round(target["high"] - current["low"], 2)}
             review["growthPercent"] = {"low": reconstruction_headroom(current["high"], target["low"]),
                                        "high": reconstruction_headroom(current["low"], target["high"])}
-        return review
+            fact = model.get("currentFloorAreaRatio") or {}
+            same_zone_rating = (
+                assessment.get("reasonCode") == "mixed_boundary_unverified"
+                and not (assessment.get("referenceScenario") or {}).get("proposed")
+                and fact.get("status") == "confirmed" and fact.get("scope") == "whole_registered_site"
+                and current.get("quality") == "confirmed" and official_url(fact.get("sourceUrl"))
+                and fresh(fact.get("asOf"), day) and _no_known_plan_overlap(model, zoning)
+                and (zoning.get("scope") == "whole_site" or _same_single_parcel(entity, model, zoning, day))
+                and reconstruction_headroom_stars(review["growthPercent"]["low"])
+                    == reconstruction_headroom_stars(review["growthPercent"]["high"])
+            )
+        if not same_zone_rating:
+            return review
+        note = (f"확인된 상한 {target['low']:g}~{target['high']:g}% 범위에서 별점이 같아요. "
+                "그림은 가장 낮은 상한을 적용했어요.")
+        target = {**target, "basis": "zone_limits_same_rating", "label": "용도지역 상한 범위의 하단", "note": note}
+        result["target"] = target
     if current is None:
         return {**result, "outcome": "current_missing", "kind": "threshold",
                 "headline": ("고시에서 용적률 기준을 확인했어요." if official else
@@ -326,6 +419,18 @@ def evaluate(model, assessment, entity, day):
                       headline=f"예비평가에서 연면적 증가 여력은 {wording}.")
         if any(not z.endswith("주거지역") for z in assessment.get("zones", [])):
             review["useRestriction"] = "건물 전체의 상한이에요. 아파트에 허용되는 규모는 조례와 정비계획에 따라 달라져요."
+    if current.get("method") == "registered_title_comparison":
+        scope_note = "대표 필지의 상한을 적용한 참고 평가예요." if assessment.get("scope") != "whole_site" else target["note"]
+        review["detail"] = f"{current['note']} {scope_note}"
+        review["headline"] = ("재건축으로 늘릴 수 있는 면적이 적어요." if lower_vote < 0
+                              else "재건축으로 늘릴 수 있는 면적이 보통이에요." if lower_vote == 0
+                              else "재건축으로 늘릴 수 있는 면적이 큰 편이에요.")
+        return review
+    if same_zone_rating or parcel_comparison:
+        review.update(preliminary=True, financialStatus="not_assessed",
+                      detail=target["note"] if same_zone_rating else
+                      "대장과 필지의 지번과 면적을 대조했어요. 대표 필지의 일반 상한을 적용한 참고 평가예요.",
+                      headline=f"참고 기준에서 연면적 증가 여력은 {wording}.")
     if current.get("registerIds"):
         review["useRestriction"] = (current["note"] + " " + review.get("useRestriction", "")).strip()
     if crosses_grades:

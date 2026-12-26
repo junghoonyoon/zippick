@@ -487,6 +487,7 @@ def for_apartment(entity, current, *, day):
 
 def with_planning(model, entity, *, day=None):
     import resident_proposals
+    import station_site_overlap
 
     day = day or dt.date.today()
     result = _with_official_planning(model, entity, day=day)
@@ -497,7 +498,7 @@ def with_planning(model, entity, *, day=None):
         result.pop("residentProposal", None)
         if proposal:
             result["residentProposal"] = proposal
-    return result
+    return {**result, "stationSiteOverlap": station_site_overlap.for_apartment(entity)}
 
 
 def _with_official_planning(model, entity, *, day):
