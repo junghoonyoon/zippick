@@ -151,7 +151,9 @@ for(const row of [search,budget,map,comparison]) {
 assert.equal(candidateMapEntries[0].element.innerHTML,"73|24.5|8|true");
 assert.equal(candidateMapEntries[0].element.label,24.5);
 assert.equal(other.priceComparison.shiftPp,99);
-assert.equal(personal.priceComparison.shiftPp,2);assert.equal(personal.locationScore.score,40,'do not overwrite personal commute score');
+assert.equal(personal.priceComparison.shiftPp,2);
+assert.equal(personal.locationScore.score,73,'use the common apartment score');
+assert.equal(personal.commuteAccessScore,20,'keep the personal commute score');
 assert.strictEqual(shown.item,map);assert.deepEqual(shown.options,{pan:false,stationRoute:false,preserveSheetState:true});
 '''
     result = subprocess.run(['node'], input=script, text=True, capture_output=True, timeout=15)

@@ -3834,7 +3834,7 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertIn("sortCandidateRows(filteredRows, activeSort, data.budgetEok)", render_body)
         self.assertIn("const rows = allSortedRows.slice(0, candidateVisibleCount);", render_body)
         self.assertIn("const resultCount = filteredRows.length;", render_body)
-        self.assertIn("candidateResultsToolbarHtml(resultCount, activeSort)", render_body)
+        self.assertIn("candidateResultsToolbarHtml(resultCount, activeSort, scoreDataReady)", render_body)
         self.assertNotIn("data-candidate-list-mode", html)
         self.assertIn("${candidateLoadMoreHtml(rows.length, allSortedRows.length)}", render_body)
         self.assertIn("candidateVisibleCount += CANDIDATE_PAGE_SIZE;", click_body)

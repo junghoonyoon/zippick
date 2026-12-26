@@ -248,7 +248,7 @@ assert.match(zippickPurchaseDataNote(item,weightedSingle).detail,/최근 거래 
 assert.equal(weightedSingle.stars,4);
 assert.ok(weightedSingle.purchaseAssessment.score >= 75);
 const singleReport=zippickDecisionHtml(item,weightedSingle);
-assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+많이 낮아요[.]<\/h3>\s*<\/div>\s*<p class="zpr-head-price-evidence">/);
+assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+많이 낮아요[.]<\/h3>\s*<\/div>[\s\S]*?data-location-score-open[\s\S]*?<p class="zpr-head-price-evidence">/);
 assert.equal((singleReport.match(/최근 거래 1건만으로/g)||[]).length,1);
 const capped=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'usual_gap'});
 assert.match(capped.insightHeadline,/^거주 여건은 좋아요[.]/);

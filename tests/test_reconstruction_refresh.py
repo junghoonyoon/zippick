@@ -307,6 +307,8 @@ def local_snapshot_with_primary_reply(store, monkeypatch):
 
 
 def test_identical_primary_facts_recover_building_status_without_hiding_global_ssh_failure(store, monkeypatch):
+    import redevelopment_planning
+
     state, remote = local_snapshot_with_primary_reply(store, monkeypatch)
     files_before = {p.name: p.read_bytes() for p in store.iterdir() if p.is_file()}
     sync = Mock(side_effect=AssertionError('identical records should not download 7,000 files'))
@@ -321,7 +323,8 @@ def test_identical_primary_facts_recover_building_status_without_hiding_global_s
     # Every API consumer reads the same locally calculated result, across areas.
     for area in [59, 84, 59.87]:
         row = reconstruction.attach({'areaLabel': str(area)}, ENTITY)
-        assert row['reconstructionConditions'] == result
+        assert row['reconstructionConditions'] == redevelopment_planning.with_planning(result, ENTITY)
+    assert row['reconstructionConditions']['stationSiteOverlap']['affectsScore'] is False
     assert 'sourceVerification' not in reconstruction.analyze({**ENTITY, 'jibun': '320-9'})
 
 

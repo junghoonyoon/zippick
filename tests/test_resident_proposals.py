@@ -49,7 +49,8 @@ def test_automatic_to_report_and_replacement_without_mixing(tmp_path):
     plan = first["residentProposal"]
     assert (plan["targetFar"], plan["targetHouseholds"], plan["station"]) == (340, 1658, True)
     assert not plan["affectsScore"] and not plan["reviewed"]
-    assert {k: v for k, v in first.items() if k != "residentProposal"} == MODEL
+    assert first["stationSiteOverlap"]["affectsScore"] is False
+    assert {k: v for k, v in first.items() if k not in ("residentProposal", "stationSiteOverlap")} == MODEL
     assert not feed.for_apartment(ID, first, DAY+dt.timedelta(days=366))
     assert not feed.for_apartment(ID, first, DAY-dt.timedelta(days=1))
     assert not feed.for_apartment(dict(ID, jibun="2"), first, DAY)

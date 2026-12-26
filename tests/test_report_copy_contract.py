@@ -45,7 +45,7 @@ for (const [score,displayed] of [
  const card=zippickOverallRatingHtml(verdict,verdict.label,true);
  assert.ok(html.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),html);
  assert.ok(card.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),card);
- assert.doesNotMatch(card,/zpr-verdict-tag-score|\d+점/);
+ assert.ok(card.includes(`class="zpr-verdict-tag-score">${score}점</span>`),card);
  assert.equal(verdict.purchaseAssessment.grade,grade);
  assert.equal(verdict.purchaseAssessment.score,score);
  if (score===null) assert.doesNotMatch(html,/zpr-verdict-tag-score/);

@@ -100,7 +100,9 @@ def test_collapsing_details_never_discards_custom_rate_term_or_type():
     run_functions(["purchasePowerHasCustomDetails", "purchasePowerParams", "purchasePowerReserveCashEok",
                    "purchasePowerUsableCashText", "formatEokInput"], """
       const field = value => ({value});
-      const policyPurchaseRegion=field('seoul'),policyHomeOwnership=field('no_home'),policyFirstTime=field('true');
+      const multiSelections={region:new Set(['서울시'])};
+      const selectedPurchaseRegionCodes=regions=>Array.from(regions, ()=>'seoul');
+      const policyHomeOwnership=field('no_home'),policyFirstTime=field('true');
       const policyCash=field('5'),policyAnnualIncome=field('8000'),policyMonthlyDebt=field('20');
       let purchasePowerReserveCash=0;
       const policyCoBorrower=field('false'),policySpouseIncome=field(''),policySpouseDebt=field('');
@@ -307,47 +309,41 @@ def test_comparison_facts_and_differences_do_not_invent_missing_values():
 
 
 def test_report_refreshes_collected_location_without_changing_price_cohort():
-    run_functions(["zippickPurchaseGrade", "zippickRefreshReportLocation"], """
-      const price={key:'price',score:30,maxPoints:30,coverage:1};
-      const oldDemand={key:'demand',score:null,maxPoints:30,coverage:0};
-      const product={key:'product',score:60,maxPoints:10,coverage:1};
-      const item={apartmentId:'exact',name:'동일이름',region:'마포구',latestDealPriceEok:17,
-        locationScore:{score:38,parts:[price,oldDemand,product]},signals:{score:55}};
-      const demand={key:'demand',score:90,maxPoints:30,coverage:1,details:[
-        {key:'station',status:'ok',score:100,reason:'공덕역 · 직선 159m'},
-        {key:'education',status:'ok',score:80,reason:'주변 학교'}]};
-      const report={apartmentId:'exact',locationScore:{score:99,parts:[{...price,score:99},demand]},
+    run_functions(["zpNum", "zippickTradeAreaScope", "zippickAreaContains", "zippickLatestTradeDetails",
+                   "zippickRefreshReportLocation"], """
+      const LOCATION_SCORE_FORMULA_VERSION = 'purchase-v9-e-plus';
+      const scope={minSqm:59.34,maxSqm:59.34,upperInclusive:true};
+      const item={apartmentId:'exact',name:'동일이름',region:'마포구',tradeAreaScope:scope,
+        latestDealPriceEok:17,latestDealExclusiveArea:59.34,latestDealDate:'2026-11-01',latestDealFloor:'8',
+        locationScore:{score:38},signals:{score:55}};
+      const report={...item,locationScore:{score:99,scoreFormulaVersion:LOCATION_SCORE_FORMULA_VERSION},
         latestDealPriceEok:20,signals:{score:99},nearestStationDistance:159.1,
         educationEnvironment:{status:'ok',elementaryDistanceMeters:250,basis:'nearby_school_access'}};
+      const saved=item.locationScore;
       zippickRefreshReportLocation(item,report);
-      assert.strictEqual(item.locationScore.parts[0],price);
-      assert.strictEqual(item.locationScore.parts[2],product);
-      assert.strictEqual(item.locationScore.parts[1],demand);
-      assert.equal(item.locationScore.score,60);
-      assert.equal(item.locationScore.coverage,1);
+      assert.strictEqual(item.locationScore,saved);
       assert.equal(item.latestDealPriceEok,17);assert.equal(item.signals.score,55);
       assert.equal(item.nearestStationDistance,159.1);
       assert.equal(item.educationEnvironment.elementaryDistanceMeters,250);
-      const saved=item.locationScore;
-      zippickRefreshReportLocation(item,{...report,apartmentId:'different'});
+      zippickRefreshReportLocation(item,{...report,apartmentId:'different',nearestStationDistance:990});
+      assert.equal(item.nearestStationDistance,159.1);
       assert.strictEqual(item.locationScore,saved);
-      const noId={...item,apartmentId:''};
-      zippickRefreshReportLocation(noId,{...report,apartmentId:''});
-      assert.strictEqual(noId.locationScore,saved);
     """)
 
 
 def test_distance_refresh_keeps_the_buyers_existing_commute_metric():
-    run_functions(["zippickPurchaseGrade", "zippickRefreshReportLocation"], """
-      const commute={key:'commute',score:20,maxPoints:8,status:'ok',reason:'입력한 직장권'};
-      const item={apartmentId:'same',locationScore:{parts:[{key:'demand',score:20,maxPoints:30,coverage:1,details:[commute]}]}};
-      const fresh={apartmentId:'same',locationScore:{parts:[{key:'demand',score:100,maxPoints:30,details:[
-        {key:'commute',score:100,maxPoints:8,status:'ok'},
-        {key:'station',score:100,maxPoints:5,status:'ok'},
-        {key:'education',score:100,maxPoints:4,status:'ok'}]}]}};
+    run_functions(["zpNum", "zippickTradeAreaScope", "zippickAreaContains", "zippickLatestTradeDetails",
+                   "zippickRefreshReportLocation"], """
+      const LOCATION_SCORE_FORMULA_VERSION = 'purchase-v9-e-plus';
+      const scope={minSqm:59.34,maxSqm:59.34,upperInclusive:true};
+      const item={apartmentId:'same',tradeAreaScope:scope,commuteAccessScore:20,commuteAccessReason:'입력한 직장권',
+        latestDealPriceEok:17,latestDealExclusiveArea:59.34,latestDealDate:'2026-11-01',latestDealFloor:'8',
+        locationScore:{score:20}};
+      const fresh={...item,commuteAccessScore:100,nearestStationDistance:200,
+        locationScore:{score:62,scoreFormulaVersion:LOCATION_SCORE_FORMULA_VERSION}};
       zippickRefreshReportLocation(item,fresh);
-      const part=item.locationScore.parts[0];
-      assert.strictEqual(part.details[0],commute);
-      assert.equal(part.score,62);assert.equal(part.points,18.6);
-      assert.equal(item.locationScore.score,62);
+      assert.equal(item.commuteAccessScore,20);
+      assert.equal(item.commuteAccessReason,'입력한 직장권');
+      assert.equal(item.nearestStationDistance,200);
+      assert.strictEqual(item.locationScore,fresh.locationScore);
     """)

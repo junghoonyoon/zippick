@@ -139,21 +139,28 @@ def verify():
         "monthly_debt_payment": "0",
         "mortgage_rate": "4",
         "loan_term_years": "30",
-        "region": "서울특별시 성동구",
+        "region": "서울시",
         "purpose": "실거주",
     }
     purchase_power = _retry("구매력 계산", lambda: _open("/api/purchase-power", method="POST", payload=common_profile))
     _assert(purchase_power.get("budgetEok") or purchase_power.get("snapshot"), "구매력 계산 응답이 비어 있어요.")
 
+    # A market-driven request can legitimately have zero rows. The 24억
+    # regression uses Seoul-wide sales to check the same budget window as the UI.
     candidates = _retry(
-        "예산 후보",
+        "24억 예산 후보",
         lambda: _open("/api/budget-candidates", method="POST", payload={
-            **common_profile, "budget": purchase_power["budgetEok"], "limit": "3", "staged": "true",
+            **common_profile, "budget": "24", "min_area": "59", "min_households": "300",
+            "cash_eok": "20", "annual_income": "13000", "first_time": "false",
+            "limit": "3", "staged": "true", "reports": "on_demand",
         }),
         attempts=2,
     )
     candidates = _completed_scores(candidates)
-    _assert(len(candidates.get("candidates") or []) > 0, "예산 후보가 비어 있어요.")
+    rows = (candidates.get("candidates") or []) + (candidates.get("policyExcludedCandidates") or [])
+    _assert(rows, "24억 예산 후보가 비어 있어요.")
+    _assert(all(23.52 <= float(row.get("latestDealPriceEok") or 0) <= 24.72 for row in rows),
+            "24억 예산 범위를 벗어난 후보가 있어요.")
 
     verify_reconstruction()
 
