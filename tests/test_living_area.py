@@ -578,7 +578,7 @@ def test_official_context_does_not_make_direct_benefit_or_rail_walk_time(tmp_pat
 def test_wirye_sinsa_comes_from_shared_transport_catalog_for_every_matching_report(tmp_path):
     day = dt.date(2026, 10, 18)
     identities = [
-        {'apartmentId':'484457631ccb1633','province':'경기도','city':'성남시',
+        {'apartmentId':'b9bf2859028483b2','province':'경기도','city':'성남시',
          'district':'성남수정구','legalDong':'산성동','jibun':'1336','name':'산성역 헤리스톤'},
         {'apartmentId':'another-sujeong-complex','province':'경기도','city':'성남시',
          'district':'성남수정구','legalDong':'창곡동','jibun':'1','name':'다른 단지'},
@@ -757,16 +757,19 @@ def test_miseong_counts_gtx_a_extension_instead_of_withholding_transport(tmp_pat
     assert '이미 있는 교통이라 변화 점수에는 넣지 않았어요' not in text
 
 
-def test_no_planned_stop_within_2km_scores_zero_even_while_other_regions_are_unmapped(tmp_path, living_area_geocodes):
+def test_no_planned_stop_within_2km_scores_zero_even_while_other_regions_are_unmapped(tmp_path, monkeypatch):
     import future_transformation as transformation
+    import living_area_metro
     import real_estate_search
 
+    monkeypatch.setattr(living_area_metro, 'center_for', lambda *_: None)
     entity = next(e for e in real_estate_search._search_entities()
                   if e.get('name') == '해링턴 스퀘어 신흥역' and e.get('legalDong') == '중앙동' and e.get('jibun') == '912')
     identity = {**entity, 'apartmentId': transformation.apartment_key(entity)}
     result = living.analyze(identity, path=tmp_path / 'empty.db', day=dt.date(2026, 10, 20))
     rating = result['planRating']
 
+    assert result['mapCenter']['coordinateBasis'] == 'address_geocode'
     assert rating['transportCoverage']['scopeComplete'] is False
     assert rating['subScores']['transport'] == 0
     assert rating['components']['transport']['summary'].startswith('위치를 확인한 예정역 기준이에요.')

@@ -58,7 +58,7 @@ def test_both_methods_preserve_conditional_capacity_without_choosing_a_route():
            'item.reconstructionConditions='+json.dumps(m,ensure_ascii=False)+r''' ;
 const html=zippickReconstructionHtml(item);
 assert.match(html,/219\.07%/);
-assert.match(html,/예상 용적률 300%/);
+assert.match(html,/예상 용적률<\/th><td><strong>300%/);
 assert.doesNotMatch(html,/리모델링이 더 맞는 검토 방향|두 방식의 별점|AI 잠정/);
 ''')
 
@@ -105,7 +105,7 @@ def test_real_shared_connection_failure_cannot_be_presented_as_a_current_opinion
 
 
 def test_no_model_or_cache_answer_can_change_the_rules_or_invent_a_zone_change(monkeypatch):
-    m=model();before=m['aiReview']
+    m=model();before=ai.review(WALL['entity'],m,day=DAY)
     monkeypatch.setenv('TYPESAFE_MODEL','another-model')
     monkeypatch.setattr(ai,'_cached',lambda *a,**k:pytest.fail('Legacy judgment cache is forbidden'))
     ai.evaluate_many([(WALL['entity'],m)],day=DAY)

@@ -84,6 +84,7 @@ def test_actual_report_has_retry_after_failure_and_finishes_after_recovery(monke
                             'regulatoryComparison': reg}
         states.append(model)
     report.renewal_run('const models=' + json.dumps(states, ensure_ascii=False) + ';const entity=' + json.dumps(e, ensure_ascii=False) + r''';
+const spinnerHtml=(size)=>`<span class="loading-spinner loading-spinner--${size}"></span>`;
 const item=oldApartment(); Object.assign(item,entity);
 item.reconstructionConditions=models[0];
 let html=zippickReconstructionHtml(item);
@@ -95,7 +96,9 @@ assert.match(html,/role="status"/);
 assert.doesNotMatch(html,/data-reconstruction-retry/);
 item.reconstructionConditions=models[2];
 html=zippickReconstructionHtml(item);
-assert.ok(html.includes(models[2].aiReview.regulatoryComparison.headline));
+const recovered=models[2].aiReview.regulatoryComparison;
+assert.match(html,/현재 용적률/);
+assert.ok(html.includes(String(recovered.observed.floorAreaRatio) + '%'));
 assert.doesNotMatch(html,/data-reconstruction-retry|role="status"|최신 원본 연결이 필요해요/);
 ''')
 

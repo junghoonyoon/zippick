@@ -12,7 +12,7 @@ def runtime(tmp_path):
     release = app / 'releases' / sha
     release.mkdir(parents=True)
     (app / 'current').symlink_to(release, target_is_directory=True)
-    (release / 'requirements-future-transformation.txt').write_text('shapely>=2.1,<3\n')
+    (release / 'requirements-exe-dev.lock').write_text('shapely>=2.1,<3\n')
     commands = tmp_path / 'bin'
     commands.mkdir()
     log = tmp_path / 'calls'
@@ -38,8 +38,9 @@ def test_exact_release_installs_its_dependencies_then_restarts_and_checks_health
     result = subprocess.run(['bash', str(SCRIPT), sha], env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     calls = log.read_text().splitlines()
-    assert str(release / 'requirements-future-transformation.txt') in calls[0]
+    assert str(release / 'requirements-exe-dev.lock') in calls[0]
     assert 'pip --disable-pip-version-check install' in calls[0]
+    assert '--require-hashes --only-binary=:all:' in calls[0]
     assert 'import shapely, pyproj' in calls[1]
     assert calls[2] == 'systemctl --user restart zippick.service'
     assert calls[3].startswith('curl --fail --silent --output /dev/null http://127.0.0.1:8766/')

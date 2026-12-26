@@ -568,7 +568,7 @@ def apply(model, entity, *, day=None):
     elif assessment["status"] == "ready":
         regulatory.update(siteAssessment=assessment["siteAssessment"], headline=assessment["headline"],
                           preferredMethod=None, selectionType="statutory_capacity_reference")
-        result.update(heading=assessment["headline"], feasibility={
+        reference_feasibility = {
             "version": "reconstruction-feasibility-v1", "status": "conditional",
             "basisKind": SPECIAL if assessment["basis"] == SPECIAL else "national_residential_maximum", "direction": assessment["direction"],
             "headline": assessment["headline"], "reason": assessment["reason"],
@@ -580,7 +580,11 @@ def apply(model, entity, *, day=None):
                            "referenceFloorAreaRatio": assessment["targetFar"],
                            "differencePp": assessment["differencePp"]},
             "financialStatus": "not_assessed", "financialLimitation": assessment["conditions"] if assessment["basis"] == SPECIAL else CONDITIONS,
-            "affectsOverallScore": False, "rating": None})
+            "affectsOverallScore": False, "rating": None}
+        # Keep a published project in its own scope. The statutory comparison
+        # remains available alongside it as the general zoning reference.
+        if (model.get("feasibility") or {}).get("basisKind") != "project_plan":
+            result.update(heading=assessment["headline"], feasibility=reference_feasibility)
         if review.get("rating"):
             review["rating"] = {**review["rating"], "conclusionTitle": assessment["headline"]}
     elif (model.get("feasibility") or {}).get("basisKind") in ("national_residential_maximum", SPECIAL):

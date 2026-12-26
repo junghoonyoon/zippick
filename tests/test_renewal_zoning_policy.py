@@ -151,7 +151,7 @@ def test_reused_inference_does_not_override_the_official_parcel_comparison(monke
     renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(entity,ensure_ascii=False)+');'
                 'item.reconstructionConditions='+json.dumps(model,ensure_ascii=False)+';'+r'''
 const html=zippickDevelopmentHtml(item);
-assert.match(html,/현재 용적률<\/dt><dd><strong>294\.59%/);
+assert.match(html,/현재 용적률<\/th><td><strong>294\.59%/);
 assert.match(html,/재건축에 적용할 용적률은 별도 확인이 필요해요/);
 assert.doesNotMatch(html,/250%|400%|105\.41%p/);
 assert.doesNotMatch(html,/사업 조건은.*더 맞는|재건축 용적률 완화 적용은 확인되지/);

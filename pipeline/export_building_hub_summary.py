@@ -11,7 +11,7 @@ from building_hub import DB_PATH, SOURCE_URL
 OUTPUT_PATH = config.ROOT / 'data/building_hub_pilot_summary.json'
 PILOT_PATH = config.ROOT / 'data/future_transformation_pilots.json'
 PILOT_AREAS = {
-    '484457631ccb1633': [('산성동', '4113110500')],
+    'b9bf2859028483b2': [('산성동', '4113110500')],
     '449db7d556b8ba86': [('이문동', '1123011000'), ('휘경동', '1123010900')],
 }
 RESIDENTIAL_PURPOSES = {'단독주택', '공동주택'}

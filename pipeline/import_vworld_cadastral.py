@@ -8,7 +8,7 @@ from vworld_cadastral import CadastralError, audit_building_join, fetch_radius, 
 
 
 PILOTS = {
-    "seongnam": "484457631ccb1633",  # 산성역 헤리스톤
+    "seongnam": "b9bf2859028483b2",  # 산성역 헤리스톤
     "imun": "449db7d556b8ba86",      # 이문 아이파크 자이
 }
 

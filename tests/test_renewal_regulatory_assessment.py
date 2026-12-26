@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+import reconstruction_statutory as statutory
 import renewal_regulatory_assessment as subject
 
 DAY = dt.date(2026, 11, 19)
@@ -35,13 +36,21 @@ def test_seoul_snapshot_uses_matched_notice_first_without_live_parcel_reference(
 
 
 def test_seoul_landscape_estimate_stays_distinct_from_a_confirmed_limit(monkeypatch):
-    identity = {"apartmentId": "11410100000486", "province": "서울특별시", "district": "서대문구",
-                "legalDong": "연희동", "jibun": "740", "name": "연희동성원아파트"}
+    identity = {"apartmentId": "11305120096325", "province": "서울특별시", "district": "강북구",
+                "legalDong": "수유동", "jibun": "403-17", "name": "세영"}
     monkeypatch.setattr(subject, "_site_notices", lambda _: {})
-    review, cap = subject.capacity_review(identity, {}, {}, None, {}, {}, [],
-                                          one_zone=False, district_plan="", day=DAY)
+    _, parcel = subject.seoul_reconstruction_far.parcel_record(identity)
+    reference = {"pnu": parcel["pnu"], "zoneNames": parcel["zones"], "sourceUrl": parcel["parcelSource"]}
+    review, cap = subject.capacity_review(identity, {}, {}, None, reference, {}, [],
+                                          one_zone=True, district_plan="", day=DAY)
+    assert review["basisKind"] == "seoul_far_estimate"
     assert review["targetFar"] == 250 and review["estimateKind"] == "overlay"
     assert "경관지구" in review["reason"] and cap is None
+    ambiguous = {**reference, "zoneNames": ["제1종일반주거지역", "제3종일반주거지역"]}
+    review, cap = subject.capacity_review(identity, {}, {}, None, ambiguous, {}, [],
+                                          one_zone=False, district_plan="", day=DAY)
+    assert not review or review["basisKind"] != "seoul_far_estimate"
+    assert cap is None
 
 
 def test_hongjewon_uses_local_peers_and_their_density_boundaries():
@@ -105,13 +114,17 @@ def test_old_complex_can_use_an_older_capital_area_coverage_sample():
 def test_hongjewon_uses_300_for_reconstruction_and_displays_general_rule_separately():
     entity = dict(province='서울특별시')
     observed = dict(floorAreaRatio=269.77, buildingCoverageRatio=22, landAreaSqm=44300.1)
-    reference = dict(sourceUrl='https://www.eum.go.kr/')
+    reference = dict(zoneName='제3종일반주거지역', sourceUrl='https://www.eum.go.kr/')
     ordinance = dict(documentUrl='https://www.law.go.kr/')
     zones = [dict(zoneName='제3종일반주거지역', apartmentFar=250)]
     review, cap = subject.capacity_review(entity, {}, observed, None, reference, ordinance, zones,
                                           one_zone=True, district_plan='', day=DAY)
     assert review['rows'][0]['text'] == '대표 필지의 일반 용적률은 250%예요.'
-    assert '30.23%p' in review['summary'] and '13,392㎡' in review['summary']
+    assert '30.23%p' in review['summary'] and '13,392㎡' not in review['summary']
+    scoped_review, _ = subject.capacity_review(entity, {}, observed, True, reference, ordinance, zones,
+                                                one_zone=True, district_plan='', day=DAY)
+    assert '단지 전체의 일반 용적률은 250%' in scoped_review['rows'][0]['text']
+    assert '13,392㎡' in scoped_review['summary']
     assert cap == {'ordinaryFar': 300, 'scoreBasis': 'reconstruction_reference'}
     result = subject.site_assessment(observed, {}, entity, cap, False, comparison=PEERS)
     assert result['stars'] == 2 and '11.2%' in result['scoreReason']
@@ -125,22 +138,27 @@ def test_hongjewon_uses_300_for_reconstruction_and_displays_general_rule_separat
                                           one_zone=True, district_plan='별도 계획', day=DAY)
     assert '285%' in review['summary']
     assert cap == {'ordinaryFar': 285, 'scoreBasis': 'approved_plan'}
-    assert subject.site_assessment(observed, {}, entity, cap, False, comparison=PEERS)['stars'] == 2
+    assert subject.site_assessment(observed, {}, entity, cap, False, comparison=PEERS)['stars'] == 1
 
 
 @pytest.mark.parametrize(('province', 'zone', 'ceiling'), [
     ('경기도', '제2종일반주거지역', 250),
     ('인천광역시', '제3종일반주거지역', 300),
 ])
-def test_zone_ceiling_does_not_depend_on_city_ordinance_or_peer_count(province, zone, ceiling):
+def test_zone_ceiling_does_not_depend_on_city_ordinance_or_peer_count(monkeypatch, province, zone, ceiling):
     entity = {'province': province}
     observed = {'floorAreaRatio': 220}
     reference = {'zoneName': zone, 'sourceUrl': 'https://www.eum.go.kr/'}
     review, cap = subject.capacity_review(entity, {}, observed, None, reference, None, [],
                                           one_zone=True, district_plan='', day=DAY)
-    assert review['targetFar'] == ceiling
-    result = subject.site_assessment(observed, {}, entity, cap, False, comparison={}, require_cap=True)
-    assert result['targetFar'] == ceiling and result['stars'] in range(1, 6)
+    assert review is cap is None
+    zoning = {'zones': [zone], 'scope': 'whole_site', 'sourceUrl': reference['sourceUrl']}
+    monkeypatch.setattr(subject, 'planning_zoning_evidence', lambda *_: zoning)
+    model = {'status': 'ready', 'aiReview': {'regulatoryComparison': {'observed': observed}}}
+    result = statutory.evaluate(model, entity, day=statutory.REVIEWED_AT)
+    assert result['basis'] == 'national_residential_maximum'
+    assert result['targetFar'] == ceiling and result['currentFar'] == 220 and result['stars'] in range(1, 6)
+    assert result['approvedCapacity'] is result['affectsOverallScore'] is False
 
 
 def test_500_needs_verified_site_decision_and_report_links_the_source():
@@ -185,8 +203,10 @@ def test_site_notice_takes_priority_over_apartment_ordinance_when_parcel_matches
     assert cap == {'ordinaryFar': 504.54, 'scoreBasis': 'site_notice'}
     assert '같은 범위인지' in review['summary'] and '㎡' not in review['summary']
     review, cap = compare({**reference, 'pnu': 'different'})
-    assert cap == {'ordinaryFar': 250, 'scoreBasis': 'apartment_ordinance'}
-    assert '공동주택을 지을 때' in review['summary']
+    assert cap == {'ordinaryFar': 400, 'scoreBasis': 'seoul_semi_industrial_scenario'}
+    assert review['conditionalMaximumFar'] == 400
+    assert '공동주택 조례 기본값은 250%' in review['summary']
+    assert '504.54%' not in review['summary']
 
 
 def test_general_commercial_far_is_a_map_based_reference():
@@ -403,8 +423,8 @@ def test_idless_supply_uses_planned_month_only_until_approval_is_verified():
 
 
 @pytest.mark.parametrize(('far', 'coverage', 'area_per_home', 'floor', 'grade'), [
-    (130, 12, 60, 12, 'favorable'), (269.77, 27, 40, 20, 'typical'),
-    (320, 51, 29, 30, 'limited'), (244, 18, 60, 15, 'favorable'),
+    (130, 12, 60, 12, 'favorable'), (269.77, 27, 40, 20, 'limited'),
+    (320, 51, 29, 30, 'limited'), (244, 18, 60, 15, 'limited'),
     (284, 50, 29, 26, 'limited'),
 ])
 def test_site_grade_uses_verified_physical_inputs(case, monkeypatch, far, coverage, area_per_home, floor, grade):
@@ -418,7 +438,10 @@ def test_site_grade_uses_verified_physical_inputs(case, monkeypatch, far, covera
     result = assess(case)
     physical = result['siteAssessment']
     assert physical['grade'] == grade and physical['targetFar'] == 300
-    assert len(physical['indicators']) == 4
+    assert {row['key']: row['value'] for row in physical['indicators']} == {
+        'reconstructionHeadroom': round(100 * (300 - far) / far, 2),
+        'buildingCoverageRatio': coverage, 'landPerHome': area_per_home, 'maxFloors': floor,
+    }
     assert result['headline'] == physical['headline']
     assert result['financialWinner'] is result['approvalProbability'] is None
 
@@ -431,7 +454,7 @@ def test_scope_and_missing_data_do_not_create_grade(case):
                             floorScope='partial', fieldIssues=[])
     physical = assess(case)['siteAssessment']
     assert physical['stars'] is None
-    assert '용적률 상한이 확인되지 않았어요' in physical['headline']
+    assert '재건축에 적용할 용적률은 별도 확인이 필요해요' in physical['headline']
     assert assess(case, global_source_issue='stale')['siteAssessment'] is None
     model['profile'].update(floorAreaRatio=201802, buildingCoverageRatio=20)
     assert assess(case)['siteAssessment'] is None

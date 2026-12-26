@@ -9,8 +9,6 @@ import reconstruction_ai as ai
 import renewal_comparison as comparison
 from test_reconstruction_ai import DAY, response, FIXTURE
 from test_reconstruction_project_opinions import WALL
-from test_reconstruction_report import HARNESS, NAMES
-from test_report_loading import run_js
 from test_report_renewal_titles import renewal_run
 
 REAL_DEVELOPMENT=ai._development
@@ -54,10 +52,17 @@ def test_byeoksan_uses_official_stage_without_requesting_a_hidden_comparison():
     assert after['aiReview']['possibilityDecision']['status']=='official_progress'
     for area in ('59','84','59'):
         assert ai.review({**WALL['entity'],'areaLabel':area},after,day=DAY)['comparison']==verdict
-    run_js(NAMES,HARNESS+'item.apartmentId="11200100000242";item.legalDong="금호동1가";item.jibun="633";item.reconstructionConditions='+json.dumps(after,ensure_ascii=False)+r''';
-const html=zippickReconstructionHtml(item);
-assert.equal(html,'');
-''')
+    own=development.for_apartment(WALL['entity'],day=DAY)
+    renewal_run(r'''
+const item=oldApartment();
+Object.assign(item, ENTITY);
+item.reconstructionConditions=MODEL;
+item.futureTransformation={apartmentId:item.apartmentId,ownDevelopment:OWN};
+const html=zippickDevelopmentHtml(item);
+assert.match(html,/주택조합변경인가.*2026-07-06/);
+assert.doesNotMatch(html,/재건축·리모델링 조건 비교 보기|두 방식의 별점|AI 잠정/);
+'''.replace('ENTITY',json.dumps(WALL['entity'],ensure_ascii=False))
+    .replace('MODEL',json.dumps(after,ensure_ascii=False)).replace('OWN',json.dumps(own,ensure_ascii=False)))
 
 
 def test_official_stage_is_visible_and_comparison_is_hidden_in_the_real_development_section():

@@ -136,8 +136,9 @@ const comparison=item.reconstructionConditions.aiReview.regulatoryComparison;
 assert.ok(html.includes(comparison.siteAssessment?.title || comparison.headline));
 assert.ok(html.includes(comparison.remodelingAssessment.title));
 for(const fact of ['254.2%','22.87%','2,399세대','주건축물','41개'])assert.ok(html.includes(fact),fact);
-assert.doesNotMatch(html,/더 넓히는 부담|옆으로 넓힐 여건은|두 방식의 별점|사업성에 유리|사업성에 불리/);
-assert.match(html,/판단 기준과 한계/);
+assert.doesNotMatch(html,/두 방식의 별점|사업성에 유리|사업성에 불리/);
+assert.match(html,/건축 여력 근거 보기/);
+assert.ok(html.includes(comparison.limitation));
 '''.replace('ENTITY',json.dumps(e,ensure_ascii=False)).replace('MODEL',json.dumps(m,ensure_ascii=False)),extra=['zippickSectionRatingData'])
 
 
@@ -190,7 +191,9 @@ const html=zippickDevelopmentHtml(item);
 if (MODE) assert.ok(html.includes('data-renewal-display="'+MODE+'"'),html);
 else assert.doesNotMatch(html,/data-renewal-display="(?:new|expandable)"/);
 if (MODE==='new') {
-  assert.doesNotMatch(html,/class="zpr-renewal-option"|사업성 별점/);
+  const summary=html.split('<details class="zpr-evidence-details">')[0];
+  assert.doesNotMatch(summary,/class="zpr-renewal-option"|사업성 별점/);
+  assert.match(html,/<summary>단지 건축 자료 보기/);
   assert.match(html,/연식은 강점/);
 }
 if (MODE==='expandable') assert.match(html,/<details class="zpr-evidence-details"><summary>재건축·리모델링 조건 비교 보기/);
@@ -215,5 +218,5 @@ item.futureTransformation.ownDevelopment.projects[0].projectType=KIND;
 const html=zippickDevelopmentHtml(item);
 assert.match(html,/사업시행/);
 assert.doesNotMatch(html,/리모델링 평가|재건축·리모델링 조건 비교 보기|data-renewal-display="new"/);
-assert.doesNotMatch(html,/사업성은 건물 자료가 부족|zpr-renewal-option|data-renewal-display="active"/);
+assert.doesNotMatch(html,/재건축 건축 여력 별점|data-zpr-business-rated|data-reconstruction-funding-rated/);
 """.replace('ENTITY', json.dumps(e, ensure_ascii=False)).replace('MODEL', json.dumps(m, ensure_ascii=False)).replace('KIND', json.dumps(project_type)))

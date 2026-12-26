@@ -114,7 +114,7 @@ def test_missing_recap_can_only_use_published_before_after_density_with_matching
     monkeypatch.setattr(r.reconstruction_project_plans,'for_apartment',lambda *a,**k:{
         'status':'ready','apartmentId':ENTITY['apartmentId'],'identityMatch':'district_dong_parcel_and_name',
         'plannedFloorAreaRatio':250,'existingFloorAreaRatio':160,'subjectHouseholdsMatch':households_match,
-        'sourceDate':'2026-09-30','stageLabel':'추진위원회승인'})
+        'sourceDate':'2026-09-30','sourceUrl':'https://www.gg.go.kr/plan','stageLabel':'추진위원회승인'})
     model=r.analyze(ENTITY,{'status':'no_records'}, {},day=DAY)
     f=model['feasibility']
     assert f['direction'] == 'not_assessed'
@@ -145,7 +145,7 @@ const html=zippickReconstructionHtml(item);
 const headline=f.headline;
 assert.ok(html.includes(headline));assert.ok(html.includes(f.financialLimitation));
 assert.ok(html.indexOf(headline)<html.indexOf('160%'));
-assert.match(html,/건폐율은 현재 건물 배치/);
+assert.match(html,/건폐율<\/th><td>18%<\/td><td>건물의 대지 점유 비율/);
 for(const status of ['stale','connection_error','loading']) {
  item.reconstructionConditions.status=status;
  assert.ok(!zippickReconstructionHtml(item).includes(headline));
@@ -169,7 +169,7 @@ assert.match(html,/추진위원회승인/);
 assert.doesNotMatch(html,/사업성에 유리|사업성에 불리/);
 assert.equal(html.split('단지 변화 별점 기준').length, before.split('단지 변화 별점 기준').length);
 assert.ok(html.includes('단지 변화 별점 기준'));
-assert.doesNotMatch(html,/aria-label="재건축 여건"|재건축·리모델링 AI 비교/);
+assert.doesNotMatch(html,/리모델링 평가|재건축·리모델링 AI 비교/);
 // Remodeling and terminal projects cannot inherit a reconstruction business conclusion.
 item.futureTransformation.ownDevelopment.rating.projectType='remodeling';
 assert.equal(zippickReconstructionFeasibility(item),null);

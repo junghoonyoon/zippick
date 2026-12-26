@@ -6,7 +6,7 @@
         "district": "성남수정구",
         "legalDong": "산성동",
         "jibun": "1336",
-        "apartmentId": "484457631ccb1633",
+        "apartmentId": "b9bf2859028483b2",
         "name": "산성역 헤리스톤"
       },
       "latitude": 37.454462641495,
@@ -28,6 +28,35 @@
         "sub_address_no": "",
         "x": "127.151543173773",
         "y": "37.454462641495"
+      }
+    },
+    {
+      "identity": {
+        "district": "성남중원구",
+        "legalDong": "중앙동",
+        "jibun": "912",
+        "apartmentId": "8043155de1f7c989",
+        "name": "해링턴 스퀘어 신흥역"
+      },
+      "latitude": 37.4406402863325,
+      "longitude": 127.149420046675,
+      "provider": "kakao_local",
+      "coordinateBasis": "address_geocode",
+      "checkedAt": "2026-10-16",
+      "sourceUrl": "https://developers.kakao.com/docs/latest/ko/local/dev-guide#address-coord",
+      "rawAddress": {
+        "address_name": "경기 성남시 중원구 중앙동 912",
+        "b_code": "4113313200",
+        "h_code": "4113352500",
+        "main_address_no": "912",
+        "mountain_yn": "N",
+        "region_1depth_name": "경기",
+        "region_2depth_name": "성남시 중원구",
+        "region_3depth_h_name": "중앙동",
+        "region_3depth_name": "중앙동",
+        "sub_address_no": "",
+        "x": "127.149420046675",
+        "y": "37.4406402863325"
       }
     },
     {
@@ -171,6 +200,6 @@
       }
     }
   ],
-  "pointsDigest": "b7df95572f7349de45d07d09eb8fab9a1c0804935243802524d0d62e6f60bf2d",
+  "pointsDigest": "f88e915c5adcbaee146447c14d4b3a497bd022a2ebc59093feab71157e64d3e1",
   "notes": "공식 발표 주소를 Kakao Local 주소 검색 응답과 대조. 주소 대표점이며 경계·출입구·도보 경로가 아님."
 }

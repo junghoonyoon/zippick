@@ -49,13 +49,13 @@ def test_real_complex_official_center_and_living_area_rating(monkeypatch):
 
 def test_living_area_revision_tracks_shared_station_record(monkeypatch):
     import shared_data
-    monkeypatch.setattr(shared_data, 'revision', lambda: 'snapshot-one')
+    monkeypatch.setattr(shared_data, 'market_revision', lambda: 'snapshot-one')
     monkeypatch.setattr(stations, 'cache_revision', lambda: 'station-one')
     before = sources.revision()
     monkeypatch.setattr(stations, 'cache_revision', lambda: 'station-two')
     assert sources.revision() != before
     monkeypatch.setattr(stations, 'cache_revision', lambda: 'station-one')
-    monkeypatch.setattr(shared_data, 'revision', lambda: 'snapshot-two')
+    monkeypatch.setattr(shared_data, 'market_revision', lambda: 'snapshot-two')
     assert sources.revision() != before
 
 

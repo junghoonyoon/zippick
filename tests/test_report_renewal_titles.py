@@ -7,7 +7,8 @@ from test_common_purchase_verdict import HTML, run
 
 
 DEVELOPMENT_FUNCTIONS = [
-    'zippickFarBuildings', 'zippickFarHeadroomCard', 'zippickPlanningHtml',
+    'zippickFarBuildings', 'zippickFarReferenceRange', 'zippickFarHeadroomCard', 'zippickPlanningHtml',
+    'zippickSpecialRenewalScenario', 'zippickStationSiteOverlapHtml',
     'zippickDevelopmentArticleSignalAllowed', 'zippickOwnDevelopmentNewsAllowed',
     'zippickValidatedNewsBundle', 'zippickDevelopmentEvidenceText',
     'zippickDevelopmentExclusionText', 'zippickDevelopmentRows',

@@ -247,7 +247,7 @@ def test_browser_map_cache_keeps_distinct_parcels_and_sections():
         pytest.skip('node required')
     html=(ROOT/'앱화면/real-estate-search.html').read_text()
     functions='\n'.join(re.search(r'    function '+name+r'\(.*?\n    \}',html,re.S).group()
-                       for name in ['parcelIdentityKey','candidateMapAddress','candidateMapLocationKey','candidateMapCacheKey'])
+                       for name in ['parcelIdentityKey','mapDetailedAddressKey','candidateMapAddress','candidateMapLocationKey','candidateMapCacheKey'])
     js=functions+'''
 const assert=require('node:assert/strict');
 const compactText=v=>String(v||'').replace(/[^0-9A-Za-z가-힣]/g,'').toLowerCase();

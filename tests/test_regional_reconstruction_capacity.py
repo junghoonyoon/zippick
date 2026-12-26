@@ -64,8 +64,9 @@ def test_hansol_uses_official_apartment_326_not_city_average_315_or_unverified_3
     renewal_run('const item=oldApartment();Object.assign(item,'+json.dumps(e,ensure_ascii=False)
                 +');item.reconstructionConditions='+json.dumps(model,ensure_ascii=False)+r''' ;
 const html=zippickDevelopmentHtml(item);
-assert.equal(zippickSectionRatingData(item,'단지 변화',{}),null);
-assert.match(html,/지역 기본계획의 326%를 참고/);
+const rating=zippickSectionRatingData(item,'단지 변화',{});
+assert.equal(rating?.points ?? null,null);
+assert.match(html,/특별정비 기준 용적률<\/th><td><strong>326%/);
 assert.match(html,/단지별 승인 용적률은 따로 정해져요/);
 assert.match(html,/177\.89%p/);
 assert.doesNotMatch(html,/378%|재건축 가능성은 높은 편|두 방식의 별점/);
@@ -167,7 +168,7 @@ def test_current_version_collector_reuses_city_checks_and_preserves_records_on_q
     rule=r.ordinance_rules(H['entity']);key='경기도|성남시'
     monkeypatch.setattr(collector.shared_data,'require_writer',lambda:None)
     monkeypatch.setattr(collector,'configured_regions',lambda:[(key,'성남시',rule),(key+'other','다른시',rule)])
-    old={'status':'verified','effectiveAt':rule['effectiveAt'],'checkedAt':str(DAY),'sourceUrl':rule['verificationUrl']}
+    old={'status':'verified','effectiveAt':rule['effectiveAt'],'checkedAt':str(dt.date.today()),'sourceUrl':rule['verificationUrl']}
     (source/collector.FILE).write_text(json.dumps({'records':{key:old}}))
     from urllib.error import HTTPError
     def blocked(*a,**kw):raise HTTPError('https://www.law.go.kr',429,'quota',{},None)

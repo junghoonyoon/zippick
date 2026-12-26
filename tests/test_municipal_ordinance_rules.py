@@ -13,7 +13,7 @@ def test_city_specific_apartment_rules_preserve_actual_differences():
 
 def test_other_city_province_and_unverified_apartment_exception_stay_unknown():
     for e in ({'province':'경기도','city':'부천시','district':'고양일산동구'},
-              {'province':'경기도','city':'포천시','district':'포천시'},
+              {'province':'경기도','city':'예시시','district':'예시시'},
               {'province':'다른도','city':'부천시','district':'부천시'}):
         assert not r.ordinance_rules(e)
 

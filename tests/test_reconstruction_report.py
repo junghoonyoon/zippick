@@ -5,6 +5,9 @@ from test_report_loading import run_js
 from test_report_renewal_titles import renewal_run
 
 NAMES = ["zippickCurrentFarDisplay", "zippickReconstructionSourceIsOfficial", "zippickOwnDevelopmentModel", "zippickReconstructionModel", "zippickReconstructionFeasibility", "zippickReconstructionHtml", "zippickRenewalChoiceHeading", "zippickRenewalRatingHtml", "refreshZippickReconstruction"]
+NAMES += ["zippickReconstructionPlanningData", "zippickPlanningHtml", "zippickFarBuildings",
+          "zippickFarReferenceRange", "zippickFarHeadroomCard", "zippickSpecialRenewalScenario",
+          "zippickStationSiteOverlapHtml"]
 HARNESS = """
 const esc=value=>String(value).replaceAll('<','&lt;'), spinnerHtml=()=>'<span>loading</span>';
 const item={apartmentId:'complex-3',name:'예시3단지',legalDong:'월계동',jibun:'320-11',areaLabel:'59'};

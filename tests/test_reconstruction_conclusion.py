@@ -54,7 +54,7 @@ def test_reference_ordinance_does_not_invent_a_stage_or_a_site_wide_gap():
 item.reconstructionConditions=model({status:'reference_partial',
  planningReference:{kind:'parcel_zoning',floorAreaRatio:250,zoneName:'제3종일반주거지역'}});
 const html=zippickDevelopmentHtml(item);
-assert.match(html,/대표 지번 조례 용적률<\/dt><dd>250%/);
+assert.match(html,/조례상 참고 기준<\/th><td>250%<\/td><td>대표 지번 조례 용적률/);
 assert.match(html,/단지 전체 적용 미확인/);
 assert.doesNotMatch(html,/90%p|재건축 진행 현황|★★★★★/);
 ''')
@@ -111,8 +111,8 @@ def test_report_has_current_building_facts_and_failed_sources_remain_retryable()
 item.reconstructionConditions=model();
 const html=zippickReconstructionHtml(item);
 assert.match(html,/건축 수치와 공식 자료 보기/);
-assert.match(html,/현재 용적률[^<]*<\/dt><dd>160%/);
-assert.match(html,/건폐율[^<]*<\/dt><dd>18%/);
+assert.match(html,/현재 용적률<\/th><td>160%/);
+assert.match(html,/건폐율<\/th><td>18%/);
 for(const status of ['stale','connection_error']){
  item.reconstructionConditions.status=status;
  const failed=zippickReconstructionHtml(item);

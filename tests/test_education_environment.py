@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 
 import education_environment  # noqa: E402
 import kakao_station_distances  # noqa: E402
+import shared_data  # noqa: E402
 
 
 class EducationEnvironmentTest(unittest.TestCase):
@@ -41,6 +42,9 @@ class EducationEnvironmentTest(unittest.TestCase):
             "RECORDS_PATH",
             self.records_path,
         )
+        mode_patch = mock.patch.object(shared_data, "mode", return_value="isolated")
+        mode_patch.start()
+        self.addCleanup(mode_patch.stop)
         self.data_patch.start()
         self.station_patch.start()
         self.overlay_patch.start()
@@ -73,6 +77,8 @@ class EducationEnvironmentTest(unittest.TestCase):
             "records": {
                 apartment_id: {
                     "status": "ok",
+                    "address": kakao_station_distances.entity_address(self.entity),
+                    "matchedAddress": kakao_station_distances.entity_address(self.entity),
                     "latitude": latitude,
                     "longitude": longitude,
                 },
@@ -314,7 +320,7 @@ class EducationEnvironmentTest(unittest.TestCase):
         address = kakao_station_distances.entity_address(self.entity)
         key = kakao_station_distances._coordinate_key(address)
         self.station_path.write_text(json.dumps({"version": 1, "geocodes": {key: {
-            "address": address, "latitude": 37.5, "longitude": 127.0}}}))
+            "address": address, "matchedAddress": address, "latitude": 37.5, "longitude": 127.0}}}))
         self.assertIsNone(kakao_station_distances.cached_station(self.entity))
         with mock.patch.object(education_environment, "_score_from_nearby_places", return_value={
             "status": "ok", "score": 80, "basis": "nearby_school_access", "elementaryDistanceMeters": 300,

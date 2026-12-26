@@ -32,6 +32,10 @@ for (const width of [300, 700]) {
     ...stations.slice(1).map(project=>({item:layer(),label:{offsetWidth:175,offsetHeight:50,style:{}},
       project,distanceLine:layer()}))];
   const dongOverlays=[{item:layer(),card:{style:{}},positions:[stationPoint],rowCount:2}];
+  // These corners deliberately project to the same point so the search
+  // circle does not collide with the label under test.
+  const searchBounds={getSouthWest:()=>center,getNorthEast:()=>center};
+  const reviewRailEnabled=false;
   const routes=[], points=[];
   const kakao={maps:{LatLng:class {constructor(lat,lng){this.lat=lat;this.lng=lng;}}}};
 ''' + 'const declutter = () => {' + declutter + r'''
