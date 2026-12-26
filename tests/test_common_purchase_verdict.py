@@ -1625,6 +1625,14 @@ for(const [score,cash,expected] of [[81,8,'매우 좋음'],[80,8,'매우 좋음'
   assert.ok(!text(card).includes(result.insightHeadline));
   assert.doesNotMatch(card,/최근 시장 신호|종합 \d+점|<button/);
 }
+item.locationScore.score=79;
+for(const [flag,hold] of [['가격 차이',false],['특이 거래',false],['우선 추천 보류',true]]){
+  item.valuation={tradeReview:{flag,hold,gap:25}};
+  assert.ok(zippickPurchaseDataNote(item).short.includes(flag));
+  const card=candidateTopScoreBadgesHtml(item);
+  assert.match(card,/좋음[\s\S]*79점/);
+  assert.doesNotMatch(card,/purchase-data-note/);
+}
 item.areaLabel='84.93';
 assert.match(candidateTopScoreBadgesHtml(item),/loading/);
 item.reportPeerState='error';

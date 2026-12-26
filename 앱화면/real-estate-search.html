@@ -1946,7 +1946,7 @@
       padding-inline-start:11px; border-inline-start:1px solid color-mix(in srgb, currentColor 32%, transparent);
       font-size:13px; font-weight:800; line-height:1.4; font-variant-numeric:tabular-nums;
     }
-    .zpr-head .zpr-overall-verdict.is-common:has(> .zpr-verdict-tag.is-graded) .zpr-overall-opinion {
+    .zpr-head .zpr-overall-verdict.is-common:has(.zpr-verdict-tag.is-graded) .zpr-overall-opinion {
       word-break:keep-all;
     }
     @media (max-width:600px) {
@@ -1966,7 +1966,15 @@
     .zpr-head-panels > .zpr-title:not(.zpr-head-panel) { grid-column:1 / -1; margin-top:0 }
     .zpr-head-panel .zpr-head-topic { margin:0 }
     .zpr-head-inline { min-width:0; color:#596574; font-size:14px; line-height:1.6; word-break:keep-all }
-    .zpr-head-price-evidence { margin:10px 0 0; font-size:14px; line-height:1.6; word-break:keep-all; text-wrap:pretty }
+    .zpr-head.is-assessed .zpr-overall-verdict.is-common { gap:8px }
+    .zpr-verdict-score-group {
+      display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; max-width:100%;
+    }
+    .zpr-verdict-score-group .zp-score-link { min-height:44px; white-space:nowrap }
+    .zpr-head-score-components { display:none }
+    .pdf-export-root .zpr-head-score-components { display:block }
+    @media print { .zpr-head-score-components { display:block } }
+    .zpr-head-price-evidence { margin:8px 0 0; color:#4e5968; font-size:13px; line-height:1.6; word-break:keep-all; text-wrap:pretty }
     .zpr-head-reasons {
       display:grid; gap:8px; width:100%; min-width:0; margin:14px 0 0;
     }
@@ -1985,6 +1993,22 @@
     }
     .zpr-head-ratings > li { grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:center }
     .zpr-head-ratings .zpr-rating-comment { grid-column:1 / -1 }
+    .zpr-head-ratings > .zpr-development-rating-row { align-items:start }
+    .zpr-development-rating-row .zpr-rating-heading { align-items:baseline }
+    .zpr-development-rating-metric {
+      display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 6px; max-width:100%;
+    }
+    .zpr-development-rating-row .zpr-rating-heading:has(.zpr-development-stage-note) { display:contents }
+    .zpr-development-rating-row .zpr-rating-meta:has(.zpr-development-stage-note) {
+      grid-column:1 / -1; flex-direction:column; align-items:flex-start;
+    }
+    .zpr-head-rating-grade:has(.zpr-development-stage-note) {
+      display:inline-flex; align-items:center; gap:6px; max-width:100%; box-sizing:border-box;
+    }
+    .zpr-development-stage-note {
+      border-left:1px solid rgba(78,89,104,.28); padding-left:6px; color:#4e5968;
+      font-weight:500; line-height:1.15; overflow-wrap:anywhere;
+    }
     .zpr-detail-jump {
       grid-column:2; grid-row:1; padding:9px 0 9px 6px; margin:-7px 0;
       background:none; border:0; color:#1764cb; font:inherit; font-size:13px; font-weight:600;
@@ -2005,6 +2029,11 @@
     .zpr-head-rating-grade {
       color:#566474; font-size:13px; font-weight:550; line-height:1.45; word-break:keep-all;
     }
+    .zpr-head-rating-grade:is([data-grade],.is-stage) {
+      padding:2px 7px; border-radius:999px; background:#eef1f5; color:#4e5968; font-weight:700;
+    }
+    .zpr-head-rating-grade:is([data-grade="좋음"],[data-grade="높음"]) { background:#e4f2e9; color:#18573d }
+    .zpr-head-rating-grade:is([data-grade="아쉬움"],[data-grade="낮음"]) { background:#f8e9eb; color:#87343d }
     .zpr-head-ratings .zpr-rating-comment {
       margin:0; color:#374453; font-size:16px; font-weight:500;
       line-height:1.6; word-break:keep-all; overflow-wrap:anywhere;
@@ -2024,7 +2053,7 @@
       .zpr-rating-heading, .zpr-rating-meta { column-gap:6px }
       .zpr-head-ratings .zpr-section-stars { font-size:16px }
     }
-    .zpr-single-trade-note, .zpr-price-evidence-badge { padding:2px 6px; border-radius:5px; background:#fff0c2; color:#805100; font-size:inherit; font-weight:700; box-decoration-break:clone; -webkit-box-decoration-break:clone }
+    .zpr-single-trade-note { padding:2px 6px; border-radius:5px; background:#fff0c2; color:#805100; font-size:inherit; font-weight:700; box-decoration-break:clone; -webkit-box-decoration-break:clone }
     .zpr-head-topic { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; margin-bottom:12px; color:#333d4b; font-size:15px; font-weight:650; line-height:1.5; letter-spacing:0 }
     .zpr-head-topic > strong { font-weight:700 }
     .zpr-head-topic .zpr-section-rating { gap:5px; font-weight:650; align-items:baseline }
@@ -7472,7 +7501,7 @@
       if (!item?.locationScore) return;
       const request = ++locationScoreSheetRequest;
       locationScoreReturnFocus = trigger || document.activeElement;
-      locationScoreTitle.textContent = `${candidateDisplayName(item)} 종합점수표`;
+      locationScoreTitle.textContent = `${candidateDisplayName(item)} 종합점수 계산 근거`;
       locationScoreContent.innerHTML = locationScoreSheetHtml(item);
       locationScoreSheet.hidden = false;
       locationScoreSheet.setAttribute("aria-hidden", "false");
@@ -14172,9 +14201,7 @@
           : "가격 자료를 불러오지 못했어요. 집픽 분석에서 다시 시도해 주세요.";
       } else {
         const verdict = zippickWeightedPurchaseVerdict(item, zippickCommonPurchaseVerdict(item));
-        const note = zippickPurchaseDataNote(item, verdict, true);
         content = zippickOverallRatingHtml(verdict, verdict.label, true);
-        content += zippickCompactDataNoteHtml(note);
       }
       return `<span class="candidate-score-badges">${content}</span>`;
     }
@@ -20671,6 +20698,13 @@
       const tradeRating = tradeEvidence?.ready && !Number.isFinite(verdict.scores?.price)
         ? zippickSectionRatingHtml(item, "마지막 거래 참고", verdict.scores) : "";
       const assessment = verdict.purchaseAssessment;
+      const score = item.locationScore;
+      const hasScoreSheet = score?.parts?.length || (assessment
+        && [assessment.score, score?.competitionScore, score?.currentPriceScore].some(Number.isFinite));
+      const renderScoreGroup = badge => hasScoreSheet ? `<div class="zpr-verdict-score-group" role="group" aria-label="종합점수">
+        ${badge}
+        <button type="button" data-location-score-open class="zp-score-link">종합점수 계산 근거</button>
+      </div>` : badge;
       const displayVerdict = assessment ? {...verdict} : verdict;
       if (assessment && verdict.insightHeadline) {
         displayVerdict.insightHeadline = verdict.insightHeadline
@@ -20730,7 +20764,7 @@
             : {title:`${label} 별점`, ratio, stars:row.stars.toFixed(1)};
           const grade = row.grade;
           const score = zippickSectionRatingHtml(item, row.label, verdict.scores, rating) || missingRating;
-          return `<li><div class="zpr-rating-heading"><span>${esc(label)}</span><span class="zpr-rating-meta">${score}${grade ? `<span class="zpr-head-rating-grade">${grade}</span>` : ""}</span></div>${jump(label)}${comment(comments[row.label], fallback[row.label])}</li>`;
+          return `<li><div class="zpr-rating-heading"><span>${esc(label)}</span><span class="zpr-rating-meta">${score}${grade ? `<span class="zpr-head-rating-grade" data-grade="${esc(grade)}">${esc(grade)}</span>` : ""}</span></div>${jump(label)}${comment(comments[row.label], fallback[row.label])}</li>`;
         }).join("");
         const developmentSummary = {};
         const developmentRating = zippickDevelopmentSummaryRatingHtml(item, developmentSummary);
@@ -20760,10 +20794,8 @@
           : comment(developmentNote + (developmentSummary.comment || stageEvidence || assessment.projectReason?.copy || verdict.propertyRenewalSummary
               || development?.headline || "확인된 자료가 적어 정비사업 추진 여부를 판단하기 어려워요"), "사업 단계만으로 공사와 입주 시기를 알 수 없어요");
         const dataNote = zippickPurchaseDataNote(item, verdict);
-        const fundingNote = assessment.cashShortfall > 0 ? "입력한 자기자금이 예상 필요 금액보다 적어요." : "";
-        summary = `${dataNote.detail ? `<p class="zpr-head-price-evidence"><span class="zpr-price-evidence-badge">${esc(dataNote.detail)}</span></p>` : ""}
-          ${fundingNote ? `<p class="zpr-sub zpr-review-caution">${esc(fundingNote)}</p>` : ""}
-          <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}<li><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${developmentRating}</span></div>${jump("단지 변화")}${developmentPending ? "" : developmentComments}</li></ul>`;
+        summary = `${dataNote.detail ? `<p class="zpr-head-price-evidence">${esc(dataNote.detail)}</p>` : ""}
+          <ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">${ratings}<li class="zpr-development-rating-row"><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${developmentRating}</span></div>${jump("단지 변화")}${developmentPending ? "" : developmentComments}</li></ul>`;
       } else {
         const panels = verdict.priceTitle ? [
           topic("가격", zippickSectionRatingHtml(item, "가격 비교", verdict.scores)
@@ -20773,10 +20805,9 @@
         summary = `<div class="zpr-head-panels">${panels}</div>`;
       }
       const tradeCaution = !assessment ? verdict.tradeEvidence : "";
-      return `<header class="zpr-head">
-        ${zippickOverallRatingHtml(displayVerdict, verdict.label)}
-        <p class="zpr-sub">${esc(purchaseComponents(item))}</p>
-        ${item.locationScore?.parts?.length ? '<button type="button" data-location-score-open class="zp-score-link">종합점수표 보기</button>' : ""}
+      return `<header class="zpr-head${assessment ? " is-assessed" : ""}">
+        ${zippickOverallRatingHtml(displayVerdict, verdict.label, false, {showCurrentPrice:false, renderScoreGroup})}
+        <p class="zpr-sub zpr-head-score-components">${esc(purchaseComponents(item))}</p>
         ${verdict.reconstructionAdjustment ? `<p class="zpr-sub" data-zpr-reconstruction-adjustment>재건축${verdict.reconstructionAdjustment.reconstructionStars ? ` ${verdict.reconstructionAdjustment.reconstructionStars}점` : ""} 반영 후 ${verdict.stars.toFixed(1)}/5점 (+${verdict.reconstructionAdjustment.points.toFixed(1)}점)</p>` : ""}
         ${summary}
         ${tradeCaution ? `<p class="zpr-sub zpr-review-caution"><b class="zpr-overall-caution">주의</b> ${esc(tradeCaution)}</p>` : ""}
@@ -22594,7 +22625,10 @@
       const basis = rating.state === "ready"
         ? `${rating.sourceDate ? `자료 기준일 ${esc(rating.sourceDate)}` : rating.checkedAt ? `공식 현황 확인일 ${esc(rating.checkedAt)}` : ""}`
         : esc(rating.reason);
-      const sourceBasis = basis ? `<p class="zpr-score-note">${basis}</p>` : "";
+      const stageScore = !showScale && kind === "remodeling" && rating.state === "ready" && Number.isFinite(rating.points)
+        ? `추진 단계 점수 ${esc(rating.scoreText || rating.points.toFixed(1) + "/5")}` : "";
+      const sourceNote = [stageScore, basis].filter(Boolean).join(" · ");
+      const sourceBasis = sourceNote ? `<p class="zpr-score-note">${sourceNote}</p>` : "";
       const previousApproval = rating.state === "ready" && rating.usesCompletedHistory
         ? `<p class="zpr-score-note"><time datetime="${esc(rating.ratedStageDate)}">${esc(rating.ratedStageDate)}</time> · ${esc(rating.ratedSourceStage)} 기준으로 별점을 매겼어요. 접수·신청은 승인 완료로 계산하지 않아요.</p>` : "";
       if (!showScale) return sourceBasis + previousApproval;
@@ -25967,11 +26001,10 @@
         && own.projects?.some(project => project.stageLabel === own.rating.sourceStage)
         && zippickDevelopmentPolicyKind(own.projects) === own.rating.projectType;
       const projectType = unrated ? own.rating.projectType : stageRating?.projectType;
-      let progress = "";
-      if (stage || unrated) {
-        const kind = {reconstruction:"재건축", remodeling:"리모델링", renewal:"정비사업"}[projectType] || "정비사업";
-        progress = `<small class="zpr-head-rating-grade">${kind} · ${esc(unrated ? own.rating.sourceStage : stageRating.stageLabel || "추진 단계")}</small>${stage}`;
-      }
+      const stageLabel = (stage || unrated) ? (unrated ? own.rating.sourceStage : stageRating.stageLabel || "추진 단계") : "";
+      const kind = {reconstruction:"재건축", remodeling:"리모델링", renewal:"정비사업"}[projectType] || "정비사업";
+      const stageBadge = text => `<small class="zpr-head-rating-grade is-stage">${esc(text)}</small>`;
+      const progress = stageLabel ? stage + stageBadge(`${kind} · ${stageLabel}`) : "";
 
       const model = zippickReconstructionModel(item);
       const regulatory = model?.aiReview?.regulatoryComparison;
@@ -26002,12 +26035,19 @@
       const remodeling = regulatory?.remodelingAssessment;
       const beforeRemodelingAge = remodeling?.status === "under_age" || model?.aiReview?.remodelingAge?.ageConditionMet === false
         || regulatory?.methods?.some(row => row.method === "remodeling" && row.ageStatus === "not_yet");
-      const rating = (title, points) => valid(points)
-        ? `<small class="zpr-head-rating-grade">${title} · ${points >= 4 ? "높음" : points === 3 ? "보통" : "낮음"}</small>${zippickSectionRatingHtml(item, "단지 변화", null,
-          {title, points, ratio:points / 5, stars:points.toFixed(1)})}` : "";
+      const rating = (title, points, badgeTitle = title, stageNote = "") => {
+        if (!valid(points)) return "";
+        const grade = points >= 4 ? "높음" : points === 3 ? "보통" : "낮음";
+        const stars = zippickSectionRatingHtml(item, "단지 변화", null,
+          {title, points, ratio:points / 5, stars:points.toFixed(1)});
+        const stageText = stageNote ? `<span class="zpr-development-stage-note">${esc(stageNote)}</span>` : "";
+        const badge = `<small class="zpr-head-rating-grade" data-grade="${grade}">${badgeTitle} · ${grade}${stageText}</small>`;
+        return `<span class="zpr-development-rating-metric">${stars}${badge}</span>`;
+      };
       const rebuildRating = valid(rebuild) ? rating("재건축 여력", rebuild)
         : rating(scenario?.preliminary && scenario.current?.method !== "registered_title_comparison" ? "재건축 여력 예비평가" : "재건축 여력 참고", reference);
-      const remodelingRating = beforeRemodelingAge ? "" : rating("리모델링 여력 참고", remodeling?.stars);
+      const remodelingStage = projectType === "remodeling" ? stageLabel.replace(/^건축 심의$/, "건축심의") : "";
+      const remodelingRating = beforeRemodelingAge ? "" : rating("리모델링 여력 참고", remodeling?.stars, "리모델링 여력", remodelingStage);
       const describeRebuild = () => {
         const assessed = valid(rebuild);
         const basis = assessed ? statutory || far : scenario.verdict;
@@ -26037,6 +26077,7 @@
       };
       if (rebuildRating || remodelingRating) {
         summary.comments = [rebuildRating && describeRebuild(), remodelingRating && describeRemodeling()].filter(Boolean);
+        if (remodelingStage && remodelingRating) return remodelingRating + rebuildRating;
         const ratings = rebuildRating + remodelingRating;
         return progress ? progress + `<span class="zpr-capacity-summary">${ratings}</span>` : ratings;
       }
@@ -26059,7 +26100,7 @@
       return status("평가 자료 부족");
     }
 
-    function zippickOverallRatingHtml(verdict, label, compact = false) {
+    function zippickOverallRatingHtml(verdict, label, compact = false, {showCurrentPrice = true, renderScoreGroup = null} = {}) {
       if (verdict?.common) {
         const sentences = String(verdict.insightHeadline || verdict.reviewHeadline || "").split(/(?<=\.)\s+/);
         const text = verdict.purchaseAssessment ? sentences : sentences.filter(sentence => sentence !== "매수는 신중히 검토하세요.");
@@ -26078,15 +26119,16 @@
           : verdict.pending ? "종합점수 준비 중" : "종합점수 평가 보류 · 자료 부족";
         const badge = `<span class="zpr-verdict-tag is-${esc(verdict.tone || "missing")}${grade ? " is-graded" : ""}">${stamp}</span>`;
         if (compact) return badge;
-        const price = currentPriceLabel(verdict.bandEvidence);
-        const tag = `${badge}
-          <span class="zp-current-price" title="같은 단지와 평형의 가격대에 비춰 본 최근 실거래예요.">현재 가격 <strong>${esc(price)}</strong></span>`;
+        const price = showCurrentPrice
+          ? `<span class="zp-current-price" title="같은 단지와 평형의 가격대에 비춰 본 최근 실거래예요.">현재 가격 <strong>${esc(currentPriceLabel(verdict.bandEvidence))}</strong></span>`
+          : "";
         const headline = verdict.purchaseAssessment || verdict.reconstructionInHeadline || development?.remodelingPurchaseStage
           || verdict.reconstructionAdjustment && verdict.priceDisagreement ? esc(text.join(" "))
           : `${esc(headlineText)}${detailText ? ` <span class="zpr-overall-detail">${esc(detailText)}</span>` : ""}`;
         const opinion = headline.replace("최근 거래가 적어 참고로만 봐 주세요", '<strong class="zpr-single-trade-note">최근 거래가 적어 참고로만 봐 주세요</strong>');
         return `<div class="zpr-overall-verdict is-common">
-          ${tag}
+          ${renderScoreGroup ? renderScoreGroup(badge) : badge}
+          ${price}
           <h3 class="zpr-overall-opinion">${opinion}</h3>
         </div>`;
       }

@@ -326,6 +326,7 @@ assert.match(html,/<table[^>]*aria-label="리모델링 주요 수치"[\s\S]*주�
 assert.match(html,/<summary>리모델링 근거 보기<\/summary>[\s\S]*https:\/\/www.data.go.kr\/data\/15106866\/fileData.do/);
 assert.match(html,/<article class="zpr-active-renewal">[\s\S]*리모델링 평가[\s\S]*data-zpr-renewal-summary[\s\S]*<h5>리모델링 조합 설립이 승인됐어요\.[\s\S]*리모델링 진행 단계[\s\S]*조합 설립[\s\S]*추진 경과와 공식 자료[\s\S]*공식 자료 보기[\s\S]*<\/article>/);
 assert.match(html,/aria-label="리모델링 진행 현황"/);
+assert.ok(html.includes(`추진 단계 점수 ${item.futureTransformation.ownDevelopment.rating.scoreText} · 공식 현황 확인일`));
 const enriched=zippickDevelopmentHtml({...item,reportHeadline:"리모델링 조합 설립이 승인됐어요. 입지는 좋아요."});
 assert.doesNotMatch(enriched,/<h5>리모델링 조합 설립이 승인됐어요/);
 assert.match(enriched,/data-zpr-renewal-summary[\s\S]*<h5>[^<]+<\/h5>[\s\S]*리모델링 진행 단계/);
@@ -347,6 +348,7 @@ assert.doesNotMatch(numbered.slice(summaryIndex),/zpr-section-rating/);
 assert.doesNotMatch(html,/재건축 평가|재건축 사업성|재건축과 리모델링 적용 기준 비교/);
 item.futureTransformation.ownDevelopment.rating.state='missing';
 const unscored=zippickDevelopmentHtml(item);
+assert.doesNotMatch(unscored,/추진 단계 점수/);
 assert.match(unscored,/data-zpr-renewal-summary[\s\S]*<h5>리모델링은 조합 설립 단계예요/);
 assert.doesNotMatch(unscored,/<h5>[^<]*현재 공식 단계가 확인되지 않았어요/);
 '''.replace('HAS_SCORE', 'true' if has_score else 'false'), extra=['zippickNumberSteps'])

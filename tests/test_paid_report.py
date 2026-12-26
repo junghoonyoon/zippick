@@ -248,23 +248,35 @@ assert.match(zippickPurchaseDataNote(item,weightedSingle).detail,/최근 거래 
 assert.equal(weightedSingle.stars,4);
 assert.ok(weightedSingle.purchaseAssessment.score >= 75);
 const singleReport=zippickDecisionHtml(item,weightedSingle);
-assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+많이 낮아요[.]<\/h3>\s*<\/div>[\s\S]*?data-location-score-open[\s\S]*?<p class="zpr-head-price-evidence">/);
+assert.equal(singleReport.match(/<h3 class="zpr-overall-opinion">([^<]+)<\/h3>/)[1],weightedSingle.insightHeadline);
+const pairedPriceReport=zippickDecisionHtml(item,{...weightedSingle,
+  insightHeadline:'입지가 좋은 오래된 단지이고, 재건축과 리모델링 여건은 둘 다 보통이에요. 구로구 내 비슷한 단지와 비교한 평균 거래 가격은 평소보다 싼 편이고, 최근 거래는 같은 단지의 비슷한 집과 비교해 적정한 가격이었어요.'});
+assert.equal(pairedPriceReport.match(/<h3 class="zpr-overall-opinion">([^<]+)<\/h3>/)[1],
+  '입지가 좋은 오래된 단지이고, 재건축과 리모델링 여건은 둘 다 보통이에요. 구로구 내 비슷한 단지 대비 평균가는 평소보다 싼 편이고, 최근 거래는 단지 시세에 비춰 적정한 가격이었어요.');
+const scoreGroup=singleReport.match(/<div class="zpr-verdict-score-group"[^>]*>([\s\S]*?)<\/div>/)[1];
+assert.match(scoreGroup,/class="zpr-verdict-tag [^"]*"[^>]*>[\s\S]*?zpr-verdict-tag-score[\s\S]*?data-location-score-open[^>]*>종합점수 계산 근거<\/button>/);
+assert.match(singleReport,/<\/h3>\s*<\/div>\s*<p class="zpr-sub zpr-head-score-components"[^>]*>[\s\S]*?<p class="zpr-head-price-evidence">/);
+assert.doesNotMatch(singleReport,/class="zp-current-price"|입력한 자기자금이 예상 필요 금액보다 적어요/);
+assert.match(singleReport,/data-location-score-open[^>]*>종합점수 계산 근거<\/button>/);
+assert.match(singleReport,/<ul class="zpr-head-ratings" aria-label="매수판정 항목별 별점">/);
+assert.doesNotMatch(singleReport,/각각 5점 만점/);
+assert.equal((singleReport.match(/class="zpr-verdict-tag-score"/g)||[]).length,1);
 assert.equal((singleReport.match(/최근 거래 1건만으로/g)||[]).length,1);
 const capped=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'usual_gap'});
 assert.match(capped.insightHeadline,/^거주 여건은 좋아요[.]/);
 assert.doesNotMatch(capped.insightHeadline,/자료가 제한적/);
 assert.match(capped.purchaseAssessment.reason,/78점.*좋음/);
-assert.match(zippickDecisionHtml(item,capped),/<span class="zpr-price-evidence-badge">가격을 비교할 자료가 적어요/);
+assert.match(zippickDecisionHtml(item,capped),/<p class="zpr-head-price-evidence">가격을 비교할 자료가 적어요/);
 assert.match(zippickDecisionHtml(item,{...capped,limitedPrice:true,priceRatingCapped:false}),/가격을 비교할 자료가 적어요/);
 assert.doesNotMatch(zippickDecisionHtml(item,{...capped,limitedPrice:false,priceRatingCapped:false}),/가격을 비교할 자료가 적어요/);
 const sameComplex=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'same_complex',
   bandEvidence:{ready:true,position:'low'},scores:{...strongVerdict.scores,price:null}});
 assert.match(sameComplex.insightHeadline,/거주 여건은 좋아요.*최근 거래는.*저렴했어요/);
 assert.doesNotMatch(sameComplex.insightHeadline,/거래가 부족/);
-assert.match(zippickDecisionHtml(item,sameComplex),/<span class="zpr-price-evidence-badge">주변 거래가 부족해 같은 단지 안에서만 가격을 비교했어요/);
+assert.match(zippickDecisionHtml(item,sameComplex),/<p class="zpr-head-price-evidence">주변 거래가 부족해 같은 단지 안에서만 가격을 비교했어요/);
 
 const ratings=decision.match(/<ul class="zpr-head-ratings"[^>]*>([\s\S]*?)<\/ul>/)[1];
-const panels=[...ratings.matchAll(/<li><div class="zpr-rating-heading"><span>([^<]+)<\/span><span class="zpr-rating-meta">([\s\S]*?)<\/span><\/div><button [^>]*data-zpr-jump="[^"]+"[^>]*>자세히 보기<\/button><p class="zpr-rating-comment">[^<]+<\/p><\/li>/g)];
+const panels=[...ratings.matchAll(/<li(?: class="zpr-development-rating-row")?><div class="zpr-rating-heading"><span>([^<]+)<\/span><span class="zpr-rating-meta">([\s\S]*?)<\/span><\/div><button [^>]*data-zpr-jump="[^"]+"[^>]*>자세히 보기<\/button><p class="zpr-rating-comment">[^<]+<\/p><\/li>/g)];
 assert.deepEqual(panels.map(match=>match[1]),['가격 매력도','실거주 여건','거래 여건','주변 생활권 변화','단지 변화']);
 const scoreRows=evaluate(item).purchaseAssessment.breakdown;
 const commentCopies=html=>[...html.matchAll(/<p class="zpr-rating-comment">([^<]*)<\/p>/g)].map(m=>m[1]);
@@ -336,16 +348,17 @@ for (const [index, panel] of panels.slice(0, scoreRows.length).entries()) {
   else {
     assert.ok(panel[2].includes(`${panel[1]} 별점 ${(row.points / row.max * 5).toFixed(1)}/5`));
     assert.ok(panel[2].includes('zpr-section-stars'));
-    assert.ok(panel[2].includes(`<span class="zpr-head-rating-grade">${row.grade}</span>`));
+    assert.ok(panel[2].includes(`<span class="zpr-head-rating-grade" data-grade="${row.grade}">${row.grade}</span>`));
   }
 }
 assert.match(panels[4][2],/평가 자료 부족/);
+assert.doesNotMatch(panels[4][2],/data-grade=|is-stage/);
 for (const [projectType, points] of [['reconstruction', 3.5], ['remodeling', 2.5]]) {
   const stageLabel=projectType==='reconstruction'?'정비구역 지정':'조합설립인가';
   const stageRating={projectType,points,stageLabel,state:'ready',title:'단지 변화 · 추진 단계',ratio:points/5,stars:points.toFixed(1)};
   const staged={...item,stageRating};
   const detail=zippickSectionRatingHtml(staged,'단지 변화');
-  assert.ok(render(staged).includes(`<li><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta"><small class="zpr-head-rating-grade">${projectType==='reconstruction'?'재건축':'리모델링'} · ${stageLabel}</small>${detail}</span></div><button type="button" class="zpr-detail-jump" data-zpr-jump="단지 변화"`));
+  assert.ok(render(staged).includes(`<li class="zpr-development-rating-row"><div class="zpr-rating-heading"><span>단지 변화</span><span class="zpr-rating-meta">${detail}<small class="zpr-head-rating-grade is-stage">${projectType==='reconstruction'?'재건축':'리모델링'} · ${stageLabel}</small></span></div><button type="button" class="zpr-detail-jump" data-zpr-jump="단지 변화"`));
   assert.match(detail,new RegExp(`${points}/5`));
   assert.equal(evaluate(staged).purchaseAssessment.score,evaluate(item).purchaseAssessment.score);
 }
@@ -358,20 +371,27 @@ const referenceItem={...item,reconstructionConditions:{version:'reconstruction-c
 const approved={...referenceItem,stageRating:{projectType:'reconstruction',points:2.5,stageLabel:'추진위원회 승인',
   state:'ready',title:'단지 변화 · 추진 단계',ratio:.5,stars:'2.5'}};
 const combined=render(approved);
-assert.match(combined,/추진위원회 승인[\s\S]*2.5\/5[\s\S]*재건축 여력 참고 · 보통[\s\S]*3.0\/5/);
+assert.match(combined,/2.5\/5<\/span>\s*<\/span><small[^>]*>재건축 · 추진위원회 승인<\/small>/);
+assert.match(combined,/3.0\/5<\/span>\s*<\/span><small[^>]*>재건축 여력 참고 · 보통<\/small>/);
 assert.match(combined,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요/);
-const activeRemodel={...referenceItem,stageRating:{...approved.stageRating,projectType:'remodeling',stageLabel:'조합설립인가'}};
+const activeRemodel={...referenceItem,stageRating:{...approved.stageRating,projectType:'remodeling',stageLabel:'건축 심의',
+  points:3.5,ratio:.7,stars:'3.5'}};
 const remodelSummary=render(activeRemodel);
-assert.match(remodelSummary,/리모델링 · 조합설립인가[\s\S]*2.5\/5[\s\S]*리모델링 여력 참고 · 낮음[\s\S]*2.0\/5/);
-assert.match(zippickDevelopmentSummaryRatingHtml(activeRemodel),/재건축 여력 참고/);
+const remodelRow=zippickDevelopmentSummaryRatingHtml(activeRemodel);
+assert.match(remodelRow,/aria-label="리모델링 여력 참고 2.0\/5"[\s\S]*?2.0\/5<\/span>\s*<\/span><small class="zpr-head-rating-grade" data-grade="낮음">리모델링 여력 · 낮음<span class="zpr-development-stage-note">건축심의<\/span><\/small>/);
+assert.doesNotMatch(remodelRow,/<strong>리모델링|3.5\/5|is-stage|리모델링 여력 참고 ·/);
+assert.match(remodelRow,/<\/small><\/span><span class="zpr-development-rating-metric"><span[^>]*aria-label="재건축 여력 참고 3.0\/5"/);
+const otherStage=zippickDevelopmentSummaryRatingHtml({...activeRemodel,stageRating:{...activeRemodel.stageRating,stageLabel:'조합설립인가'}});
+assert.match(otherStage,/리모델링 여력 · 낮음<span class="zpr-development-stage-note">조합설립인가<\/span><\/small>/);
 assert.match(remodelSummary,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
 assert.match(combined,/리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
 assert.equal(evaluate(activeRemodel).purchaseAssessment.score,evaluate(referenceItem).purchaseAssessment.score);
 const referenceRating=zippickDevelopmentSummaryRatingHtml(referenceItem);
 assert.match(referenceRating,/재건축 여력 참고 3.0\/5/);
 assert.match(referenceRating,/리모델링 여력 참고 2.0\/5/);
+assert.doesNotMatch(referenceRating,/zpr-development-stage-note/);
 assert.match(referenceRating,/재건축 여력 참고 · 보통<\/small>/);
-assert.match(referenceRating,/리모델링 여력 참고 · 낮음<\/small>/);
+assert.match(referenceRating,/리모델링 여력 · 낮음<\/small>/);
 const referenceHtml=render(referenceItem);
 const note="준공 10년 미만인 신축 아파트라 단지 변화 평가는 참고로만 봐 주세요.";
 const year=new Date().getFullYear();
@@ -404,7 +424,8 @@ const withRegulatory=changes=>({...referenceItem,reconstructionConditions:{...re
 for (const changes of [{sourceState:'connection_error'}, {identity:{...identity,jibun:'408'}},
   {remodelingAssessment:{status:'under_age',stars:5}}, {remodelingAssessment:{stars:6}}]) {
   const html=zippickDevelopmentSummaryRatingHtml({...withRegulatory(changes),stageRating:activeRemodel.stageRating});
-  assert.match(html,/조합설립인가/);
+  assert.match(html,/리모델링 · 건축 심의/);
+  assert.doesNotMatch(html,/zpr-development-stage-note/);
   assert.doesNotMatch(html,/리모델링 여력 참고/);
   if (changes.sourceState || changes.identity) assert.doesNotMatch(html,/재건축 여력/);
   else assert.match(html,/재건축 여력 참고/);
@@ -420,7 +441,7 @@ const preliminaryOnly=withRegulatory({remodelingAssessment:null,statutoryAssessm
   status:'insufficient',preliminaryReview:{kind:'comparison',preliminary:true,target:{basis:'legal_maximum'},
     verdict:{currentFar:261.7,targetFar:250,referencePoints:1}}}});
 const preliminaryHtml=render(preliminaryOnly);
-assert.match(preliminaryHtml,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5[\s\S]*현재 용적률이 비교 기준보다 높아 재건축으로 면적을 늘리기 어려워요/);
+assert.match(preliminaryHtml,/1.0\/5<\/span>\s*<\/span><small[^>]*>재건축 여력 예비평가 · 낮음<\/small>[\s\S]*현재 용적률이 비교 기준보다 높아 재건축으로 면적을 늘리기 어려워요/);
 assert.doesNotMatch(preliminaryHtml,/확인된 정비사업 자료가 부족해요/);
 for (const [horizontalScore,verticalScore,stars,expected] of [
   [5,3,5,/추정 건폐율을 보면 층을 더하는 쪽보다 옆으로 넓히는 쪽이 유리해요/],
@@ -431,7 +452,9 @@ for (const [horizontalScore,verticalScore,stars,expected] of [
     buildingCoverage:{value:12.34,estimated:true},verticalEfficiency:18.5};
   const dual=render(withRegulatory({statutoryAssessment:preliminaryOnly.reconstructionConditions.aiReview.regulatoryComparison.statutoryAssessment,
     remodelingAssessment:assessment}));
-  assert.match(dual,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5/);
+  assert.match(dual,/1.0\/5<\/span>\s*<\/span><small[^>]*data-grade="낮음">재건축 여력 예비평가 · 낮음<\/small>/);
+  const grade=stars>=4?'높음':stars===3?'보통':'낮음';
+  assert.ok(dual.includes(`data-grade="${grade}">리모델링 여력 · ${grade}</small>`));
   assert.match(dual,/현재 용적률이 비교 기준보다 높아 재건축으로 면적을 늘리기 어려워요[.]<\/p>/);
   assert.match(dual,expected);
   const comments=[...dual.matchAll(/<p class="zpr-rating-comment">([^<]*)<\/p>/g)].slice(-2);
