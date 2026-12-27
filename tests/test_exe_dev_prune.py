@@ -44,6 +44,9 @@ def test_prune_keeps_recent_current_modified_and_shared_data(tmp_path, monkeypat
     (root / 'current').symlink_to(current)
     monkeypatch.setattr(prune, 'ROOT', root)
     monkeypatch.setattr(prune, 'REPO', repo)
+    cache = renamed / 'pipeline' / '__pycache__'
+    cache.mkdir()
+    (cache / 'tracked.cpython-312.pyc').write_bytes(b'bytecode')
     assert prune.unchanged(renamed, sha)
     (renamed / 'extra').write_text('keep')
     assert not prune.unchanged(renamed, sha)

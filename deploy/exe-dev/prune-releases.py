@@ -57,6 +57,15 @@ def unchanged(path, commit):
     if not good:
         return False
     for base, dirs, files in os.walk(path, followlinks=False):
+        # Python bytecode is derived from the checked-in sources. A cache
+        # containing any other file or symlink is preserved for inspection.
+        for dirname in list(dirs):
+            cachedir = Path(base) / dirname
+            if dirname == '__pycache__' and not cachedir.is_symlink():
+                if any(not child.is_file() or child.is_symlink() or child.suffix != '.pyc'
+                       for child in cachedir.iterdir()):
+                    return False
+                dirs.remove(dirname)
         for name in dirs + files:
             relative = (Path(base) / name).relative_to(path).as_posix()
             if relative not in allowed:
