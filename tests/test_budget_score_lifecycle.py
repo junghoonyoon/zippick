@@ -67,7 +67,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
             assert.equal(await read(), null);
             data.candidateScoreDataReady=true;
             Object.assign(row,{marketInsightState:'loading',leaderContextState:'loading',
-              leaderComparisonPending:true,budgetTrendExpanded:true});
+              leaderComparisonPending:true});
             writeBudgetBrowserCache('k',data);
             assert.equal(row.marketInsightState,'loading','persisting must not interrupt the active request');
             assert.equal(row.reportPeerState,'loading');
@@ -77,7 +77,6 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
             assert.equal(copy.allCandidates[0].marketInsightState,'idle');
             assert.equal(copy.allCandidates[0].leaderContextState,'idle');
             assert.equal(copy.allCandidates[0].leaderComparisonPending,false);
-            assert.equal(copy.allCandidates[0].budgetTrendExpanded,false);
             assert.equal(await readBudgetBrowserCache('other',new AbortController().signal),null);
             source='s2'; assert.equal(await read(),null);
             source='s1'; version='v2'; assert.equal(await read(),null);
@@ -132,8 +131,8 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           assert.equal(sortCandidateRows(rows,'recommended',24)[0],rows[0]);
         """)
 
-    def test_on_demand_chart_load_can_fail_retry_then_reopen_without_request(self):
-        self.run_js(["candidateTrendControlHtml", "loadCandidateTrendInsight"], """
+    def test_report_chart_load_can_fail_and_retry(self):
+        self.run_js(["loadCandidateTrendInsight"], """
           const assert=require('node:assert/strict');
           const spinnerHtml=()=>'<i>loading</i>';
           const row={budgetReportPrepared:true,reportPeerState:'ready',locationScore:{score:83},signals:{score:77}};
@@ -150,49 +149,35 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           };
           const refreshMarketInsight=()=>{};
           (async()=>{
-            assert.match(candidateTrendControlHtml(row),/data-trend-action="load".*차트보기/);
             assert.equal(calls,0); assert.equal(contextCalls,0);
-            row.budgetTrendExpanded=true;
             const first=loadCandidateTrendInsight(row);
-            assert.match(candidateTrendControlHtml(row),/disabled.*불러오는 중/);
             resolveChart(false);
             assert.equal(await first,false);
-            assert.equal(row.budgetTrendExpanded,false);
-            assert.match(candidateTrendControlHtml(row),/data-trend-action="load".*다시 불러오기/);
-            row.budgetTrendExpanded=true;
+            assert.equal(row.leaderContextState,"error");
             const retry=loadCandidateTrendInsight(row);
             resolveChart(true);
             assert.equal(await retry,true);
-            assert.match(candidateTrendControlHtml(row,{expanded:true}),/data-trend-action="toggle".*차트 접기/);
-            assert.match(candidateTrendControlHtml(row,{expanded:false}),/data-trend-action="toggle".*차트보기/);
+            assert.equal(row.leaderContextState,"ready");
             assert.equal(calls,2); assert.equal(contextCalls,2);
             assert.deepEqual(row.locationScore,{score:83});
             assert.deepEqual(row.signals,{score:77});
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_trend_reading_is_only_inside_expandable_chart_panel(self):
-        self.run_js(["candidateTrendExpandedContentHtml", "candidateTrendInsightHtml"], r"""
+    def test_candidate_card_preserves_scores_and_news_without_rendering_charts(self):
+        self.run_js(["candidateVerdictHtml"], """
           const assert=require('node:assert/strict');
           const esc=String;
-          const sparklineSeries=item=>item.series || null;
-          const candidateTrendPanelHtml=(item,series)=>series?'<svg>chart</svg>':'';
-          const candidateTrendControlHtml=(item,opts)=>'<button>'+ (opts.expanded?'차트 접기':'차트보기')+'</button>';
-          const candidateMarketTemperature=()=>({label:'최근 6개월 상승 흐름이에요',
-            comparison:'지역보다 상승',note:'거래 근거'});
-          const waiting=candidateTrendInsightHtml({});
-          assert.match(waiting,/<button>차트보기<\/button>/);
-          assert.match(waiting,/data-sparkline hidden><\/div>/);
-          assert.doesNotMatch(waiting,/상승 흐름|지역보다 상승|거래 근거/);
-          const row={series:[1,2,3]};
-          const collapsed=candidateTrendInsightHtml(row);
-          const split=collapsed.indexOf('data-sparkline hidden>');
-          assert.ok(split>0);
-          assert.doesNotMatch(collapsed.slice(0,split),/상승 흐름|지역보다 상승|거래 근거|candidate-compact-icon/);
-          const expanded=candidateTrendInsightHtml(row,{trendExpanded:true});
-          assert.match(expanded,/<button>차트 접기<\/button>/);
-          assert.doesNotMatch(expanded,/data-sparkline hidden/);
-          assert.match(expanded,/data-sparkline>[\s\S]*최근 6개월 상승 흐름이에요[\s\S]*지역보다 상승[\s\S]*거래 근거[\s\S]*<svg>chart<\/svg>/);
+          const candidateShouldWaitForScores=item=>item.pending;
+          const candidateScorePendingHtml=()=>'<span>점수 계산 중</span>';
+          const candidateInsight=()=>({tone:'up'});
+          const candidateRelatedNewsHtml=()=>'<span>관련 기사</span>';
+          const item={roneEstimate:{adjustedTransactions:[{dealDate:'2026-12-01'}]}};
+          const ready=candidateVerdictHtml(item);
+          const pending=candidateVerdictHtml({...item,pending:true});
+          assert.match(ready,/관련 기사/);
+          assert.match(pending,/점수 계산 중/);
+          assert.doesNotMatch(ready+pending,/차트|data-sparkline|<svg/);
         """)
 
     def test_results_renderer_rejects_unfinished_and_failed_payloads(self):

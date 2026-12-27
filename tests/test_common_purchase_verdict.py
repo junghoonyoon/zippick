@@ -1031,7 +1031,7 @@ assert.equal(verdict(item).price,'missing');
 assert.match(render(),/판단할 자료가 부족해요/);
 assert.doesNotMatch(render(),/zpr-buy-band-result|같은 단지 실거래 비교 별점 [234]/);
 assert.match(render(),/1\. 같은 단지 실거래 비교[\s\S]*별점 보류[\s\S]*2\. 가격 비교/);
-""", ['zippickPriceCheckBasis','zippickBuyBandHtml','zippickBuyBandPeakText',
+""", ['zippickPriceCheckBasis','reportTrendContentHtml','zippickBuyBandHtml','zippickBuyBandPeakText',
       'zippickNumberSteps','zippickSectionRatingData','zippickSectionRatingHtml'])
 
 

@@ -7686,7 +7686,7 @@
           if (row.reportPeerState === "loading") saved.reportPeerState = "pending";
           if (row.marketInsightState === "loading" || row.leaderContextState === "loading" || row.leaderComparisonPending) {
             Object.assign(saved, {marketInsightState:row.roneEstimate ? "ready" : "idle",
-              leaderContextState:"idle", leaderComparisonPending:false, budgetTrendExpanded:false});
+              leaderContextState:"idle", leaderComparisonPending:false});
           }
           return saved;
         });
@@ -10646,7 +10646,7 @@
     }
 
     function roneEstimateKey(item) {
-      const area = item.latestDealExclusiveArea || item.areaMin || item.areaMax || "";
+      const area = item.chartArea || item.latestDealExclusiveArea || item.areaMin || item.areaMax || "";
       return [
         ...(item.apartmentId ? [item.apartmentId] : []),
         item.name || candidateDisplayName(item),
@@ -10657,7 +10657,7 @@
         item.kaptCode || "",
         item.complexNo || "",
         area,
-        "details",
+        item.reportChart ? `report:${item.priceDataCollection?.sourceRevision || ""}` : "details",
       ].join("|");
     }
 
@@ -10777,7 +10777,7 @@
       const key = roneEstimateKey(item);
       if (roneEstimateCache.has(key)) return roneEstimateCache.get(key);
       if (roneEstimateInFlight.has(key)) return roneEstimateInFlight.get(key);
-      const area = item.latestDealExclusiveArea || item.areaMin || item.areaMax || "";
+      const area = item.chartArea || item.latestDealExclusiveArea || item.areaMin || item.areaMax || "";
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), MARKET_INSIGHT_TIMEOUT_MS);
       const fetchEstimate = async requestedArea => {
@@ -10794,6 +10794,7 @@
         if (item.kaptCode) params.set("kapt_code", item.kaptCode);
         if (item.complexNo) params.set("complex_no", item.complexNo);
         if (requestedArea) params.set("area", requestedArea);
+        if (item.reportChart) params.set("report_chart", "1");
         let payload;
         try {
           payload = await getJson(`/api/rone-estimate?${params.toString()}`, { signal:controller.signal });
@@ -10812,7 +10813,9 @@
       const pending = (async () => {
         try {
           const result = await fetchEstimate(area);
-          roneEstimateCache.set(key, result);
+          if (!item.reportChart || ["ready", "empty"].includes(result.payload?.reportTrend?.status)) {
+            roneEstimateCache.set(key, result);
+          }
           return result;
         } finally {
           clearTimeout(timeout);
@@ -11368,10 +11371,20 @@
       if (commonAnchor === -1) {
         commonAnchor = baseIndexes.findIndex((value, index) => value && complexPrices[index] != null);
       }
+      // 지역 지수가 없어도 같은 달의 대장 실거래가 있으면 함께 비교할 수 있다.
+      if (!baseIndexes.some(Boolean)) {
+        const shared = (...comparisons) => complexPrices.findIndex((value, index) =>
+          value != null && comparisons.every(values => values[index] != null));
+        const leaders = [leaderMonthly?.prices, districtLeaderMonthly?.prices].filter(Boolean);
+        commonAnchor = shared(...leaders);
+        if (commonAnchor === -1) {
+          commonAnchor = leaders.map(values => shared(values)).find(index => index >= 0) ?? -1;
+        }
+      }
       const anchor = commonAnchor !== -1 ? commonAnchor : complexPrices.findIndex(value => value != null);
       if (anchor === -1) return null;
       const anchorPrice = complexPrices[anchor];
-      const anchorIndex = commonAnchor !== -1 ? baseIndexes[anchor] : null;
+      const anchorIndex = baseIndexes[anchor];
       const complex = complexPrices.map(value => (value == null ? null : value / anchorPrice * 100));
       const region = anchorIndex
         ? baseIndexes.map(value => (value ? value / anchorIndex * 100 : null))
@@ -12052,7 +12065,7 @@
         <div class="spark-trade-tooltip" data-spark-tooltip role="status" aria-live="polite" hidden></div>
         <div class="budget-sparkline-legend" aria-label="차트 범례">
           ${series.comparisonPending ? `<span class="spark-compare-error">${spinnerHtml("small")}대장 비교선을 불러오는 중이에요. 완료되면 차트에 자동으로 추가돼요.</span>` : ""}
-          ${!series.comparisonPending && series.comparisonNotices?.length ? `<span class="spark-compare-error">${esc([...new Set(series.comparisonNotices)].join(" · "))}은 잠시 못 불러왔어요. 선택한 단지와 지역 아파트 평균은 정상 표시 중이에요.</span>` : ""}
+          ${!series.comparisonPending && series.comparisonNotices?.length ? `<span class="spark-compare-error">${esc([...new Set(series.comparisonNotices)].join(" · "))}은 잠시 못 불러왔어요. 확인된 자료는 차트에 표시했어요.</span>` : ""}
           ${options.hideBasis === true ? "" : `<span class="spark-basis">${esc(summary.anchorLabel)} 가격 대비 · 지역 흐름은 ${esc(regionBasis)} 기준</span>`}
         </div>`;
     }
@@ -12741,40 +12754,6 @@
       return { label: "최근 가격이 비슷해요", detail, tone: "flat", icon: "–" };
     }
 
-    function candidateTrendControlHtml(item, options = {}) {
-      const expanded = options.expanded === true;
-      const state = item.marketInsightState || (item.roneEstimate ? "ready" : "idle");
-      const series = options.series || sparklineSeries(item);
-      const leaderComparisonReady = Boolean(
-        series && leaderComparisonCoverage(item, series).ready
-      );
-      // 대장 이름만 받은 상태와 실제 대장 거래선까지 준비된 상태를
-      // 구분한다. 비교선이 없으면 단순 펼치기가 아니라 데이터 로드를 한다.
-      const leaderState = item.leaderContextState || (leaderComparisonReady ? "ready" : "idle");
-      if (leaderState === "loading") {
-        return `<button class="trend-toggle" type="button" disabled>${spinnerHtml("small")}대장 비교 불러오는 중</button>`;
-      }
-      if (leaderState === "error") {
-        return `<button class="trend-toggle" type="button" data-trend-toggle data-trend-action="load" aria-expanded="false">대장 비교 다시 불러오기</button>`;
-      }
-      if (leaderState === "idle") {
-        return `<button class="trend-toggle" type="button" data-trend-toggle data-trend-action="load" aria-expanded="false">차트보기</button>`;
-      }
-      if (state === "loading") {
-        return `<button class="trend-toggle" type="button" disabled>${spinnerHtml("small")}차트 불러오는 중</button>`;
-      }
-      if (state === "error") {
-        return `<button class="trend-toggle" type="button" data-trend-toggle data-trend-action="load" aria-expanded="false">차트보기</button>`;
-      }
-      if (state === "idle") {
-        return `<button class="trend-toggle" type="button" data-trend-toggle data-trend-action="load" aria-expanded="false">차트보기</button>`;
-      }
-      if (!series) {
-        return `<button class="trend-toggle" type="button" data-trend-toggle data-trend-action="load" aria-expanded="false">차트보기</button>`;
-      }
-      return `<button class="trend-toggle" type="button" data-trend-toggle data-trend-action="toggle" aria-expanded="${expanded}">${expanded ? "차트 접기" : "차트보기"}</button>`;
-    }
-
     function staleMarketContext(item, payload) {
       const index = payload?.index || {};
       const latestTrade = payload?.latestTrade || {};
@@ -13393,32 +13372,6 @@
       </div>`;
     }
 
-    function candidateTrendExpandedContentHtml(item, series, chartHtml) {
-      if (!chartHtml) return "";
-      const temperature = candidateMarketTemperature(item, series);
-      return `<div class="trend-reading candidate-compact-row">
-        <span class="candidate-compact-icon is-flat" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 2v12h12M4 10l3-4 3 2 4-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="candidate-compact-main">
-          <strong>${esc(temperature.label)}</strong>
-          ${temperature.comparison ? `<small class="trend-comparison">${esc(temperature.comparison)}</small>` : ""}
-        </span>
-      </div>
-      ${temperature.note ? `<p class="trend-analysis-note">${esc(temperature.note)}</p>` : ""}${chartHtml}`;
-    }
-
-    function candidateTrendInsightHtml(item, options = {}) {
-      const series = sparklineSeries(item);
-      const chartHtml = candidateTrendPanelHtml(item, series, { candidate:true });
-      const expanded = options.trendExpanded === true && Boolean(chartHtml);
-      const controlHtml = candidateTrendControlHtml(item, { expanded, series });
-      return `<section class="insight-trend" aria-label="차트보기">
-        <div class="trend-status candidate-compact-row" data-trend-control>
-          ${controlHtml}
-        </div>
-        <div class="budget-sparkline" data-sparkline${expanded ? "" : " hidden"}>${candidateTrendExpandedContentHtml(item, series, chartHtml)}</div>
-      </section>`;
-    }
-
     function candidateHasScoreData(item) {
       return candidateLocationScoreNumber(item) !== null || candidateSignalNumber(item, "score") !== null
         || Boolean(item?.signals?.status && !["pending", "loading"].includes(item.signals.status));
@@ -13428,16 +13381,14 @@
       return currentBudgetData?.candidateScoreDataReady === false && !candidateHasScoreData(item);
     }
 
-    function candidateVerdictHtml(item, options = {}) {
+    function candidateVerdictHtml(item) {
       if (candidateShouldWaitForScores(item)) {
         return `<div class="candidate-insight insight-neutral">
           ${candidateScorePendingHtml()}
-          ${candidateTrendInsightHtml(item, options)}
         </div>`;
       }
       const insight = candidateInsight(item);
       return `<div class="candidate-insight insight-${esc(insight.tone)}">
-        ${candidateTrendInsightHtml(item, options)}
         ${candidateRelatedNewsHtml(item)}
       </div>`;
     }
@@ -13515,15 +13466,10 @@
       }
       const card = [...budgetResultEl.querySelectorAll(".budget-candidate[data-candidate-name]")]
         .find(element => element.dataset.candidateKey === candidateIdentityKey(item));
-      const previousTrendToggle = card?.querySelector("[data-trend-toggle]");
-      const previousTrendPanel = card?.querySelector("[data-sparkline]");
-      const trendExpanded = item.budgetTrendExpanded === true
-        || previousTrendToggle?.getAttribute("aria-expanded") === "true"
-        || (previousTrendPanel && !previousTrendPanel.hidden);
       const scoreBadges = card?.querySelector(".candidate-score-badges");
       if (scoreBadges) scoreBadges.outerHTML = candidateTopScoreBadgesHtml(item);
       const verdict = card?.querySelector(".candidate-verdict");
-      if (verdict) verdict.innerHTML = candidateVerdictHtml(item, { trendExpanded });
+      if (verdict) verdict.innerHTML = candidateVerdictHtml(item);
       const insightNumbersEl = card?.querySelector("[data-insight-numbers]");
       if (insightNumbersEl) insightNumbersEl.innerHTML = insightNumbersHtml(item);
       const signalReportEl = card?.querySelector("[data-signal-report]");
@@ -13540,18 +13486,6 @@
       else if (balanceHtml) verdict?.insertAdjacentHTML("beforebegin", balanceHtml);
       const detailTriggerLabel = card?.querySelector("[data-candidate-signal-label]");
       if (detailTriggerLabel) detailTriggerLabel.textContent = "리포트 보기";
-      const sparklineEl = card?.querySelector("[data-sparkline]");
-      if (sparklineEl) {
-        // The verdict already rendered the chart and its expandable reading.
-        // For a standalone chart, use the same content instead of dropping the reading.
-        if (!verdict) {
-          const series = sparklineSeries(item);
-          const chartHtml = candidateTrendPanelHtml(item, series, { candidate:true });
-          sparklineEl.innerHTML = candidateTrendExpandedContentHtml(item, series, chartHtml);
-          sparklineEl.hidden = !trendExpanded || !chartHtml;
-        }
-        if (!sparklineEl.hidden) requestAnimationFrame(() => syncSparkAxisLabelSizes(sparklineEl));
-      }
       if (candidateViewMode === "map" && candidateIdentityKey(item) === candidateMapSelectedKey) {
         const preview = candidateMapQuery("[data-candidate-map-preview]");
         if (preview) {
@@ -13812,9 +13746,8 @@
       const leaderComparisonReady = chartReady && leaderComparisonCoverage(item, series).ready;
       item.leaderContextState = chartReady ? "ready" : "error";
       if (!chartReady || !retry) item.leaderComparisonPending = false;
-      if (!chartReady) item.budgetTrendExpanded = false;
       if (retry && chartReady && !leaderComparisonReady) {
-        scheduleLeaderComparisonRetry(item);
+        scheduleLeaderComparisonRetry(item, onUpdate);
       }
       onUpdate(item);
       return chartReady;
@@ -14768,12 +14701,7 @@
         const badges = card?.querySelector("[data-apt-score-badges]");
         if (badges) badges.innerHTML = candidateTopScoreBadgesHtml(value);
         const verdict = card?.querySelector(".candidate-verdict");
-        if (verdict) {
-          verdict.innerHTML = candidateVerdictHtml(aptCandidateResults.get(index), {
-            trendExpanded:card?.dataset.aptTrendExpanded === "true",
-          });
-          requestAnimationFrame(() => syncSparkAxisLabelSizes(verdict));
-        }
+        if (verdict) verdict.innerHTML = candidateVerdictHtml(value);
       });
       if (!isCurrentSelection) return;
       if (candidateMapOrigin === "aptSearch" && candidateViewMode === "map" && candidateMapSelectedKey === key) {
@@ -16265,16 +16193,6 @@
               : "지도 상세 카드 펼치기",
         );
       }
-      const trendToggle = preview.querySelector('[data-trend-toggle][data-trend-action="toggle"]');
-      const trendPanel = preview.querySelector("[data-sparkline]");
-      if (trendToggle && trendPanel) {
-        const trendExpanded = nextExpanded;
-        trendToggle.setAttribute("aria-expanded", String(trendExpanded));
-        trendToggle.textContent = trendExpanded ? "차트 접기" : "차트보기";
-        trendPanel.hidden = !trendExpanded;
-        if (trendExpanded) requestAnimationFrame(() => syncSparkAxisLabelSizes(trendPanel));
-        else trendPanel.querySelector("[data-spark-tooltip]")?.setAttribute("hidden", "");
-      }
       if (!nextExpanded) {
         const content = preview.querySelector(".candidate-map-sheet-content");
         if (content) content.scrollTop = 0;
@@ -16313,14 +16231,13 @@
         const content = preview.querySelector(".candidate-map-sheet-content");
         const summary = preview.querySelector(".candidate-top");
         const comparison = preview.querySelector(".candidate-price-comparison");
-        const visibleSparkline = preview.querySelector("[data-sparkline]:not([hidden])");
         const actions = preview.querySelector(".candidate-map-sheet-actions");
         const shell = preview.closest(".candidate-map-shell");
         if (!content || !summary || !actions || !shell) return;
         const previewRect = preview.getBoundingClientRect();
         const maxHeight = shell.getBoundingClientRect().height;
         const collapsedTargetRect = (comparison || summary).getBoundingClientRect();
-        const previewTargetRect = (visibleSparkline || comparison || summary).getBoundingClientRect();
+        const previewTargetRect = (comparison || summary).getBoundingClientRect();
         const collapsedDesiredHeight = collapsedTargetRect.bottom - previewRect.top + content.scrollTop + 14;
         const previewDesiredHeight = previewTargetRect.bottom - previewRect.top + content.scrollTop + 12
           + actions.getBoundingClientRect().height;
@@ -27623,6 +27540,21 @@
         ${conclusion ? `<div class="zpr-buy-band-conclusion" role="status">${esc(conclusion)}</div>` : ""}`;
     }
 
+    function reportTrendContentHtml(item, chart = candidateTrendPanelHtml(item, null, { compact:true, hideBasis:true })) {
+      const status = item.reportTrend?.status;
+      if (chart) return chart + (status === "partial"
+        ? '<p class="zpr-buy-band-meta">자료가 있는 달의 거래만 표시했어요.</p>' : "");
+      if (item.reportTrendLoading) {
+        return `<p class="zpr-buy-band-meta" role="status">${spinnerHtml("small")} 가격 흐름을 불러오고 있어요.</p>`;
+      }
+      const note = status === "error"
+        ? '거래 내역을 불러오지 못했어요. <button type="button" class="candidate-analysis-action" data-report-trend-retry>다시 불러오기</button>'
+        : status === "missing" ? "아직 수집하지 못한 달이 있어 가격 흐름을 확인할 수 없어요."
+        : status === "empty" || (!status && item.latestTradeStatus === "no_selected_area_trade") ? "최근 2년간 이 평형의 실거래가 없어요."
+        : "단지와 평형에 맞는 거래 내역을 연결하지 못했어요.";
+      return `<p class="zpr-buy-band-meta">${note}</p>`;
+    }
+
     function zippickBuyBandHtml(item, verdict, headingHtml = "") {
       const basis = zippickPriceCheckBasis(item);
       const valuation = item?.valuation || {};
@@ -27640,17 +27572,9 @@
         : valuation.status === "loading" || valuation.status === "ready" && !zippickValuationMatchesTrade(item);
       const absentTrade = item?.latestTradeStatus === "no_selected_area_trade";
       const trendChartHtml = candidateTrendPanelHtml(item, null, { compact:true, hideBasis:true });
-      const trendStatus = item.reportTrend?.status;
-      const trendNote = trendStatus === "error"
-        ? '거래 내역을 불러오지 못했어요. <button type="button" class="candidate-analysis-action" data-candidate-report-retry>다시 불러오기</button>'
-        : trendStatus === "missing" ? "아직 수집하지 못한 달이 있어 가격 흐름을 확인할 수 없어요."
-        : trendStatus === "partial" ? "자료가 있는 달의 거래만 표시했어요."
-        : trendStatus === "empty" || (!trendStatus && absentTrade) ? "최근 2년간 이 평형의 실거래가 없어요."
-        : "단지와 평형에 맞는 거래 내역을 연결하지 못했어요.";
       const trendSection = `<section class="zpr-buy-band-flow budget-sparkline" data-sparkline aria-label="최근 2년 가격 흐름">
         <strong class="zpr-buy-band-flow-title">최근 2년 가격 흐름</strong>
-        ${trendChartHtml}
-        ${!trendChartHtml || trendStatus === "partial" ? `<p class="zpr-buy-band-meta">${trendNote}</p>` : ""}
+        <div data-report-trend-content>${reportTrendContentHtml(item, trendChartHtml)}</div>
       </section>`;
       const priceReason = reconnecting ? "선택한 평형의 최근 거래와 비교 가격대를 다시 연결하고 있어요."
         : absentTrade ? "" : valuation.reason || "비슷한 조건의 거래가 부족해 가격을 판단하기 어려워요.";
@@ -29576,14 +29500,19 @@
         && zippickReportAreaKey(item) === areaKey
         && (!sheet.dataset.candidateKey || sheet.dataset.candidateKey === candidateIdentityKey(item));
       const downloads = () => sheet.querySelectorAll("[data-candidate-detail-download]");
+      const showTrend = () => item.reportPeerState === "ready" && item.reportScope !== "renewal_only"
+        && Boolean(zippickTradeAreaScope(item));
       const paint = () => {
+        if (showTrend()) item.reportTrendLoading = true;
         refreshConditions();
         downloads().forEach(button => { button.disabled = item.reportPeerState !== "ready" || item.reportScope === "renewal_only"; });
         if (item.reportPeerState === "ready") trackApartmentReportViewed(item, "candidate_report");
+        if (showTrend()) void loadReportTrend(item, current, sheet);
       };
       sheet.onclick = event => {
         if (handleZippickReportScoreClick(event, item)) return;
         if (event.target.closest("[data-candidate-report-retry]")) void loadCandidateReportSheet(sheet, item);
+        if (event.target.closest("[data-report-trend-retry]") && current()) void loadReportTrend(item, current, sheet);
         if (event.target.closest("[data-reconstruction-retry]")) {
           void refreshZippickReconstruction(item, () => { if (current()) refreshConditions(); }, current, {force:true});
         }
@@ -32320,75 +32249,6 @@
         toggleSparkPointDetails(sparkPoint);
         return;
       }
-      const trendToggle = event.target.closest("[data-trend-toggle]");
-      if (trendToggle) {
-        const candidateCard = trendToggle.closest(".budget-candidate");
-        const candidateMapPreview = trendToggle.closest("[data-candidate-map-preview]");
-        const trendScope = candidateCard || candidateMapPreview;
-        if (trendToggle.dataset.trendAction === "load") {
-          const candidateKey = candidateCard?.dataset.candidateKey || "";
-          const candidate = candidateMapPreview
-            ? candidateForLocationScoreButton(trendToggle)
-            : currentBudgetData?.candidates?.find(
-              item => candidateIdentityKey(item) === candidateKey
-          );
-          if (candidate) {
-            candidate.budgetTrendExpanded = true;
-            trendToggle.disabled = true;
-            trendToggle.innerHTML = `${spinnerHtml("small")}차트 불러오는 중`;
-          const loaded = candidateMapPreview && candidateMapOrigin === "aptSearch"
-              ? (candidate.aptSearchTrendExpanded = true, await loadAptSearchTrendInsight(candidate))
-              : await loadCandidateTrendInsight(candidate);
-            if (!loaded || !trendScope?.isConnected) return;
-            if (candidateMapPreview && candidateIdentityKey(candidate) !== candidateMapSelectedKey) return;
-            if (!candidateMapPreview && !budgetReportRowIsCurrent(candidate)) return;
-            if (candidateMapPreview && candidateMapOrigin === "aptSearch") {
-              candidateMapPreview.dataset.candidateKey = candidateIdentityKey(candidate);
-              candidateMapPreview.innerHTML = candidateMapPreviewHtml(candidate);
-              setupCandidateMapPreviewSheet(candidateMapPreview, { mode:"expanded" });
-            }
-            const refreshedPanel = trendScope?.querySelector("[data-sparkline]");
-            const refreshedToggle = trendScope?.querySelector('[data-trend-toggle][data-trend-action="toggle"]');
-            if (refreshedToggle) {
-              refreshedToggle.setAttribute("aria-expanded", "true");
-              refreshedToggle.textContent = "차트 접기";
-            }
-            if (refreshedPanel) {
-              refreshedPanel.hidden = false;
-              if (candidateMapPreview && candidateMapUsesBottomSheet()) {
-                setCandidateMapSheetExpanded(true, candidateMapPreview);
-              }
-              requestAnimationFrame(() => {
-                syncSparkAxisLabelSizes(refreshedPanel);
-                refreshedPanel.scrollIntoView({ block:"nearest", behavior:"smooth" });
-              });
-            }
-          }
-          return;
-        }
-        const panel = trendScope?.querySelector("[data-sparkline]");
-        const expanded = trendToggle.getAttribute("aria-expanded") === "true";
-        const toggleCandidate = candidateMapPreview
-          ? candidateForLocationScoreButton(trendToggle)
-          : currentBudgetData?.candidates?.find(
-            item => candidateIdentityKey(item) === candidateCard?.dataset.candidateKey
-          );
-        if (toggleCandidate) toggleCandidate.budgetTrendExpanded = !expanded;
-        trendToggle.setAttribute("aria-expanded", String(!expanded));
-        trendToggle.textContent = expanded ? "차트보기" : "차트 접기";
-        if (panel) {
-          panel.hidden = expanded;
-          if (expanded) panel.querySelector("[data-spark-tooltip]")?.setAttribute("hidden", "");
-          else {
-            if (candidateMapPreview && candidateMapUsesBottomSheet()) setCandidateMapSheetExpanded(true, candidateMapPreview);
-            requestAnimationFrame(() => {
-              syncSparkAxisLabelSizes(panel);
-              panel.scrollIntoView({ block:"nearest", behavior:"smooth" });
-            });
-          }
-        }
-        return;
-      }
       if (naverLandLink) return;
       const candidateSortOpen = event.target.closest("[data-candidate-sort-open]");
       if (candidateSortOpen) {
@@ -33382,6 +33242,7 @@
       });
       contextParams.forEach((value, key) => params.set(key, value));
       if (requireFull) params.set("budget_report", "1");
+      params.set("include_trend", "0");
       if (context?.legalDong) params.set("legal_dong", context.legalDong);
       if (context?.jibun) params.set("jibun", context.jibun);
       if (context?.apartmentId) params.set("apartment_id", context.apartmentId);
@@ -34226,24 +34087,6 @@
       ]);
     }
 
-    async function loadAptSearchTrendInsight(candidate) {
-      candidate.leaderContextState = "loading";
-      candidate.leaderComparisonPending = true;
-      candidate.leaderEstimateErrors = [];
-      const leaderContextPromise = ensureLeaderComparisonContext(candidate, refreshAptSearchTrendCandidate);
-      await leaderContextPromise;
-      const series = sparklineSeries(candidate);
-      const chartReady = Boolean(series);
-      const leaderComparisonReady = chartReady && leaderComparisonCoverage(candidate, series).ready;
-      candidate.leaderContextState = chartReady ? "ready" : "error";
-      if (!chartReady) candidate.leaderComparisonPending = false;
-      if (chartReady && !leaderComparisonReady) {
-        scheduleLeaderComparisonRetry(candidate, refreshAptSearchTrendCandidate);
-      }
-      refreshAptSearchTrendCandidate(candidate);
-      return chartReady;
-    }
-
     function aptPolicyImpactHtml(candidate, priceText) {
       const budgetEok = zpNum(currentPurchasePower?.budgetEok);
       if (!Number.isFinite(budgetEok) || budgetEok <= 0) {
@@ -34320,7 +34163,7 @@
           ${candidatePriceComparisonHtml(candidate)}
         </div>
         ${aptPolicyImpactHtml(candidate, priceText)}
-        <div class="candidate-verdict">${candidateVerdictHtml(candidate, { trendExpanded:candidate.aptSearchTrendExpanded === true })}</div>
+        <div class="candidate-verdict">${candidateVerdictHtml(candidate)}</div>
         <div class="apt-price-basis">예상 매수가 ${esc(priceText)} · ${esc(basis)} · 대출 한도는 금융회사 심사 전 참고값</div>
         ${naverReferenceHtml}
         ${naverListingHtml}`;
@@ -34355,6 +34198,7 @@
         months:24,
         budget:currentPurchasePower?.budgetEok || "",
         price_strategy:"stretch",
+        include_chart:false,
         min_area:area ? 0 : budgetMinArea.value,
         // 직접 선택한 단지는 후보 탐색 조건과 무관하게 공통 시그널·대장
         // 정보를 만들어야 한다. 세대수·연식 필터로 정확한 단지를 탈락시키면
@@ -34491,9 +34335,7 @@
     }
 
     function fallbackAptAreaOption(data, candidate = {}, card = null) {
-      const transactionRows = Array.isArray(data?.market?.adjustedTransactions)
-        ? data.market.adjustedTransactions
-        : [];
+      const transactionRows = data?.market?.areaTransactions || data?.market?.adjustedTransactions || [];
       let rows = transactionRows
         .map(row => ({
           area:Number(row?.exclusiveArea || 0),
@@ -34700,29 +34542,12 @@
       const mapButton = card.querySelector("[data-candidate-map-key]");
       if (mapButton) mapButton.dataset.candidateMapKey = candidateIdentityKey(candidate);
       if (slot) {
-        const trendExpanded = card.dataset.aptTrendExpanded === "true";
-        candidate.aptSearchTrendExpanded = trendExpanded;
         slot.innerHTML = aptAffordabilityHtml(data, item, {}, candidate);
         slot.classList.remove("is-loading");
-        syncSparkAxisLabelSizes(slot);
       }
       setAptAreaLoadState(card, "ready");
       void enrichAptSearchRivals(card, candidate, requestToken);
       syncCompareSelection();
-    }
-
-    async function refreshAptSearchTrendAfterAreaChange(card, item, data, candidate, requestToken) {
-      const index = Number(card?.dataset.aptCardIndex);
-      const loaded = await loadAptSearchTrendInsight(candidate);
-      if (card?.dataset.aptAreaRequest !== String(requestToken)) return;
-      if (aptCandidateResults.get(index) !== candidate) return;
-      card.dataset.aptTrendExpanded = String(loaded);
-      candidate.aptSearchTrendExpanded = loaded;
-      renderAptCandidateResult(card, item, data, candidate, requestToken);
-      const refreshedPanel = card.querySelector("[data-sparkline]");
-      if (loaded && refreshedPanel) {
-        requestAnimationFrame(() => syncSparkAxisLabelSizes(refreshedPanel));
-      }
     }
 
     function setAptAreaLoadState(card, state) {
@@ -34750,8 +34575,6 @@
       currentAptSearchRivalItems = [];
       const rivals = card.nextElementSibling?.matches?.("[data-apt-rivals]") ? card.nextElementSibling : card.querySelector("[data-apt-rivals]");
       if (rivals) rivals.hidden = true;
-      const shouldReloadTrend = card.dataset.aptTrendExpanded === "true"
-        || Boolean(card.querySelector("[data-sparkline]:not([hidden])"));
       const displayLabel = areaLabel || (area ? `전용 ${Math.floor(Number(area))}㎡` : "상관없음");
       trackDailyActiveUser();
       trackEvent(source === "user" ? "apartment_area_selected" : "apartment_area_loaded", {
@@ -34787,16 +34610,8 @@
         // 공통 후보의 상단 가격에도 반영한다. 차트와 타이틀이 서로 다른
         // 실거래 연결 상태를 표시하지 않게 한다.
         applyRoneLatestTradeFallback(candidate);
-        if (shouldReloadTrend) {
-          candidate.leaderContextState = "loading";
-          candidate.aptSearchTrendExpanded = true;
-          card.dataset.aptTrendExpanded = "true";
-        }
         if (card.dataset.aptAreaRequest !== requestToken) return;
         renderAptCandidateResult(card, item, data, candidate, requestToken);
-        if (shouldReloadTrend) {
-          void refreshAptSearchTrendAfterAreaChange(card, item, data, candidate, requestToken);
-        }
         void enrichNewsCatalysts([candidate], updated => {
           if (aptCandidateResults.get(index) !== candidate) return;
           renderAptCandidateResult(card, item, data, updated, requestToken);
@@ -34931,6 +34746,38 @@
       return true;
     }
 
+    async function loadReportTrend(report, stillSelected, root = aptReportContent) {
+      const areaKey = zippickReportAreaKey(report);
+      const revision = report.priceDataCollection?.sourceRevision;
+      const trend = {...report, reportChart:true, chartArea:zippickTradeAreaScope(report)?.label,
+        signals:{...(report.signals || {})}};
+      const isCurrent = () => stillSelected()
+        && zippickReportAreaKey(report) === areaKey
+        && report.priceDataCollection?.sourceRevision === revision;
+      const update = () => {
+        if (!isCurrent()) return;
+        for (const key of ["roneEstimate", "roneAreaBasis", "leaderRoneEstimate", "districtLeaderRoneEstimate",
+          "leaderEstimateErrors", "leaderComparisonPending"]) report[key] = trend[key];
+        report.signals ||= {};
+        for (const [key, value] of Object.entries(trend.signals || {})) {
+          if (/^(leader|districtLeader|isRegionalLeader|isDistrictLeader)/.test(key)) report.signals[key] = value;
+        }
+        const history = trend.roneEstimate?.reportTrend;
+        if (history) report.reportTrend = history;
+        const slot = root.querySelector("[data-report-trend-content]");
+        if (!slot) return;
+        slot.innerHTML = reportTrendContentHtml(report);
+        requestAnimationFrame(() => syncSparkAxisLabelSizes(slot));
+      };
+      report.reportTrendLoading = true;
+      update();
+      await loadCandidateTrendInsight(trend, {onUpdate:update});
+      if (!isCurrent()) return;
+      report.reportTrendLoading = false;
+      if (!trend.roneEstimate?.reportTrend && !report.reportTrend) report.reportTrend = {status:"error"};
+      update();
+    }
+
     async function openAptReport(name, region = "", candidate = null, context = {}) {
       const requestId = ++aptReportRequestId;
       const areaKey = candidate ? zippickReportAreaKey(candidate) : "";
@@ -34997,6 +34844,8 @@
             scheduleZippickReportMaps(aptReportContent);
           }
         };
+        const showTrend = !report.zoneOnly && report.reportScope !== "renewal_only" && Boolean(zippickTradeAreaScope(report));
+        if (showTrend) report.reportTrendLoading = true;
         rerender();
         trackApartmentReportViewed(report, "apartment_report");
         setAptReportDownloadReady(report.reportScope !== "renewal_only");
@@ -35011,8 +34860,10 @@
             void openAptReport(name, region, candidate, context);
           }
           if (event.target.closest("[data-reconstruction-retry]") && stillSelected()) void refreshZippickReconstruction(report, rerender, stillSelected, {force:true});
+          if (event.target.closest("[data-report-trend-retry]") && stillSelected()) void loadReportTrend(report, stillSelected);
         }, {signal:aptReportReconstructionEvents.signal});
         if (report.reportScope === "renewal_only") return;
+        if (showTrend) void loadReportTrend(report, stillSelected);
         void refreshCollectedPriceScore(report, rerender);
         ensureZippickDevelopmentInsight(report, rerender);
         void enrichNewsCatalysts([report], rerender);
@@ -35161,44 +35012,6 @@
       const sparkPoint = event.target.closest("[data-spark-point]");
       if (sparkPoint) {
         toggleSparkPointDetails(sparkPoint);
-        return;
-      }
-      const trendToggle = event.target.closest("[data-trend-toggle]");
-      if (trendToggle) {
-        const candidateCard = trendToggle.closest(".budget-candidate");
-        const candidateIndex = Number(candidateCard?.dataset.aptCardIndex);
-        const candidate = aptCandidateResults.get(candidateIndex);
-        if (trendToggle.dataset.trendAction === "load") {
-          if (!candidate || !candidateCard) return;
-          candidate.aptSearchTrendExpanded = true;
-          trendToggle.disabled = true;
-          trendToggle.innerHTML = `${spinnerHtml("small")}차트 불러오는 중`;
-          const loaded = await loadAptSearchTrendInsight(candidate);
-          if (aptCandidateResults.get(candidateIndex) !== candidate || !candidateCard.isConnected) return;
-          const verdict = candidateCard.querySelector(".candidate-verdict");
-          if (verdict) {
-            verdict.innerHTML = candidateVerdictHtml(candidate, { trendExpanded:loaded });
-          }
-          candidateCard.dataset.aptTrendExpanded = String(loaded);
-          const refreshedPanel = candidateCard.querySelector("[data-sparkline]");
-          if (loaded && refreshedPanel) {
-            requestAnimationFrame(() => {
-              syncSparkAxisLabelSizes(refreshedPanel);
-              refreshedPanel.scrollIntoView({ block:"nearest", behavior:"smooth" });
-            });
-          }
-          return;
-        }
-        const panel = candidateCard?.querySelector("[data-sparkline]");
-        const expanded = trendToggle.getAttribute("aria-expanded") === "true";
-        trendToggle.setAttribute("aria-expanded", String(!expanded));
-        trendToggle.textContent = expanded ? "차트보기" : "차트 접기";
-        if (candidateCard) candidateCard.dataset.aptTrendExpanded = String(!expanded);
-        if (panel) {
-          panel.hidden = expanded;
-          if (expanded) panel.querySelector("[data-spark-tooltip]")?.setAttribute("hidden", "");
-          else syncSparkAxisLabelSizes(panel);
-        }
         return;
       }
       const priceRetry = event.target.closest("[data-apt-price-retry]");

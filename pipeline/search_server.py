@@ -1337,7 +1337,7 @@ def _report_price_trend(row, entity):
     return {"status": "partial" if missing else "ready", "adjustedTransactions": points}
 
 
-def _apartment_report(name, region, target_households=0, target_price_eok=0, area_label="", legal_dong="", jibun="", entity_override=None):
+def _apartment_report(name, region, target_households=0, target_price_eok=0, area_label="", legal_dong="", jibun="", entity_override=None, *, include_trend=True):
     """예산 흐름 없이 단지 하나의 상승 흐름 리포트를 만든다.
 
     후보 카드와 같은 데이터 구조(row + signals)를 반환해 프론트의
@@ -1571,7 +1571,8 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     except Exception:
         row["liquidityHistory"] = {"version": liquidity_history.VERSION, "status": "unavailable",
                                    "reason": "과거 실거래 원본을 불러오지 못했어요.", "months": []}
-    row["reportTrend"] = _report_price_trend(row, entity)
+    if include_trend:
+        row["reportTrend"] = _report_price_trend(row, entity)
     return {"report": row, "signalNote": momentum_signals.SIGNAL_NOTE}
 
 
@@ -2316,7 +2317,7 @@ def _naver_listing_reference_for_entity(entity):
     }
 
 
-def _molit_affordability_estimate(name, region, area, months, entity=None):
+def _molit_affordability_estimate(name, region, area, months, entity=None, *, include_chart=True):
     """Build a price estimate from MOLIT trades when R-ONE has no complex match.
 
     Without an area selection, the estimate intentionally summarizes all unit
@@ -2424,22 +2425,18 @@ def _molit_affordability_estimate(name, region, area, months, entity=None):
         for row in transactions
         if row.get("dealDate") and float(row.get("dealAmountEok") or 0) > 0
     ]
-    try:
-        regional_scope = " ".join(filter(None, ((entity or {}).get("province"), (entity or {}).get("district"))))
-        regional_index = _regional_index_for_apartment(
-            name, regional_scope or selected_region or region, selected_lookback_months,
-        )
-    except Exception:
-        # A comparison-index outage must not discard verified apartment prices.
-        regional_index = None
-    if regional_index:
-        index_by_period = {
-            str(row.get("period") or ""): row.get("value")
-            for row in regional_index.get("history") or []
-            if isinstance(row, dict)
-        }
-        for row in adjusted_transactions:
-            row["baseIndex"] = index_by_period.get(row["basePeriod"])
+    regional_index = None
+    if include_chart:
+        try:
+            regional_scope = " ".join(filter(None, ((entity or {}).get("province"), (entity or {}).get("district"))))
+            regional_index = _regional_index_for_apartment(
+                name, regional_scope or selected_region or region, selected_lookback_months,
+            )
+        except Exception:
+            # A comparison-index outage must not discard verified apartment prices.
+            regional_index = None
+    market = {"adjustedTransactions": adjusted_transactions, "index": {}}
+    _apply_regional_index_history(market, regional_index)
     transaction_scope = selected_band.get("transactionScope")
     scope_label = str((transaction_scope or {}).get("label") or "").strip()
     area_basis = (
@@ -2487,8 +2484,7 @@ def _molit_affordability_estimate(name, region, area, months, entity=None):
         "comparisonSkippedOutlierCount": int(
             selected_band.get("comparisonDealSkippedOutlierCount") or 0
         ),
-        "adjustedTransactions": adjusted_transactions,
-        "index": regional_index or {},
+        **market,
         "areaBasis": area_basis,
         "lookbackMonths": selected_lookback_months,
         "transactionKind": transaction_kind,
@@ -2517,6 +2513,8 @@ def _apartment_affordability(arguments):
     jibun = str(arguments.get("jibun") or "").strip()
     area = str(arguments.get("area") or "").strip()
     months = arguments.get("months") or 24
+    include_chart = arguments.get("include_chart") is not False
+    chart_options = {} if include_chart else {"include_chart": False}
     if len(name) < 2 or len(region) < 2:
         return {"error": "단지명과 지역을 확인해 주세요."}, 400
 
@@ -2674,7 +2672,14 @@ def _apartment_affordability(arguments):
                 pass
 
     transaction_kind = molit_transactions.transaction_kind_for_apartment(name, region)
-    if transaction_kind == molit_transactions.TRANSACTION_KIND_PRESALE:
+    exact_payload = None
+    if not include_chart and market_entity is not None:
+        exact_payload = _molit_affordability_estimate(
+            name, region, effective_area, months, entity=market_entity, **chart_options,
+        )
+    if not include_chart and (exact_payload or strict_identity):
+        estimate_payload, estimate_status = {}, 404
+    elif transaction_kind == molit_transactions.TRANSACTION_KIND_PRESALE:
         estimate_payload, estimate_status = {"error": "분양권·입주권 전용 실거래 조회"}, 404
     else:
         try:
@@ -2685,21 +2690,17 @@ def _apartment_affordability(arguments):
             estimate_payload, estimate_status = {"error": "가격 비교 자료를 불러오지 못했어요."}, 503
     # 카드 가격과 차트의 단지선은 반드시 같은 법정동·지번의 국토부
     # 거래 집합을 사용한다. R-ONE 응답에서는 지역 지수만 결합한다.
-    exact_payload = None
     if market_entity is not None:
-        exact_payload = _molit_affordability_estimate(
-            name,
-            region,
-            effective_area,
-            months,
-            entity=market_entity,
-        )
+        if include_chart:
+            exact_payload = _molit_affordability_estimate(
+                name, region, effective_area, months, entity=market_entity,
+            )
         if exact_payload:
             if estimate_status == 200 and isinstance(estimate_payload, dict):
                 exact_payload = _merge_exact_transactions_with_index(
                     exact_payload, estimate_payload, name,
                 )
-            if not isinstance(exact_payload.get("index"), dict):
+            if include_chart and not isinstance(exact_payload.get("index"), dict):
                 try:
                     regional_scope = " ".join(filter(None, (market_entity.get("province"), market_entity.get("district"))))
                     regional_index = _regional_index_for_apartment(name, regional_scope or region, months)
@@ -2780,6 +2781,18 @@ def _apartment_affordability(arguments):
     latest_trade = estimate_payload.get("latestTrade")
     if not isinstance(latest_trade, dict):
         latest_trade = {}
+    transactions = estimate_payload.get("adjustedTransactions")
+    transactions = transactions if isinstance(transactions, list) else []
+    market = {
+        "adjustedTransactions": transactions,
+        "index": estimate_payload.get("index") if isinstance(estimate_payload.get("index"), dict) else {},
+    } if include_chart else {
+        # The area picker can still fall back to confirmed areas and trade counts.
+        "areaTransactions": [
+            {"exclusiveArea": row.get("exclusiveArea"), "dealDate": row.get("dealDate")}
+            for row in transactions if isinstance(row, dict)
+        ],
+    }
     response = {
         "state": "ready",
         "priceStatus": "available",
@@ -2804,18 +2817,7 @@ def _apartment_affordability(arguments):
             key: latest_trade.get(key)
             for key in ("dealDate", "dealAmountEok", "exclusiveArea", "floor")
         },
-        "market": {
-            "adjustedTransactions": (
-                estimate_payload.get("adjustedTransactions")
-                if isinstance(estimate_payload.get("adjustedTransactions"), list)
-                else []
-            ),
-            "index": (
-                estimate_payload.get("index")
-                if isinstance(estimate_payload.get("index"), dict)
-                else {}
-            ),
-        },
+        "market": market,
         "areaBasis": (
             (
                 estimate_payload.get("areaBasis")
@@ -2987,7 +2989,7 @@ def _apartment_affordability(arguments):
                 or row.get("priceEok")
             ),
         }
-        for row in response["market"]["adjustedTransactions"]
+        for row in transactions
         if isinstance(row, dict)
     ]
     recent_trade_stats = molit_transactions.quarter_trade_stats(policy_transactions)
@@ -4646,6 +4648,7 @@ class Handler(BaseHTTPRequestHandler):
             # Other requests can refresh the shared source during calculation.
             # Do not return a mixture of old and new versions as a finished report.
             budget_report = params.get("budget_report", [""])[0] == "1"
+            include_trend = params.get("include_trend", ["1"])[0] != "0"
             if budget_report:
                 budget_report_cache.prefer_interactive()
                 # Reports prepared while a visitor reads the first page are
@@ -4657,14 +4660,18 @@ class Handler(BaseHTTPRequestHandler):
                     collection["sourceRevision"], apartment_reconstruction.revision(include_parcels=False), _refresh_building_facts)
                 if cached:
                     budget_report_cache.remember_building(cached["report"], collection["sourceRevision"], apartment_reconstruction.revision())
-                    self._json({"report": cached["report"]})
+                    report = dict(cached["report"])
+                    if not include_trend:
+                        report.pop("reportTrend", None)
+                    self._json({"report": report})
                     return
             payload = None
             for _attempt in range(2):
                 start_revision = shared_data.data_revision()
                 if budget_report:
                     building_model = apartment_reconstruction.revision()
-                payload = _apartment_report(name, region, target_households, target_price_eok, area_label, legal_dong, jibun, matched)
+                report_options = {} if include_trend else {"include_trend": False}
+                payload = _apartment_report(name, region, target_households, target_price_eok, area_label, legal_dong, jibun, matched, **report_options)
                 end_revision = shared_data.data_revision()
                 if start_revision == end_revision:
                     collection["sourceRevision"] = end_revision
@@ -4725,6 +4732,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({
                     "error": "법정동·지번으로 단지를 정확히 식별하지 못해 차트를 표시하지 않습니다."
                 }, 409)
+                return
+            if params.get("report_chart", [""])[0] == "1":
+                row = {"name": name, "region": region, "apartmentId": (entity or {}).get("apartmentId"),
+                       "tradeAreaScope": molit_transactions.area_scope(area)}
+                trend = _report_price_trend(row, entity)
+                index = {}
+                if trend.get("adjustedTransactions"):
+                    try:
+                        regional_scope = " ".join(filter(None, (entity.get("province"), entity.get("district"))))
+                        index = _regional_index_for_apartment(name, regional_scope or region, 24) or {}
+                    except Exception:
+                        logging.exception("Report regional index unavailable for %s", row["apartmentId"])
+                self._json({"reportTrend": trend, "adjustedTransactions": trend.get("adjustedTransactions", []),
+                            "index": index, "sourceRevision": shared_data.data_revision()})
                 return
             transaction_kind = molit_transactions.transaction_kind_for_apartment(name, region)
             if transaction_kind == molit_transactions.TRANSACTION_KIND_PRESALE:

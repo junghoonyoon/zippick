@@ -33,6 +33,7 @@ const scheduleZippickReportMaps=()=>{}, refreshAptSearchTrendCandidate=()=>{};
 const syncCandidateReportScores=()=>{}, refreshLocationScoreSheet=()=>{}, refreshCollectedPriceScore=async()=>{};
 const ensureZippickDevelopmentInsight=()=>{},enrichNewsCatalysts=async()=>{};
 const refreshZippickReconstruction=async()=>{};
+const loadReportTrend=async()=>{};
 let aptReportReconstructionEvents=new AbortController();
 const zippickRefreshReportLocation=()=>{}, startZippickDevelopmentPreview=()=>null;
 let aptReportRequestId=0,currentAptReportItem=null,downloadReady=false;
@@ -52,6 +53,41 @@ const candidate=(name,area)=>({name,apartmentId:name,areaLabel:String(area),trad
 const response=(name,area)=>({report:{...candidate(name,area),peers:[],priceComparison:{status:'ready'},
  valuation:{status:'ready',areaLabel:String(area),fairPrice:{lowEok:8.4,highEok:9.66}}}});
 '''
+
+
+def test_report_chart_loading_ignores_the_previous_selection():
+    run_js(['reportTrendContentHtml', 'loadReportTrend'], r"""
+let selected;
+const slot = {innerHTML:""};
+const root = {querySelector:() => slot};
+const zippickTradeAreaScope = item => ({label:item.area});
+const zippickReportAreaKey = item => item.area;
+const spinnerHtml = () => "<span>loading</span>";
+const requestAnimationFrame = fn => fn(), syncSparkAxisLabelSizes = () => {};
+const candidateTrendPanelHtml = item => item.reportTrend?.status === "ready"
+  ? `<svg>${item.area} · ${item.roneEstimate.index.region} · ${item.signals.leaderName}</svg>` : "";
+let complete;
+const loadCandidateTrendInsight = async (item, {onUpdate}) => {
+  assert.equal(item.reportChart, true);
+  assert.equal(item.chartArea, item.area);
+  await new Promise(resolve => complete=resolve);
+  item.roneEstimate = {reportTrend:{status:"ready"}, index:{region:"동작구"}};
+  item.signals.leaderName = "대림";
+  onUpdate();
+};
+(async () => {
+  const previous = selected = {area:"59"};
+  const first = loadReportTrend(previous, () => selected === previous, root);
+  assert.match(slot.innerHTML, /불러오고 있어요/);
+  const current = selected = {area:"84"};
+  complete(); await first;
+  assert.doesNotMatch(slot.innerHTML, /59|대림/);
+  const second = loadReportTrend(current, () => selected === current, root);
+  complete(); await second;
+  assert.match(slot.innerHTML, /84 · 동작구 · 대림/);
+  assert.equal(current.reportTrendLoading, false);
+})().catch(e => {console.error(e); process.exitCode=1;});
+""")
 
 
 @pytest.mark.parametrize('name,area', [('남서울힐스테이트',59.87),('잠실엘스',59.96),('래미안퍼스티지',84.93),('판교푸르지오그랑블',97.7)])

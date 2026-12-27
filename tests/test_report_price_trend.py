@@ -54,7 +54,7 @@ def test_direct_and_candidate_chart_without_valuation_or_card_estimate():
                  'candidateTrendSummary', 'candidateTrendSummaryHtml', 'candidateSparklineContext',
                  'candidateSparklineLegendHtml', 'sparkLegendRateHtml', 'sparklineTrendRateText',
                  'readableSparklinePeriod', 'sparklineWindowLabel', 'sparkTradeDetailPeriod',
-                 'candidateSparklineHtml', 'candidateTrendPanelHtml', 'zippickPriceCheckBasis', 'zippickBuyBandHtml']
+                 'candidateSparklineHtml', 'candidateTrendPanelHtml', 'zippickPriceCheckBasis', 'reportTrendContentHtml', 'zippickBuyBandHtml']
     run_js([*CORE, *functions], HARNESS + r"""
 const SPARKLINE_WINDOW_MONTHS=24, window={matchMedia:()=>({matches:true})};
 const candidateDisplayName=item=>item.name,transactionMoney=String;
@@ -94,7 +94,7 @@ const fetchAptReport=async()=>data;
   assert.doesNotMatch(empty,/확인 중|거래 흐름은 아래/);
   assert.doesNotMatch(render(item),/data-spark-point/);
   item.reportTrend={status:'error'};
-  assert.match(render(item),/data-candidate-report-retry/);
+  assert.match(render(item),/data-report-trend-retry/);
   await ensureZippickReportPeers(item);
   assert.match(render(item),/평균 13억 · 2건/);
 })().catch(e=>{console.error(e);process.exitCode=1;});

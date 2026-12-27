@@ -1207,10 +1207,10 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn('if (activeConditionEditTarget === "policyCreditScore") {\n        mortgageRateManuallyEdited = false;\n        applyEstimatedMortgageRate(true);', html)
         self.assertIn('} else if (field === policyCreditScore) {\n          mortgageRateManuallyEdited = false;\n          applyEstimatedMortgageRate(true);', html)
 
-    def test_budget_card_keeps_price_trend_visible_while_scores_load(self):
+    def test_budget_card_keeps_score_feedback_without_a_chart(self):
         html = APP_HTML.read_text(encoding="utf-8")
         verdict_match = re.search(
-            r"function candidateVerdictHtml\(item, options = \{\}\) \{(?P<body>.*?)"
+            r"function candidateVerdictHtml\(item\) \{(?P<body>.*?)"
             r"\n    // 중수용 근거 숫자",
             html,
             re.DOTALL,
@@ -1223,7 +1223,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("function candidateShouldWaitForScores(item)", html)
         self.assertIn("if (candidateShouldWaitForScores(item))", body)
         self.assertIn("${candidateScorePendingHtml()}", body)
-        self.assertIn("${candidateTrendInsightHtml(item, options)}", body)
+        self.assertNotIn("data-sparkline", body)
 
     def test_chart_range_controls_are_removed(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -1383,7 +1383,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         html = APP_HTML.read_text(encoding="utf-8")
         match = re.search(
             r"function candidateMarketTemperature\b(?P<body>.*?)"
-            r"\n    function candidateTrendControlHtml",
+            r"\n    function staleMarketContext",
             html,
             re.DOTALL,
         )
@@ -1611,15 +1611,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             html,
             re.DOTALL,
         )
-        direct_match = re.search(
-            r"async function loadAptSearchTrendInsight\b(?P<body>.*?)"
-            r"\n    function aptPolicyImpactHtml",
-            html,
-            re.DOTALL,
-        )
-
         self.assertIsNotNone(load_match)
-        self.assertIsNotNone(direct_match)
         load_body = load_match.group("body")
         self.assertIn("const loaded = await loadMarketInsight(item, {onUpdate});", load_body)
         self.assertIn("const leaderContextPromise = ensureLeaderComparisonContext(item, onUpdate, {retry});", load_body)
@@ -1636,19 +1628,6 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             load_body,
         )
         self.assertIn("chartReady && !leaderComparisonReady", load_body)
-        direct_body = direct_match.group("body")
-        self.assertIn("const leaderContextPromise = ensureLeaderComparisonContext(candidate, refreshAptSearchTrendCandidate);", direct_body)
-        self.assertIn("const series = sparklineSeries(candidate);", direct_body)
-        self.assertIn("const chartReady = Boolean(series);", direct_body)
-        self.assertIn(
-            "leaderComparisonCoverage(candidate, series).ready",
-            direct_body,
-        )
-        self.assertIn("chartReady && !leaderComparisonReady", direct_body)
-        self.assertLess(
-            direct_body.index("const leaderContextPromise = ensureLeaderComparisonContext(candidate, refreshAptSearchTrendCandidate);"),
-            direct_body.index("const chartReady = Boolean(series);"),
-        )
         self.assertIn("async function ensureLeaderComparisonContext(item, onUpdate = refreshMarketInsight, {retry = true} = {})", html)
         self.assertIn("const payload = await requestLeaderContext(item);", html)
         self.assertIn("const complete = await fillLeaderComparisonEstimates(item);", html)
@@ -1657,14 +1636,6 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("!usableComparableEstimate(result?.payload)", html)
         self.assertIn("if (usableComparableEstimate(item[entry.property])) return;", html)
         self.assertIn("const hasRegionalLeader = Boolean(", html)
-        self.assertIn(
-            "series && leaderComparisonCoverage(item, series).ready",
-            html,
-        )
-        self.assertIn(
-            'const leaderState = item.leaderContextState || (leaderComparisonReady ? "ready" : "idle");',
-            html,
-        )
         self.assertNotIn("const hasLeaderContext = Boolean(", html)
         self.assertIn(
             "ready:Boolean(series.region) && hasRegionalLeader && localLeaderReady && districtLeaderReady",
@@ -1672,10 +1643,6 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         self.assertIn('const regionLabel = `${regionName} 아파트 평균`;', html)
         self.assertNotIn('`${regionName} 대표 흐름`', html)
-        self.assertIn(
-            'data-trend-action="load" aria-expanded="false">차트보기</button>',
-            html,
-        )
 
     def test_apt_search_reuses_enriched_candidate_data_for_map_and_scores(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -1687,7 +1654,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         render_match = re.search(
             r"function renderAptCandidateResult\b(?P<body>.*?)"
-            r"\n    async function refreshAptSearchTrendAfterAreaChange",
+            r"\n    function setAptAreaLoadState",
             html,
             re.DOTALL,
         )
@@ -1704,21 +1671,6 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertNotIn("fetchAptAffordability", sync_body)
         self.assertIn("candidate = syncAptSearchCandidateData(index, candidate)", render_match.group("body"))
         self.assertIn('<span data-apt-score-badges>${candidateTopScoreBadgesHtml(item)}</span>', html)
-
-    def test_budget_chart_resolves_the_exact_candidate_by_identity_key(self):
-        html = APP_HTML.read_text(encoding="utf-8")
-        handler_match = re.search(
-            r"async function handleBudgetResultClick\b(?P<body>.*?)"
-            r"\n    budgetResultEl.addEventListener",
-            html,
-            re.DOTALL,
-        )
-
-        self.assertIsNotNone(handler_match)
-        handler_body = handler_match.group("body")
-        self.assertIn("candidateCard?.dataset.candidateKey", handler_body)
-        self.assertIn("candidateIdentityKey(item) === candidateKey", handler_body)
-        self.assertNotIn("item.name === candidateName", handler_body)
 
     def test_view_tab_round_trip_preserves_budget_candidate_state(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -2047,8 +1999,6 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn(".budget-sparkline-svg { display:block; width:100%; max-width:100%; min-width:0; height:auto; max-height:400px; aspect-ratio:auto }", html)
         self.assertIn('return `<svg class="budget-sparkline-svg${options.compact === true ? " is-compact" : options.candidate === true ? " is-candidate" : ""}"', html)
         self.assertIn(".candidate-insight .budget-sparkline-svg.is-candidate { height:290px; max-height:290px }", html)
-        self.assertIn("candidateTrendPanelHtml(item, series, { candidate:true })", html)
-        self.assertIn("candidateTrendExpandedContentHtml(item, series, chartHtml)", html)
         self.assertIn('candidateTrendPanelHtml(item, null, { compact:true, hideBasis:true })', html)
         self.assertIn('options.hideBasis === true ? "" : `<span class="spark-summary-basis">', summary_html_body)
         self.assertIn('options.hideBasis === true ? "" : `<span class="spark-basis">', chart_body)
@@ -2317,8 +2267,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             "leaderComparisonCoverage(item, series).ready",
             selected_body,
         )
-        self.assertIn("대장 비교 불러오는 중", html)
-        self.assertIn("await loadCandidateTrendInsight(candidate)", html)
+        self.assertIn("await loadCandidateTrendInsight(trend, {onUpdate:update})", html)
 
     def test_candidate_insight_shows_factual_price_flow_and_news(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -2328,24 +2277,16 @@ class FrontendApartmentSearchTest(unittest.TestCase):
             html,
             re.DOTALL,
         )
-        trend_insight_match = re.search(
-            r"function candidateTrendInsightHtml\(item, options = \{\}\) \{(?P<body>.*?)"
-            r"\n    function candidateVerdictHtml",
-            html,
-            re.DOTALL,
-        )
         verdict_match = re.search(
-            r"function candidateVerdictHtml\(item, options = \{\}\) \{(?P<body>.*?)"
+            r"function candidateVerdictHtml\(item\) \{(?P<body>.*?)"
             r"\n    // 중수용 근거 숫자",
             html,
             re.DOTALL,
         )
 
         self.assertIsNotNone(summary_lines_match)
-        self.assertIsNotNone(trend_insight_match)
         self.assertIsNotNone(verdict_match)
         summary_lines_body = summary_lines_match.group("body")
-        trend_insight_body = trend_insight_match.group("body")
         verdict_body = verdict_match.group("body")
         self.assertIn("const trendSummary = candidateTrendSummary(item);", summary_lines_body)
         self.assertIn("? [trendMessage]", summary_lines_body)
@@ -2361,19 +2302,9 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("font-size:14px; font-weight:650; line-height:1.45;", html)
         self.assertNotIn(".insight-title li::before", html)
         self.assertIn(".condition-stage-results .insight-summary { padding:10px 12px }", html)
-        self.assertIn("${candidateTrendInsightHtml(item, options)}", verdict_body)
-        self.assertIn("${candidateRelatedNewsHtml(item)}", verdict_body)
-        self.assertLess(
-            verdict_body.index("${candidateTrendInsightHtml(item, options)}"),
-            verdict_body.index("${candidateRelatedNewsHtml(item)}"),
-        )
-        self.assertIn("candidateTrendPanelHtml(item, series, { candidate:true })", trend_insight_body)
-        self.assertIn('class="trend-status candidate-compact-row" data-trend-control', trend_insight_body)
-        self.assertIn("${controlHtml}", trend_insight_body)
         self.assertIn('class="insight-news"', html)
         self.assertIn('class="insight-news-item"', html)
-        self.assertIn('data-trend-toggle data-trend-action="toggle"', html)
-        self.assertIn("차트보기", html)
+        self.assertIn("${candidateRelatedNewsHtml(item)}", verdict_body)
 
     def test_direct_apartment_search_keeps_funding_impact_in_core_summary(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -3096,11 +3027,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         self.assertIn("!candidateWithinBudgetRange(item, currentBudgetData.budgetEok)", refresh_body)
         self.assertIn("renderBudgetCandidates(currentBudgetData, { preserveSelection:true });", refresh_body)
         self.assertNotIn("removeOverCapCandidate(item);", refresh_body)
-        self.assertIn("previousTrendToggle", refresh_body)
-        self.assertIn("previousTrendPanel", refresh_body)
-        self.assertIn("candidateVerdictHtml(item, { trendExpanded })", refresh_match.group("body"))
         self.assertNotIn("candidateShortlistReasonHtml(item)", refresh_match.group("body"))
-        self.assertIn("sparklineEl.hidden = !trendExpanded || !chartHtml;", refresh_match.group("body"))
         self.assertNotIn("removeOverCapCandidate(item);", refresh_match.group("body"))
 
     def test_policy_impact_omits_manual_naver_asking_price_check(self):
@@ -3177,7 +3104,7 @@ class FrontendApartmentSearchTest(unittest.TestCase):
         )
         render_match = re.search(
             r"function renderAptCandidateResult\b(?P<body>.*?)"
-            r"\n    async function refreshAptSearchTrendAfterAreaChange",
+            r"\n    function setAptAreaLoadState",
             html,
             re.DOTALL,
         )
@@ -4153,61 +4080,6 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertIn('preferredArea ? String(preferredArea) : ""', enrich_body)
         self.assertIn("minimum ? `전용 ${minimum}㎡ 이상`", enrich_body)
 
-    def test_direct_search_enriches_the_regional_leader_chart(self):
-        html = APP_HTML.read_text(encoding="utf-8")
-        candidate_match = re.search(
-            r"function aptMarketCandidate\b(?P<body>.*?)"
-            r"\n    async function enrichAptLeaderEstimate",
-            html,
-            re.DOTALL,
-        )
-        leader_match = re.search(
-            r"async function enrichAptLeaderEstimate\b(?P<body>.*?)"
-            r"\n    function aptPolicyImpactHtml",
-            html,
-            re.DOTALL,
-        )
-
-        self.assertIsNotNone(candidate_match)
-        self.assertIsNotNone(leader_match)
-        candidate_body = candidate_match.group("body")
-        leader_body = leader_match.group("body")
-        self.assertIn("...canonical", candidate_body)
-        self.assertIn("latestTrade,", candidate_body)
-        self.assertIn("candidateLeaderEstimateItem(candidate)", leader_body)
-        self.assertIn("candidateDistrictLeaderEstimateItem(candidate)", leader_body)
-        self.assertIn("requestComparableEstimate(target)", leader_body)
-        self.assertIn("candidate.leaderEstimateErrors = []", leader_body)
-        self.assertIn('enrich(leaderItem, "leaderRoneEstimate"', leader_body)
-        self.assertIn('"districtLeaderRoneEstimate"', leader_body)
-        self.assertIn("candidate.leaderEstimateErrors.push(failureLabel)", leader_body)
-
-        self.assertIn("async function loadAptSearchTrendInsight(candidate)", html)
-        self.assertIn('aptSearchResults.addEventListener("click", async event => {', html)
-        self.assertIn('if (trendToggle.dataset.trendAction === "load")', html)
-        self.assertIn("const loaded = await loadAptSearchTrendInsight(candidate);", html)
-        self.assertIn('candidateMapPreview && candidateMapOrigin === "aptSearch"', html)
-        self.assertIn("await loadAptSearchTrendInsight(candidate)", html)
-        self.assertIn("candidateMapPreview.innerHTML = candidateMapPreviewHtml(candidate);", html)
-        self.assertIn('setupCandidateMapPreviewSheet(candidateMapPreview, { mode:"expanded" });', html)
-        self.assertIn("candidateVerdictHtml(candidate, { trendExpanded:loaded })", html)
-        self.assertIn("async function refreshAptSearchTrendAfterAreaChange", html)
-        self.assertIn('const shouldReloadTrend = card.dataset.aptTrendExpanded === "true"', html)
-        self.assertIn('candidate.leaderContextState = "loading";', html)
-        self.assertIn('card.dataset.aptTrendExpanded = "true";', html)
-        self.assertIn(
-            "void refreshAptSearchTrendAfterAreaChange(card, item, data, candidate, requestToken);",
-            html,
-        )
-        self.assertLess(
-            html.index("renderAptCandidateResult(card, item, data, candidate, requestToken);"),
-            html.index("void refreshAptSearchTrendAfterAreaChange(card, item, data, candidate, requestToken);"),
-        )
-        self.assertIn(
-            "function aptAffordabilityHtml(data, item = {}, report = {}, preparedCandidate = null)",
-            html,
-        )
-
     def test_leader_comparison_retries_and_explains_missing_lines(self):
         html = APP_HTML.read_text(encoding="utf-8")
         retry_match = re.search(
@@ -4271,7 +4143,7 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         html = APP_HTML.read_text(encoding="utf-8")
         render_match = re.search(
             r"function renderAptCandidateResult\b(?P<body>.*?)"
-            r"\n    async function refreshAptSearchTrendAfterAreaChange",
+            r"\n    function setAptAreaLoadState",
             html,
             re.DOTALL,
         )
@@ -4294,54 +4166,13 @@ const getBudgetProgress = async (jobId, signal, needVerified) => {
         self.assertIn("data.areaFallback && Number(data.requestedMinArea || 0)", affordability_body)
         self.assertIn("가장 가까운 실제 거래 평형 자동 선택", affordability_body)
 
-    def test_apartment_search_chart_is_closed_by_default_and_keeps_user_choice(self):
+    def test_apartment_search_defers_chart_data_to_open_report(self):
         html = APP_HTML.read_text(encoding="utf-8")
-        affordability_match = re.search(
-            r"function aptAffordabilityHtml\b(?P<body>.*?)"
-            r"\n    async function fetchAptAffordability",
-            html,
-            re.DOTALL,
-        )
-        render_match = re.search(
-            r"function renderAptCandidateResult\b(?P<body>.*?)"
-            r"\n    async function selectAptArea",
-            html,
-            re.DOTALL,
-        )
-        click_match = re.search(
-            r"aptSearchResults\.addEventListener\(\"click\", async event => \{(?P<body>.*?)"
-            r"\n    \}\);\n    aptAreaSheet\.addEventListener",
-            html,
-            re.DOTALL,
-        )
+        request = re.search(r"async function fetchAptAffordability\b.*?\n    \}", html, re.S).group()
+        self.assertIn("include_chart:false", request)
+        self.assertNotIn('event.target.closest("[data-trend-toggle]")', html)
+        self.assertIn("void loadReportTrend(report, stillSelected)", html)
 
-        self.assertIsNotNone(affordability_match)
-        self.assertIsNotNone(render_match)
-        self.assertIsNotNone(click_match)
-        self.assertIn(
-            "candidateVerdictHtml(candidate, { trendExpanded:candidate.aptSearchTrendExpanded === true })",
-            affordability_match.group("body"),
-        )
-        self.assertIn(
-            'const trendExpanded = card.dataset.aptTrendExpanded === "true";',
-            render_match.group("body"),
-        )
-        self.assertIn(
-            "candidate.aptSearchTrendExpanded = trendExpanded;",
-            render_match.group("body"),
-        )
-        self.assertIn(
-            "aptAffordabilityHtml(data, item, {}, candidate)",
-            render_match.group("body"),
-        )
-        self.assertIn(
-            "candidateCard.dataset.aptTrendExpanded = String(!expanded);",
-            click_match.group("body"),
-        )
-        self.assertIn(
-            "candidate.aptSearchTrendExpanded = true;",
-            click_match.group("body"),
-        )
 
     def test_direct_apartment_search_uses_card_top_map_button(self):
         html = APP_HTML.read_text(encoding="utf-8")
@@ -4980,7 +4811,7 @@ assert.equal(classes.has('candidate-detail-sheet-open'), true);
         html = APP_HTML.read_text(encoding="utf-8")
         tooltip_match = re.search(
             r"function showSparkPointDetails\b(?P<body>.*?)"
-            r"\n    function candidateTrendControlHtml",
+            r"\n    function staleMarketContext",
             html,
             re.DOTALL,
         )
