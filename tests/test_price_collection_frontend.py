@@ -223,8 +223,10 @@ def test_list_and_map_detail_recalculate_score_after_a_collection():
     end = source.index('    function candidateZippickReportHtml(', start)
     helper = source[start:end]
     script = r"""
-const assert=require('node:assert/strict');let synced=0,refreshed=0;
+const assert=require('node:assert/strict');let synced=0,refreshed=0,chartLoads=0;
 const zippickReportAreaKey=item=>item.areaLabel;
+const zippickTradeAreaScope=item=>({label:item.areaLabel});
+const loadReportTrend=async (item,current)=>{assert.equal(item.areaLabel,'84');assert(current());chartLoads++;};
 const budgetCandidateReportReady=()=>false,zippickReportLoadStateHtml=()=>"loading";
 const candidateZippickReportHtml=item=>`price:${item.priceComparison.shiftPp};score:${item.locationScore.score}`;
 const ensureZippickReportPeers=async item=>{item.reportPeerState='ready';item.priceDataCollection={sourceRevision:'v1'};item.priceComparison={shiftPp:2};};
@@ -242,7 +244,7 @@ const scheduleZippickReportMaps=()=>{},refreshZippickReconstructionSection=()=>{
   await loadCandidateReportSheet(sheet,item);await Promise.resolve();
   assert.equal(slot.innerHTML,'price:2;score:77',entry);
  }
- assert.equal(synced,2);assert.equal(refreshed,2);
+ assert.equal(synced,2);assert.equal(refreshed,2);assert.equal(chartLoads,2);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """
     result = subprocess.run(['node'], input=script, text=True, capture_output=True, timeout=15)
