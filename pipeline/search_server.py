@@ -23,6 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import config
+import request_audit
 import shared_data
 import price_data_collection
 import apartment_development
@@ -103,6 +104,8 @@ REDEVELOPMENT_ZONES_LOCK = threading.Lock()
 RATE_LIMIT_LOCK = threading.Lock()
 RATE_LIMIT_BUCKETS = OrderedDict()
 RATE_LIMIT_MAX_CLIENTS = 5000
+PUBLIC_REQUEST_AUDIT = os.environ.get("ZIPPICK_PUBLIC_DEPLOYMENT") == "1"
+REQUEST_AUDIT = request_audit.RequestAudit()
 RATE_LIMIT_HEAVY_PATHS = {
     "/api/budget-candidates",
     "/api/market-flow",
@@ -3712,9 +3715,31 @@ class Handler(BaseHTTPRequestHandler):
         "/api/budget-candidates": "_budget_candidates",
     }
 
+    def _security_source(self):
+        peer = self.client_address[0] if self.client_address else ""
+        return request_audit.request_source(
+            peer, getattr(self, "headers", None), _is_trusted_proxy_ip(peer)
+        )
+
     def log_request(self, code="-", size="-"):
-        method = self.command if self.command in {"GET", "POST", "HEAD", "OPTIONS"} else "other"
-        print(f"[부동산 서버] method={method} status={code}")
+        if PUBLIC_REQUEST_AUDIT:
+            REQUEST_AUDIT.record(self.command, getattr(self, "path", ""), code, self._security_source())
+        else:
+            method = self.command if self.command in {"GET", "POST", "HEAD", "OPTIONS"} else "other"
+            print(f"[부동산 서버] method={method} status={code}")
+
+    def _limit_unmatched_requests(self):
+        if not PUBLIC_REQUEST_AUDIT:
+            return False
+        retry_after = REQUEST_AUDIT.unknown_request(self._security_source())
+        if not retry_after:
+            return False
+        self._json(
+            {"error": "요청이 잠시 많아요. 잠시 뒤에 다시 시도해 주세요."},
+            429,
+            {"Retry-After": retry_after},
+        )
+        return True
 
     def log_message(self, fmt, *args):
         # The parser can include the raw request line in its error messages.
@@ -3841,7 +3866,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/apartment-leaders/recalculate",
             "/api/admin/apartment-station-distances/refresh",
         } and parsed.path not in self.FINANCE_POST_ROUTES and not report_share_match:
-            self._json({"error": "지원하지 않는 요청이에요."}, 404)
+            if not self._limit_unmatched_requests():
+                self._json({"error": "지원하지 않는 요청이에요."}, 404)
             return
         try:
             content_length = int(self.headers.get("Content-Length") or 0)
@@ -3901,6 +3927,10 @@ class Handler(BaseHTTPRequestHandler):
             if _admin_token_configured() and not _admin_token_authorized(supplied_token):
                 self._json({"error": "재계산 권한을 확인해 주세요."}, 401)
                 return
+            if PUBLIC_REQUEST_AUDIT:
+                route = request_audit.route_label(self.path)
+                source = REQUEST_AUDIT.source_label(self._security_source())
+                print(f"security_admin=authorized route={route} source={source}")
             sido = str(arguments.get("sido") or "").strip()
             sigungu = str(arguments.get("sigungu") or "").strip()
             if not sido or not sigungu:
@@ -4855,7 +4885,8 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path in ("/", "/real-estate-search.html"):
             self._file(APP_HTML, cache_control="no-cache")
             return
-        self.send_error(404)
+        if not self._limit_unmatched_requests():
+            self.send_error(404)
 
 
 class WifiHandler(Handler):
@@ -4982,6 +5013,8 @@ def main():
     # 10년 실거래 흐름은 계산량이 커서, 첫 화면 요청 전에 백그라운드에서 준비한다.
     threading.Thread(target=market_flow.prewarm_snapshot, daemon=True).start()
     with SearchServer((HOST, PORT), Handler) as server:
+        if PUBLIC_REQUEST_AUDIT:
+            request_audit.log_release(ROOT)
         wifi = local_wifi_server()
         if wifi is not None:
             print(f"같은 와이파이에서 열기: http://{wifi.server_address[0]}:{PORT}/")

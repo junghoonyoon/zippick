@@ -8,6 +8,7 @@ Type=simple
 WorkingDirectory=/home/exedev/apps/zippick/current
 Environment=PYTHONUNBUFFERED=1
 Environment=ZIPPICK_PUBLIC_DEPLOYMENT=1
+EnvironmentFile=-%h/.config/zippick/security.env
 UMask=0077
 Environment=REAL_ESTATE_HOST=127.0.0.1
 Environment=REAL_ESTATE_PORT=8766

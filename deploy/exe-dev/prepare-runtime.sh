@@ -10,6 +10,20 @@ if [[ ! "$expected_commit" =~ ^[0-9a-f]{40}$ || "$(basename "$release_dir")" != 
   exit 1
 fi
 
+log_deployment() {
+  printf 'security_deploy=%s commit=%s\n' "$1" "$expected_commit" \
+    | systemd-cat --identifier=zippick-deployment
+}
+
+deployment_exit() {
+  local status=$?
+  if [[ "$status" -ne 0 ]]; then
+    log_deployment failed || true
+  fi
+}
+trap deployment_exit EXIT
+log_deployment started || true
+
 "$venv_dir/bin/python" -m pip --disable-pip-version-check install \
   --require-hashes --only-binary=:all: \
   --requirement "$release_dir/requirements-exe-dev.lock"
@@ -20,6 +34,7 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNT
 systemctl --user restart zippick.service
 for _ in {1..30}; do
   if curl --fail --silent --output /dev/null http://127.0.0.1:8766/; then
+    log_deployment healthy || true
     echo "운영 실행 환경 준비 완료: ${expected_commit:0:12}"
     exit 0
   fi
