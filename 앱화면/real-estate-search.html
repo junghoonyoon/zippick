@@ -11977,6 +11977,7 @@
       const w = window.matchMedia("(max-width: 760px)").matches ? 420 : options.candidate === true ? 730 : 510;
       const h = options.compact === true ? 210 : options.candidate === true ? 290 : 292;
       const plot = { left:58, right:10, top:16, bottom:24 };
+      if (options.compact && w === 420) plot.left = 84;
       const values = [
         ...series.complex.filter(value => value != null),
         ...(series.region || []).filter(value => value != null),
@@ -12028,7 +12029,8 @@
           ${series.complex.map((value, index) => {
             if (value == null) return "";
             const averagePrice = series.complexPrices[index];
-            const complexTrendLabel = `${complexName} ${sparklineTrendRateText(value)}`;
+            const complexTrendLabel = options.compact && series.observedMonthCount === 1
+              ? complexName : `${complexName} ${sparklineTrendRateText(value)}`;
             const regionTrendLabel = series.region?.[index] == null
               ? ""
               : `${summary.regionLabel} ${sparklineTrendRateText(series.region[index])}`;
@@ -12056,12 +12058,26 @@
     }
 
     function candidateTrendPanelHtml(item, existingSeries = null, options = {}) {
+      // 리포트는 카드 차트를 열기 전에도 선택한 평형의 전체 거래를 쓴다.
+      // 카드에서 불러온 지역 지수와 대장 비교선은 그대로 유지한다.
+      const trend = options.compact ? item.reportTrend : null;
+      if (trend) {
+        const scope = zippickTradeAreaScope(item);
+        const transactions = (trend.adjustedTransactions || []).filter(row =>
+          scope && zippickAreaContains(scope, Number(row.exclusiveArea)));
+        item = {...item, roneEstimate:{...item.roneEstimate, adjustedTransactions:transactions}};
+      }
       const series = existingSeries || sparklineSeries(item);
+      if (!series) return "";
       const summary = candidateTrendSummary(item, series);
       if (!summary) return "";
+      const singleMonth = options.compact && series.observedMonthCount === 1;
+      if (singleMonth) summary.complexValue = null;
       const context = candidateSparklineContext(item, series, summary);
       const legendHtml = candidateSparklineLegendHtml(item, series, summary, context);
-      return `${candidateTrendSummaryHtml(summary, legendHtml, options)}${candidateSparklineHtml(item, series, summary, context, options)}`;
+      const note = singleMonth
+        ? '<p class="zpr-buy-band-meta">거래가 확인된 달이 한 달뿐이라 가격 변화를 비교할 수 없어요.</p>' : "";
+      return `${candidateTrendSummaryHtml(summary, legendHtml, options)}${candidateSparklineHtml(item, series, summary, context, options)}${note}`;
     }
 
     function sparkTradeDetailDate(value) {
@@ -12876,12 +12892,12 @@
         return { tone:"caution", title:"지금이 최근 2년 중 가장 낮은 가격대예요",
           action: falling
             ? "싸지만 아직 내리는 중일 수 있어요 — 가격이 내린 이유를 먼저 확인하세요"
-            : "싸게 사는 기회일 수 있어요 — 최근 실제 거래가 있었는지 확인하세요" };
+            : "최근 거래 날짜와 가격을 함께 확인하세요" };
       }
       if (drop != null && drop >= 5) {
         if (rising && halfWeak) return { tone:"caution",
           title:`2년 사이 싼 편이고 ${quarter}에 반등했어요 — 다만 6개월 흐름은 아직 약해요`,
-          action:"추세 전환인지 다음 달 실거래까지 확인하고 움직여도 늦지 않아요" };
+          action:"최근 3개월과 6개월의 거래 가격을 비교해 보세요" };
         if (rising) return { tone:"good",
           title:"고점보다 낮고 가격은 다시 오르고 있어요",
           action:"지금 나온 매물가가 최근 실거래보다 높다면 서두르지 말고 가격 차이부터 확인해보세요" };
@@ -19161,19 +19177,18 @@
 
       let lead;
       if (signals.isRecentSurge) {
-        lead = `최근 3개월에만 <strong>${esc(marketRateText(Number(signals.recent3Pct)))}</strong> 뛴 급등 구간이에요. 이런 구간에선 호가가 실거래를 앞서가기 쉬워요.`;
+        lead = `최근 3개월에만 <strong>${esc(marketRateText(Number(signals.recent3Pct)))}</strong> 올랐어요.`;
       } else if (signals.isAtPeak && priceRising) {
-        lead = `최근 2년 중 가장 비싼 가격대를 새로 쓰고 있어요.${pattern === "steady_rise" && patternN
-          ? ` 월간 ${esc(patternUp)}/${esc(patternN)}회 오른 꾸준한 흐름이지만,`
-          : " 흐름은 강하지만,"} 지금 계약하면 2년 내 최고가에 사는 셈이에요.`;
+        lead = `최근 실거래 가격은 지난 2년의 고점에 가까워요.${pattern === "steady_rise" && patternN
+          ? ` 월별 가격을 비교한 ${esc(patternN)}번 중 ${esc(patternUp)}번 올랐어요.` : ""}`;
       } else if (signals.isAtPeak) {
-        lead = "최근 2년 고점 부근에서 가격이 쉬고 있어요. 더 오를 근거는 아직 실거래에 나타나지 않았어요.";
+        lead = "최근 실거래 가격은 지난 2년의 고점에 가까워요.";
       } else if (signals.isAtTrough) {
         lead = priceFalling
           ? "최근 2년 중 가장 낮은 가격대인데 아직 내리는 중이에요. 싼 이유부터 확인이 필요해요."
-          : "최근 2년 중 가장 낮은 가격대에서 바닥을 다지는 중이에요. 싸지만, 오르기 시작한 근거는 아직 실거래에 없어요.";
+          : "최근 실거래 가격은 지난 2년의 저점에 가까워요.";
       } else if (mixedRebound) {
-        lead = `최근 3개월은 <strong>${esc(marketRateText(complexRate))}</strong>로 반등했지만, 6개월 기준(${esc(marketRateText(momentum))})으로는 아직 추세 전환으로 보기 어려워요. 다음 달 실거래까지 확인하는 게 안전해요.`;
+        lead = `최근 3개월은 <strong>${esc(marketRateText(complexRate))}</strong>로 반등했어요. 최근 6개월 가격 변동률은 ${esc(marketRateText(momentum))}예요.`;
       } else if (mixedCooling) {
         lead = `6개월 기준으로는 <strong>${esc(marketRateText(momentum))}</strong> 올랐지만, 최근 3개월은 ${esc(marketRateText(complexRate))}로 쉬어가는 흐름이에요.`;
       } else if (drop != null && drop >= 5 && priceRising) {
@@ -20151,7 +20166,9 @@
       if (expensive) {
         const burden = price === "high" ? "비슷한 단지와 비교해 가격 부담이 커요" : "최근 거래가 단지 시세보다 비싸요";
         if (rebuild <= 2 && !useEstimate) return ["가격 부담이 크고 재건축 여력도 작아요", drop ? fewerTrades : average];
-        return [burden, drop ? fewerTrades : rebuild <= 2 ? limited : "재건축 여력만으로 가격 상승을 기대하기는 어려워요"];
+        const capacity = rebuild <= 2 ? limited
+          : basis + (rebuild >= 4 ? "재건축 여력은 커요" : "재건축 여력은 보통이에요");
+        return [burden, drop ? fewerTrades : capacity];
       }
       if (rebuild >= 4 && discounted) {
         const lead = useEstimate ? average : "비슷한 단지에 비해 가격이 매력적이고 재건축 여력도 커요";
@@ -20168,11 +20185,10 @@
       }
       if (scarce) return [average, "최근 거래가 적어 가격 흐름을 판단하기 어려워요"];
       if (goodAccess && relative <= -1) {
-        const lead = livingGrade === "좋음" ? "살기 좋은 단지지만 추가 상승을 기대할 근거는 부족해요"
-          : "입지는 좋지만 추가 상승을 기대할 근거는 부족해요";
-        const trend = change > 0 ? "최근 반년 가격도 같은 구 대표 단지보다 덜 올랐어요"
-          : "최근 반년 가격 흐름도 같은 구 대표 단지보다 약했어요";
-        return [lead, basis + "재건축 여력이 작고 " + trend];
+        const strength = livingGrade === "좋음" ? "살기 좋은 단지지만" : "입지는 좋지만";
+        const trend = change > 0 ? "최근 반년 가격은 같은 구 대표 단지보다 덜 올랐어요"
+          : "최근 반년 가격 변동률은 같은 구 대표 단지보다 낮았어요";
+        return [`${strength} ${basis}재건축 여력은 작아요`, trend];
       }
       if (discounted && goodAccess && remodel >= 4 && measured && !useEstimate && livingGrade !== "아쉬움") {
         return ["입지와 가격을 보면 실거주로 검토할 만해요", "재건축 여력은 작지만 리모델링 여력은 커요"];
@@ -21054,7 +21070,6 @@
       const leaderLabel = leaderName && !isSameLeader ? `대장 단지 ‘${leaderName}’` : "대장 단지";
       const lines = [];
       let rankSummary = "";
-      let leaderCaveat = "";
       let rankExcludedNote = "";
       const rankMatch = String(rank?.reason || "").match(/지역 후보\s+(\d+)\/(\d+)위\s+·\s+상위\s+(\d+)%\s+·\s+(.+)/);
       if (rankMatch) {
@@ -21076,21 +21091,14 @@
         const lower = leaderReason.match(/지역 대장보다 ([\d.]+)% 낮음$/);
         const higher = leaderReason.match(/지역 대장보다 ([\d.]+)% 높음$/);
         if (lower) {
-          const gap = Number(lower[1]);
-          if (gap >= 10) {
-            lines.push(`${leaderLabel}보다 ${lower[1]}% 낮아, 단지 조건이 비슷하면 대장 가격을 따라갈 여지가 있어요.`);
-            leaderCaveat = "다만 위치나 연식 차이가 크면 가격 차이가 이어질 수 있어요.";
-          } else {
-            lines.push(`${leaderLabel}보다 ${lower[1]}% 낮아 대장 가격과의 차이는 크지 않아요.`);
-          }
+          lines.push(`${leaderLabel}보다 ${lower[1]}% 낮아요.`);
         } else if (higher) {
-          lines.push(`${leaderLabel}보다 ${higher[1]}% 높아 가격 부담이 커요.`);
+          lines.push(`${leaderLabel}보다 ${higher[1]}% 높아요.`);
         } else {
           lines.push(leaderReason.replace(/^지역 대장보다/, "대장 단지보다"));
         }
       }
       if (rankSummary) lines.push(rankSummary);
-      if (leaderCaveat) lines.push(leaderCaveat);
       if (rankExcludedNote) lines.push(rankExcludedNote);
       if (!lines.length) return "지역 가격대와 대장 단지 가격을 함께 비교했어요.";
       return lines.join(" ");
@@ -26131,7 +26139,7 @@
         const stamp = grade ? `
             <span class="zpr-verdict-tag-caption">매수 여건</span>
             <span class="zpr-verdict-tag-grade">${esc(grade)}</span>
-            ${Number.isFinite(purchaseScore) ? `<span class="zpr-verdict-tag-score">${esc(purchaseScore)}점</span>` : ""}`
+            ${!compact && Number.isFinite(purchaseScore) ? `<span class="zpr-verdict-tag-score">${esc(purchaseScore)}점</span>` : ""}`
           : verdict.pending ? "종합점수 준비 중" : "종합점수 평가 보류 · 자료 부족";
         const badge = `<span class="zpr-verdict-tag is-${esc(verdict.tone || "missing")}${grade ? " is-graded" : ""}">${stamp}</span>`;
         if (compact) return badge;
@@ -26249,7 +26257,7 @@
         add(1.5, "확인된 호재", `<b>${esc(catalyst.label)}.</b> 점수와 별도로 확인할 변화입니다.`);
       } else if (areaNews) {
         add(0.95, "인근 소식",
-          `${newsLine(areaNews, `${areaNews.eventLabel || areaNews.badge || "인근 소식"}. 옆 단지 얘기지만 값은 같이 움직입니다.`)}`);
+          `${newsLine(areaNews, `${areaNews.eventLabel || areaNews.badge || "인근 소식"}. 주변 단지 소식이에요.`)}`);
       }
 
       const deals = zpNum(s.dealCount ?? item?.transactionCount);
@@ -26293,7 +26301,7 @@
       } else if (Number.isFinite(recovery) && recovery < 90) {
         const monthText = monthMatch ? ` <b>${esc(Number(monthMatch[1]))}년 ${esc(Number(monthMatch[2]))}월</b>에 처음 닿았던 값으로 돌아와 있어요.` : "";
         add(clamp((90 - recovery) / 10), "고점 대비",
-          `<b>2년 고점보다 ${zpPct(100 - recovery, 0)} 아래입니다.</b>${monthText} 회복하는 중인지 더 빠질지는 <b>최근 거래가 몇 층이었는지</b>로 갈립니다.`);
+          `<b>2년 고점보다 ${zpPct(100 - recovery, 0)} 아래입니다.</b>${monthText}`);
       }
 
       // ④ 마지막 한 건이 흐름에서 튀는 경우
@@ -26314,9 +26322,8 @@
 
       // ⑥ 같은 구 대표 단지들과의 격차
       if (Number.isFinite(district) && Math.abs(district) >= 9) {
-        add(clamp((Math.abs(district) - 9) / 12), "지역 격차", district < 0
-          ? `<b>${region} 대표 단지들이 오르는 동안 ${zpPct(district)}p 덜 올랐습니다.</b> 뒤늦게 따라갈지, 시장이 이 단지를 덜 쳐주는 건지가 갈림길이에요.`
-          : `<b>${region} 대표 단지들보다 ${zpPct(district)}p 더 올랐습니다.</b> 앞서 달린 만큼 <b>먼저 쉴 수도 있습니다.</b>`);
+        add(clamp((Math.abs(district) - 9) / 12), "지역 격차",
+          `최근 6개월 가격 변동률은 ${region} 대표 단지보다 <b>${zpPct(district)}p ${district < 0 ? "낮았어요" : "높았어요"}.</b>`);
       }
 
       // ⑦ 원래 잘 안 움직이는 단지인지
@@ -26328,7 +26335,7 @@
       // ⑧ 연식 — 재건축 여부가 값을 가르는 구간
       if (Number.isFinite(age) && age >= 35) {
         add(clamp((age - 35) / 13), "연식",
-          `${Number.isFinite(year) && year > 0 ? `<b>${Math.round(year)}년에 지었습니다. 올해로 ${Math.round(age)}년째예요.</b>` : `<b>${Math.round(age)}년차입니다.</b>`} 이 나이 아파트는 <b>재건축 얘기가 나오느냐 아니냐로 값이 갈립니다.</b> 다른 걸 보기 전에 그것부터 확인하세요.`);
+          `${Number.isFinite(year) && year > 0 ? `<b>${Math.round(year)}년에 지었습니다. 올해로 ${Math.round(age)}년째예요.</b>` : `<b>${Math.round(age)}년차입니다.</b>`}`);
       }
 
       // ⑨ 규모
@@ -27120,7 +27127,7 @@
       const atPeak = Boolean(signals.isAtPeak) || (Number.isFinite(recovery) && recovery >= 99);
       if (Number.isFinite(recent3)) {
         const tail = Number.isFinite(district) && district <= -0.5
-          ? ` 같은 구 대표 단지들보다는 <b>${zpPct(district)}p 덜 올랐습니다.</b> 뒤늦게 따라 오를 수도, 시장이 이 단지를 덜 쳐주는 것일 수도 있어 <b>대장 단지 최근 거래를 같이 보셔야</b> 판단이 섭니다.`
+          ? ` 최근 6개월 가격 변동률은 같은 구 대표 단지보다 <b>${zpPct(district)}p 낮았어요.</b>`
           : "";
         if (recent3 > 0.05) {
           if (atPeak) {
@@ -27135,7 +27142,7 @@
           }
         } else if (recent3 < -0.05) {
           items.push({ title:"서두를 이유가 없습니다",
-            body:`최근 3개월 <b>${zpPct(recent3)}</b> 내렸습니다.${Number.isFinite(belowPeak) ? ` 지금 값은 <b>2년 고점보다 ${zpPct(belowPeak, 0)} 아래</b>예요.` : ""} 싸게 사는 기회인지 하락이 진행 중인지는 <b>가장 최근 거래가 언제였는지</b>로 갈립니다. 그것부터 확인하세요.${tail}` });
+            body:`최근 3개월 <b>${zpPct(recent3)}</b> 내렸습니다.${Number.isFinite(belowPeak) ? ` 지금 값은 <b>2년 고점보다 ${zpPct(belowPeak, 0)} 아래</b>예요.` : ""} 최근 거래의 날짜와 층을 함께 확인하세요.${tail}` });
         } else {
           items.push({ title:"서두를 근거는 데이터에 없습니다",
             body:`최근 3개월 지속성이 <b>0.0%</b>입니다. 오르지도 내리지도 않는 구간이에요.${Number.isFinite(belowPeak) ? ` 지금 값은 <b>2년 고점보다 ${zpPct(belowPeak, 0)} 아래</b>지만, 고점과의 차이만으로 싼 가격인지는 알 수 없어요.` : ""} 급하게 결정할 이유도 이 데이터에서는 찾지 못했습니다.${tail}` });
@@ -27632,13 +27639,28 @@
       const reconnecting = bandEvidence ? bandEvidence.loading
         : valuation.status === "loading" || valuation.status === "ready" && !zippickValuationMatchesTrade(item);
       const absentTrade = item?.latestTradeStatus === "no_selected_area_trade";
-      const absentReason = `선택한 ${item?.displayAreaLabel || zippickTradeAreaScope(item)?.label || "평형"}의 최근 실거래가 없어요.`;
+      const trendChartHtml = candidateTrendPanelHtml(item, null, { compact:true, hideBasis:true });
+      const trendStatus = item.reportTrend?.status;
+      const trendNote = trendStatus === "error"
+        ? '거래 내역을 불러오지 못했어요. <button type="button" class="candidate-analysis-action" data-candidate-report-retry>다시 불러오기</button>'
+        : trendStatus === "missing" ? "아직 수집하지 못한 달이 있어 가격 흐름을 확인할 수 없어요."
+        : trendStatus === "partial" ? "자료가 있는 달의 거래만 표시했어요."
+        : trendStatus === "empty" || (!trendStatus && absentTrade) ? "최근 2년간 이 평형의 실거래가 없어요."
+        : "단지와 평형에 맞는 거래 내역을 연결하지 못했어요.";
+      const trendSection = `<section class="zpr-buy-band-flow budget-sparkline" data-sparkline aria-label="최근 2년 가격 흐름">
+        <strong class="zpr-buy-band-flow-title">최근 2년 가격 흐름</strong>
+        ${trendChartHtml}
+        ${!trendChartHtml || trendStatus === "partial" ? `<p class="zpr-buy-band-meta">${trendNote}</p>` : ""}
+      </section>`;
+      const priceReason = reconnecting ? "선택한 평형의 최근 거래와 비교 가격대를 다시 연결하고 있어요."
+        : absentTrade ? "" : valuation.reason || "비슷한 조건의 거래가 부족해 가격을 판단하기 어려워요.";
       if (bandEvidence?.ready === false || valuation.status !== "ready" || !basis?.low || !basis?.high) return `<div class="zpr-buy-band">
         ${bandHeading}
         <div class="zpr-buy-band-head"><div><h4>${esc(bandEvidence?.message || (reconnecting ? '선택한 평형의 가격대를 확인하고 있어요' : valuation.status === 'error' ? '최근 거래 가격은 판단할 수 없어요. 자료를 불러오지 못했어요' : '최근 거래 가격은 판단할 수 없어요. 비교할 거래가 부족해요'))}</h4></div><span class="zpr-buy-band-quality">${reconnecting ? '<span class="loading-spinner loading-spinner--small" aria-hidden="true"></span> 확인 중' : '판단 보류'}</span></div>
-        <p>${esc(reconnecting ? "선택한 평형의 최근 거래와 비교 가격대를 다시 연결하고 있어요." : absentTrade ? absentReason : valuation.reason || "비슷한 조건의 거래가 부족해 가격을 판단하기 어려워요.")}</p>
-        <p>가격 자료가 부족해도 단지 조건과 거래 흐름은 아래에서 따로 볼 수 있어요.</p>
-        <p class="zpr-buy-band-meta">가장 최근 실거래 · ${latestDetail}</p>
+        ${priceReason ? `<p>${esc(priceReason)}</p>` : ""}
+        ${trendChartHtml ? "<p>가격 자료가 부족해도 단지 조건과 거래 흐름은 아래에서 따로 볼 수 있어요.</p>" : ""}
+        ${latestPrice > 0 ? `<p class="zpr-buy-band-meta">가장 최근 실거래 · ${latestDetail}</p>` : ""}
+        ${trendSection}
       </div>`;
       const showLatest = Number.isFinite(latestPrice) && latestPrice > 0
         && zippickBuyBandTradeMatchesArea(item);
@@ -27689,7 +27711,6 @@
           ? `가격대 중심을 ${Math.abs(adjustment).toFixed(1)}% ${adjustment > 0 ? "올렸어요" : "내렸어요"}`
           : "가격대 중심 변화는 0.1% 미만이에요"}</mark>. (한국부동산원 · ${esc(indexAdjustment.asOf || indexDateText)} 기준)${indexAdjustment.limited ? " 보정 한도를 적용했어요." : ""}</p>`
         : `<p class="zpr-buy-band-meta">${esc(valuation.indexAdjustment?.reason || "지역 주간 지수가 없어 거래별 시세 변화를 반영하지 못했어요.")}${indexChanged ? ` 거래 공백 기간의 주변 흐름만 ${Math.abs(adjustment).toFixed(1)}% ${adjustment > 0 ? "올려" : "내려"} 반영했어요.` : ""}</p>`;
-      const trendChartHtml = candidateTrendPanelHtml(item, null, { compact:true, hideBasis:true });
       return `<div class="zpr-buy-band">
         ${bandHeading}
         <div class="zpr-buy-band-head"><div>
@@ -27699,7 +27720,7 @@
         ${leadHtml}
         ${indexHtml}
         <div class="zpr-buy-band-result">${zippickBuyBandResultHtml(basis.low, basis.high, latestPrice, showLatest, peak, latestTrade.date, latestTrade.floor, valuation.floorComparison || {status:"unknown"}, hiddenReason, referenceOnly, historicalOnly, prior)}</div>
-        ${trendChartHtml ? `<section class="zpr-buy-band-flow budget-sparkline" data-sparkline aria-label="최근 2년 가격 흐름"><strong class="zpr-buy-band-flow-title">최근 2년 가격 흐름</strong>${trendChartHtml}</section>` : ""}
+        ${trendSection}
         ${showLatest ? "" : `<p class="zpr-buy-band-limit">${esc(hiddenReason)}</p>`}
       </div>`;
     }
@@ -28043,8 +28064,8 @@
         if (zippickReportAreaKey(item) === areaKey) onUpdate();
         return;
       }
-      // 생활권 조회가 실패한 카드는 실거래 원본이 같아도 다시 받아야 한다.
-      if (item.futureTransformation?.status === "error") {
+      // 생활권이나 차트 조회가 실패하면 실거래 원본이 같아도 다시 받는다.
+      if (item.futureTransformation?.status === "error" || item.reportTrend?.status === "error") {
         item.reportPeerResolvedKey = "";
         item.reportPeerAreaKey = "";
       }
@@ -28054,7 +28075,10 @@
         try {
           const current = await fetchAptReport(item.name, item.region || "", item);
           const fresh = current?.report?.priceDataCollection?.sourceRevision;
-          if (fresh && fresh === item.priceDataCollection?.sourceRevision && zippickReportAreaKey(item) === areaKey) return;
+          if (fresh && fresh === item.priceDataCollection?.sourceRevision && zippickReportAreaKey(item) === areaKey) {
+            if (current.report.reportTrend) item.reportTrend = current.report.reportTrend;
+            return;
+          }
         } catch (error) {
           if (zippickReportAreaKey(item) !== areaKey) return;
           item.reportPeerState = "error";
@@ -28127,6 +28151,7 @@
           item.peers = Array.isArray(data?.report?.peers) ? data.report.peers : [];
           item.priceComparison = report.priceComparison || {status:"unavailable"};
           item.latestTradeStatus = report.latestTradeStatus;
+          item.reportTrend = report.reportTrend || null;
           item.reportAreaOptions = report.reportAreaOptions || [];
           if (report.priceDataCollection) {
             item.priceDataCollection = report.priceDataCollection;
@@ -30039,7 +30064,7 @@
     function comparisonRecommendationDifferences(recommendation) {
       if (!recommendation.row || !recommendation.runnerUp) return [];
       const weights = comparisonPreferenceWeights();
-      const labels = { total:"종합점수", flow:"최근 시장 신호", price:"가격 점수", transport:"교통 점수", education:"교육환경 점수", growth:"상승 여지 점수" };
+      const labels = { total:"종합점수", flow:"최근 시장 신호", price:"가격 점수", transport:"교통 점수", education:"교육환경 점수", growth:"고점·급등 반영 점수" };
       const factors = [{key:"total",weight:weights.total}, {key:"flow",weight:weights.flow}, {key:comparisonPreference.priority,weight:weights.priority}];
       return factors.map(item => {
         const value = comparisonMetricScore(recommendation.row, item.key);
@@ -30167,7 +30192,7 @@
           { value:"price", label:"가격", desc:"검토 기준선 안에서 더 낮은 가격인 곳" },
           { value:"transport", label:"교통", desc:"가까운 역 접근성이 중요해요" },
           { value:"education", label:"학군", desc:"학교와 교육환경이 중요해요" },
-          { value:"growth", label:"상승 여지", desc:"거래는 붙지만 너무 오른 곳은 피하고 싶어요" },
+          { value:"growth", label:"고점·급등 반영", desc:"최근 급등했거나 2년 고점에 가까우면 감점해요" },
         ],
       },
     ];
@@ -30310,7 +30335,7 @@
       const merged = new Map();
       inputs.forEach(item => {
         const key = item.key;
-        const label = key === "flow" ? "최근 시장 흐름" : key === "growth" ? "가격 타이밍" : item.label;
+        const label = key === "flow" ? "최근 시장 흐름" : key === "growth" ? "고점·급등 반영" : item.label;
         const current = merged.get(key) || { key, label, weight:0 };
         current.weight += item.weight / totalWeight;
         merged.set(key, current);
@@ -30329,7 +30354,7 @@
         return `선택하신 기준에서도 <strong>최근 상승률만 따라가지는 않아요.</strong> 가격과 거래가 함께 움직이는지 보고, 이미 고점에 너무 가까운 후보는 추격매수 위험만큼 감점했어요.${closeNote}`;
       }
       if (dominantKey === "growth") {
-        return `선택하신 기준에서는 <strong>잘 오르는 집보다 아직 무리하지 않고 살 자리가 남은 집</strong>을 먼저 봤어요. 거래가 붙는지는 확인하되, 단기 급등과 고점 근접은 감점했어요.${closeNote}`;
+        return `최근 시장 신호 점수에서 <strong>최근 3개월 동안 가격이 급등했거나 2년 고점에 가까운 단지</strong>는 감점했어요.${closeNote}`;
       }
       if (dominantKey === "price") {
         return `선택하신 기준에서는 단기 상승보다 <strong>내 예산으로 무리 없이 살 수 있는 가격인지</strong>를 먼저 봤어요.${closeNote}`;
@@ -33441,8 +33466,8 @@
       aptReportCache.set(cacheKey, pending);
       try {
         const data = await pending;
-        // A price revision cannot tell us whether a failed living-area lookup recovered.
-        if (data?.report?.futureTransformation?.status === "error") aptReportCache.delete(cacheKey);
+        // Failed lookups can recover without a price revision.
+        if (data?.report?.futureTransformation?.status === "error" || data?.report?.reportTrend?.status === "error") aptReportCache.delete(cacheKey);
         else aptReportCache.set(cacheKey, data);
         return data;
       } catch (error) {

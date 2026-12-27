@@ -45,7 +45,7 @@ for (const [score,displayed] of [
  const card=zippickOverallRatingHtml(verdict,verdict.label,true);
  assert.ok(html.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),html);
  assert.ok(card.includes(`class="zpr-verdict-tag-grade">${displayed}</span>`),card);
- assert.ok(card.includes(`class="zpr-verdict-tag-score">${score}점</span>`),card);
+ assert.doesNotMatch(card,/zpr-verdict-tag-score|\d+점/);
  assert.equal(verdict.purchaseAssessment.grade,grade);
  assert.equal(verdict.purchaseAssessment.score,score);
  if (score===null) assert.doesNotMatch(html,/zpr-verdict-tag-score/);
@@ -204,4 +204,27 @@ assert.match(output,/역 접근성은 아쉬워요.*학교 접근성은 좋아�
 assert.doesNotMatch(output,/역과 학교가 가까워|역이 가까워/);
 item.details[0].status='missing';
 assert.doesNotMatch(zippickDemandScoreReason(item),/1450m|역 접근성은 아쉬워요/);
+''')
+
+
+def test_price_gaps_and_market_extremes_describe_observed_prices_only():
+    run(['zpNum','zpPct','zippickPivotCandidates','zippickActionItems','candidateLegacySignalReportHtml'], r'''
+const esc=String, zippickValidatedNewsBundle=()=>({news:[]}), zippickPriceCheckBasis=()=>null;
+const candidateSignalNumber=(item,key)=>item.signals[key],marketTrend=()=>null,candidatePeerPrice=()=>null;
+const signalPriceLevelText=()=>'',signalTierTone=()=>'',signalTierBadge=()=>'',signalConfidenceChipHtml=()=>'';
+const signalPatternChipHtml=()=>'',zippickMarketVerdict=()=>({heading:''}),candidateSignalScoreBreakdownHtml=()=>'',candidateSignalPeersHtml=()=>'';
+for (const gap of [-12,12]) {
+  const item={region:'강서구',signals:{districtRelativePct:gap,recent3Pct:-1}};
+  const detail=zippickPivotCandidates(item).find(row=>row.key==='지역 격차').body;
+  assert.ok(detail.includes('최근 6개월 가격 변동률은 강서구 대표 단지보다'));
+  assert.ok(detail.includes(gap<0?'12%p 낮았어요':'12%p 높았어요'));
+  const guide=zippickActionItems(item)[0].body;
+  if(gap<0) assert.match(guide,/최근 6개월 가격 변동률은 같은 구 대표 단지보다 .*12%p 낮았어요/);
+  assert.doesNotMatch(detail+guide,/따라 오를|따라갈지|먼저 쉴|덜 쳐주는|덜 올랐/);
+}
+for(const [flag,level] of [['isAtPeak','고점'],['isAtTrough','저점']]){
+  const text=candidateLegacySignalReportHtml({signals:{[flag]:true,score:65,recent3Pct:0}});
+  assert.ok(text.includes('지난 2년의 '+level+'에 가까워요'));
+  assert.doesNotMatch(text,/더 오를|바닥을 다지는|오르기 시작할/);
+}
 ''')

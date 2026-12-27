@@ -265,6 +265,9 @@ def test_living_area_headline_explains_apartment_impact_from_project_facts(stage
     }]
     described = context.describe(report, {**IDENTITY, 'name': '가상단지'})
     assert_apartment_focused_judgment(described, '가상단지', '가상구역')
+    assert described['insights'][0]['title'] == '주변 정비사업 계획이 확인됐어요.'
+    assert '가상구역' in described['insights'][0]['fact']
+    assert '가격 기대' not in ' '.join(described['findings'])
 
 
 def test_living_area_headline_uses_nearest_located_project():

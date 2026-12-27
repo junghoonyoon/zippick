@@ -133,6 +133,7 @@ def _warm(key, version, build, leader, extras):
         return False  # Stop this batch if any calculation input changed.
     if (not report.get("tradeAreaScope")
             or (report.get("futureTransformation") or {}).get("status") == "error"
+            or (report.get("reportTrend") or {}).get("status") == "error"
             or (report.get("signals") or {}).get("status") == "error"):
         return
     try:

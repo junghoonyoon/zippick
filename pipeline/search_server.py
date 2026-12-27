@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import logging
 import math
 import mimetypes
 import os
@@ -1309,6 +1310,33 @@ def _renewal_only_report(entity, collection=None):
     return {"report": row}
 
 
+def _report_price_trend(row, entity):
+    """Read the selected unit's chart independently of price-band eligibility."""
+    area = (row.get("tradeAreaScope") or {}).get("label")
+    if not entity or entity.get("aggregate") or not area:
+        return {"status": "unresolved"}
+    # The report handler already checks source coverage. Reuse the same matched
+    # sales as the card, including the current month and individual deal dates.
+    months = {}
+    try:
+        trades = molit_transactions.transactions_for_apartment_cached(
+            row["name"], region=entity.get("district") or row["region"], area_label=area,
+            lookback_months=24, entity=entity, monthly_cache=months,
+        )
+        points = [{"dealDate": trade["dealDate"], "originalPriceEok": trade["dealAmountEok"],
+                   "exclusiveArea": trade["exclusiveArea"]}
+                  for trade in trades if trade.get("dealDate") and float(trade.get("dealAmountEok") or 0) > 0]
+    except Exception:
+        logging.exception("Report chart unavailable for %s", row.get("apartmentId"))
+        return {"status": "error"}
+    if not months:
+        return {"status": "unresolved"}
+    missing = any(value is None for value in months.values())
+    if not points:
+        return {"status": "missing" if missing else "empty"}
+    return {"status": "partial" if missing else "ready", "adjustedTransactions": points}
+
+
 def _apartment_report(name, region, target_households=0, target_price_eok=0, area_label="", legal_dong="", jibun="", entity_override=None):
     """예산 흐름 없이 단지 하나의 상승 흐름 리포트를 만든다.
 
@@ -1543,6 +1571,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     except Exception:
         row["liquidityHistory"] = {"version": liquidity_history.VERSION, "status": "unavailable",
                                    "reason": "과거 실거래 원본을 불러오지 못했어요.", "months": []}
+    row["reportTrend"] = _report_price_trend(row, entity)
     return {"report": row, "signalNote": momentum_signals.SIGNAL_NOTE}
 
 

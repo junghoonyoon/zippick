@@ -1316,7 +1316,8 @@ const heading=()=>{
   assert.ok(result.insightHeadline.split(/(?<=\.)\s+/).length<=2);
   return result.insightHeadline;
 };
-assert.match(heading(),/추가 상승.*예비평가상.*덜 올랐어요/);
+assert.match(heading(),/예비평가상 재건축 여력은 작아요.*덜 올랐어요/);
+assert.doesNotMatch(heading(),/추가 상승|가격 상승을 기대/);
 item.signals.comparisonBasis.areaLabel='전용 59㎡';
 assert.doesNotMatch(heading(),/덜 올랐어요|추가 상승/);
 item.signals.comparisonBasis.areaLabel=item.areaLabel;
@@ -1328,6 +1329,24 @@ assert.deepEqual(zippickOlderHomeHeadline(item,inputs,'리모델링 사업계획
   ['리모델링 사업계획이 승인됐어요','최근 거래가 적어 가격 흐름을 판단하기 어려워요']);
 item.signals.status='ok';
 regulatory.statutoryAssessment={status:'ready',stars:1};
+const originalSignals={...item.signals};
+Object.assign(item.signals,{momentumPct:5,districtRelativePct:-2});
+assert.deepEqual(zippickOlderHomeHeadline(item,inputs,'','좋음'),
+  ['살기 좋은 단지지만 재건축 여력은 작아요','최근 반년 가격은 같은 구 대표 단지보다 덜 올랐어요']);
+assert.match(heading(),/재건축 여력은 작아요[.] 최근 반년 가격은 같은 구 대표 단지보다 덜 올랐어요[.]/);
+for(const momentumPct of [-3,0]){
+  item.signals.momentumPct=momentumPct;
+  const title=zippickOlderHomeHeadline(item,inputs,'','보통').join(' ');
+  assert.match(title,/입지는 좋지만 재건축 여력은 작아요 최근 반년 가격 변동률은 같은 구 대표 단지보다 낮았어요/);
+  assert.doesNotMatch(title,/올랐어요|추가 상승/);
+}
+item.signals=originalSignals;
+for(const [stars,expected] of [[3,'보통이에요'],[4,'커요']]){
+  regulatory.statutoryAssessment.stars=stars;
+  const title=zippickOlderHomeHeadline(item,{...inputs,price:'high'},'','좋음');
+  assert.deepEqual(title,['비슷한 단지와 비교해 가격 부담이 커요','재건축 여력은 '+expected]);
+}
+regulatory.statutoryAssessment.stars=1;
 regulatory.remodelingAssessment.stars=4;
 item.signals.districtRelativePct=-.5;
 assert.match(heading(),/실거주로 검토할 만해요.*리모델링 여력은 커요/);
@@ -1594,7 +1613,7 @@ assert.match(zippickOverallRatingHtml(weighted(),weighted().label),/평가 보�
       'zippickRenewalDirectionHeadline','zippickDevelopmentCompletedOfficialZone'])
 
 
-def test_card_shares_the_report_grade_and_score():
+def test_card_shares_the_report_grade_without_displaying_the_score():
     run(r"""
 const esc=String, spinnerHtml=()=>'<i>loading</i>', candidateShouldWaitForScores=()=>false;
 const zippickSectionRatingData=()=>({ratio:.8});
@@ -1613,7 +1632,8 @@ for(const [score,cash,expected] of [[81,8,'매우 좋음'],[80,8,'매우 좋음'
   const report=zippickOverallRatingHtml(result,result.label);
   const reportTag=report.split('<h3')[0];
   const scoreMarkup=/<span class="zpr-verdict-tag-score">\d+점<\/span>/;
-  assert.equal(text(card),text(reportTag.split('<span class="zp-current-price"')[0]));
+  assert.equal(text(card),text(reportTag.split('<span class="zp-current-price"')[0].replace(scoreMarkup,'')));
+  assert.doesNotMatch(card,/zpr-verdict-tag-score|\d+점/);
   assert.doesNotMatch(card,/현재 가격|가격 자료 적음/);
   assert.match(reportTag,/현재 가격/);
   if(Number.isFinite(result.purchaseAssessment?.score)){
@@ -1630,7 +1650,7 @@ for(const [flag,hold] of [['가격 차이',false],['특이 거래',false],['우�
   item.valuation={tradeReview:{flag,hold,gap:25}};
   assert.ok(zippickPurchaseDataNote(item).short.includes(flag));
   const card=candidateTopScoreBadgesHtml(item);
-  assert.match(card,/좋음[\s\S]*79점/);
+  assert.equal(text(card),'매수 여건 좋음');
   assert.doesNotMatch(card,/purchase-data-note/);
 }
 item.areaLabel='84.93';
@@ -1664,7 +1684,8 @@ assert.doesNotMatch(v.insightHeadline,/최근 거래 여건은 좋아요/);
 const report=zippickOverallRatingHtml(v,v.label);
 assert.match(report,/매우 좋음[\s\S]*81점/);
 const card=candidateTopScoreBadgesHtml(item);
-assert.match(card,/매우 좋음[\s\S]*81점/);
+assert.match(card,/매우 좋음/);
+assert.doesNotMatch(card,/zpr-verdict-tag-score|\d+점/);
 assert.doesNotMatch(card,/현재 가격|거래 자료 적음|가격 자료 적음/);
 item.signals={status:'ready',score:73,sampleConfidence:'low'};
 assert.doesNotMatch(candidateTopScoreBadgesHtml(item),/거래 자료 적음/);

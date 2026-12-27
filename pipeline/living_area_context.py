@@ -322,12 +322,12 @@ def describe(result, identity):
         fact = p.get('factSummary') or f'{p.get("stageLabel") or "진행 단계 미확인"} 단계예요.'
         if p.get('plannedHouseholds') and not p.get('factSummary'):
             fact += f' {p["plannedHouseholds"]:,}세대가 계획돼 있어요.'
-        insights.append({'kind':'housing','title':'주거환경 개선은 가격 기대 요인이에요.', 'fact':p['name']+' · '+fact,
+        insights.append({'kind':'housing','title':'주변 정비사업 계획이 확인됐어요.', 'fact':p['name']+' · '+fact,
                          'impact': (p.get('positiveFactors') or ['새 주거지와 생활시설이 생길 가능성이 있어요.'])[0],
                          'caution':'보행 연결과 완공 시점이 확인돼야 이 단지에서 체감할 변화를 판단할 수 있어요.', 'projectId':p['id']})
     if rail:
         p=rail[0]
-        insights.append({'kind':'transport','title':'예정 철도의 기대를 역세권 가격으로 계산하긴 일러요.',
+        insights.append({'kind':'transport','title':'주변 철도 계획이 확인됐어요.',
                          'fact':p.get('factSummary') or p['stageLabel'],
                          'impact':'새 철도는 지역의 이동 선택지를 늘릴 수 있어요.',
                          'caution':p.get('planningNote') or '표시한 거리는 계획 참고 위치까지의 직선거리예요. 새 역 출입구와 실제 도보시간은 미확정이에요.', 'projectId':p['id']})
@@ -359,7 +359,7 @@ def describe(result, identity):
     subject = identity.get('name') or '이 단지'
     housing_headline, housing_intro = housing_judgment(identity, lead) if housing else (None, None)
     result['judgment']={'headline': housing_headline if housing else f'{subject}{_topic(subject)} 새 철도 계획만으로 교통 개선을 판단하기 어려워요.',
-                        'shortTerm': ('공사 일정과 신축 공급 계획을 지켜보세요. 현재 확인한 사업만으로 매수 가격을 높게 잡을 근거는 부족해요.'),
+                        'shortTerm': ('확인된 사업 자료만으로는 이 단지의 가격 변화를 알 수 없어요.'),
                         'longTerm': (housing_intro if housing else '계획이 실현된 뒤 이용할 역과 이동시간이 달라지는지 확인해야 해요.')}
     result['headline'] = result['judgment']['headline']
     result['intro'] = result['judgment']['longTerm']
@@ -374,7 +374,7 @@ def describe(result, identity):
         result['headline']=f'{subject}{_topic(subject)} 입주 예정인 새 아파트와 가격을 비교하세요.'
         result['intro']=supply[0].get('factSummary') or '주변 새 아파트의 입주 계획을 확인했어요.'
         result['judgment'].update(headline=result['headline'],longTerm=result['intro'])
-        result['insights'].insert(0,{'kind':'competition','title':'주변 입주 물량은 가격 경쟁에 영향을 줄 수 있어요.',
+        result['insights'].insert(0,{'kind':'competition','title':'주변에 새 아파트 입주 계획이 있어요.',
             'fact':supply[0]['name']+' · '+result['intro'],
             'impact':'같은 평형의 가격과 입주 시점을 비교하세요.',
             'caution':'공고 공급분이며 전체 단지 규모나 확정 입주 물량과 다를 수 있어요.'})
@@ -382,7 +382,7 @@ def describe(result, identity):
     return result
 
 
-VERDICT_POLICY_VERSION = 'living-area-verdict-v21'
+VERDICT_POLICY_VERSION = 'living-area-verdict-v22'
 VERDICT_LABELS = {'good':('좋아요', '좋아요.'), 'normal':('보통', '보통이에요.'),
                   'weak':('약해요', '약해요.'), 'pending':('판단 보류', '판단을 보류했어요.')}
 STAGE_MEANING = {'planning':'계획만 나온 초기 단계', 'designated':'구역 지정만 된 초기 단계',
