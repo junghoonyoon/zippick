@@ -136,9 +136,12 @@ class ReportPriceCheckTest(unittest.TestCase):
         rating_start = html.index("    function zippickPriceComparisonStars(shift) {")
         rating_end = html.index("    function zippickOverallRatingHtml", rating_start)
         rating_functions = html[rating_start:rating_end]
+        gap_start = html.index("    function zippickPriceGapWording(")
+        functions += html[gap_start:html.index("    function zippickCommonPurchaseVerdict(", gap_start)]
         average_start = html.index("    function candidateHeadlinePrice(item) {")
         average_end = html.index("    function candidateHeadlinePriceHtml(item) {", average_start)
-        average_functions = html[average_start:average_end]
+        periods = html[html.index("    function marketPeriod("):html.index("    function recentQuarterStats(")]
+        average_functions = periods + html[average_start:average_end]
         section_start = html.index("    function zippickPriceComparisonHtml(item, assessment) {")
         section_end = html.index("    function zippickPersonalFundingHtml(item) {", section_start)
         section_functions = html[section_start:section_end]
@@ -199,7 +202,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (modelBand.includes('<input') || modelBand.includes('입력한 매물')) process.exit(16);
           if (modelBand.includes('집픽이 지키는') || modelBand.includes('왜 이렇게 판단했나요?')) process.exit(18);
           // 판정 근거는 비교 대상·범위·최근 거래 위치를 한 문단으로 말한다.
-          if (!modelBand.includes('최신 거래 · 비교 8건') || !modelBand.includes('같은 단지·비슷한 면적·비슷한 층 거래로 가격대를 계산했어요') || !modelBand.includes('9.4억~10.8억') || !modelBand.includes('12억으로 이 단지의 최근 시세보다 비싸게 거래됐어요')) process.exit(48);
+          if (!modelBand.includes('최신 거래 · 비교 8건') || !modelBand.includes('같은 단지·비슷한 면적 거래로 가격대를 계산했어요') || !modelBand.includes('9.4억~10.8억') || !modelBand.includes('같은 단지의 최근 시세보다 비싸게 거래됐어요')) process.exit(48);
           if (!modelBand.includes('최근 2년 가격 흐름') || !modelBand.includes('data-reused-price-chart')) process.exit(39);
           const holdBand = zippickBuyBandHtml({...item, valuation:{status:'unavailable', reason:'비슷한 면적의 거래가 3건 미만이라 가격 판단을 보류했어요.'}}, {});
           if (!holdBand.includes('단지 조건과 거래 흐름은 아래에서 따로 볼 수 있어요') || holdBand.includes('<input')) process.exit(19);
@@ -234,7 +237,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           const peakBand = zippickBuyBandHtml(item, {peakGuard:{atPeak:true}});
           if (!peakBand.includes('단지 내 같은 평형 실거래가와 비교해 적정한 수준이에요. 다만 요즘 시세가 2년 중 가장 높은 구간이에요')) process.exit(31);
           if (peakBand.includes('<em>') || peakBand.includes('적정가격 안에 있어요')) process.exit(32);
-          if (!peakBand.includes('요즘 시세대로 사도 2년 중 가장 높은 구간의 값에 사는 거예요. 다음 거래를 지켜보세요.')) process.exit(33);
+          if ((peakBand.match(/2년 중 가장 높은 구간/g)||[]).length !== 1 || !peakBand.includes('다음 거래에서도 비슷한 가격이 이어지는지')) process.exit(33);
           const surgeBand = zippickBuyBandHtml(item, {peakGuard:{atPeak:false, surge:true}});
           if (!surgeBand.includes('다만 요즘 시세가 최근 석 달 새 빠르게 올랐어요') || surgeBand.includes('<em>')) process.exit(35);
           item.latestDealPriceEok = 9;
@@ -248,7 +251,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           if (!unmatchedFloorBand.includes('최근 실거래 9억') || !unmatchedFloorBand.includes('같은 단지·비슷한 면적(여러 층)') || unmatchedFloorBand.includes('<em>') || unmatchedFloorBand.includes('층 비교 부족')) process.exit(41);
           if (!unmatchedFloorBand.includes('zpr-buy-band-chart is-reference') || !unmatchedFloorBand.includes('zpr-buy-band-marker')) process.exit(42);
           if (!unmatchedFloorBand.includes('<strong>쌈</strong>') || !unmatchedFloorBand.includes('<strong>적정</strong>') || !unmatchedFloorBand.includes('<strong>비쌈</strong>')) process.exit(45);
-          if (!unmatchedFloorBand.includes('is-cheap is-current') || unmatchedFloorBand.includes('<small>싼지·비싼지 판단 보류</small>') || !unmatchedFloorBand.includes('여러 층 거래 기준이에요. 싸게 거래된 이유가 있는지')) process.exit(46);
+          if (!unmatchedFloorBand.includes('is-cheap is-current') || unmatchedFloorBand.includes('<small>싼지·비싼지 판단 보류</small>') || !unmatchedFloorBand.includes('층별 가격 차이는 보정하지 않았어요') || !unmatchedFloorBand.includes('싸게 거래된 이유가 있는지') || unmatchedFloorBand.includes('여러 층 거래 기준이에요.')) process.exit(46);
           if (!unmatchedFloorBand.includes('가격대 중심을 2.0% 내렸어요') || unmatchedFloorBand.includes('적정가격을')) process.exit(43);
           if (zippickPriceCheckBasis(item).label !== '여러 층 거래 참고 가격') process.exit(44);
           // 비교 단지와 비교하지 못하면 임시 별점을 붙이지 않는다.
@@ -278,12 +281,15 @@ class ReportPriceCheckTest(unittest.TestCase):
               {name:'잠실엘스', legalDong:'잠실동', averagePriceEok:33.5, transactionCount:40, diffPct:17.5, usualRatio:86.1, currentRatio:85.1, shiftPp:-1},
             ]};
           const fair = zippickPriceAssessment(item);
-          if (fair.heading !== '최근 평균 가격은 송파구 비슷한 단지 2곳과의 평소 가격 차이를 감안하면 적정해요') process.exit(57);
+          if (fair.heading !== '최근 평균 가격은 송파구 비슷한 단지와의 평소 가격 차이를 감안하면 적정해요') process.exit(57);
           if (fair.subheading !== '평소에는 비교 단지보다 12% 쌌어요. 지금은 11% 싸요.') process.exit(58);
           if (!zippickSectionRatingHtml(item, '가격 비교').includes('가격 비교 점수 3.0/5')) process.exit(67);
           const fairHtml = zippickPriceEvidenceHtml(item);
           // 해마다 비교 단지보다 얼마나 쌌는지와 지금을 한 차트로 보여준다. %p 표현은 쓰지 않는다.
-          if (!fairHtml.includes('zpr-price-years is-similar') || !fairHtml.includes('↓ 비교 단지보다 쌈') || !fairHtml.includes('실선 비교 단지 평균') || fairHtml.includes('주변 평균') || !fairHtml.includes('22년') || !fairHtml.includes('25년') || !fairHtml.includes('지금') || !fairHtml.includes('is-thin') || !fairHtml.includes('거래가 적은 해') || fairHtml.includes('%p') || fairHtml.includes('가까운 곳에 비교할 단지가 부족해 송파구로 넓혔어요.') || fairHtml.includes('최근 평균 가격 · 다른 단지와 비교') || !fairHtml.includes('계산 근거 보기')) process.exit(59);
+          if (!fairHtml.includes('zpr-price-years is-similar') || !fairHtml.includes('↓ 비교 단지보다 쌈') || fairHtml.includes('주변 평균') || !fairHtml.includes('22년') || !fairHtml.includes('25년') || !fairHtml.includes('지금') || !fairHtml.includes('is-thin') || !fairHtml.includes('거래가 적은 해') || fairHtml.includes('%p') || fairHtml.includes('가까운 곳에 비교할 단지가 부족해 송파구로 넓혔어요.') || fairHtml.includes('최근 평균 가격 · 다른 단지와 비교') || !fairHtml.includes('계산 근거 보기')) process.exit(59);
+          if (!fairHtml.includes('<span>실선 비교 단지 평균</span>') ||
+              !/class="zpr-price-years-usual"[^>]*>\\s*<span class="zpr-price-years-usual-key">\\s*<span>평소 <strong>12% 쌈<\\/strong><\\/span>\\s*<span>→ 지금 <strong>11% 쌈<\\/strong><\\/span>/.test(fairHtml) ||
+              !fairHtml.includes('평소 가격 차이 12% 쌈"')) process.exit(94);
           if (fairHtml.includes('zpr-buy-band-zone')) process.exit(75);
           const groupedVerdict = {peerPriceAssessment:fair, priceSource:'usual_gap', scores:{price:3}};
           const grouped = zippickPriceDetailHtml(item, groupedVerdict);
@@ -310,7 +316,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           item.priceComparison = {...item.priceComparison, shiftPp:4.1, currentGapPct:-6, position:'high', lowData:true,
             peers:item.priceComparison.peers.map(peer => ({...peer, transactionCount:4, lowData:true}))};
           const high = zippickPriceAssessment(item);
-          if (high.heading !== '최근 평균 가격은 송파구 비슷한 단지 2곳과의 평소 가격 차이를 감안하면 비싸요' || high.subheading !== '평소에는 비교 단지보다 12% 쌌어요. 지금은 6% 싸요.') process.exit(74);
+          if (high.heading !== '최근 평균 가격은 송파구 비슷한 단지와의 평소 가격 차이를 감안하면 비싸요' || high.subheading !== '평소에는 비교 단지보다 12% 쌌어요. 지금은 6% 싸요.') process.exit(74);
           if (zippickSectionRatingData(item, '가격 비교').stars !== '2.0') process.exit(72);
           const highHtml = zippickPriceEvidenceHtml(item);
           if (!highHtml.includes('자료 적음') || !highHtml.includes('최근 4건') || !highHtml.includes('zpr-price-years is-high') || !highHtml.includes('6%')) process.exit(70);
@@ -319,27 +325,28 @@ class ReportPriceCheckTest(unittest.TestCase):
           item.priceComparison = {...beforeSimple, method:'simple', shiftPp:null, usualGapPct:null, currentGapPct:null,
             differencePct:-8, position:'low', lowData:true, scope:'district', conditionsRelaxed:true, areaAdjusted:true};
           const simple = zippickPriceAssessment(item);
-          if (simple.heading !== '송파구 비슷한 단지 2곳보다 8% 싸요' || !simple.subheading.includes('동네 차이는 감안하지 못했어요')) process.exit(77);
+          if (simple.heading !== '송파구 비슷한 단지보다 약간 낮아요' || !simple.subheading.includes('동네 차이는 감안하지 못했어요')) process.exit(77);
           if (zippickSectionRatingData(item, '가격 비교') !== null) process.exit(78);
           const simpleHtml = zippickPriceEvidenceHtml(item);
           if (!simpleHtml.includes('8%') || !simpleHtml.includes('zpr-price-years is-low is-peers') || !simpleHtml.includes('파크리오') || !simpleHtml.includes('잠실엘스') || simpleHtml.includes('zpr-price-years-usual') || !simpleHtml.includes('이 단지가 지금') || !simpleHtml.includes('자료 적음')) process.exit(79);
+          if (!simpleHtml.includes('<span>실선 가격이 같은 기준</span>') || simpleHtml.includes('zpr-price-years-usual-key')) process.exit(95);
           if (simpleHtml.includes('송파구로 넓혔어요') || simpleHtml.includes('세대수나 연식 차이가 큰 단지도 포함했어요') || simpleHtml.includes('같은 면적 가격으로 환산했어요')) process.exit(80);
           if (simpleHtml.includes('평소 가격 차이로 감안했어요') || simpleHtml.includes('NaN')) process.exit(81);
           // 세대수·연식 조건까지 넓히면 '비슷한'이라고 하지 않고 구 이름과 단지 수를 쓴다.
           const widenedPeers = beforeSimple.peers.map(peer => ({...peer, tier:2}));
           item.priceComparison = {...beforeSimple, peers:widenedPeers};
-          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 단지 2곳과의 평소 가격 차이를 감안하면 비싸요') process.exit(84);
+          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 단지와의 평소 가격 차이를 감안하면 비싸요') process.exit(84);
           item.priceComparison = {...beforeSimple, peers:widenedPeers, position:'similar'};
-          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 단지 2곳과의 평소 가격 차이를 감안하면 적정해요') process.exit(85);
+          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 단지와의 평소 가격 차이를 감안하면 적정해요') process.exit(85);
           item.priceComparison = {...beforeSimple, peers:widenedPeers, method:'simple', position:'similar', differencePct:1};
-          if (zippickPriceAssessment(item).heading !== '송파구 단지 2곳과 가격이 비슷해요') process.exit(86);
+          if (zippickPriceAssessment(item).heading !== '송파구 단지와 가격이 비슷해요') process.exit(86);
           item.priceComparison = {...beforeSimple, peers:widenedPeers, method:'simple', position:'high', differencePct:8};
-          if (zippickPriceAssessment(item).heading !== '송파구 단지 2곳보다 8% 비싸요') process.exit(87);
+          if (zippickPriceAssessment(item).heading !== '송파구 단지보다 약간 높아요') process.exit(87);
           item.priceComparison = {...beforeSimple, usualGapPct:-12, currentGapPct:-16, position:'low'};
-          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 비슷한 단지 2곳과의 평소 가격 차이를 감안하면 저렴해요') process.exit(88);
+          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 비슷한 단지와의 평소 가격 차이를 감안하면 저렴해요') process.exit(88);
           // 대표값과 판정의 방향이 다르면 틀린 숫자를 쓰지 않는다.
           item.priceComparison = {...beforeSimple, usualGapPct:-12, currentGapPct:-6, position:'low'};
-          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 비슷한 단지 2곳과의 평소 가격 차이를 감안하면 저렴해요') process.exit(89);
+          if (zippickPriceAssessment(item).heading !== '최근 평균 가격은 송파구 비슷한 단지와의 평소 가격 차이를 감안하면 저렴해요') process.exit(89);
           item.priceComparison = beforeSimple;
           item.priceComparison = {...item.priceComparison, periodMonths:12, periodWidened:true};
           const widenedHtml = zippickPriceEvidenceHtml(item);
@@ -350,6 +357,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           item.priceComparison = {...item.priceComparison, peers:item.priceComparison.peers.slice(0, 1)};
           // 비교 단지 1곳이어도 평소 차이를 계산했으면 판정을 보여준다.
           if (zippickSectionRatingData(item, '가격 비교') === null) process.exit(73);
+          if (!zippickPriceEvidenceHtml(item).includes('<span>실선 비교 단지 가격</span>')) process.exit(96);
           delete item.priceComparison;
           if (zippickPriceAssessment(item).heading !== '비교할 단지 자료가 부족해 판단할 수 없어요') process.exit(48);
           item.latestDealPriceEok = 12;
@@ -358,7 +366,7 @@ class ReportPriceCheckTest(unittest.TestCase):
           const expensivePeakBand = zippickBuyBandHtml(item, {peakGuard:{atPeak:true}});
           if (!expensivePeakBand.includes('비싸게 거래됐어요') || expensivePeakBand.includes('<em>')) process.exit(37);
           const tradeAtPeak = zippickBuyBandResultHtml(9.4, 10.8, 10, true, 'peak');
-          if (!tradeAtPeak.includes('요즘 시세대로 사도 2년 중 가장 높은 구간의 값에 사는 거예요.')) process.exit(38);
+          if (!tradeAtPeak.includes('다음 거래에서도 비슷한 가격이 이어지는지')) process.exit(38);
           delete item.valuation;
           item.statsThrough = '2020-01-01';
           if (zippickPriceCheckBasis(item).price !== 12) process.exit(2);

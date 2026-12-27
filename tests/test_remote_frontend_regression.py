@@ -15,9 +15,9 @@ class FrontendRemoteRegressionTest(unittest.TestCase):
         self.assertIn('params.set("apartment_id", context.apartmentId)', fetch)
         self.assertIn('params.set("kapt_code", context.kaptCode)', fetch)
         self.assertIn('params.set("complex_no", context.complexNo)', fetch)
-        self.assertIn("void refreshLocationScoreSheet(report, null, {force:true, onRefresh:rerender});", html)
+        self.assertIn("void refreshCollectedPriceScore(report, rerender);", html)
         self.assertIn("stillSelected() && currentAptReportItem === report", html)
-        self.assertIn("rowsToRefresh.forEach(row => Object.assign(row, payload.candidate))", html)
+        self.assertIn("candidateIdentityKey(row) === previousRowKeys[index] && sameCandidateScoreIdentity(row, item)", html)
         self.assertIn("repaintCandidateScoreBadges(item, originalKey, previousRowKeys)", html)
         payload_start = html.index("    function locationScoreRefreshPayload(item) {")
         payload_end = html.index("    async function refreshLocationScoreSheet", payload_start)
@@ -50,6 +50,7 @@ class FrontendRemoteRegressionTest(unittest.TestCase):
           const rowsToRefresh = candidateRowsForLookup().filter(row => sameCandidateScoreIdentity(row,candidate));
           rowsToRefresh.forEach(row => Object.assign(row,{{locationScore:candidate.locationScore}}));
           const candidateTopScoreBadgesHtml = row => `score:${{row.locationScore.score}}`;
+          const purchaseSummaryItems = new WeakMap();
           const searchBadges = [{{innerHTML:''}},{{innerHTML:'score:62'}}];
           const aptSearchResults = {{querySelector:selector => ({{querySelector:() => searchBadges[Number(selector.match(/\\d+/)[0])]}})}};
           const budgetBadges = [{{innerHTML:''}},{{innerHTML:'score:62'}}];

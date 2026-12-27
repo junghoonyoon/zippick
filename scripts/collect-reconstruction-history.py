@@ -67,7 +67,11 @@ def parse_history(source, day):
         entries = re.search(r'<ul[^>]*class="check-list01"[^>]*>(.*?)</ul>', section, re.S)
         if heading and entries:
             sections[heading[1].strip()] = entries[1]
-    if not set(STAGES) <= sections.keys():
+    # Official pages omit sections that have no history yet. Treat those as
+    # empty; reject only a page where the parser recognized no stage section.
+    normalized_sections = {re.sub(r'\s+', '', key): value for key, value in sections.items()}
+    sections = {stage: normalized_sections.get(re.sub(r'\s+', '', stage), '') for stage in STAGES}
+    if not any(sections.values()):
         raise ValueError('unrecognized_official_history')
     milestones = []
     for stage, completion in STAGES.items():

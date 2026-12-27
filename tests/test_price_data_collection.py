@@ -24,6 +24,8 @@ def source(tmp_path, monkeypatch):
     monkeypatch.setattr(molit, '_deal_months', lambda months=6: ['202610', '202609', '202408', '202407', '202308', '202307'])
     monkeypatch.setattr(molit, '_transaction_kinds_for_apartment', lambda *a: ('apartment',))
     monkeypatch.setattr(molit, 'configured', lambda *a: True)
+    # Invalid-response tests must not leave the circuit open for a later test.
+    monkeypatch.setattr(molit, '_CIRCUIT_STATE', {})
     monkeypatch.setattr(molit, 'enabled', lambda *a: True)
     monkeypatch.setattr(molit, 'transaction_kind_for_apartment', lambda *a: 'apartment')
     monkeypatch.setattr(molit, 'source_rows_for_entity', lambda entity, region='': [{

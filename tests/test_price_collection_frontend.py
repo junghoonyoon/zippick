@@ -51,6 +51,22 @@ const getJson=async url=>{
 ''')
 
 
+def test_report_retries_living_area_failure_even_when_price_revision_is_unchanged():
+    run(r'''
+let calls=0;
+const priceDataCollection={status:'ready',sourceRevision:'same'};
+const getJson=async url=>url.startsWith('/api/apartment-price-source') ? {priceDataCollection}
+ : {report:{priceDataCollection,futureTransformation:{status:++calls===1?'error':'ready'}}};
+(async()=>{
+ const load=()=>fetchAptReport('한솔주공4단지','성남분당구',{apartmentId:'41135100006261',areaLabel:'35'});
+ assert.equal((await load()).report.futureTransformation.status,'error');
+ assert.equal((await load()).report.futureTransformation.status,'ready');
+ await load();
+ assert.equal(calls,2);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+''')
+
+
 def test_failed_collection_is_not_cached_and_can_be_retried():
     run(r'''
 let reportCalls=0, failed=true;
@@ -72,6 +88,34 @@ const getJson=async url=>{
 ''')
 
 
+def test_budget_report_waits_through_collection_instead_of_returning_a_partial_report():
+    run(r'''
+let progressCalls=0, reportCalls=0, renewalCalls=0;
+const scope={minSqm:59,maxSqm:60,upperInclusive:false};
+const getJson=async url=>{
+ if(url.includes('renewal_only=1')){
+  renewalCalls++;
+  return {report:{reportScope:'renewal_only'}};
+ }
+ if(url.startsWith('/api/apartment-price-source')){
+  return {priceDataCollection:{status:++progressCalls<5?'collecting':'ready'}};
+ }
+ reportCalls++;
+ return reportCalls===1
+  ? {report:{priceDataCollection:{status:'collecting'}}}
+  : {report:{tradeAreaScope:scope,priceDataCollection:{status:'ready',sourceRevision:'v1'}}};
+};
+(async()=>{
+ const item={apartmentId:'거여5단지',areaLabel:'59',budgetReportRequired:true};
+ const {report}=await fetchAptReport('거여5단지','송파구',item);
+ assert.equal(report.priceDataCollection.status,'ready');
+ assert.deepEqual(report.tradeAreaScope,scope);
+ assert.equal(progressCalls,5);
+ assert.equal(renewalCalls,0);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+''')
+
+
 def test_collection_result_updates_every_same_area_row_and_open_map_without_touching_other_areas():
     source = HTML.read_text(encoding='utf-8')
     def extract(start, end):
@@ -82,13 +126,17 @@ def test_collection_result_updates_every_same_area_row_and_open_map_without_touc
     script = r'''
 const assert=require('node:assert/strict');
 const base={apartmentId:'same',name:'단지',region:'예시구',legalDong:'가동',jibun:'1',areaLabel:'84.9㎡'};
-const report={...base,priceComparison:{status:'ready',shiftPp:2},locationScore:{score:73},priceDataCollection:{sourceRevision:'v2'}};
+const report={...base,buildingAge:8,latestTrade:{dealAmountEok:24.5},latestDealPriceEok:24.5,statsThrough:'2026-12-08',recent3TradeCount:4,priceComparison:{status:'ready',shiftPp:2},locationScore:{score:73},priceDataCollection:{sourceRevision:'v2'}};
 const other={...base,areaLabel:'59㎡',priceComparison:{shiftPp:99}};
 const search={...base,priceComparison:{status:'loading'}}, budget={...base,priceComparison:{status:'loading'}}, map={...base,priceComparison:{status:'loading'}};
 const currentBudgetData={allCandidates:[budget],candidates:[budget]};
 const personal={...base,commuteAccessRequested:true,commuteAccessScore:20,locationScore:{score:40}};
+const comparison={...base,buildingAge:7};
+const compareCandidateCart=new Map([["same",comparison]]);
 const currentAptSearchItems=[search,other,personal],currentAptSearchRivalItems=[],aptCandidateResults=new Map();
-const candidateMapEntries=[{item:map}],candidateMapLocatedEntries=[{item:map}];
+const candidateMapEntries=[{item:map,element:{}}],candidateMapLocatedEntries=[{item:map}];
+const syncCandidateMarkerLabel=(element,item)=>element.label=item.latestDealPriceEok;
+const candidateMapMarkerHtml=(item,selected)=>[item.locationScore.score,item.latestDealPriceEok,item.buildingAge,selected].join("|");
 const candidateViewMode='map',candidateMapSelectedKey='same|84.9㎡';let shown;
 const candidateIdentityKey=x=>`${x.apartmentId}|${x.areaLabel}`;
 const sameCandidateIdentity=(a,b)=>a.apartmentId===b.apartmentId&&a.region===b.region&&a.legalDong===b.legalDong&&a.jibun===b.jibun;
@@ -96,7 +144,12 @@ const repaintCandidateScoreBadges=()=>{};
 const selectCandidateMapItem=(item,options)=>shown={item,options};
 ''' + rows + identity + sync + r'''
 syncCandidateReportScores(report);
-for(const row of [search,budget,map]) {assert.equal(row.priceComparison.shiftPp,2);assert.equal(row.locationScore.score,73);}
+for(const row of [search,budget,map,comparison]) {
+ assert.equal(row.priceComparison.shiftPp,2);assert.equal(row.locationScore.score,73);
+ assert.equal(row.buildingAge,8);assert.equal(row.latestDealPriceEok,24.5);assert.equal(row.recent3TradeCount,4);
+}
+assert.equal(candidateMapEntries[0].element.innerHTML,"73|24.5|8|true");
+assert.equal(candidateMapEntries[0].element.label,24.5);
 assert.equal(other.priceComparison.shiftPp,99);
 assert.equal(personal.priceComparison.shiftPp,2);assert.equal(personal.locationScore.score,40,'do not overwrite personal commute score');
 assert.strictEqual(shown.item,map);assert.deepEqual(shown.options,{pan:false,stationRoute:false,preserveSheetState:true});

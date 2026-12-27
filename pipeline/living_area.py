@@ -158,7 +158,11 @@ def evaluate(identity, projects, observation=None, *, day=None):
     observation = observation or {}
     if observation and (not apartment_id or observation.get('apartmentId') != apartment_id
                         or any(observation.get('identity', {}).get(k) != identity.get(k) for k in ('district', 'legalDong', 'jibun'))):
-        result['limitations'] = ['저장된 분석과 단지 주소가 달라 평가를 보류했어요.']
+        result['identityIssue'] = 'missing_id' if not apartment_id else 'address_mismatch'
+        result['headline'] = ('어느 단지인지 알 수 없어 주변 변화를 판단할 수 없어요.' if not apartment_id
+                              else '저장된 주소와 선택한 단지의 주소가 달라 주변 변화를 판단할 수 없어요.')
+        result['intro'] = '검색 결과에서 동과 지번이 맞는 단지를 선택해 주세요.'
+        result['limitations'] = [result['headline']]
         return result
     evidence = observation.get('evidence', {})
     center = observation.get('center', {})
@@ -267,6 +271,9 @@ def analyze(identity, *, path=None, day=None):
         import living_area_context as context
         projects, observation = context.prepare(identity, sources.load_projects(path), observation, day)
         result = evaluate(identity, projects, observation, day=day)
+        if result.get('identityIssue'):
+            # An unbound observation cannot supply a location or a scoring snapshot.
+            return result
         import living_area_reference_points
         result = living_area_reference_points.attach(result, identity, projects, day)
         import living_area_metro

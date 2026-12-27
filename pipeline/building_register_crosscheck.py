@@ -267,6 +267,13 @@ def _apply_titles(entity,profile,entry,*,day=None):
                 result['status']='identity_unverified';return out
             res.append(row)
     expected_households=_number(profile.get('households'))
+    different_counts = (profile.get('householdScopeDiffers') and profile.get('singleRegisteredParcel')
+                        and profile.get('independentParcelAreaMatched') and profile.get('registeredParcel') == parcel
+                        and snapshot.get('recordType') == 'title'
+                        and len(set(ids)) == len(ids) and all(
+                            building_register_single_site._zero(row.get('bylotCnt')) for row in rows))
+    if different_counts:
+        expected_households = _number(entity.get('households'))
     if (len(ids)!=len(set(ids)) or not res or not expected_households
             or sum(_number(x.get('hhldCnt')) or 0 for x in res)!=expected_households):
         result['status']='identity_unverified';return out
@@ -282,6 +289,24 @@ def _apply_titles(entity,profile,entry,*,day=None):
     all_main=[row for row in rows if str(row.get('mainAtchGbCd'))=='0']
     count_verified=bool(_number(profile.get('mainBuildingCount'))==len(all_main))
     floor_coverage_verified=named_buildings or count_verified
+    if different_counts and count_verified:
+        from reconstruction_gap_evidence import CATALOGUE_PATH, _catalogue_indexes
+        from renewal_regulatory_assessment import stamp
+
+        pnu = building_register_identity.pnu_variants(entity, parcel, day=day)
+        shared_lots = _catalogue_indexes(stamp(CATALOGUE_PATH))[1]
+        if pnu and not any(key in shared_lots for key in pnu):
+            land = _number(profile.get('landAreaSqm'))
+            register_far = _number(profile.get('floorAreaRatio'))
+            areas = [_number(row.get('vlRatEstmTotArea')) for row in rows]
+            # A basement-only or missing area is not treated as zero here.
+            if land and register_far and all(areas):
+                title_far = round(100 * sum(areas) / land, 2)
+                out['floorAreaScopeReview'] = {
+                    'status': 'confirmed' if abs(register_far - title_far) <= 1 else 'reference',
+                    'registerFar': register_far, 'titleFar': title_far,
+                    'sourceUrl': snapshot['sourceUrl'], 'asOf': snapshot['fetchedAt'][:10],
+                }
     unresolved_ratios=any(x.get('field') in ('floorAreaRatio','buildingCoverageRatio') and not resolved(x)
                           for x in profile.get('fieldIssues',[]))
     result.update(status='checked_unresolved',sourceUrl=snapshot['sourceUrl'],checkedAt=snapshot['fetchedAt'],
@@ -316,7 +341,7 @@ def _apply_titles(entity,profile,entry,*,day=None):
     # directly corroborate the whole-site ratio. Never sum ratios or average
     # land areas across buildings.
     above_ground=[r for r in rows if _number(r.get('archArea'))]
-    if len(res)==1 and len(above_ground)==1 and above_ground[0] is res[0]:
+    if not different_counts and len(res)==1 and len(above_ground)==1 and above_ground[0] is res[0]:
         row=res[0]
         if not all(building_register_single_site._zero(row.get(k)) for k in ('bylotCnt','atchBldCnt','atchBldArea')):
             return out

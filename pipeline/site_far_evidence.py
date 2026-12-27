@@ -6,7 +6,7 @@ from pathlib import Path
 
 from redevelopment_planning import identity, official_url
 from renewal_regulatory_assessment import fresh, number, stamp
-from verified_site_ratios import digest, source_digest
+from verified_site_ratios import digest, source_digest, matches_source
 
 PATH = Path(__file__).resolve().parents[1] / 'data' / 'site_far_evidence.json.gz'
 
@@ -77,8 +77,7 @@ def lookup(entity, model, reason, day):
         if kind == 'planned' and (entity.get('apartmentId') or
                 entity.get('status') not in ('입주예정', '분양권') or entity.get('approvedAt')):
             return None
-        if entity.get('apartmentId') and (not row.get('binding')
-                or binding(entity, day) != row['binding']):
+        if entity.get('apartmentId') and not matches_source(entity, day, row.get('binding'), read_binding=binding):
             return None
         if reason == 'register_conflict' and row['scope'] != 'independent_areas':
             return None

@@ -44,7 +44,8 @@ def test_unavailable_source_does_not_show_old_or_other_site_data(status):
     assert 'displayEvidence' not in resolve({**APT, 'jibun': '6-1'}, model(APT), DAY)
 
 
-def test_title_sum_needs_all_rows_households_and_one_verified_parcel(monkeypatch):
+@pytest.mark.parametrize('state', ['no_records', 'partial', 'identity_unverified'])
+def test_title_sum_needs_all_rows_households_and_one_verified_parcel(monkeypatch, state):
     entity = {**APT, 'name': '검증', 'apartmentId': 'testing', 'households': 40}
     lot, pnu = registers.parcel(entity), registers.parcel_pnu(entity)
     ref = dict(pnu=pnu, kind='parcel_zoning', parcelAreaSqm=1000, zoneCoverageVerified=False,
@@ -54,7 +55,7 @@ def test_title_sum_needs_all_rows_households_and_one_verified_parcel(monkeypatch
     rows = [dict(base, mgmBldrgstPk=str(i)) for i in (1, 2)]
     snap = dict(records=rows, totalCount=2, parcel=lot, sourceUrl=URL, fetchedAt='2026-12-09')
     monkeypatch.setattr(display.titles, 'entry_for', lambda e: dict(status='ok', identity=e, snapshot=snap))
-    data = dict(model(entity), planningReference=ref)
+    data = dict(model(entity, state), planningReference=ref)
     def result():
         return resolve(entity, data, DAY).get('displayEvidence')
     assert result()['kind'] == 'estimated' and result()['value'] == 220

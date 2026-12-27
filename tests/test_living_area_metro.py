@@ -335,3 +335,29 @@ def test_incheon_supply_and_exact_lot_coordinates(monkeypatch):
     address['main_address_no']='102'
     address['region_2depth_name']='부평구'
     assert importer.exact_point(projects[0]) is None
+
+
+def test_bundang_combined_projects_count_once_and_exclude_member_lots(monkeypatch):
+    day = dt.date(2026, 12, 17)
+    points = {('수내동', '24'): (37.37515817, 127.11471590),
+              ('분당동', '38'): (37.37194711, 127.12771878)}
+
+    def center(identity, day):
+        lat, lon = points[identity['legalDong'], identity['jibun']]
+        return {'latitude': lat, 'longitude': lon}
+
+    monkeypatch.setattr(metro, 'shared_station_center', center)
+    hansol = dict(province='경기도', district='성남분당구', legalDong='정자동', jibun='102')
+    projects = list(metro.reviewed_neighbors(hansol, [], day))
+    for project in projects:
+        project['distanceMeters'] = round(living.distance(
+            {'latitude': 37.36836782, 'longitude': 127.11823286}, project['point']))
+    result = rating.calculate(projects, {}, day)
+    assert result['subScores']['housing'] == 2.3
+    assert sorted(p['plannedHouseholds'] for p in result['components']['housing']['inputs']) == [5050, 6839]
+    for dong, lot, own in [('수내동', '27', 'seongnam:bundang-32'), ('분당동', '41', 'seongnam:bundang-31-s4')]:
+        neighbors = list(metro.reviewed_neighbors(dict(hansol, legalDong=dong, jibun=lot), [], day))
+        assert len(neighbors) == 1 and neighbors[0]['id'] != own
+    assert not list(metro.reviewed_neighbors(hansol, projects, day))
+    monkeypatch.setattr(metro, 'shared_station_center', lambda *_: None)
+    assert not list(metro.reviewed_neighbors(hansol, [], day))

@@ -1,0 +1,217 @@
+{
+  "평촌 A-17구역": {
+    "plannedHouseholds": 2875,
+    "date": "2025-12-30",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628545",
+    "page": 2,
+    "noticeNumber": "경기도 안양시 고시 제2025-279호",
+    "existingHomes": 1750
+  },
+  "평촌 A-18구역": {
+    "plannedHouseholds": 2590,
+    "date": "2026-06-15",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=639256",
+    "page": 1,
+    "noticeNumber": "경기도 안양시 고시 제2026-118호",
+    "existingHomes": 1376
+  },
+  "평촌 A-19구역": {
+    "plannedHouseholds": 4127,
+    "date": "2026-09-18",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=641456",
+    "page": 2,
+    "noticeNumber": "경기도 안양시 고시 제2026-180호",
+    "existingHomes": 2334
+  },
+  "산본 9-2구역": {
+    "plannedHouseholds": 3376,
+    "date": "2025-12-23",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=625924",
+    "page": 1,
+    "noticeNumber": "경기도 군포시 고시 제2025-167호",
+    "existingHomes": 1862
+  },
+  "산본 11구역": {
+    "plannedHouseholds": 3892,
+    "date": "2025-12-23",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=625925",
+    "page": 1,
+    "noticeNumber": "경기도 군포시 고시 제2025-168호",
+    "existingHomes": 2758
+  },
+  "중동 은하마을": {
+    "plannedHouseholds": 3432,
+    "date": "2026-06-15",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=636087",
+    "page": 1,
+    "noticeNumber": "경기도 부천시 고시 제2026-107호",
+    "existingHomes": 2387
+  },
+  "중동 반달마을A": {
+    "siteAreaM2": 150594,
+    "date": "2025-02-10",
+    "url": "https://www.bucheon.go.kr/site/program/board/basicboard/view?boardtypeid=28484&encid=NY3vj0MtVHDiIHs77Gp7og%3D%3D&menuid=148004002004&pagesize=10",
+    "page": 166,
+    "draft": false,
+    "existingHomes": 3570
+  },
+  "일산 후곡마을 7구역": {
+    "siteAreaM2": 210854.4,
+    "date": "2025-06-05",
+    "url": "https://www.goyang.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1053&q_bbscttSn=20250605092051085&q_clCode=1&q_pClCode=0",
+    "page": 152,
+    "draft": false,
+    "existingHomes": 2564
+  },
+  "일산 백송마을 1·2·3·5단지": {
+    "plannedHouseholds": 3675,
+    "date": "2026-12-18",
+    "url": "https://eminwon.goyang.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do?context=NTIS&homepage_pbs_yn=Y&jndinm=OfrNotAncmtEJB&method=selectOfrNotAncmt&methodnm=selectOfrNotAncmtRegst&subCheck=Y&not_ancmt_mgt_no=151847",
+    "noticeNumber": "고양시 고시 제2026-352호",
+    "existingHomes": 2732,
+    "previous": {
+      "siteAreaM2": 157742.3,
+      "date": "2025-06-05",
+      "url": "https://www.goyang.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1053&q_bbscttSn=20250605092051085&q_clCode=1&q_pClCode=0",
+      "page": 154,
+      "draft": false,
+      "existingHomes": 2732
+    }
+  },
+  "일산 강촌마을 3·5·7·8단지": {
+    "siteAreaM2": 319277,
+    "date": "2025-06-05",
+    "url": "https://www.goyang.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1053&q_bbscttSn=20250605092051085&q_clCode=1&q_pClCode=0",
+    "page": 154,
+    "draft": false,
+    "existingHomes": 3616
+  },
+  "일산 정발마을 2·3단지": {
+    "siteAreaM2": 34206.5,
+    "date": "2025-06-05",
+    "url": "https://www.goyang.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1053&q_bbscttSn=20250605092051085&q_clCode=1&q_pClCode=0",
+    "page": 150,
+    "draft": false,
+    "existingHomes": 262
+  },
+  "일산 강촌·백마마을 16구역": {
+    "siteAreaM2": 312809.1,
+    "date": "2025-06-05",
+    "url": "https://www.goyang.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1053&q_bbscttSn=20250605092051085&q_clCode=1&q_pClCode=0",
+    "page": 153,
+    "draft": false,
+    "existingHomes": 2906
+  },
+  "인천 구월 B1구역": {
+    "siteAreaM2": 177941.4,
+    "date": "2025-12-08",
+    "url": "https://www.incheon.go.kr/IC010307/view?gosigbn=A&sno=63554",
+    "page": 138,
+    "draft": true,
+    "existingHomes": 2756
+  },
+  "인천 연수·선학 A7구역": {
+    "siteAreaM2": 464469.9,
+    "date": "2025-12-08",
+    "url": "https://www.incheon.go.kr/IC010307/view?gosigbn=A&sno=63541",
+    "page": 141,
+    "draft": true,
+    "existingHomes": 4748
+  },
+  "인천 연수·선학 A12구역": {
+    "siteAreaM2": 91746.9,
+    "date": "2025-12-08",
+    "url": "https://www.incheon.go.kr/IC010307/view?gosigbn=A&sno=63541",
+    "page": 142,
+    "draft": true,
+    "existingHomes": 857
+  },
+  "인천 만수 A4구역": {
+    "siteAreaM2": 90438,
+    "date": "2025-12-08",
+    "url": "https://www.incheon.go.kr/IC010307/view?gosigbn=A&sno=63557",
+    "page": 136,
+    "draft": true,
+    "existingHomes": 1530
+  },
+  "인천 갈산·부평·부개 A3구역": {
+    "siteAreaM2": 78582.3,
+    "date": "2025-12-08",
+    "url": "https://www.incheon.go.kr/IC010307/view?gosigbn=A&sno=63556",
+    "page": 139,
+    "draft": true,
+    "existingHomes": 2958
+  },
+  "인천 계산 A5구역": {
+    "siteAreaM2": 133555.9,
+    "date": "2025-12-08",
+    "url": "https://www.incheon.go.kr/IC010307/view?gosigbn=A&sno=63555",
+    "page": 135,
+    "draft": true,
+    "existingHomes": 3418
+  },
+  "부산 화명·금곡 12구역": {
+    "siteAreaM2": 174417.9,
+    "date": "2026-04-08",
+    "url": "https://tongtong.lh.or.kr/nohu/aps/10156/api/aps/ancmntPbanc/download?pstNo=61&atchFileDtlId=248",
+    "page": 7,
+    "draft": false,
+    "existingHomes": 2624
+  },
+  "부산 해운대 2구역": {
+    "siteAreaM2": 234358,
+    "date": "2026-04-08",
+    "url": "https://tongtong.lh.or.kr/nohu/aps/10156/api/aps/ancmntPbanc/download?pstNo=62&atchFileDtlId=247",
+    "page": 7,
+    "draft": false,
+    "existingHomes": 4694
+  },
+  "대전 둔산 13구역": {
+    "siteAreaM2": 199760,
+    "date": "2026-08-31",
+    "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?gosigbn=N&menuSeq=1907&sno=56647",
+    "page": 7,
+    "draft": false,
+    "existingHomes": 2798
+  },
+  "대전 둔산 14구역": {
+    "siteAreaM2": 92640.6,
+    "date": "2026-08-31",
+    "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?gosigbn=N&menuSeq=1907&sno=56647",
+    "page": 7,
+    "draft": false,
+    "existingHomes": 2454
+  },
+  "대전 송촌 6구역": {
+    "siteAreaM2": 135154.7,
+    "date": "2026-08-31",
+    "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?gosigbn=N&menuSeq=1907&sno=56648",
+    "page": 7,
+    "draft": false,
+    "existingHomes": 2545
+  },
+  "분당 32": {
+    "plannedHouseholds": 6839,
+    "date": "2026-01-27",
+    "url": "https://www.seongnam.go.kr/pm010301/145352",
+    "noticeNumber": "2026-28"
+  },
+  "분당 31+S4": {
+    "plannedHouseholds": 5050,
+    "date": "2026-04-30",
+    "url": "https://www.seongnam.go.kr/pm010301/149119",
+    "noticeNumber": "2026-101"
+  },
+  "분당 23+S6": {
+    "plannedHouseholds": 6049,
+    "date": "2026-04-30",
+    "url": "https://www.seongnam.go.kr/pm010301/149117",
+    "noticeNumber": "2026-99"
+  },
+  "분당 6+S3": {
+    "plannedHouseholds": 2475,
+    "date": "2026-04-30",
+    "url": "https://www.seongnam.go.kr/pm010301/149118",
+    "noticeNumber": "2026-100"
+  }
+}

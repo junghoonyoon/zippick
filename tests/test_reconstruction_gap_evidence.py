@@ -129,6 +129,7 @@ def test_shared_register_requires_exact_catalogue_members_and_keeps_site_totals(
     monkeypatch.setattr(regulatory, "planning_zoning_evidence", lambda *args: {"pnu": pnu, "zones": [_first, _third]})
     monkeypatch.setattr(parcel_zone_boundary, "compare", lambda *_: {
         "status": "matched_mixed", "parcelAreaSqm": 182211.15,
+        "zoningAsOf": DAY.isoformat(), "cadastreAsOf": DAY.isoformat(),
         "zoneAreasSqm": {_first: 137.36, _third: 182068.17},
     })
     result = statutory.evaluate(model, subject, day=DAY)
@@ -138,6 +139,24 @@ def test_shared_register_requires_exact_catalogue_members_and_keeps_site_totals(
     assert result["targetFar"] == 299.92
     assert result["differencePp"] == 23.68
     assert result["affectsOverallScore"] is False
+
+    # On refresh a recap can become available for all catalogue parts at once.
+    # Only the matched group can keep its comparison, never an individual part.
+    row["hhldCnt"] = 3929
+    (tmp_path / apartment_reconstruction.FACT_FILE).write_text(json.dumps({
+        "records": {key: {"status": "ok", "snapshot": snapshot}}}))
+    profile = dict(scope="whole_registered_site", householdScopeDiffers=True,
+                   registerId="shared", households=3929, floorAreaRatio=276.24)
+    model.update(profile=profile, status="reference_partial")
+    refreshed = statutory.evaluate(model, subject, day=DAY)
+    assert refreshed["scope"] == "shared_registered_site"
+    assert refreshed["stars"] == result["stars"]
+    assert not refreshed["affectsOverallScore"]
+    model["currentFloorAreaRatio"] = dict(status="confirmed", value=276.24, scope="shared_registered_site")
+    assert statutory.evaluate(model, subject, day=DAY)["stars"] == result["stars"]
+    for conflict in (dict(registerId="other"), dict(households=3930), dict(floorAreaRatio=200)):
+        mismatch = statutory.evaluate(dict(model, profile={**profile, **conflict}), subject, day=DAY)
+        assert mismatch.get("scope") != "shared_registered_site"
 
 
 def test_multi_parcel_shared_site_requires_all_parcels_for_the_reference():
@@ -289,6 +308,63 @@ def test_mixed_screening_respects_an_estimated_current_range(monkeypatch):
     assert result["target"]["basis"] == "zone_limits_scenario"
     assert "verdict" not in result and not result["affectsOverallScore"]
     assert result["growthPercent"] == {"low": -27.27272727, "high": 30.43478261}
+
+
+def test_mixed_zone_reference_requires_same_score_across_the_confirmed_limits():
+    from reconstruction_mixed_screening import evaluate
+
+    entity = {"apartmentId": "mixed", "province": "서울특별시", "district": "성동구",
+              "legalDong": "금호동4가", "jibun": "800"}
+    zones = ["제2종일반주거지역", "제3종일반주거지역"]
+    zoning = {"scope": "whole_site", "sourceUrl": "https://www.eum.go.kr/verified",
+              "asOf": DAY.isoformat(), "zones": zones}
+    plan = {"dataStatus": "ready", "status": "current_only"}
+    fact = {"status": "confirmed", "scope": "whole_registered_site", "value": 315,
+            "sourceUrl": REGISTER_URL, "sourceLabel": "건축물대장", "asOf": DAY.isoformat()}
+    assessment = {"status": "insufficient", "reasonCode": "mixed_boundary_unverified", "mixedZoning": True,
+                  "zones": zones, "scope": "whole_site", "zoningSource": zoning}
+    model = {"identity": entity, "currentFloorAreaRatio": fact, "redevelopmentPlanning": {"planning": plan}}
+
+    review = evaluate(model, assessment, entity, DAY)
+    assert review["target"]["basis"] == "zone_limits_same_rating"
+    assert (review["target"]["low"], review["target"]["high"]) == (250, 300)
+    assert review["verdict"]["referencePoints"] == 1
+    assert review["affectsOverallScore"] is False
+    fact["value"] = 220
+    assert "verdict" not in evaluate(model, assessment, entity, DAY)
+    fact["value"] = 315
+    plan["matchedAreas"] = [{"type": "district_unit_plan"}]
+    assert "verdict" not in evaluate(model, assessment, entity, DAY)
+
+
+def test_reviewed_zoning_can_be_compared_with_exact_single_register_parcel():
+    from reconstruction_mixed_screening import evaluate
+
+    parcel = {"sigunguCd": "11200", "bjdongCd": "11200", "platGbCd": "0", "bun": "0900", "ji": "0000"}
+    entity = {"apartmentId": "single", "province": "서울특별시", "district": "성동구",
+              "legalDong": "금호동4가", "jibun": "900", "cortarNo": "1120011200"}
+    zone = "제3종일반주거지역"
+    zoning = {"scope": "representative_parcel", "basis": "reviewed_representative_parcel",
+              "pnu": "1120011200109000000", "parcelAreaSqm": 10000,
+              "sourceUrl": "https://www.eum.go.kr/verified", "asOf": DAY.isoformat(), "zones": [zone]}
+    fact = {"status": "confirmed", "scope": "whole_registered_site", "value": 290,
+            "sourceUrl": REGISTER_URL, "sourceLabel": "건축물대장", "asOf": DAY.isoformat()}
+    profile = {"scope": "whole_registered_site", "registeredParcel": parcel,
+               "singleRegisteredParcel": True, "landAreaSqm": 10000}
+    assessment = {"status": "insufficient", "reasonCode": "representative_zoning_only",
+                  "reason": "대표 필지 확인", "zones": [zone], "scope": "representative_parcel",
+                  "zoningSource": zoning}
+    model = {"identity": entity, "currentFloorAreaRatio": fact, "profile": profile,
+             "redevelopmentPlanning": {"planning": {"dataStatus": "ready", "status": "current_only"}}}
+
+    review = evaluate(model, assessment, entity, DAY)
+    assert review["verdict"]["referencePoints"] == 1
+    assert review["preliminary"] and not review["affectsOverallScore"]
+    zoning["parcelAreaSqm"] = 9500
+    assert "verdict" not in evaluate(model, assessment, entity, DAY)
+    zoning["parcelAreaSqm"] = 10000
+    zoning["pnu"] = "1120011200109000001"
+    assert "verdict" not in evaluate(model, assessment, entity, DAY)
 
 
 def test_raemian_seokgwan_scores_the_majority_zone_as_a_reference():

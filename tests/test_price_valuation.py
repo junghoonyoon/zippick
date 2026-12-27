@@ -39,7 +39,8 @@ class PriceValuationTest(unittest.TestCase):
             [f"2026-09-{day:02d}", 9.8 + index * 0.04, "10"]
             for index, day in enumerate(range(1, 12))
         ]}
-        result = price_valuation.valuation_for_candidate(row, today=self.today)
+        with mock.patch.object(price_valuation.regional_price_index, "series_for_region", return_value=self._weekly_index(0)):
+            result = price_valuation.valuation_for_candidate(row, today=self.today)
 
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["modelVersion"], price_valuation.MODEL_VERSION)
@@ -118,14 +119,14 @@ class PriceValuationTest(unittest.TestCase):
         self.assertEqual([window["sampleCount"] for window in result["comparisonSearch"]["windows"]], [2, 2, 3])
         self.assertTrue(result["referenceOnly"])
 
-    def test_uses_other_floors_as_reference_without_inventing_a_floor_discount(self):
+    def test_other_floors_without_weekly_index_remain_reference_only(self):
         history = [self._trade("2026-09-10", 10.5), self._trade("2026-09-01", floor="1"),
                    self._trade("2026-08-01", floor="20"), self._trade("2026-07-01", floor="25")]
         with mock.patch.object(price_valuation, "_cached_history", return_value=(history, "cached")):
             result = price_valuation.valuation_for_candidate(self._sparse_row(), today=self.today)
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["dataQuality"]["periodMonths"], 6)
-        self.assertEqual(result["floorComparison"]["sampleCount"], 0)
+        self.assertEqual(result["floorComparison"]["knownFloorCount"], 3)
         self.assertTrue(result["referenceOnly"])
         self.assertEqual(price_valuation.verdict_for_price(result, 1), "hold")
 
@@ -150,7 +151,7 @@ class PriceValuationTest(unittest.TestCase):
     def test_a_fresh_sufficient_similar_floor_sample_needs_no_extra_lookup(self):
         row = {**self.row, "latestDealFloor": "10", "valuationTrades": [
             ["2026-09-01", 10, "10"], ["2026-08-01", 10, "9"], ["2026-07-01", 10, "11"]]}
-        with mock.patch.object(price_valuation, "_cached_history") as lookup:
+        with mock.patch.object(price_valuation.regional_price_index, "series_for_region", return_value=self._weekly_index(0)), mock.patch.object(price_valuation, "_cached_history") as lookup:
             result = price_valuation.valuation_for_candidate(row, today=self.today)
         lookup.assert_not_called()
         self.assertEqual(result["status"], "ready")
@@ -210,7 +211,7 @@ class PriceValuationTest(unittest.TestCase):
         self.assertEqual(result["dataQuality"]["sampleCount"], 4)
         self.assertIn("평가할 최근 거래는 기준가격 계산에서 뺐어요.", result["reasons"])
 
-    def test_uses_similar_floor_trades_when_enough_exist(self):
+    def test_uses_all_known_floors_even_with_three_low_trades(self):
         row = {
             **self.row,
             "latestDealFloor": "1",
@@ -225,8 +226,9 @@ class PriceValuationTest(unittest.TestCase):
         result = price_valuation.valuation_for_candidate(row, today=self.today)
 
         self.assertEqual(result["floorComparison"]["status"], "matched")
-        self.assertEqual(result["dataQuality"]["sampleCount"], 3)
-        self.assertLess(result["fairPrice"]["centerEok"], 10.0)
+        self.assertEqual(result["dataQuality"]["sampleCount"], 6)
+        self.assertEqual(result["floorComparison"]["lowFloorCount"], 3)
+        self.assertEqual(result["floorComparison"]["lowFloorWeight"], 0)
 
     def test_flags_low_floor_trade_without_similar_floor_comparables(self):
         row = {
@@ -238,13 +240,12 @@ class PriceValuationTest(unittest.TestCase):
             ],
         }
 
-        result = price_valuation.valuation_for_candidate(row, today=self.today)
-
-        self.assertEqual(result["floorComparison"]["status"], "insufficient")
-        self.assertEqual(result["floorComparison"]["sampleCount"], 0)
-        self.assertEqual(result["fairPrice"]["centerEok"], 14.2)
-        self.assertTrue(result["referenceOnly"])
-        self.assertIn("최근 거래의 층은 확인했지만", result["limitations"][0])
+        with mock.patch.object(price_valuation.regional_price_index, "series_for_region", return_value=self._weekly_index(0)):
+            result = price_valuation.valuation_for_candidate(row, today=self.today)
+        self.assertEqual(result["floorComparison"]["lowFloorCount"], 0)
+        self.assertEqual(result["fairPrice"]["centerEok"], 12.95)
+        self.assertFalse(result["referenceOnly"])
+        self.assertEqual(result["dataQuality"]["level"], "low")
 
     def test_exposes_official_rate_as_separate_market_risk(self):
         row = {

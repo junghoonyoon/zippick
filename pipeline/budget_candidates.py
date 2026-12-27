@@ -1,14 +1,19 @@
 """Budget-based apartment candidate filtering for the real estate MVP."""
+import copy
 import csv
 import datetime
 import difflib
 import os
 import re
 import threading
+import weakref
+from collections import OrderedDict
+from contextlib import nullcontext
 
 import config
 import apartment_identity
 import apartment_reconstruction
+import building_register_identity
 import education_environment
 import kakao_station_distances
 import location_scores
@@ -19,8 +24,11 @@ import naver_complex
 import verdicts
 import policy_evaluator
 import price_valuation
+import price_comparison_cache
 import real_estate_search
 import region_adjacency
+import report_price_comparison
+import shared_data
 import supply_forecast
 import future_transformation
 import planned_rail
@@ -36,8 +44,9 @@ MAX_PURCHASE_POWER_RATIO = 1.03
 FIRST_LOOK_FUTURE_ROW_LIMIT = 10
 # v11: 최근 거래를 제외한 매수 판단 밴드 가격대가 모든 후보 응답에 포함된다.
 # v12: 주간 가격지수 보정에 쓰는 거래 목록(valuationTrades)이 후보 응답에 포함된다.
-CANDIDATE_RESULT_SCHEMA_VERSION = 17
+CANDIDATE_RESULT_SCHEMA_VERSION = 21
 _ENTITY_LOOKUP = None
+_ENTITY_LOOKUP_MASTER = None
 _PARCEL_LOOKUP = None
 GENERIC_APARTMENT_NAMES = {
     "현대", "삼성", "한신", "우성", "대우", "대림", "동아", "한양", "극동",
@@ -180,23 +189,15 @@ def _float_value(value):
 
 
 def _candidate_purchase_cap_price(row):
-    """Return the highest actionable price used to present a candidate.
-
-    A candidate card can present the latest deal and the adjusted three-month
-    average as concrete purchase scenarios even when its smoothed estimate is
-    much lower.  The +3% result cap must therefore cover every actionable
-    scenario, not only ``midPriceEok``.
-
-    ``maxPriceEok`` is only a distribution boundary when a representative or
-    scenario price exists, so it is used solely as a final fallback.
-    """
+    """Use the reported deal first. Estimates are only a fallback without a deal."""
+    latest = _float_value(row.get("latestDealPriceEok")) or _float_value(row.get("lastObservedDealPriceEok"))
+    if latest > 0:
+        return latest
     recent3_price = (
         _float_value(row.get("recent3AdjustedAveragePriceEok"))
         or _float_value(row.get("recent3AveragePriceEok"))
     )
     prices = [
-        _float_value(row.get("latestDealPriceEok")),
-        _float_value(row.get("lastObservedDealPriceEok")),
         recent3_price,
         _float_value(row.get("estimatedMidPriceEok")),
         _float_value(row.get("currentEstimateMidPriceEok")),
@@ -462,6 +463,8 @@ def _entity_jibun(entity):
 
 def _candidate_display_name(row, entity=None):
     entity = entity or {}
+    if entity.get("displayName"):
+        return entity["displayName"]
     row_name = str(row.get("name") or "").strip()
     entity_name = str(entity.get("name") or "").strip()
     display_name = row_name
@@ -546,6 +549,7 @@ def _candidate_identity_fields(row, entity=None):
         "district": str(entity.get("district") or "").strip(),
         "address": str(entity.get("address") or row.get("address") or "").strip(),
         "aliases": aliases,
+        **({"naverMappingNote": entity["naverMappingNote"]} if entity.get("naverMappingNote") else {}),
     }
 
 
@@ -603,6 +607,12 @@ def _naver_property_link(row, entity):
     query = query or name
     legal_dong = str(entity.get("legalDong") or row.get("legalDong") or "").strip()
     jibun = _entity_jibun(entity) or str(row.get("jibun") or "").strip()
+    if entity.get("displayName"):
+        link = {"name": entity["name"], "region": entity["district"], "legalDong": legal_dong,
+                "jibun": jibun, "apartmentId": entity["apartmentId"], "displayName": entity["displayName"],
+                "displayNameSource": "catalogue"}
+        naver_complex.attach_static_links([link])
+        return {key: value for key, value in link.items() if key.startswith("naver")}
     resolved = naver_complex.resolve_static(
         name,
         legal_dong=legal_dong,
@@ -856,9 +866,9 @@ def _invalidate_unverified_price(row):
     return row
 
 
-def _apply_live_price(row, preferred_min_area=0):
+def _apply_live_price(row, preferred_min_area=0, *, entity=None, cached_only=False):
     minimum = _float_value(preferred_min_area)
-    entity = _price_lookup_entity(row)
+    entity = entity or _price_lookup_entity(row)
     if not entity:
         return _invalidate_unverified_price(row)
 
@@ -877,9 +887,9 @@ def _apply_live_price(row, preferred_min_area=0):
             return molit_transactions.price_band_for_apartment_min_area(
                 row["name"], min_area=minimum, **options
             )
-        return molit_transactions.price_band_for_apartment(
-            row["name"], area_label=row.get("areaLabel", ""), **options
-        )
+        lookup = (molit_transactions.cached_price_band_for_apartment if cached_only
+                  else molit_transactions.price_band_for_apartment)
+        return lookup(row["name"], area_label=row.get("areaLabel", ""), **options)
 
     live = price_band()
     if live and _int_value(live.get("transactionCount")) < 3:
@@ -906,26 +916,9 @@ def _apply_live_price(row, preferred_min_area=0):
 def _apply_live_band(row, live, comparison=None):
     """Apply an already-fetched or cached MOLIT price-band payload."""
     if not live:
-        if minimum:
-            live = molit_transactions.stored_price_band_for_apartment_min_area(
-                row["name"],
-                region=row.get("region", ""),
-                min_area=minimum,
-                lookback_months=config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS,
-                entity=entity,
-            )
-        else:
-            live = molit_transactions.stored_price_band_for_apartment(
-                row["name"],
-                region=row.get("region", ""),
-                area_label=row.get("areaLabel", ""),
-                lookback_months=config.MOLIT_STALE_TRANSACTION_LOOKBACK_MONTHS,
-                entity=entity,
-            )
-    if not live:
         return row
     comparison = comparison or live
-    latest_price = _float_value(live.get("latestDealPriceEok")) or _float_value(live.get("midPriceEok"))
+    latest_price = _float_value(live.get("latestDealPriceEok"))
     row.update({
         "areaLabel": live.get("areaLabel") or row.get("areaLabel", ""),
         "transactionAddressCorrection": live.get("transactionAddressCorrection"),
@@ -980,7 +973,10 @@ def _apply_live_band(row, live, comparison=None):
         "marketDataStatus": "verified",
     })
     _apply_jeonse_ratio(row)
-    return _apply_recent_trade_estimate(row)
+    _apply_recent_trade_estimate(row)
+    if row.get("estimatedMidPriceEok"):
+        row["midPriceEok"] = row["estimatedMidPriceEok"]
+    return row
 
 
 def _apply_jeonse_ratio(row):
@@ -1100,7 +1096,7 @@ def _apply_last_observed_deal(row, preferred_min_area=0):
 def _candidate_from_entity(entity, region, min_area, budget_eok, purpose, priority, commute, price_strategy):
     if entity.get("aggregate"):
         return None
-    name = str(entity.get("name") or "").strip()
+    name = str(apartment_identity.lookup_name(entity) or "").strip()
     if not name:
         return None
     area_label = _preferred_area_label(min_area)
@@ -1171,6 +1167,7 @@ def _candidate_from_price_row(
     jibun = row.get("jibun") or _entity_jibun(entity)
     identity_verified = bool(legal_dong and jibun)
     candidate = {
+        **{field: (entity or {}).get(field, "") for field in apartment_identity.ID_FIELDS},
         "name": row["name"],
         "region": row.get("region", ""),
         "legalDong": legal_dong,
@@ -1318,7 +1315,7 @@ def _cached_budget_range_rows(
         if len(matching) != 1:
             continue
         entity = matching[0]
-        area_label = f"전용 {int(area)}㎡"
+        area_label = f"{area:g}"
         key = (id(entity), area_label)
         if key in checked:
             continue
@@ -1513,7 +1510,7 @@ def _entity_alias_keys(entity):
     # Numbered complexes are separate legal/market entities. A synthetic parent
     # (for example, "... 그랑메종") must not claim its 1~6 complexes as
     # aliases or their prices and household counts will be mixed together.
-    values = [entity.get("name", "")]
+    values = [entity.get("name", ""), *entity.get("searchNames", [])]
     entity_has_unit_number = bool(real_estate_search._UNIT_ALIAS_RE.search(str(entity.get("name") or "")))
     if not entity.get("aggregate"):
         for alias in entity.get("aliases") or []:
@@ -1548,14 +1545,15 @@ def _parcel_matches(dong_key, jibun_key, rebuild=False):
 
 
 def _find_entities(name, region="", legal_dong="", jibun=""):
-    global _ENTITY_LOOKUP
+    global _ENTITY_LOOKUP, _ENTITY_LOOKUP_MASTER
     key = real_estate_search.compact(name)
     if not key:
         return []
-    rebuild_parcels = _ENTITY_LOOKUP is None
-    if _ENTITY_LOOKUP is None:
+    master = real_estate_search.APARTMENT_MASTER
+    rebuild_parcels = _ENTITY_LOOKUP is None or _ENTITY_LOOKUP_MASTER is not master
+    if rebuild_parcels:
         lookup = {}
-        for entity in real_estate_search.APARTMENT_MASTER:
+        for entity in master:
             rank = (
                 _float_value(entity.get("households")),
                 bool(entity.get("district")),
@@ -1567,6 +1565,7 @@ def _find_entities(name, region="", legal_dong="", jibun=""):
             alias_key: [value[1] for value in sorted(values, key=lambda value: value[0], reverse=True)]
             for alias_key, values in lookup.items()
         }
+        _ENTITY_LOOKUP_MASTER = master
     matches = _ENTITY_LOOKUP.get(key) or []
     if legal_dong and jibun:
         # 거래 원본의 짧은 이름과 단지 원장의 정식 이름이 달라도, 법정동과
@@ -1628,7 +1627,7 @@ def _find_entities(name, region="", legal_dong="", jibun=""):
         ]
     # A known numbered name must also agree when siblings share one parcel.
     matches = [entity for entity in matches
-               if not apartment_identity.phase_conflicts(name, entity.get('name'))]
+               if not apartment_identity.phase_conflicts(name, entity.get('displayName') or entity.get('name'))]
     exact_named = [entity for entity in matches if key in _entity_alias_keys(entity)]
     if exact_named:
         matches = exact_named
@@ -1818,6 +1817,22 @@ def _contains_broad_region(region):
 
 def _matches_one_region(row, entity, region):
     region_key = real_estate_search.compact(region)
+    district_query = re.fullmatch(r"([가-힣]+)시\s+([가-힣]+구)", region)
+    if district_query:
+        city, district = district_query.groups()
+        exact_keys = {region_key, city + district}
+        entity = entity or {}
+        district_key = real_estate_search.compact(entity.get("district") or "")
+        if district_key in exact_keys:
+            return True
+        if district_key == district and real_estate_search.compact(entity.get("city") or "") == city + "시":
+            return True
+        if city == "화성" and (
+            district_key == "화성시" or str(entity.get("cortarNo") or "").startswith("41590")
+        ):
+            changes = building_register_identity.changes(entity)
+            return bool(changes and real_estate_search.compact(changes[-1]["toRegion"]) == "경기도" + region_key)
+        return not district_key and real_estate_search.compact(row.get("region") or "") in exact_keys
     if region_key in {"서울", "서울시", "서울특별시"}:
         province_key = real_estate_search.compact((entity or {}).get("province") or "")
         city_key = real_estate_search.compact((entity or {}).get("city") or "")
@@ -2290,7 +2305,7 @@ def _collect_nearby_candidate(bucket, nearby_keys, row, entity, min_area, min_ho
     legal_dong = str(row.get("legalDong") or entity.get("legalDong") or "").strip()
     jibun = str(row.get("jibun") or _entity_jibun(entity) or "").strip()
     if entity_key:
-        key = ("entity", entity_key)
+        key = ("entity", entity_key, _entity_jibun(entity), entity.get("apartmentId"))
     elif legal_dong or jibun:
         key = (
             "address",
@@ -2544,6 +2559,81 @@ def _attach_policy_impacts(rows, policy_profile):
         )
 
 
+_COMPARISONS = OrderedDict()
+_COMPARISON_LOCK = threading.Lock()
+_COMPARISON_FLIGHTS = weakref.WeakValueDictionary()
+_COMPARISON_STATS = {"comparisonHits": 0, "comparisonPrewarmed": 0, "comparisonPrewarmHits": 0, "comparisonDiskHits": 0}
+
+
+def comparison_stats():
+    with _COMPARISON_LOCK:
+        return dict(_COMPARISON_STATS)
+
+
+def comparison_revision():
+    return (shared_data.market_revision(), datetime.date.today(),
+            molit_transactions.catalogue_revision(), kakao_station_distances.cache_revision())
+
+
+def _comparison_key(entity, area_label):
+    scope = molit_transactions.area_scope(area_label)
+    if not scope or not entity.get("apartmentId") or shared_data.mode() == "isolated":
+        return None
+    return (comparison_revision(), entity["apartmentId"], entity.get("district"),
+            entity.get("legalDong"), entity.get("jibun"), entity.get("approvedAt"),
+            entity.get("households"), entity.get("latitude"), entity.get("longitude"),
+            scope["minSqm"], scope["maxSqm"], scope["upperInclusive"])
+
+
+def attach_price_comparison(row, entity, area_label, *, prewarm=False):
+    """Share only public price evidence, even when different budgets overlap."""
+    entity = entity or {}
+    key = _comparison_key(entity, area_label)
+    if key is None and prewarm:
+        return
+    # One builder per apartment/area/version. Never serialize unrelated comparisons.
+    with _COMPARISON_LOCK:
+        flight = _COMPARISON_FLIGHTS.setdefault(key, threading.Lock()) if key else nullcontext()
+    with flight:
+        if key:
+            with _COMPARISON_LOCK:
+                cached = _COMPARISONS.get(key)
+                if cached is not None:
+                    _COMPARISONS.move_to_end(key)
+                    if not prewarm:
+                        _COMPARISON_STATS["comparisonHits"] += 1
+                        if cached[1]:
+                            _COMPARISON_STATS["comparisonPrewarmHits"] += 1
+            if cached is not None:
+                if prewarm:
+                    return
+                row["priceComparison"] = copy.deepcopy(cached[0])
+                row["priceComparison"]["areaLabel"] = str(area_label).strip()
+                return
+        comparison = price_comparison_cache.read(key) if key else None
+        restored = comparison is not None
+        if restored:
+            comparison["areaLabel"] = str(area_label).strip()
+            with _COMPARISON_LOCK:
+                _COMPARISON_STATS["comparisonDiskHits"] += 1
+        else:
+            try:
+                comparison = report_price_comparison.compare(row, entity, [], area_label, cached_only=prewarm)
+            except Exception:
+                comparison = {"status": "error", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
+        row["priceComparison"] = comparison
+        if key and comparison.get("status") == "ready" and key[0] == comparison_revision():
+            if not restored:
+                price_comparison_cache.write(key, comparison)
+            snapshot = copy.deepcopy(comparison)
+            with _COMPARISON_LOCK:
+                _COMPARISONS[key] = snapshot, prewarm
+                if prewarm and not restored:
+                    _COMPARISON_STATS["comparisonPrewarmed"] += 1
+                while len(_COMPARISONS) > 1024:
+                    _COMPARISONS.popitem(last=False)
+
+
 def _finalize_candidate_rows(
     rows,
     *,
@@ -2581,6 +2671,8 @@ def _finalize_candidate_rows(
         if not defer_report_data:
             apartment_reconstruction.attach(row, entity)
         row["displayName"] = _candidate_display_name(row, entity)
+        if (entity or {}).get("displayName"):
+            row["displayNameSource"] = "catalogue"
         # 첫 화면부터 검수된 네이버 단지명·직링크를 쓴다. 이 작업은 로컬
         # 연결표만 읽으므로 외부 조회 실패가 후보 이름이나 시세 표시를 바꾸지
         # 않는다.
@@ -2588,7 +2680,7 @@ def _finalize_candidate_rows(
             naver_complex.attach_static_links([row])
         except Exception:
             pass
-        if row.get("naverComplexName") and not apartment_identity.phase_numbers(row["displayName"]):
+        if row.get("naverComplexName") and not (entity or {}).get("displayName") and not apartment_identity.phase_numbers(row["displayName"]):
             row["displayName"] = row["naverComplexName"]
             row["displayNameSource"] = "naver_complex"
         row["displayRegion"] = _display_region(row, entity)
@@ -2677,7 +2769,12 @@ def _finalize_candidate_rows(
     if rows:
         if progress_callback:
             progress_callback("location_score", processed=0, total=len(rows))
-        location_scores.attach_scores(rows, _price_lookup_entity)
+        if not fast_mode:
+            for row in rows:
+                label = row.get("areaLabel") or row.get("displayAreaLabel") or ""
+                if label and row.get("priceIdentityVerified"):
+                    row["tradeAreaScope"] = molit_transactions.area_scope(label)
+                    attach_price_comparison(row, _price_lookup_entity(row), label)
         if not fast_mode and include_naver_links:
             try:
                 naver_complex.attach_links(rows)
@@ -2692,6 +2789,7 @@ def _finalize_candidate_rows(
             price_valuation.attach_valuations(rows)
         except Exception:
             pass
+        location_scores.attach_scores(rows, _price_lookup_entity)
         try:
             if progress_callback:
                 progress_callback("final_rank", processed=len(rows), total=len(rows))
@@ -2869,6 +2967,7 @@ def apartment_candidate_result(
         area_label = f"{selected_area:g}"
         for row in candidates:
             row["areaLabel"] = area_label
+            row["tradeAreaScope"] = molit_transactions.area_scope(area_label)
             row["areaMin"] = selected_area
             row["areaMax"] = selected_area
 
@@ -2892,41 +2991,9 @@ def apartment_candidate_result(
     candidates.sort(key=_budget_near_sort_key)
     candidate = candidates[0]
     _attach_policy_impacts([candidate], policy_profile)
-    score_rows = [candidate]
-    try:
-        peer_rows = momentum_signals.district_peer_reports(
-            candidate.get("name", ""),
-            candidate.get("region", ""),
-            target_households=candidate.get("households") or 0,
-            target_price_eok=(
-                candidate.get("latestDealPriceEok")
-                or candidate.get("midPriceEok")
-                or candidate.get("averagePriceEok")
-                or 0
-            ),
-            area_label=candidate.get("displayAreaLabel") or candidate.get("areaLabel") or "",
-            target_legal_dong=candidate.get("legalDong") or "",
-        )
-        for peer in peer_rows or []:
-            score_rows.append({
-                "name": peer.get("name") or "",
-                "displayName": peer.get("name") or "",
-                "region": peer.get("region") or candidate.get("region") or "",
-                "legalDong": peer.get("legalDong") or "",
-                "households": peer.get("households") or 0,
-                "latestDealPriceEok": peer.get("latestDealPriceEok") or peer.get("priceEok") or 0,
-                "transactionCount": peer.get("recentDealCount") or 0,
-                "signals": {
-                    "status": "ok" if peer.get("score") is not None else "insufficient",
-                    "score": peer.get("score"),
-                    "momentumPct": peer.get("momentumPct"),
-                    "recent3Pct": peer.get("recent3Pct"),
-                },
-            })
-    except Exception:
-        pass
+    # The comparison set is independent of the current list and personal budget.
     _finalize_candidate_rows(
-        score_rows,
+        [candidate],
         budget_eok=budget_eok,
         purpose=purpose,
         priority=priority,
@@ -3354,6 +3421,18 @@ def budget_candidates(
     last_deal_over_budget_count = 0
     no_last_deal_count = 0
     for row in rows:
+        # Resolve broad minimum-area seeds to the selected transaction's actual
+        # unit type before checking the budget. The detail query uses this label.
+        area = _float_value(row.get("latestDealExclusiveArea"))
+        if (not fast_mode and row.get("priceIdentityVerified") and area > 0
+                and _price_in_purchase_range(_candidate_display_price(row), budget_eok)):
+            exact = f"{area:g}"
+            if row.get("areaLabel") != exact or id(row) in cached_range_ids:
+                resolved = {**row, "areaLabel": exact, "areaMin": area, "areaMax": area}
+                resolved.pop("priceIdentityVerified", None)
+                _apply_live_price(resolved, cached_only=True)
+                if resolved.get("priceIdentityVerified"):
+                    row.update(resolved)
         _apply_fit(row, budget_eok)
         last_observed_price = _float_value(row.get("lastObservedDealPriceEok"))
         if _candidate_over_purchase_cap(row, budget_eok):

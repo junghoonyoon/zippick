@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """집픽 화면과 로컬 API를 제공한다."""
+import copy
 import datetime
+import gzip
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
 import mimetypes
@@ -11,6 +14,8 @@ import re
 import threading
 import time
 import uuid
+import zlib
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,18 +32,20 @@ import apartment_identity
 import reconstruction_refresh
 import reconstruction_screening_jev
 import apartment_leaders
-import apartment_reconstruction
-import apartment_identity
-import reconstruction_refresh
 import collect_reconstruction_ordinance
 import collect_reconstruction_planning
 import collect_seoul_reconstruction_plans
+import collect_renewal_notices
+import collect_resident_proposals
+import resident_proposals
+import renewal_notices
 import collect_building_register
 import redevelopment_occupancy
 import budget_candidates
+import budget_report_cache
 import education_environment
-import shared_data
 import location_scores
+import competition_peers
 import kakao_station_distances
 import listing_review
 import market_indicators
@@ -73,9 +80,8 @@ JOBS_LOCK = threading.Lock()
 MAX_JOBS = 20
 BUDGET_CACHE_DIR = config.CACHE_DIR / "budget_candidates"
 BUDGET_CACHE_LOCK = threading.Lock()
-BUDGET_KEY_LOCKS = {}
-BUDGET_KEY_LOCKS_LOCK = threading.Lock()
-BUDGET_CACHE_SCHEMA_VERSION = 28
+_BUDGET_KEY_LOCKS = tuple(threading.Lock() for _ in range(64))
+BUDGET_CACHE_SCHEMA_VERSION = 33
 BUDGET_SOURCE_REVISIONS = None
 BUDGET_KEY_SOURCE_REVISIONS = {}
 BUDGET_KEY_SOURCE_REVISIONS_LOCK = threading.Lock()
@@ -83,6 +89,7 @@ _SOURCE_REVISION_LOCK = threading.RLock()
 _LAST_SOURCE_REVISION = None
 BUDGET_JOBS = {}
 BUDGET_JOBS_LOCK = threading.Lock()
+BUDGET_JOBS_CHANGED = threading.Condition(BUDGET_JOBS_LOCK)
 BUDGET_MAX_JOBS = 20
 BUDGET_OPTIONAL_LINK_KEYS = set()
 BUDGET_OPTIONAL_LINK_KEYS_LOCK = threading.Lock()
@@ -93,7 +100,7 @@ REDEVELOPMENT_ZONES_PATH = ROOT / "data" / "redevelopment_zones.geojson"
 REDEVELOPMENT_ZONES_CACHE = {"mtime": None, "zones": []}
 REDEVELOPMENT_ZONES_LOCK = threading.Lock()
 RATE_LIMIT_LOCK = threading.Lock()
-RATE_LIMIT_BUCKETS = {}
+RATE_LIMIT_BUCKETS = OrderedDict()
 RATE_LIMIT_MAX_CLIENTS = 5000
 RATE_LIMIT_HEAVY_PATHS = {
     "/api/budget-candidates",
@@ -312,7 +319,8 @@ OPERATIONS = {
     "budgetCandidateTimeouts": 0,
     "externalDataFallbacks": 0,
 }
-MAP_GEOCODE_CACHE = {}
+MAP_GEOCODE_CACHE = OrderedDict()
+MAP_GEOCODE_CACHE_MAX = 2000
 MAP_GEOCODE_LOCK = threading.Lock()
 MARKET_SNAPSHOT_LOCK = threading.Lock()
 MARKET_SIGNAL_SNAPSHOTS = {}
@@ -323,9 +331,13 @@ MARKET_SNAPSHOT_SOURCE_DIR = None
 MARKET_SNAPSHOTS_LOADED = False
 REGIONAL_INDEX_CACHE = {}
 REGIONAL_INDEX_CACHE_LOCK = threading.Lock()
-APARTMENT_LEADER_CONTEXT_CACHE = {}
+APARTMENT_LEADER_CONTEXT_CACHE = OrderedDict()
+APARTMENT_LEADER_CONTEXT_CACHE_MAX = 512
 APARTMENT_LEADER_CONTEXT_CACHE_LOCK = threading.Lock()
 APARTMENT_LEADER_CONTEXT_LOCKS = tuple(threading.Lock() for _ in range(32))
+_STATIC_FILE_CACHE = OrderedDict()
+_STATIC_FILE_CACHE_MAX = 64
+_STATIC_FILE_CACHE_LOCK = threading.Lock()
 MARKET_SNAPSHOT_MAX_AGE_SECONDS = int(os.environ.get(
     "MARKET_SNAPSHOT_MAX_AGE_SECONDS",
     # 검색 즉시 표시용 스냅샷은 최대 48시간까지 먼저 보여주고, 같은 요청에서
@@ -408,11 +420,47 @@ def _operation_snapshot():
         return dict(OPERATIONS)
 
 
+def _valid_ip(raw):
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return None
+
+
+_TRUSTED_PROXY_NETWORKS = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("fc00::/7"),
+)
+
+
+def _is_trusted_proxy_ip(raw):
+    try:
+        addr = ipaddress.ip_address(str(raw or "").strip())
+    except ValueError:
+        return False
+    return any(addr in network for network in _TRUSTED_PROXY_NETWORKS)
+
+
 def _client_ip(handler):
-    forwarded = handler.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-    if forwarded:
-        return forwarded[:80]
-    return str(handler.client_address[0] if handler.client_address else "unknown")[:80]
+    peer = str(handler.client_address[0] if handler.client_address else "unknown").strip()
+    if _is_trusted_proxy_ip(peer):
+        forwarded_parts = [part.strip() for part in handler.headers.get("X-Forwarded-For", "").split(",") if part.strip()]
+        for part in reversed(forwarded_parts):
+            parsed = _valid_ip(part)
+            if parsed and not _is_trusted_proxy_ip(parsed):
+                return parsed[:80]
+        for part in forwarded_parts:
+            parsed = _valid_ip(part)
+            if parsed:
+                return parsed[:80]
+    return (_valid_ip(peer) or peer or "unknown")[:80]
 
 
 def _rate_limit_kind(path):
@@ -438,9 +486,8 @@ def _rate_limit_check(client_ip, path, now=None):
             for key, values in list(RATE_LIMIT_BUCKETS.items()):
                 if not values or values[-1] < cutoff:
                     RATE_LIMIT_BUCKETS.pop(key, None)
-        if bucket_key not in RATE_LIMIT_BUCKETS and len(RATE_LIMIT_BUCKETS) >= RATE_LIMIT_MAX_CLIENTS:
-            _record_operation("rateLimited")
-            return False, window
+        while bucket_key not in RATE_LIMIT_BUCKETS and len(RATE_LIMIT_BUCKETS) >= RATE_LIMIT_MAX_CLIENTS:
+            RATE_LIMIT_BUCKETS.popitem(last=False)
         values = [
             timestamp
             for timestamp in RATE_LIMIT_BUCKETS.get(bucket_key, [])
@@ -449,10 +496,12 @@ def _rate_limit_check(client_ip, path, now=None):
         if len(values) >= limit:
             retry_after = max(1, int(window - (now - values[0])))
             RATE_LIMIT_BUCKETS[bucket_key] = values
+            RATE_LIMIT_BUCKETS.move_to_end(bucket_key)
             _record_operation("rateLimited")
             return False, retry_after
         values.append(now)
         RATE_LIMIT_BUCKETS[bucket_key] = values
+        RATE_LIMIT_BUCKETS.move_to_end(bucket_key)
         return True, None
 
 
@@ -473,9 +522,20 @@ def _budget_cache_key(arguments):
     global BUDGET_SOURCE_REVISIONS
     tracked_files = [
         budget_candidates.__file__,
+        budget_report_cache.__file__,
+        __file__,
         education_environment.__file__,
         education_environment.DATA_PATH,
+        education_environment.OVERLAY_PATH,
+        config.ROOT / "pipeline" / "apartment_identity.py",
+        config.ROOT / "pipeline" / "real_estate_search.py",
+        config.ROOT / "pipeline" / "kakao_station_distances.py",
+        config.ROOT / "pipeline" / "leader_trade_links.py",
+        config.ROOT / "pipeline" / "supply_forecast.py",
         location_scores.__file__,
+        competition_peers.__file__,
+        config.ROOT / "pipeline" / "complex_competitiveness.py",
+        report_price_comparison.__file__,
         config.ROOT / "pipeline" / "region_adjacency.py",
         config.ROOT / "pipeline" / "molit_transactions.py",
         config.ROOT / "pipeline" / "momentum_signals.py",
@@ -507,6 +567,8 @@ def _budget_cache_key(arguments):
         planned_rail.__file__,
         planned_rail.DATA_PATH,
         config.ROOT / "pipeline" / "naver_complex.py",
+        config.ROOT / "pipeline" / "apartment_search_names.py",
+        config.ROOT / "data" / "apartment_management_names_202610.csv",
         config.ROOT / "pipeline" / "verdicts.py",
         policy_evaluator.__file__,
         policy_evaluator.POLICY_SNAPSHOT_PATH,
@@ -529,6 +591,9 @@ def _budget_cache_key(arguments):
                 revisions.append("")
         BUDGET_SOURCE_REVISIONS = revisions
     source_revision = shared_data.data_revision()
+    # The version endpoint uses {} for the staged list. Deferred reports are
+    # fetched independently and carry their own reconstruction/living-area versions.
+    list_only = not arguments or arguments.get("defer_report_data")
     material = {
         "schema": BUDGET_CACHE_SCHEMA_VERSION,
         "date": datetime.date.today().isoformat(),
@@ -537,10 +602,13 @@ def _budget_cache_key(arguments):
         # 무효화한다. 내용 해시는 실제 로직·데이터가 바뀔 때만 키를 바꾼다.
         "revisions": BUDGET_SOURCE_REVISIONS,
         "stationRevision": kakao_station_distances.cache_revision(),
-        "educationRevision": education_environment._dataset_revision(),
+        "catalogueRevision": molit_transactions.catalogue_revision(),
+        # Bundled school files are already content-hashed above. Only the
+        # separate live records should depend on the current file timestamp.
+        "educationRevision": education_environment._path_revision(education_environment.RECORDS_PATH),
         "sharedDataRevision": source_revision,
-        "futureRevision": future_transformation.data_revision(),
-        "reconstructionRevision": apartment_reconstruction.revision(),
+        "futureRevision": None if list_only else future_transformation.data_revision(),
+        "reconstructionRevision": None if list_only else apartment_reconstruction.revision(),
     }
     encoded = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     key = hashlib.sha256(encoded).hexdigest()
@@ -619,7 +687,8 @@ def _market_snapshot_key(row):
         real_estate_search.compact(row.get("name", "")),
         real_estate_search.compact(row.get("region", "")),
         real_estate_search.compact(row.get("legalDong", "")),
-        real_estate_search.compact(row.get("jibun", "")),
+        apartment_identity.entity_parcel(row),
+        tuple(str(row.get(field) or "") for field in apartment_identity.ID_FIELDS),
     )
 
 
@@ -645,9 +714,8 @@ def _market_snapshot_area_compatible(left_key, right_key):
     right = _market_snapshot_area_range(right_key)
     if not left or not right:
         return left_key == right_key
-    # 공공 원본과 실거래의 59.x㎡가 반올림 과정에서 59㎡/60㎡로 달라지는
-    # 경우를 같은 평형대로 취급한다.
-    return max(left[0], right[0]) <= min(left[1], right[1]) + 2
+    # A selected range and a single size may overlap without sharing the same trades.
+    return left == right
 
 
 def _compatible_snapshot(snapshot_index, snapshot_keys, key, area_key):
@@ -678,7 +746,7 @@ def _index_market_snapshot_payload_locked(payload, saved_at):
             if not previous or saved_at >= previous[0]:
                 MARKET_SIGNAL_SNAPSHOTS[signal_key] = (
                     saved_at,
-                    json.loads(json.dumps(signals, ensure_ascii=False)),
+                    copy.deepcopy(signals),
                 )
         if (
             int(row.get("resultSchemaVersion") or 0)
@@ -717,7 +785,7 @@ def _index_market_snapshot_payload_locked(payload, saved_at):
         if not previous or saved_at >= previous[0]:
             MARKET_ROW_SNAPSHOTS[row_key] = (
                 saved_at,
-                json.loads(json.dumps(market, ensure_ascii=False)),
+                copy.deepcopy(market),
             )
 
 
@@ -745,6 +813,9 @@ def _load_market_snapshots():
         now = time.time()
         for path in BUDGET_CACHE_DIR.glob("*.json"):
             try:
+                # Do not decode gigabytes of expired results at server startup.
+                if now - path.stat().st_mtime > MARKET_SNAPSHOT_MAX_AGE_SECONDS:
+                    continue
                 cached = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
@@ -872,12 +943,12 @@ def _attach_market_snapshots(payload):
             hit = False
             if signal_snapshot:
                 saved_at, signals = signal_snapshot
-                row["signals"] = json.loads(json.dumps(signals, ensure_ascii=False))
+                row["signals"] = copy.deepcopy(signals)
                 newest_saved_at = max(newest_saved_at, saved_at)
                 hit = True
             if market_snapshot:
                 saved_at, market = market_snapshot
-                row.update(json.loads(json.dumps(market, ensure_ascii=False)))
+                row.update(copy.deepcopy(market))
                 row["marketDataStatus"] = market.get("marketDataStatus") or "ready"
                 newest_saved_at = max(newest_saved_at, saved_at)
                 hit = True
@@ -891,6 +962,7 @@ def _attach_market_snapshots(payload):
     _attach_cached_market_bands(rows)
     momentum_signals.attach_cached_signals(rows, only_missing=True)
     price_valuation.attach_valuations(rows)
+    location_scores.refresh_purchase_scores(rows)
     pending_count = sum(
         1
         for row in rows
@@ -1025,11 +1097,12 @@ def _repair_budget_signals(payload):
     if any(_signal_unavailable(row) for row in rows):
         momentum_signals.attach_signals(rows, include_leader_context=False)
     price_valuation.attach_valuations(rows)
+    location_scores.refresh_purchase_scores(rows)
 
 
 def _budget_key_lock(cache_key):
-    with BUDGET_KEY_LOCKS_LOCK:
-        return BUDGET_KEY_LOCKS.setdefault(cache_key, threading.Lock())
+    idx = zlib.crc32(str(cache_key or "").encode("utf-8")) % len(_BUDGET_KEY_LOCKS)
+    return _BUDGET_KEY_LOCKS[idx]
 
 
 def _load_budget_payload(cache_key, candidate_arguments):
@@ -1040,7 +1113,7 @@ def _load_budget_payload(cache_key, candidate_arguments):
             cached_result = _read_budget_cache(cache_key)
         if cached_result:
             payload, saved_at = cached_result
-            payload = json.loads(json.dumps(payload, ensure_ascii=False))
+            payload = copy.deepcopy(payload)
             # API 지연으로 시그널이 비어 있던 결과는 전체 재계산 대신
             # 시그널만 다시 계산한다. 복구되면 캐시도 갱신한다.
             rows = _budget_payload_rows(payload)
@@ -1056,8 +1129,12 @@ def _load_budget_payload(cache_key, candidate_arguments):
             ).isoformat()
             return payload
 
-        payload = budget_candidates.budget_candidates(**candidate_arguments)
-        _repair_budget_signals(payload)
+        with budget_report_cache.interactive_search():
+            payload = budget_candidates.budget_candidates(**candidate_arguments)
+            _repair_budget_signals(payload)
+        if config.BUDGET_PREWARM_ENABLED and not payload.get("error"):
+            budget_report_cache.remember(row for row in _budget_payload_rows(payload)
+                                         if row.get("priceIdentityVerified"))
         with BUDGET_CACHE_LOCK:
             saved_at = _write_budget_cache(cache_key, payload)
         payload["cacheHit"] = False
@@ -1075,7 +1152,7 @@ def _cached_budget_payload(cache_key):
     if not cached_result:
         return None
     payload, saved_at = cached_result
-    payload = json.loads(json.dumps(payload, ensure_ascii=False))
+    payload = copy.deepcopy(payload)
     payload.update({
         "cacheHit": True,
         "cacheSavedAt": datetime.datetime.fromtimestamp(saved_at, real_estate_search.KST).isoformat(),
@@ -1094,11 +1171,14 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
         str(legal_dong or "").strip(),
         str(jibun or "").strip(),
         momentum_signals.LEADER_FORMULA_VERSION,
+        shared_data.market_revision(), datetime.date.today(),
     )
     with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
         cached = APARTMENT_LEADER_CONTEXT_CACHE.get(identity)
+        if cached is not None:
+            APARTMENT_LEADER_CONTEXT_CACHE.move_to_end(identity)
     if cached:
-        return json.loads(json.dumps(cached, ensure_ascii=False)), 200
+        return copy.deepcopy(cached), 200
 
     identity_lock = APARTMENT_LEADER_CONTEXT_LOCKS[
         hash(identity) % len(APARTMENT_LEADER_CONTEXT_LOCKS)
@@ -1106,8 +1186,10 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
     with identity_lock:
         with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
             cached = APARTMENT_LEADER_CONTEXT_CACHE.get(identity)
+            if cached is not None:
+                APARTMENT_LEADER_CONTEXT_CACHE.move_to_end(identity)
         if cached:
-            return json.loads(json.dumps(cached, ensure_ascii=False)), 200
+            return copy.deepcopy(cached), 200
 
         entity = budget_candidates._price_lookup_entity({
             "name": name,
@@ -1162,7 +1244,10 @@ def _apartment_leader_context(name, region, legal_dong="", jibun=""):
         }
         with APARTMENT_LEADER_CONTEXT_CACHE_LOCK:
             APARTMENT_LEADER_CONTEXT_CACHE[identity] = payload
-        return json.loads(json.dumps(payload, ensure_ascii=False)), 200
+            APARTMENT_LEADER_CONTEXT_CACHE.move_to_end(identity)
+            while len(APARTMENT_LEADER_CONTEXT_CACHE) > APARTMENT_LEADER_CONTEXT_CACHE_MAX:
+                APARTMENT_LEADER_CONTEXT_CACHE.popitem(last=False)
+        return copy.deepcopy(payload), 200
 
 
 def _reconstruction_funding(row, entity, *, lookup_trade=False):
@@ -1187,6 +1272,24 @@ def _reconstruction_funding(row, entity, *, lookup_trade=False):
     return reconstruction_funding.estimate(reconstruction, entity, price) if price else result
 
 
+def _zone_only_report(entity):
+    import special_renewal_scenario
+    import station_site_overlap
+    day = datetime.date.today()
+    model = {'apartmentId': entity['apartmentId'],
+             'stationSiteOverlap': station_site_overlap.for_apartment(entity)}
+    import living_area
+    facts = living_area.analyze(entity, day=day)
+    report = {**entity, 'reportScope': 'renewal_only', 'displayRegion': entity['address'],
+              'priceDataCollection': {'status': 'unsupported_region'}, 'futureTransformation': facts}
+    scenario = special_renewal_scenario.for_apartment(entity, model, day)
+    report['reconstructionConditions'] = model
+    if scenario:
+        scenario = special_renewal_scenario.with_reference_rating(scenario, entity, model, day)
+        report['reconstructionConditions']['specialRenewalScenario'] = scenario
+    return {'report': report}
+
+
 def _renewal_only_report(entity, collection=None):
     row = {key: entity.get(key) for key in ("name", "aliases", "province", "district", "legalDong",
            "jibun", "address", "apartmentId", "kaptCode", "complexNo", "households", "status")}
@@ -1195,8 +1298,13 @@ def _renewal_only_report(entity, collection=None):
     if collection is not None:
         row["priceDataCollection"] = collection
     apartment_reconstruction.attach(row, entity)
-    row["futureTransformation"] = apartment_development.attach(
-        {"apartmentId": row["apartmentId"]}, entity, datetime.date.today())
+    day = datetime.date.today()
+    if apartment_development.special_zone(entity, day):
+        import living_area
+        row["futureTransformation"] = living_area.analyze(entity, day=day)
+    else:
+        row["futureTransformation"] = apartment_development.attach(
+            {"apartmentId": row["apartmentId"]}, entity, day)
     reconstruction_screening_jev.review_report(row["reconstructionConditions"])
     row["reconstructionFunding"] = _reconstruction_funding(row, entity)
     return {"report": row}
@@ -1215,14 +1323,14 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         except Exception:
             entity = None
     entity = entity or {}
-    entity_name = str(entity.get("name") or name).strip()
+    entity_name = str(apartment_identity.lookup_name(entity) or name).strip()
     aliases = []
     for value in (entity_name, name, *(entity.get("aliases") or [])):
         value = str(value or "").strip()
         if value and value not in aliases:
             aliases.append(value)
     region_label = region or (entity or {}).get("district") or ""
-    effective_region = region_label
+    effective_region = entity.get("district") or region_label
     try:
         # 지역 표기(예: '성남분당구')가 실거래 소스 색인과 달라 매칭이 0건이 되면
         # 이름만으로 조회한다. 결과 없음보다 지역 미지정 조회가 낫다.
@@ -1238,7 +1346,9 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
     building = budget_candidates._building_profile(entity)
     row = {
         "name": entity_name,
-        "displayName": entity_name,
+        "displayName": entity.get("displayName") or entity_name,
+        **({"displayNameSource": "catalogue"} if entity.get("displayName") else {}),
+        **({"naverMappingNote": entity["naverMappingNote"]} if entity.get("naverMappingNote") else {}),
         "region": effective_region,
         "regionLabel": region_label,
         "province": str(entity.get("province") or "").strip(),
@@ -1324,29 +1434,8 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         except Exception:
             pass
         try:
-            price_band = molit_transactions.price_band_for_apartment(
-                row["name"], region=row["region"], area_label=area_label, entity=entity or row,
-            )
-            if price_band:
-                for key in (
-                    "statsThrough", "recent3AveragePriceEok", "recent3TradeCount",
-                    "recent3AdjustedAveragePriceEok", "recent3AdjustedTradeCount",
-                    "currentEstimateMinPriceEok", "currentEstimateMidPriceEok",
-                    "currentEstimateMaxPriceEok", "currentEstimateSampleCount",
-                    "currentEstimateTrimmedCount", "currentEstimateMethod",
-                    "valuationEstimateMinPriceEok", "valuationEstimateMidPriceEok",
-                    "valuationEstimateMaxPriceEok", "valuationEstimateSampleCount",
-                    "valuationEstimateMethod", "valuationTrades",
-                    "transactionCount", "transactionScope", "sourceNote",
-                ):
-                    row[key] = price_band.get(key)
-                row["latestDealPriceEok"] = price_band.get("latestDealPriceEok")
-                row["latestDealDate"] = price_band.get("latestDealDate")
-                row["latestDealExclusiveArea"] = price_band.get("latestDealExclusiveArea")
-                row["latestDealFloor"] = price_band.get("latestDealFloor")
-                row["priceIdentityVerified"] = True
-                row["priceSource"] = "molit"
-                budget_candidates._apply_recent_trade_estimate(row)
+            row["areaLabel"] = area_label
+            budget_candidates._apply_live_price(row, entity=entity or row)
         except Exception:
             pass
         try:
@@ -1356,7 +1445,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
             latest_lookup_status = "available" if last_deal else "no_selected_area_trade" if area_label else "no_trade"
             if last_deal:
                 last_date = str(last_deal.get("latestDealDate") or "")
-                if last_date >= str(row.get("latestDealDate") or ""):
+                if last_date > str(row.get("latestDealDate") or "") or not row.get("latestDealPriceEok"):
                     for key in ("latestDealPriceEok", "latestDealDate", "latestDealExclusiveArea", "latestDealFloor"):
                         row[key] = last_deal.get(key)
                     if entity and (entity.get("apartmentId") or (
@@ -1372,7 +1461,7 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         try:
             row["peers"] = momentum_signals.district_peer_reports(
                 row["name"],
-                row.get("regionLabel") or row.get("region") or "",
+                row.get("region") or row.get("regionLabel") or "",
                 target_households=target_households or row.get("households") or 0,
                 target_price_eok=target_price_eok or row.get("latestDealPriceEok") or 0,
                 area_label=area_label or row.get("displayAreaLabel") or "",
@@ -1381,42 +1470,45 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
         except Exception:
             row["peers"] = []
     row["peers"] = report_price_comparison.alternative_facts(row.get("peers") or [])
-    try:
-        row["priceComparison"] = report_price_comparison.compare(
-            row,
-            entity,
-            row.get("peers") or [],
-            area_label or row.get("displayAreaLabel") or "",
-        )
-    except Exception:
-        row["priceComparison"] = {"status": "unavailable", "reason": "비교 단지의 실거래를 확인하지 못했어요."}
-    try:
-        score_rows = [row]
-        peer_score_rows = []
-        for peer in row.get("peers") or []:
-            peer_score_row = {
-                "name": peer.get("name") or "",
-                "displayName": peer.get("name") or "",
-                "region": peer.get("region") or row.get("region") or row.get("regionLabel") or "",
-                "legalDong": peer.get("legalDong") or "",
-                "jibun": peer.get("jibun") or "",
-                "households": peer.get("households") or 0,
-                "latestDealPriceEok": peer.get("latestDealPriceEok") or peer.get("priceEok") or 0,
-                "transactionCount": peer.get("recentDealCount") or 0,
-                "signals": {
-                    "status": "ok" if peer.get("score") is not None else "insufficient",
-                    "score": peer.get("score"),
-                    "momentumPct": peer.get("momentumPct"),
-                    "recent3Pct": peer.get("recent3Pct"),
-                },
-            }
-            peer_score_rows.append((peer, peer_score_row))
-            score_rows.append(peer_score_row)
-        location_scores.attach_scores(score_rows, budget_candidates._price_lookup_entity)
-        for peer, score_row in peer_score_rows:
-            peer["locationScore"] = score_row.get("locationScore")
-    except Exception:
-        pass
+    label = area_label or row.get("displayAreaLabel") or ""
+    budget_candidates.attach_price_comparison(row, entity, label)
+    # Never rank a stripped-down peer against just the other cards on screen.
+    # Load its own selected area, sale/rent facts, school, transit and market signal.
+    score_rows = [row]
+    for peer in row["peers"]:
+        other = budget_candidates._price_lookup_entity(peer)
+        if not other:
+            peer["locationScore"] = {"status": "unidentified", "score": None, "parts": []}
+            continue
+        area = peer.get("latestDealExclusiveArea")
+        peer_label = str(area) if area else label
+        if not peer_label:
+            continue
+        facts = {**budget_candidates._candidate_identity_fields(peer, other),
+                 **budget_candidates._building_profile(other),
+                 "name": other.get("name") or peer["name"], "region": other.get("district") or peer["region"],
+                 "households": other.get("households") or peer.get("households"),
+                 "areaLabel": peer_label, "displayAreaLabel": budget_candidates._display_area_label(peer_label),
+                 "tradeAreaScope": molit_transactions.area_scope(peer_label)}
+        try:
+            budget_candidates._apply_live_price(facts, entity=other)
+            if not facts.get("latestDealPriceEok"):
+                peer.update(facts)
+                peer["locationScore"] = {"status": "insufficient", "score": None, "parts": []}
+                continue
+            facts["educationEnvironment"] = education_environment.education_environment_for_entity(other, allow_remote_lookup=False)
+            facts["lifestyleChange"] = supply_forecast.lifestyle_change(facts, other)
+            budget_candidates.attach_price_comparison(facts, other, peer_label)
+            peer.update(facts)
+            score_rows.append(peer)
+        except Exception:
+            peer["locationScore"] = {"status": "error", "score": None, "parts": []}
+            _record_operation("externalDataFallbacks")
+    if len(score_rows) > 1:
+        momentum_signals.attach_signals(score_rows[1:])
+        for peer in score_rows[1:]:
+            for field in ("score", "momentumPct", "recent3Pct"):
+                peer[field] = (peer.get("signals") or {}).get(field)
     try:
         market_indicators.attach([row])
     except Exception:
@@ -1437,22 +1529,47 @@ def _apartment_report(name, region, target_households=0, target_price_eok=0, are
             pass
     row["reconstructionFunding"] = _reconstruction_funding(row, entity, lookup_trade=True)
     try:
-        price_valuation.attach_valuations([row])
+        price_valuation.attach_valuations(score_rows)
     except Exception:
         row["valuation"] = {
             "status": "unavailable",
             "reason": "가격 판단을 계산하지 못했어요.",
             "modelVersion": price_valuation.MODEL_VERSION,
         }
+    location_scores.attach_scores(score_rows, budget_candidates._price_lookup_entity)
     try:
-        row["liquidityHistory"] = liquidity_history.for_apartment(row, entity)
+        if "liquidityHistory" not in row:
+            row["liquidityHistory"] = liquidity_history.for_apartment(row, entity)
     except Exception:
         row["liquidityHistory"] = {"version": liquidity_history.VERSION, "status": "unavailable",
                                    "reason": "과거 실거래 원본을 불러오지 못했어요.", "months": []}
     return {"report": row, "signalNote": momentum_signals.SIGNAL_NOTE}
 
 
-def _apartment_location_score(arguments):
+def _refresh_building_facts(report, entity):
+    apartment_reconstruction.attach(report, entity)
+    reconstruction_screening_jev.review_report(report["reconstructionConditions"])
+    report["reconstructionFunding"] = _reconstruction_funding(report, entity, lookup_trade=True)
+
+
+def _budget_extras(report):
+    lat, lng = report.get("latitude"), report.get("longitude")
+    if not lat or not lng:
+        return {}
+    bbox = ",".join(f"{v:.6f}" for v in (lng-.011, lat-.011, lng+.011, lat+.011))
+    payload = _redevelopment_zones_payload({"bbox": [bbox], "limit": ["60"]})
+    return {"zoneData": {"bbox": bbox, "zones": payload["zones"]}}
+
+
+def _stamp_budget_result_version(payload):
+    """Version the scored list independently of apartment detail reports."""
+    if payload.get("enrichmentPending") or not payload.get("candidateScoreDataReady") or payload.get("error"):
+        return
+    payload["reportRevision"] = shared_data.data_revision()
+    payload["budgetVersion"] = _budget_cache_key({})
+
+
+def _apartment_location_score(arguments, *, prepared=None):
     name = str(arguments.get("name") or arguments.get("displayName") or "").strip()
     region = str(
         arguments.get("region")
@@ -1488,7 +1605,7 @@ def _apartment_location_score(arguments):
             if isinstance(key, str) and not key.startswith("_")
         },
         "name": entity.get("name") or name,
-        "displayName": arguments.get("displayName") or entity.get("name") or name,
+        "displayName": entity.get("displayName") or arguments.get("displayName") or entity.get("name") or name,
         "address": entity.get("address") or arguments.get("address") or "",
         "region": entity.get("district") or region,
         "province": entity.get("province") or arguments.get("province") or "",
@@ -1502,7 +1619,7 @@ def _apartment_location_score(arguments):
         "households": int(entity.get("households") or arguments.get("households") or 0),
         "approvedAt": building.get("approvedAt") or arguments.get("approvedAt") or "",
         "buildYear": building.get("buildYear") or arguments.get("buildYear") or 0,
-        "buildingAge": building.get("buildingAge") or arguments.get("buildingAge") or 0,
+        "buildingAge": building["buildingAge"] if building.get("buildYear") else arguments.get("buildingAge") or 0,
         "status": entity.get("status") or arguments.get("status") or "",
     }
     cached_location = kakao_station_distances.cached_station(entity) or {}
@@ -1513,13 +1630,34 @@ def _apartment_location_score(arguments):
     if latitude and longitude:
         row["latitude"] = latitude
         row["longitude"] = longitude
-    try:
-        row["lifestyleChange"] = supply_forecast.lifestyle_change(row, entity)
-    except Exception:
-        row["lifestyleChange"] = {"status": "error"}
-    row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
-    row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
-    apartment_reconstruction.attach(row, entity)
+    if prepared is None and arguments.get("fromBudgetReport") is True:
+        prepared = budget_report_cache.recent_building(row)
+    if prepared is not None:
+        for field in ("lifestyleChange", "plannedRail", "futureTransformation", "reconstructionConditions"):
+            row[field] = prepared.get(field)
+    else:
+        try:
+            row["lifestyleChange"] = supply_forecast.lifestyle_change(row, entity)
+        except Exception:
+            row["lifestyleChange"] = {"status": "error"}
+        row["plannedRail"] = planned_rail.planned_rail_for_candidate(row)
+        row["futureTransformation"] = future_transformation.public_facts(future_transformation.analyze(row, entity))
+        apartment_reconstruction.attach(row, entity)
+    label = row.get("areaLabel") or row.get("displayAreaLabel") or ""
+    # A name-only legacy request can ask to enrich its supplied sale basis
+    # with rent facts. Only replace the whole snapshot for an identified unit.
+    identified = (entity.get("apartmentId") or arguments.get("kaptCode")
+                  or arguments.get("complexNo") or (arguments.get("legalDong") and arguments.get("jibun")))
+    if label and identified and molit_transactions.configured():
+        for field in (*MARKET_SNAPSHOT_FIELDS, "midPriceEok", "priceComparison", "signals"):
+            if field != "areaLabel":
+                row.pop(field, None)
+        row["areaLabel"] = label
+        row["tradeAreaScope"] = molit_transactions.area_scope(label)
+        # Rebuild from the selected source, not the partial fields in a saved card.
+        budget_candidates._apply_live_price(row, entity=entity)
+        budget_candidates.attach_price_comparison(row, entity, label)
+        momentum_signals.attach_signals([row])
     _apply_jeonse_snapshot(row, entity)
     try:
         row["educationEnvironment"] = education_environment.education_environment_for_entity(
@@ -1530,6 +1668,7 @@ def _apartment_location_score(arguments):
         _record_operation("externalDataFallbacks")
         row["educationEnvironment"] = {"status": "error", "score": None}
     try:
+        price_valuation.attach_valuations([row])
         row["locationScore"] = location_scores.score_for_candidate(row, entity)
     except Exception:
         return {"error": "종합 점수를 다시 계산하지 못했어요."}, 502
@@ -1549,6 +1688,8 @@ def _apartment_location_score(arguments):
             "households": row.get("households") or 0,
             "buildingAge": row.get("buildingAge") or 0,
             "buildYear": row.get("buildYear") or 0,
+            "approvedAt": row.get("approvedAt") or "",
+            **{key: row[key] for key in ("midPriceEok", "priceComparison", "signals") if key in row},
             "status": row.get("status") or "",
             "latitude": row.get("latitude"),
             "longitude": row.get("longitude"),
@@ -1940,7 +2081,7 @@ def _regional_index_for_apartment(name, region, months):
         limit=8,
     )
     normalized_region = candidates[0].get("region") if candidates else region
-    cache_key = (real_estate_search.compact(normalized_region), lookback_months)
+    cache_key = (real_estate_search.compact(normalized_region), lookback_months, shared_data.market_revision(), datetime.date.today())
     with REGIONAL_INDEX_CACHE_LOCK:
         cached = REGIONAL_INDEX_CACHE.get(cache_key)
     if cached:
@@ -1959,6 +2100,9 @@ def _regional_index_for_apartment(name, region, months):
         seen.add(key)
         unique_probes.append(probe)
 
+    if rone_estimates.temporarily_unavailable():
+        unique_probes = [probe for probe in unique_probes if rone_estimates._read_cache(
+            rone_estimates._cache_path(probe["name"], probe.get("region") or normalized_region, "", lookback_months, True))]
     executor = ThreadPoolExecutor(max_workers=min(4, len(unique_probes) or 1))
     futures = {
         executor.submit(
@@ -2011,6 +2155,8 @@ def _regional_index_for_apartment(name, region, months):
     )
     if regional_index:
         with REGIONAL_INDEX_CACHE_LOCK:
+            if len(REGIONAL_INDEX_CACHE) >= 512:
+                REGIONAL_INDEX_CACHE.pop(next(iter(REGIONAL_INDEX_CACHE)))
             REGIONAL_INDEX_CACHE[cache_key] = regional_index
     return regional_index
 
@@ -2124,7 +2270,7 @@ def _naver_listing_reference_for_entity(entity):
     }
 
 
-def _molit_affordability_estimate(name, region, area, months, entity=None):
+def _molit_affordability_estimate(name, region, area, months, entity=None, *, include_chart=True):
     """Build a price estimate from MOLIT trades when R-ONE has no complex match.
 
     Without an area selection, the estimate intentionally summarizes all unit
@@ -2232,21 +2378,17 @@ def _molit_affordability_estimate(name, region, area, months, entity=None):
         for row in transactions
         if row.get("dealDate") and float(row.get("dealAmountEok") or 0) > 0
     ]
-    try:
-        regional_index = _regional_index_for_apartment(
-            name, selected_region or region, selected_lookback_months,
-        )
-    except Exception:
-        # A comparison-index outage must not discard verified apartment prices.
-        regional_index = None
-    if regional_index:
-        index_by_period = {
-            str(row.get("period") or ""): row.get("value")
-            for row in regional_index.get("history") or []
-            if isinstance(row, dict)
-        }
-        for row in adjusted_transactions:
-            row["baseIndex"] = index_by_period.get(row["basePeriod"])
+    regional_index = None
+    if include_chart:
+        try:
+            regional_index = _regional_index_for_apartment(
+                name, selected_region or region, selected_lookback_months,
+            )
+        except Exception:
+            # A comparison-index outage must not discard verified apartment prices.
+            regional_index = None
+    market = {"adjustedTransactions": adjusted_transactions, "index": {}}
+    _apply_regional_index_history(market, regional_index)
     transaction_scope = selected_band.get("transactionScope")
     scope_label = str((transaction_scope or {}).get("label") or "").strip()
     area_basis = (
@@ -2294,8 +2436,7 @@ def _molit_affordability_estimate(name, region, area, months, entity=None):
         "comparisonSkippedOutlierCount": int(
             selected_band.get("comparisonDealSkippedOutlierCount") or 0
         ),
-        "adjustedTransactions": adjusted_transactions,
-        "index": regional_index or {},
+        **market,
         "areaBasis": area_basis,
         "lookbackMonths": selected_lookback_months,
         "transactionKind": transaction_kind,
@@ -2324,6 +2465,8 @@ def _apartment_affordability(arguments):
     jibun = str(arguments.get("jibun") or "").strip()
     area = str(arguments.get("area") or "").strip()
     months = arguments.get("months") or 24
+    include_chart = arguments.get("include_chart") is not False
+    chart_options = {} if include_chart else {"include_chart": False}
     if len(name) < 2 or len(region) < 2:
         return {"error": "단지명과 지역을 확인해 주세요."}, 400
 
@@ -2417,8 +2560,17 @@ def _apartment_affordability(arguments):
             and policy_evaluator._float(option.get("value")) > 0
         )
         if not available_areas:
+            # A report with verified complex identity can show site information without an area selection.
+            renewal_id = requested_ids["apartmentId"]
+            if not renewal_id or not market_entity or str(market_entity.get("apartmentId")) != renewal_id:
+                renewal_id = None
+            elif not (apartment_development.special_zone(market_entity, datetime.date.today()) or {}).get("projectType"):
+                import station_site_overlap
+                if not station_site_overlap.for_apartment(market_entity).get("exitReference"):
+                    renewal_id = None
             return {
-                "state": "unavailable",
+                "state": "unavailable", "priceStatus": "no_trade_area",
+                "renewalReportId": renewal_id,
                 "error": "이 단지에서 자동 선택할 수 있는 전용면적 실거래가 없어요.",
                 "candidate": common_candidate,
                 "candidateResultSchemaVersion": (
@@ -2472,7 +2624,14 @@ def _apartment_affordability(arguments):
                 pass
 
     transaction_kind = molit_transactions.transaction_kind_for_apartment(name, region)
-    if transaction_kind == molit_transactions.TRANSACTION_KIND_PRESALE:
+    exact_payload = None
+    if not include_chart and market_entity is not None:
+        exact_payload = _molit_affordability_estimate(
+            name, region, effective_area, months, entity=market_entity, **chart_options,
+        )
+    if not include_chart and (exact_payload or strict_identity):
+        estimate_payload, estimate_status = {}, 404
+    elif transaction_kind == molit_transactions.TRANSACTION_KIND_PRESALE:
         estimate_payload, estimate_status = {"error": "분양권·입주권 전용 실거래 조회"}, 404
     else:
         try:
@@ -2483,21 +2642,17 @@ def _apartment_affordability(arguments):
             estimate_payload, estimate_status = {"error": "가격 비교 자료를 불러오지 못했어요."}, 503
     # 카드 가격과 차트의 단지선은 반드시 같은 법정동·지번의 국토부
     # 거래 집합을 사용한다. R-ONE 응답에서는 지역 지수만 결합한다.
-    exact_payload = None
     if market_entity is not None:
-        exact_payload = _molit_affordability_estimate(
-            name,
-            region,
-            effective_area,
-            months,
-            entity=market_entity,
-        )
+        if include_chart:
+            exact_payload = _molit_affordability_estimate(
+                name, region, effective_area, months, entity=market_entity,
+            )
         if exact_payload:
             if estimate_status == 200 and isinstance(estimate_payload, dict):
                 exact_payload = _merge_exact_transactions_with_index(
                     exact_payload, estimate_payload, name,
                 )
-            if not isinstance(exact_payload.get("index"), dict):
+            if include_chart and not isinstance(exact_payload.get("index"), dict):
                 try:
                     regional_index = _regional_index_for_apartment(name, region, months)
                 except Exception:
@@ -2515,7 +2670,7 @@ def _apartment_affordability(arguments):
     estimate = estimate_payload.get("estimate") if isinstance(estimate_payload, dict) else None
     if estimate_status != 200 or not isinstance(estimate, dict):
         fallback_payload = exact_payload or _molit_affordability_estimate(
-            name, region, effective_area, months, entity=market_entity,
+            name, region, effective_area, months, entity=market_entity, **chart_options,
         )
         if fallback_payload:
             estimate_payload = fallback_payload
@@ -2551,6 +2706,9 @@ def _apartment_affordability(arguments):
                     unavailable_candidate = {
                         **common_candidate,
                         "priceIdentityVerified": True,
+                        "locationScore": {"status": "insufficient", "score": None,
+                                          "scoreFormulaVersion": location_scores.SCORE_FORMULA_VERSION,
+                                          "parts": (common_candidate.get("locationScore") or {}).get("parts", [])},
                         "priceSource": "molit_no_recent_trade",
                         "marketDataStatus": "no_recent_trade",
                         "sourceNote": (
@@ -2574,6 +2732,18 @@ def _apartment_affordability(arguments):
     latest_trade = estimate_payload.get("latestTrade")
     if not isinstance(latest_trade, dict):
         latest_trade = {}
+    transactions = estimate_payload.get("adjustedTransactions")
+    transactions = transactions if isinstance(transactions, list) else []
+    market = {
+        "adjustedTransactions": transactions,
+        "index": estimate_payload.get("index") if isinstance(estimate_payload.get("index"), dict) else {},
+    } if include_chart else {
+        # The area picker can still fall back to confirmed areas and trade counts.
+        "areaTransactions": [
+            {"exclusiveArea": row.get("exclusiveArea"), "dealDate": row.get("dealDate")}
+            for row in transactions if isinstance(row, dict)
+        ],
+    }
     response = {
         "state": "ready",
         "priceStatus": "available",
@@ -2598,18 +2768,7 @@ def _apartment_affordability(arguments):
             key: latest_trade.get(key)
             for key in ("dealDate", "dealAmountEok", "exclusiveArea", "floor")
         },
-        "market": {
-            "adjustedTransactions": (
-                estimate_payload.get("adjustedTransactions")
-                if isinstance(estimate_payload.get("adjustedTransactions"), list)
-                else []
-            ),
-            "index": (
-                estimate_payload.get("index")
-                if isinstance(estimate_payload.get("index"), dict)
-                else {}
-            ),
-        },
+        "market": market,
         "areaBasis": (
             (
                 estimate_payload.get("areaBasis")
@@ -2622,6 +2781,7 @@ def _apartment_affordability(arguments):
         "naverMarketReference": estimate_payload.get("naverMarketReference"),
         "naverListingReference": estimate_payload.get("naverListingReference"),
         "selectedArea": effective_area,
+        "sourceRevision": shared_data.data_revision(),
         "resolvedArea": effective_area,
         "tradeAreaScope": molit_transactions.area_scope(effective_area),
         "areaFallback": area_fallback,
@@ -2780,7 +2940,7 @@ def _apartment_affordability(arguments):
                 or row.get("priceEok")
             ),
         }
-        for row in response["market"]["adjustedTransactions"]
+        for row in transactions
         if isinstance(row, dict)
     ]
     recent_trade_stats = molit_transactions.quarter_trade_stats(policy_transactions)
@@ -2970,7 +3130,7 @@ def _schedule_budget_optional_links(cache_key, payload):
     # 보강 중인 이전 상태로 덮어쓰는 경쟁도 막는다.
     with BUDGET_CACHE_LOCK:
         _write_budget_cache(cache_key, payload)
-    optional_payload = json.loads(json.dumps(payload, ensure_ascii=False))
+    optional_payload = copy.deepcopy(payload)
     threading.Thread(
         target=_run_budget_optional_links,
         args=(cache_key, optional_payload),
@@ -2992,6 +3152,7 @@ def _budget_optional_link_snapshot(cache_key):
         if row.get("naverLinkKind") != "complex" or not row.get("naverComplexNo"):
             continue
         links.append({
+            **{field: row.get(field) or "" for field in (*apartment_identity.ID_FIELDS, "legalDong", "jibun")},
             "name": row.get("name"),
             "region": row.get("region"),
             "areaLabel": row.get("areaLabel"),
@@ -2999,6 +3160,8 @@ def _budget_optional_link_snapshot(cache_key):
             "naverComplexNo": row.get("naverComplexNo"),
             "naverComplexName": row.get("naverComplexName"),
             "naverPropertyUrl": row.get("naverPropertyUrl"),
+            "naverDirectUrl": row.get("naverDirectUrl"),
+            "naverPropertyQuery": row.get("naverPropertyQuery"),
             "naverLinkKind": "complex",
         })
     pending = bool(payload.get("optionalEnrichmentPending"))
@@ -3026,7 +3189,7 @@ def _update_budget_job_progress(job_id, stage, *, processed=None, total=None):
 
 
 def _update_budget_job_verified_result(job_id, payload):
-    verified = json.loads(json.dumps(payload, ensure_ascii=False))
+    verified = copy.deepcopy(payload)
     verified.update({
         "enrichmentPending": True,
         "enrichmentStage": "flow_score",
@@ -3038,6 +3201,7 @@ def _update_budget_job_verified_result(job_id, payload):
         if job is None or job.get("done"):
             return
         job["verifiedResult"] = verified
+        BUDGET_JOBS_CHANGED.notify_all()
         job["progress"] = {
             "enrichmentStage": "flow_score",
             "processedCount": 0,
@@ -3075,7 +3239,7 @@ def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
         with BUDGET_JOBS_LOCK:
             verified = (BUDGET_JOBS.get(job_id) or {}).get("verifiedResult")
         if verified:
-            payload = json.loads(json.dumps(verified, ensure_ascii=False))
+            payload = copy.deepcopy(verified)
             payload.update({
                 "done": True,
                 "enrichmentPending": False,
@@ -3098,11 +3262,18 @@ def _run_budget_enrichment(job_id, cache_key, candidate_arguments):
         job["done"] = True
         job["result"] = payload
         job["finishedAt"] = time.time()
+        BUDGET_JOBS_CHANGED.notify_all()
 
 
-def _budget_job_snapshot(job_id, *, include_verified=False):
-    with BUDGET_JOBS_LOCK:
+def _budget_job_snapshot(job_id, *, include_verified=False, wait=False):
+    with BUDGET_JOBS_CHANGED:
         job = BUDGET_JOBS.get(job_id)
+        if wait and job:
+            # Release the job lock while waiting. Wake the browser as soon as
+            # prices or final scores arrive, without repeatedly sending the list.
+            BUDGET_JOBS_CHANGED.wait_for(
+                lambda: job.get("done") or (include_verified and job.get("verifiedResult")), timeout=.6,
+            )
         if not job:
             return None
         if not job.get("done"):
@@ -3112,10 +3283,7 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
             # 가격 없는 1차 결과가 최종으로 굳는 문제를 막는다.
             if elapsed >= BUDGET_JOB_HARD_TIMEOUT_SECONDS:
                 verified = job.get("verifiedResult")
-                payload = json.loads(json.dumps(
-                    verified or job.get("initial") or {},
-                    ensure_ascii=False,
-                ))
+                payload = copy.deepcopy(verified or job.get("initial") or {})
                 payload.update({
                     "done": True,
                     "enrichmentPending": False,
@@ -3147,19 +3315,15 @@ def _budget_job_snapshot(job_id, *, include_verified=False):
                 "verifiedResultReady": bool(job.get("verifiedResult")),
             }
             if include_verified and job.get("verifiedResult"):
-                snapshot["verifiedResult"] = json.loads(json.dumps(
-                    job["verifiedResult"],
-                    ensure_ascii=False,
-                ))
+                snapshot["verifiedResult"] = copy.deepcopy(job["verifiedResult"])
             return snapshot
-        payload = json.loads(json.dumps(job.get("result") or {}, ensure_ascii=False))
+        payload = copy.deepcopy(job.get("result") or {})
         payload["done"] = True
         return payload
 
 
 def _start_staged_budget_payload(cache_key, candidate_arguments):
-    # 목록은 확정된 가격과 점수까지만 기다린다. 전체 후보의 상세 리포트를
-    # 미리 계산하지 않고, 프런트에서 보이는 후보부터 별도로 준비한다.
+    # 목록용 점수와 거래를 먼저 확정한다. 리포트는 단지별 요청에서 읽는다.
     candidate_arguments = {**candidate_arguments, "defer_report_data": True}
     cached = _cached_budget_payload(cache_key)
     if cached:
@@ -3175,11 +3339,11 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
                 # 실패한 작업을 재검색에서도 계속 돌려주면 점수를 다시 계산할 수 없다.
                 if result.get("error") or result.get("candidateScoreDataReady") is False:
                     continue
-                payload = json.loads(json.dumps(result, ensure_ascii=False))
+                payload = copy.deepcopy(result)
                 payload.update({"done": True, "enrichmentPending": False})
                 return payload
             available = job.get("verifiedResult") or job.get("initial") or {}
-            initial = json.loads(json.dumps(available, ensure_ascii=False))
+            initial = copy.deepcopy(available)
             initial.update({
                 "enrichmentJobId": job_id,
                 "enrichmentPending": True,
@@ -3224,7 +3388,7 @@ def _start_staged_budget_payload(cache_key, candidate_arguments):
             return initial
         _attach_market_snapshots(initial)
         _refresh_snapshot_policy_impacts(initial, candidate_arguments)
-        initial = json.loads(json.dumps(initial, ensure_ascii=False))
+        initial = copy.deepcopy(initial)
         momentum_signals.attach_signals(
             _budget_payload_rows(initial),
             include_leader_context=False,
@@ -3317,6 +3481,7 @@ def _prewarm_budget_transaction_cache():
 
 class SearchServer(ThreadingHTTPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
 
 def _index_age_seconds(index):
@@ -3337,7 +3502,7 @@ def _snapshot(job_id):
         job = JOBS.get(job_id)
         if not job:
             return None
-        payload = json.loads(json.dumps(job["result"], ensure_ascii=False))
+        payload = copy.deepcopy(job["result"])
     payload["opinions"].sort(key=real_estate_search.opinion_sort_key)
     for opinion in payload["opinions"]:
         opinion.pop("_order", None)
@@ -3463,17 +3628,28 @@ class Handler(BaseHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
         super().end_headers()
+
+    def _accepts_gzip(self):
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
 
     def _json(self, payload, status=200, extra_headers=None):
         if isinstance(payload, dict) and shared_data.read_only():
             payload = {**payload, "sharedData": {**shared_data.status(),
                                                   "dataRevision": shared_data.data_revision()}}
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        compressed = False
+        if status not in {204, 304} and len(body) >= 1024 and self._accepts_gzip():
+            body = gzip.compress(body, compresslevel=5)
+            compressed = True
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if compressed:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         for key, value in (extra_headers or {}).items():
             self.send_header(key, str(value))
         self.end_headers()
@@ -3490,20 +3666,69 @@ class Handler(BaseHTTPRequestHandler):
         )
         return False
 
-    def _file(self, path):
+    def _static_payload(self, path, mime):
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        with _STATIC_FILE_CACHE_LOCK:
+            cached = _STATIC_FILE_CACHE.get(key)
+            if cached is not None:
+                _STATIC_FILE_CACHE.move_to_end(key)
+                return cached
+        raw = path.read_bytes()
+        etag = f'W/"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+        compressible = (
+            mime.startswith("text/")
+            or mime in {"application/javascript", "text/javascript", "application/json", "image/svg+xml"}
+        )
+        gz = gzip.compress(raw, compresslevel=5) if compressible and len(raw) >= 512 else None
+        entry = (etag, raw, gz)
+        with _STATIC_FILE_CACHE_LOCK:
+            _STATIC_FILE_CACHE[key] = entry
+            _STATIC_FILE_CACHE.move_to_end(key)
+            while len(_STATIC_FILE_CACHE) > _STATIC_FILE_CACHE_MAX:
+                _STATIC_FILE_CACHE.popitem(last=False)
+        return entry
+
+    def _file(self, path, cache_control="no-cache"):
         if not path.exists() or not path.is_file():
             self.send_error(404)
             return
-        body = path.read_bytes()
         mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        etag, raw, gz = self._static_payload(path, mime)
+        if_none_match = (self.headers.get("If-None-Match") or "").strip()
+        if if_none_match and (
+            if_none_match == "*"
+            or any(tag.strip().lstrip("W/") == etag.lstrip("W/") for tag in if_none_match.split(","))
+        ):
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            if gz is not None:
+                self.send_header("Vary", "Accept-Encoding")
+            self.end_headers()
+            return
+        use_gzip = gz is not None and self._accepts_gzip()
+        body = gz if use_gzip else raw
         self.send_response(200)
         self.send_header("Content-Type", f"{mime}; charset=utf-8" if mime.startswith("text/") else mime)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", cache_control)
+        if gz is not None:
+            self.send_header("Vary", "Accept-Encoding")
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
         self.end_headers()
         self.wfile.write(body)
 
     def do_POST(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin:
+            origin_host = (urlparse(origin).hostname or "").lower()
+            request_host = (urlparse(f"//{self.headers.get('Host') or ''}").hostname or "").lower()
+            if not origin_host or (request_host and origin_host != request_host):
+                self._json({"error": "허용되지 않은 요청 출처예요."}, 403)
+                return
         _observe_source_revision()
         parsed = urlparse(self.path)
         if not self._apply_rate_limit(parsed):
@@ -3682,13 +3907,20 @@ class Handler(BaseHTTPRequestHandler):
             purchase_cost_rate=raw.get("purchase_cost_rate", "") or "0",
             mortgage_rate_type=cleaned["rateType"] or "",
         )
-        review = policy_evaluator.purchase_power_review(
-            profile,
-            region_policy=cleaned["regionPolicy"],
-            loan_term_years=cleaned["loanTermYears"],
-            reserve_cash_eok=cleaned["reserveCashEok"],
-            rate_type=cleaned["rateType"],
-        )
+        reviews = [
+            policy_evaluator.purchase_power_review(
+                profile,
+                region_policy=region,
+                loan_term_years=cleaned["loanTermYears"],
+                reserve_cash_eok=cleaned["reserveCashEok"],
+                rate_type=cleaned["rateType"],
+            )
+            for region in cleaned["regionPolicies"]
+        ]
+        # 후보 화면의 단일 최대 구매가는 선택 지역 모두에서 적용할 수 있는 금액이다.
+        review = min(reviews, key=lambda row: row["budgetEok"] if row["maxPurchase"] else -1)
+        review["selectedRegionCodes"] = [region["regionCode"] for region in cleaned["regionPolicies"]]
+        review["usesLowestRegionalBudget"] = len({row["budgetEok"] for row in reviews}) > 1
         max_purchase = review["maxPurchase"]
         if not max_purchase:
             self._json({"error": "입력한 조건으로 최대 구매 가능 금액을 계산하지 못했어요."}, 400)
@@ -3773,6 +4005,7 @@ class Handler(BaseHTTPRequestHandler):
         staged = params.get("staged", ["false"])[0].strip().lower() in {"1", "true", "yes", "on"}
         if staged:
             candidate_arguments["defer_report_data"] = True
+            budget_report_cache.prefer_interactive(10)
         # 상세 자료를 생략한 목록 캐시를 일반 전체 응답에 재사용하지 않는다.
         cache_key = _budget_cache_key(candidate_arguments)
         payload = (
@@ -3787,6 +4020,8 @@ class Handler(BaseHTTPRequestHandler):
             _record_operation("budgetCandidateTimeouts")
         if payload.get("livePriceError") or payload.get("enrichmentStage") in {"live_data_slow", "timeout"}:
             _record_operation("externalDataFallbacks")
+        if staged:
+            _stamp_budget_result_version(payload)
         self._json(payload, status)
         return
 
@@ -3799,6 +4034,8 @@ class Handler(BaseHTTPRequestHandler):
             _observe_source_revision()
         if not self._apply_rate_limit(parsed):
             return
+        if parsed.path.startswith("/api/apartment-"):
+            real_estate_search.presale_catalogue.refresh()
         if parsed.path == "/api/map-config":
             # Map credentials do not depend on the transaction caches.
             self._json({
@@ -3873,6 +4110,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with MAP_GEOCODE_LOCK:
                 cached = MAP_GEOCODE_CACHE.get(address)
+                if cached is not None:
+                    MAP_GEOCODE_CACHE.move_to_end(address)
             if cached is not None:
                 self._json({"found": bool(cached), "coordinates": cached})
                 return
@@ -3883,9 +4122,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"found": False, "error": "주소를 지도 좌표로 바꾸지 못했어요."}, 502)
                 return
             with MAP_GEOCODE_LOCK:
-                if len(MAP_GEOCODE_CACHE) > 2000:
-                    MAP_GEOCODE_CACHE.clear()
                 MAP_GEOCODE_CACHE[address] = coordinates
+                MAP_GEOCODE_CACHE.move_to_end(address)
+                while len(MAP_GEOCODE_CACHE) > MAP_GEOCODE_CACHE_MAX:
+                    MAP_GEOCODE_CACHE.popitem(last=False)
             self._json({"found": bool(coordinates), "coordinates": coordinates})
             return
         if parsed.path == "/api/apartment-station-route":
@@ -3913,6 +4153,10 @@ class Handler(BaseHTTPRequestHandler):
                 "personProfiles": str(config.POSTHOG_PERSON_PROFILES or "identified_only").strip(),
             })
             return
+        if parsed.path == "/api/budget-version":
+            self._json({"version": _budget_cache_key({}), "sharedData": {
+                **shared_data.status(), "dataRevision": shared_data.data_revision()}})
+            return
         if parsed.path == "/api/status":
             index = real_estate_search.load_index()
             self._json({
@@ -3932,7 +4176,10 @@ class Handler(BaseHTTPRequestHandler):
                 "kakaoLocalConfigured": kakao_station_distances.configured(),
                 "stationDistanceCache": kakao_station_distances.cache_stats(),
                 "budgetPrewarm": dict(BUDGET_PREWARM_STATE),
+                "reportPrewarm": budget_report_cache.state(),
                 "sharedData": {**shared_data.status(), "dataRevision": shared_data.data_revision()},
+                "renewalNotices": renewal_notices.status(),
+                "residentProposals": resident_proposals.status(),
                 "operations": _operation_snapshot(),
             })
             return
@@ -3985,6 +4232,14 @@ class Handler(BaseHTTPRequestHandler):
         if future_match:
             apartment_id = unquote(future_match.group(1))
             entity = future_transformation.registry_entity(apartment_id)
+            if not entity:
+                registry_row = apartment_development.zone_only_entities().get(apartment_id)
+                if registry_row:
+                    import living_area
+                    analysis = living_area.analyze(registry_row)
+                    self._json(analysis if future_match.group(2) == 'future-transformation'
+                               else living_area_map.map_context(registry_row, analysis))
+                    return
             if not entity:
                 self._json({"error": "선택한 단지를 찾지 못했어요."}, 404)
                 return
@@ -4076,29 +4331,13 @@ class Handler(BaseHTTPRequestHandler):
                 "mortgageRateTypes": purchase_capacity.RATE_TYPE_LABELS,
                 "creditScoreRateAdjustments": policy_snapshot.get("creditScoreRateAdjustments", []),
                 "regions": purchase_capacity.purchase_region_groups(policy_snapshot),
+                "districts": purchase_capacity.purchase_region_districts(policy_snapshot),
             })
             return
         if parsed.path == "/api/apartment-suggest":
             query = params.get("q", [""])[0].strip()
             region = params.get("region", [""])[0].strip()
-            suggestions = real_estate_search.suggest_apartments(query)
-            if region:
-                region_key = real_estate_search.compact(region)
-                scoped_suggestions = [
-                    item for item in suggestions
-                    if region_key and (
-                        region_key in real_estate_search.compact(
-                            " ".join([
-                                str(item.get("region") or ""),
-                                str(item.get("address") or ""),
-                                str(item.get("legalDong") or ""),
-                            ])
-                        )
-                        or real_estate_search.compact(str(item.get("region") or "")) in region_key
-                    )
-                ]
-                if scoped_suggestions:
-                    suggestions = scoped_suggestions
+            suggestions = real_estate_search.suggest_apartments(query, region=region)
             # 자동완성도 네이버에서 검수한 단지명과 직접 단지 링크를 즉시
             # 사용한다. 외부 검색을 기다리지 않아 시세 카드 진입이 흔들리지
             # 않는다.
@@ -4113,6 +4352,7 @@ class Handler(BaseHTTPRequestHandler):
                     naver_complex.attach_links(suggestions)
                 except Exception:
                     pass
+            suggestions.extend(apartment_development.zone_suggestions(query, region))
             self._json({"suggestions": suggestions})
             return
         if parsed.path == "/api/apartment-areas":
@@ -4220,7 +4460,10 @@ class Handler(BaseHTTPRequestHandler):
             result = redevelopment_planning.with_planning(
                 snapshot if snapshot is not None else reconstruction_refresh.refresh(entity), entity)
             reconstruction_screening_jev.review_report(result)
-            self._json({"reconstructionConditions": result,
+            # The quick preview must use the same dated proof as the full report.
+            import reconstruction_ai
+            development = reconstruction_ai._development(entity, datetime.date.today())
+            self._json({"reconstructionConditions": result, "ownDevelopment": development,
                         "reconstructionFunding": _reconstruction_funding({"reconstructionConditions": result}, entity),
                         "sharedData": reconstruction_refresh.shared_data.status()})
             return
@@ -4239,6 +4482,17 @@ class Handler(BaseHTTPRequestHandler):
             area_label = params.get("area_label", [""])[0].strip()
             if len(name) < 2:
                 self._json({"error": "단지명을 확인해 주세요."}, 400)
+                return
+            zone_only = apartment_development.zone_only_entities().get(identities["apartmentId"])
+            if zone_only:
+                if (name != zone_only["name"] or (region and region != zone_only["region"])
+                        or (legal_dong and legal_dong != zone_only["legalDong"])
+                        or (jibun and jibun != zone_only["jibun"])
+                        or identities["kaptCode"] or identities["complexNo"]):
+                    self._json({"error": "공식 자료의 단지와 주소가 맞지 않아요."}, 404)
+                    return
+                self._json(_zone_only_report(zone_only) if parsed.path == "/api/apartment-report"
+                           else {"priceDataCollection": {"status": "unsupported_region"}})
                 return
             matched = None
             if any(identities.values()) or legal_dong or jibun:
@@ -4288,9 +4542,25 @@ class Handler(BaseHTTPRequestHandler):
                 return
             # Other requests can refresh the shared source during calculation.
             # Do not return a mixture of old and new versions as a finished report.
+            budget_report = params.get("budget_report", [""])[0] == "1"
+            if budget_report:
+                budget_report_cache.prefer_interactive()
+                # Reports prepared while a visitor reads the first page are
+                # checked against the exact same source, parcel and area.
+                key_row = {**identities, "name":name, "region":region, "legalDong":legal_dong,
+                           "jibun":jibun, "areaLabel":area_label, "latestDealPriceEok":target_price_eok,
+                           "households":target_households}
+                cached = budget_report_cache.lookup(key_row, budget_report_cache.revision(),
+                    collection["sourceRevision"], apartment_reconstruction.revision(include_parcels=False), _refresh_building_facts)
+                if cached:
+                    budget_report_cache.remember_building(cached["report"], collection["sourceRevision"], apartment_reconstruction.revision())
+                    self._json({"report": cached["report"]})
+                    return
             payload = None
             for _attempt in range(2):
                 start_revision = shared_data.data_revision()
+                if budget_report:
+                    building_model = apartment_reconstruction.revision()
                 payload = _apartment_report(name, region, target_households, target_price_eok, area_label, legal_dong, jibun, matched)
                 end_revision = shared_data.data_revision()
                 if start_revision == end_revision:
@@ -4304,6 +4574,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if isinstance(payload.get("report"), dict):
                 payload["report"]["priceDataCollection"] = collection
+                if budget_report:
+                    budget_report_cache.remember_building(payload["report"], end_revision, building_model)
             self._json(payload)
             return
         if parsed.path == "/api/apartment-last-deal":
@@ -4387,18 +4659,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/budget-candidates/progress":
             job_id = params.get("id", [""])[0].strip()
+            budget_report_cache.prefer_interactive()
             include_verified = (
                 params.get("include_verified", ["false"])[0].strip().lower()
-                in {"1", "true", "yes", "on"}
+                in {"1", "true", "yes", "on", "full"}
             )
             payload = _budget_job_snapshot(
                 job_id,
                 include_verified=include_verified,
+                wait=params.get("wait", [""])[0] == "1",
             )
             if not payload:
                 self._json({"error": "후보 보강 작업을 찾지 못했어요."}, 404)
                 return
             status = payload.pop("status", 200)
+            _stamp_budget_result_version(payload)
             self._json(payload, status)
             return
         if parsed.path == "/api/budget-candidates/optional-progress":
@@ -4447,25 +4722,81 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 self.send_error(404)
                 return
-            self._file(asset_path)
+            static_cache = (
+                "public, max-age=3600"
+                if asset_name.startswith(("vendor/", "fonts/")) or asset_name == "html2pdf.bundle.min.js"
+                or asset_path.suffix.lower() in {".svg", ".png", ".woff2", ".woff"}
+                else "no-cache"
+            )
+            self._file(asset_path, cache_control=static_cache)
             return
         if parsed.path in ("/", "/real-estate-search.html"):
-            self._file(APP_HTML)
+            self._file(APP_HTML, cache_control="no-cache")
             return
         self.send_error(404)
 
 
+class WifiHandler(Handler):
+    """The optional local Wi-Fi listener takes direct browser requests only."""
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        address, port = self.server.server_address
+        if (self.headers.get_all("Host") != [f"{address}:{port}"]
+                or not self.path.startswith("/")
+                or urlparse(self.path).path.startswith("/api/admin/")):
+            self.send_error(403)
+            return False
+        # A phone is not a trusted reverse proxy.
+        del self.headers["X-Forwarded-For"]
+        return True
+
+
+class WifiSearchServer(SearchServer):
+    def __init__(self, interface, port):
+        self.network = interface.network
+        super().__init__((str(interface.ip), port), WifiHandler)
+
+    def verify_request(self, request, client_address):
+        return ipaddress.IPv4Address(client_address[0]) in self.network
+
+
+def local_wifi_server():
+    # Opt in on this computer only, with an exact LAN address and subnet.
+    if (HOST != "127.0.0.1" or PORT != 8766 or not shared_data.read_only()
+            or os.environ.get("ZIPPICK_PUBLIC_DEPLOYMENT") == "1"):
+        return None
+    try:
+        interface = ipaddress.IPv4Interface((ROOT / ".env.wifi").read_text(encoding="utf-8").strip())
+        if not any(interface.network.subnet_of(ipaddress.IPv4Network(cidr))
+                   for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            raise ValueError("private Wi-Fi address required")
+        return WifiSearchServer(interface, PORT)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        print(f"와이파이 주소를 열 수 없어 이 컴퓨터에서만 실행해요. .env.wifi 주소를 확인해 주세요. ({exc})")
+        return None
+
+
+_LAST_MARKET_REVISION = None
+
+
 def _transaction_data_changed():
     """Invalidate derived scores; raw month caches are keyed by file identity."""
-    global MARKET_SNAPSHOTS_LOADED, _LAST_SOURCE_REVISION
+    global MARKET_SNAPSHOTS_LOADED, _LAST_SOURCE_REVISION, _LAST_MARKET_REVISION
     with _SOURCE_REVISION_LOCK:
-        molit_transactions._PRICE_BAND_MEMORY_CACHE.clear()
-        for name in ("_DISTRICT_MOMENTUM_CACHE", "_DISTRICT_ENTITY_SIGNALS_CACHE",
-                     "_DISTRICT_PEER_ENTITY_SIGNALS_CACHE", "_LEADER_SCOPE_ENTITY_SIGNALS_CACHE",
-                     "_ABSOLUTE_LEADER_CACHE"):
-            cache = getattr(momentum_signals, name, None)
-            if isinstance(cache, dict):
-                cache.clear()
+        market_revision = shared_data.market_revision()
+        if _LAST_MARKET_REVISION != market_revision:
+            _LAST_MARKET_REVISION = market_revision
+            molit_transactions._PRICE_BAND_MEMORY_CACHE.clear()
+            for name in ("_DISTRICT_MOMENTUM_CACHE", "_DISTRICT_ENTITY_SIGNALS_CACHE",
+                         "_DISTRICT_PEER_ENTITY_SIGNALS_CACHE", "_LEADER_SCOPE_ENTITY_SIGNALS_CACHE",
+                         "_ABSOLUTE_LEADER_CACHE"):
+                cache = getattr(momentum_signals, name, None)
+                if isinstance(cache, dict):
+                    cache.clear()
         with MARKET_SNAPSHOT_LOCK:
             MARKET_SNAPSHOTS_LOADED = False
             MARKET_SIGNAL_SNAPSHOTS.clear()
@@ -4504,10 +4835,17 @@ def main():
     shared_data.subscribe(_shared_data_changed)
     price_data_collection.subscribe(_transaction_data_changed)
     shared_data.start()
+    threading.Thread(target=competition_peers.warm, daemon=True, name="competition-peers").start()
+    naver_complex.verified_search_names()
+    collect_renewal_notices.start()
+    collect_resident_proposals.start()
     collect_seoul_reconstruction_plans.request()
     collect_reconstruction_ordinance.request()
+    import renewal_source_refresh
+    renewal_source_refresh.start()
     # 검색 요청이 들어온 뒤 수백 개 결과 캐시를 다시 읽지 않도록 서버가
     # 준비되는 동안 단지별 시장 스냅샷 인덱스와 가격대를 미리 메모리에 올린다.
+    _observe_source_revision()
     _load_market_snapshots()
     try:
         budget_candidates._load_price_bands()
@@ -4515,10 +4853,23 @@ def main():
         pass
     print(f"집픽 서버: http://{HOST}:{PORT}")
     if config.BUDGET_PREWARM_ENABLED:
+        threading.Thread(target=budget_report_cache.warm_loop,
+                         args=(BUDGET_CACHE_DIR, _apartment_report, _apartment_leader_context, _budget_extras),
+                         name="budget-report-prewarm", daemon=True).start()
         threading.Thread(target=_prewarm_budget_transaction_cache_loop, daemon=True).start()
     # 10년 실거래 흐름은 계산량이 커서, 첫 화면 요청 전에 백그라운드에서 준비한다.
     threading.Thread(target=market_flow.prewarm_snapshot, daemon=True).start()
-    SearchServer((HOST, PORT), Handler).serve_forever()
+    with SearchServer((HOST, PORT), Handler) as server:
+        wifi = local_wifi_server()
+        if wifi is not None:
+            print(f"같은 와이파이에서 열기: http://{wifi.server_address[0]}:{PORT}/")
+            threading.Thread(target=wifi.serve_forever, name="wifi-preview", daemon=True).start()
+        try:
+            server.serve_forever()
+        finally:
+            if wifi is not None:
+                wifi.shutdown()
+                wifi.server_close()
 
 
 if __name__ == "__main__":

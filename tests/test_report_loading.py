@@ -9,8 +9,8 @@ import pytest
 
 HTML = Path(os.environ.get('REPORT_HTML', str(Path(__file__).resolve().parents[1] / '앱화면/real-estate-search.html')))
 pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='Node required')
-CORE = ['trackApartmentReportViewed', 'reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-        'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'zippickReconstructionModel', 'ensureZippickReportPeers']
+CORE = ['policyMoney', 'trackApartmentReportViewed', 'reportDensityHtml', 'syncReportDensity', 'zippickCurrentFarDisplay', 'zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
+        'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'budgetCandidateReportReady', 'zippickReconstructionModel', 'syncCandidateMarketFacts', 'ensureZippickReportPeers']
 
 
 def run_js(names, script):
@@ -25,6 +25,7 @@ def run_js(names, script):
 HARNESS = r'''
 const esc=String, spinnerHtml=()=>'<span>loading</span>';
 const reportViews=[];
+const refreshCandidatePurchaseSummary=()=>{};
 const trackDailyActiveUser=()=>{},syncCandidateDetailScrollLock=()=>{};
 const trackEvent=(name, props)=>{if(name==='apartment_report_viewed') reportViews.push(props);};
 const candidateDetailTitleHtml=(item,name)=>name, candidateBuildingAgeMeta=()=>'';
@@ -32,6 +33,7 @@ const scheduleZippickReportMaps=()=>{}, refreshAptSearchTrendCandidate=()=>{};
 const syncCandidateReportScores=()=>{}, refreshLocationScoreSheet=()=>{}, refreshCollectedPriceScore=async()=>{};
 const ensureZippickDevelopmentInsight=()=>{},enrichNewsCatalysts=async()=>{};
 const refreshZippickReconstruction=async()=>{};
+const loadReportTrend=async()=>{};
 let aptReportReconstructionEvents=new AbortController();
 const zippickRefreshReportLocation=()=>{}, startZippickDevelopmentPreview=()=>null;
 let aptReportRequestId=0,currentAptReportItem=null,downloadReady=false;
@@ -51,6 +53,39 @@ const candidate=(name,area)=>({name,apartmentId:name,areaLabel:String(area),trad
 const response=(name,area)=>({report:{...candidate(name,area),peers:[],priceComparison:{status:'ready'},
  valuation:{status:'ready',areaLabel:String(area),fairPrice:{lowEok:8.4,highEok:9.66}}}});
 '''
+
+
+def test_report_trend_updates_comparisons_and_ignores_old_area():
+    run_js(['loadReportTrend'], r'''
+let currentAptReportItem;
+const slot={innerHTML:''}, aptReportContent={querySelector:()=>slot};
+const zippickReportAreaKey=item=>item.area;
+const spinnerHtml=()=>'<loading>', requestAnimationFrame=fn=>fn(), syncSparkAxisLabelSizes=()=>{};
+const sparklineSeries=item=>item.roneEstimate?.index ? {} : null;
+const candidateTrendPanelHtml=item=>item.roneEstimate?.index
+  ? `단지:${item.area} 지역:${item.roneEstimate.index} 대장:${item.leaderRoneEstimate?.name || ''}` : '';
+let finish;
+const loadCandidateTrendInsight=async (item,{onUpdate})=>{
+  item.marketInsightState='loading'; onUpdate();
+  await new Promise(resolve=>finish=resolve);
+  item.roneEstimate={index:'동작구'}; item.leaderRoneEstimate={name:'대림'};
+  item.signals.leaderName='대림'; item.marketInsightState='ready'; onUpdate();
+};
+(async()=>{
+ const old={area:'59',signals:{},priceDataCollection:{sourceRevision:'v1'}};
+ currentAptReportItem=old;
+ const pending=loadReportTrend(old,()=>currentAptReportItem===old);
+ assert.match(slot.innerHTML,/불러오는 중/);
+ currentAptReportItem={area:'84'}; finish(); await pending;
+ assert(!slot.innerHTML.includes('대림'));
+ const current={area:'84',signals:{},priceDataCollection:{sourceRevision:'v1'}};
+ currentAptReportItem=current;
+ const second=loadReportTrend(current,()=>true); finish(); await second;
+ assert.match(slot.innerHTML,/단지:84 지역:동작구 대장:대림/);
+ assert.equal(current.signals.leaderName,'대림');
+ assert.equal(current.reportTrendLoading,false);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+''')
 
 
 @pytest.mark.parametrize('name,area', [('남서울힐스테이트',59.87),('잠실엘스',59.96),('래미안퍼스티지',84.93),('판교푸르지오그랑블',97.7)])
@@ -253,6 +288,27 @@ const fetchAptReport=async()=>{if(cached)return cached;calls++;return cached={re
 """)
 
 
+def test_reopening_failed_living_area_updates_the_same_card_on_unchanged_price_revision():
+    run_js(CORE, HARNESS + r"""
+let calls=0;
+const fetchAptReport=async()=>{
+ const data=response('한솔주공4단지',35);
+ data.report.priceDataCollection={sourceRevision:'same'};
+ data.report.futureTransformation=++calls===1 ? {status:'error'} : {status:'insufficient_data',planRating:{status:'ready',score:3.5}};
+ return data;
+};
+(async()=>{
+ const item=candidate('한솔주공4단지',35);
+ await ensureZippickReportPeers(item);
+ assert.equal(item.futureTransformation.status,'error');
+ await ensureZippickReportPeers(item);
+ assert.equal(item.futureTransformation.planRating.score,3.5);
+ assert.equal(calls,2);
+ assert.equal(budgetCandidateReportReady(item),true);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+""")
+
+
 def test_restored_loading_state_without_a_live_promise_retries():
     run_js(CORE, HARNESS + r"""
 let calls=0;
@@ -285,3 +341,44 @@ assert.match(reportDensityHtml(item),/계획 건폐율 18%/);
 syncReportDensity(sheet,{...item,apartmentId:'2'});
 assert.equal(meta.innerHTML,'1,634세대');
 ''')
+
+
+def test_visible_purchase_summaries_share_requests_and_ignore_previous_selections():
+    run_js([*CORE, 'drainPurchaseSummaries', 'refreshCandidatePurchaseSummary'], HARNESS.replace(
+        'const refreshCandidatePurchaseSummary=()=>{};', ''
+    ) + r"""
+const calls=[], pending=[], purchaseSummaryQueue=new Map(),purchaseSummaryObserver={unobserve(){}};
+let purchaseSummaryActive=0;
+const fetchAptReport=(name,region,item)=>new Promise(resolve=>{
+  calls.push(name);
+  pending.push(()=>resolve(response(name,Number(item.areaLabel))));
+});
+const one=candidate('가',59.74),two=candidate('나',84.17),three=candidate('다',59.73);
+const first={isConnected:true}, second={isConnected:true}, third={isConnected:true};
+const slots={가:first,나:second,다:third};
+const CSS={escape:String},candidateIdentityKey=i=>i.name;
+const budgetReportRowIsCurrent=i=>i!==two, candidateTopScoreBadgesHtml=i=>i.name+i.areaLabel;
+const budgetResultEl={querySelector:s=>slots[s.split('"')[1]]};
+const aptCandidateResults=new Map([[0,two]]),aptSearchResults={querySelector:()=>second};
+const candidateViewMode='map', candidateMapLocatedEntries=[{item:one},{item:three}];
+const mapSlot={}, candidateMapQuery=()=>({querySelector:()=>mapSlot}),candidateMapUsesBottomSheet=()=>false;
+let candidateMapSelectedKey=one.name;
+(async()=>{
+  purchaseSummaryQueue.set(first,one).set(second,two).set(third,three);
+  drainPurchaseSummaries();
+  assert.deepEqual(calls,['가','나']);
+  const open=ensureZippickReportPeers(one);
+  assert.equal(calls.length,2,'opening a visible card repeated its report request');
+  candidateMapSelectedKey=three.name;
+  aptCandidateResults.set(0,candidate('나',59.74));
+  pending[0]();await open;await tick();
+  assert.equal(first.innerHTML,'가59.74');
+  assert.equal(mapSlot.innerHTML,undefined,'old marker response overwrote new popup');
+  assert.deepEqual(calls,['가','나','다']);
+  pending[1]();pending[2]();await tick();
+  assert.equal(second.innerHTML,undefined,'old area response overwrote new area');
+  assert.equal(mapSlot.innerHTML,third.innerHTML);
+  assert.equal(mapSlot.innerHTML,'다59.73');
+  assert.equal(purchaseSummaryActive,0);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+""")

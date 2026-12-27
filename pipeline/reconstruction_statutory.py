@@ -1,12 +1,13 @@
-"""One statutory FAR scenario for every complex, independent of plan discovery.
+"""Compare confirmed project terms, a district planning assumption, or ordinary zoning.
 
-This compares the current building with the national zoning ceiling. It never
-asserts that the ceiling has been approved or that it is all saleable housing.
+A basic-plan density is a scenario, never an approved entitlement.
 """
 import datetime as dt
 import math
 
-VERSION = "statutory-reconstruction-v10"
+import special_renewal_scenario
+
+VERSION = "statutory-reconstruction-v12"
 REVIEWED_AT = dt.date(2026, 11, 25)
 SOURCE = {"label": "국토계획법 시행령 제85조",
           "url": "https://law.go.kr/lsLinkCommonInfo.do?lspttninfSeq=135430"}
@@ -57,7 +58,9 @@ def _verified_current_far(model, regulatory, day):
         return None
     profile = model.get("profile") or {}
     if (regulatory.get("sourceState") or profile.get("scope") != "whole_registered_site"
-            or profile.get("status") not in ("ready", "partial") or profile.get("householdScopeDiffers")
+            or profile.get("status") not in ("ready", "partial")
+            or (profile.get("householdScopeDiffers")
+                and (profile.get("floorAreaScopeReview") or {}).get("status") != "confirmed")
             or not official_url(profile.get("sourceUrl")) or not fresh(profile.get("fetchedAt"), day)):
         return None
     if positive(far := profile.get("floorAreaRatio")) and not any(
@@ -311,12 +314,20 @@ def _shared_assessment(result, shared, zones, proposed, day):
             "siteAssessment": {**site, "title": headline, "headline": headline + " " + reason}}
 
 
+SPECIAL = "special_renewal_standard"
+SPECIAL_LABEL = "특별정비 기준 용적률"
+
+
 def evaluate(model, entity, *, day=None):
-    from renewal_regulatory_assessment import planning_zoning_evidence, density_peer_comparison, site_assessment
+    day = day or dt.date.today()
+    return _evaluate(model, entity, day, special_renewal_scenario.for_apartment(entity, model, day))
+
+
+def _evaluate(model, entity, day, special):
+    from renewal_regulatory_assessment import planning_zoning_evidence
     from renewal_zoning_policy import NATIONAL_RANGES, zone_parts
     from reconstruction_gap_evidence import reference_scenario, scoped_register_far, shared_register_site, verified_parcel_geometry
 
-    day = day or dt.date.today()
     regulatory = (model.get("aiReview") or {}).get("regulatoryComparison") or {}
     result = {"version": VERSION, "status": "insufficient", "basis": "national_residential_maximum",
               "legalMaximum": True, "stars": None, "approvedCapacity": False,
@@ -327,12 +338,14 @@ def evaluate(model, entity, *, day=None):
     def missing(code, reason):
         headlines = {
             "aggregate_identity": "재건축 건축 여건은 개별 단지로 확인할 수 있어요.",
+            "partial_district": "구역 경계가 대표 필지 일부에만 겹쳐 단지 별점을 매기기 어려워요.",
             "statute_review_expired": "최신 법령 기준을 다시 확인해야 해요.",
             "verified_zoning_missing": "이 단지에 적용되는 용도지역을 확인해야 해요.",
             "representative_zoning_only": "대표 지번의 용도지역을 확인했어요.",
             "building_source_unavailable": "단지와 건축물대장의 범위를 맞춰야 해요.",
             "verified_current_far_missing": "단지 전체의 현재 용적률을 확인해야 해요.",
             "current_far_scope_differs": "현재 용적률이 어느 건물까지 포함하는지 확인해야 해요.",
+            "register_title_area_disagrees": "대장마다 용적률 산정 면적이 달라요.",
         }
         return {**result, "needsReview": True, "reasonCode": code, "reason": reason,
                 "headline": headlines[code]}
@@ -364,8 +377,45 @@ def evaluate(model, entity, *, day=None):
             if current and (len(zones) != 1 or proposed):
                 result["mixedZoning"] = True
             return _with_official_assessment(result, official)
+    if special:
+        from redevelopment_planning import identity, official_url
+        fact = model.get("currentFloorAreaRatio") or {}
+        target = special["facts"]["standardFar"]
+        source = special["sourceUrl"]
+        if special.get("inventoryPage") and special.get("ordinanceUrl"):
+            source += "#page=" + str(special["inventoryPage"])
+        plan_type = "공람안" if special.get("draft") else "기본계획"
+        note = (f"{special['districtLabel']}의 {plan_type} 기준을 이 단지에 가정했어요. "
+                "실제 용적률은 사업별 계획과 설계에 따라 달라져요.")
+        result.update(basis=SPECIAL, legalMaximum=False, targetFar=target, scope="basic_plan_district",
+                      sourceUrl=source,
+                      sourceLabel=special["sourceLabel"], planDate=special["baseDate"],
+                      conditions=note, comparisonNote=note, zoneNumber=special["zoneNumber"])
+        if special.get("districtOnly"):
+            return missing("partial_district", "구역 전체의 예시만 계산했어요. 단지 전체에 적용될지는 확인되지 않았어요.")
+        if (regulatory.get("sourceState") or model.get("status") in
+                ("stale", "connection_error", "invalid_source", "identity_unverified", "access_denied")):
+            return missing("building_source_unavailable", "단지의 최신 건축 자료를 확인하지 못했어요.")
+        if (identity(model.get("identity") or {}) != identity(entity) or fact.get("status") != "confirmed"
+                or fact.get("scope") != "whole_registered_site" or not positive(fact.get("value"))
+                or not official_url(fact.get("sourceUrl")) or (fact.get("asOf") or "") > day.isoformat()):
+            return missing("verified_current_far_missing", "단지 전체의 현재 용적률이 확인되면 특별정비 기준과 비교해요.")
+        result["currentFarSource"] = fact
+        return _rate_site(result, regulatory, model.get("profile") or {}, entity, fact["value"], SPECIAL_LABEL)
     shared = shared_register_site(entity, model, pnu, day)
-    if shared and (model.get("profile") or {}).get("scope") != "whole_registered_site":
+    # A newly fetched whole-site recap may cover multiple catalogue entries.
+    # Keep it at that shared scope only when the same register and totals agree.
+    profile = model.get("profile") or {}
+    fact = model.get("currentFloorAreaRatio") or {}
+    verified_group = (shared and profile.get("householdScopeDiffers")
+                      and shared["memberCount"] > 1 and profile.get("registerId")
+                      and shared.get("registerId") == profile["registerId"]
+                      and profile.get("households") == shared["registeredHouseholds"] == shared["households"]
+                      and shared.get("currentFar") and shared["currentFar"] == profile.get("floorAreaRatio")
+                      and (not fact.get("value") or (fact.get("scope") == "shared_registered_site"
+                           and fact["value"] == shared["currentFar"]))
+                      and fact.get("reason") != "official_sources_disagree")
+    if shared and (profile.get("scope") != "whole_registered_site" or verified_group):
         return _shared_assessment(result, shared, zones, proposed, day)
     if not current:
         return missing("verified_zoning_missing", "단지 주소와 연결되는 최신 용도지역 자료가 필요해요.")
@@ -375,6 +425,8 @@ def evaluate(model, entity, *, day=None):
     result.update(zone=zones[0], targetFar=target)
     if current.get("basis") == "reviewed_representative_parcel":
         return missing("representative_zoning_only", "단지 전체의 대지 범위를 확인하면 재건축 여력을 비교할 수 있어요.")
+    if fact.get("reason") == "register_title_area_disagrees":
+        return missing("register_title_area_disagrees", "총괄대장과 동별 대장의 면적을 각각 적용해 비교했어요.")
     observed = regulatory.get("observed") or {}
     evidence = regulatory.get("ratioEvidence") or {}
     profile = model.get("profile") or {}
@@ -396,27 +448,14 @@ def evaluate(model, entity, *, day=None):
             if scenario:
                 result["referenceScenario"] = scenario
             return missing("verified_current_far_missing", "건축물대장에서 확인한 현재 용적률이 필요해요.")
+    if profile.get("floorAreaScopeReview") and current.get("scope") == "representative_parcel":
+        return missing("representative_zoning_only", "대표 필지의 상한을 적용한 참고 비교예요. 단지 전체의 상한은 확인이 필요해요.")
     if profile.get("householdScopeDiffers") and not (
             profile.get("scope") == "whole_registered_site"
             and positive(profile.get("landAreaSqm")) and positive(profile.get("floorAreaForRatioSqm"))
             and math.isclose(far, 100 * profile["floorAreaForRatioSqm"] / profile["landAreaSqm"], abs_tol=0.1)):
         return missing("current_far_scope_differs", "현재 용적률의 건물 범위를 단지 전체와 맞춰야 해요.")
-    measured = {"floorAreaRatio": far}
-    coverage = observed.get("buildingCoverageRatio")
-    if positive(coverage) and coverage <= 100 and not evidence.get("buildingCoverageRatio", {}).get("estimated"):
-        measured["buildingCoverageRatio"] = coverage
-    peers = density_peer_comparison(entity, profile) if "buildingCoverageRatio" in measured else {}
-    site = site_assessment(measured, {}, {}, {"ordinaryFar": target, "scoreBasis": result["basis"]},
-                           False, comparison=peers, require_cap=True)
-    stars = site["stars"]
-    direction, headline, reason = _assessment_copy(stars, far, target)
-    gap = round(target - far, 2)
-    growth = round(100 * (target - far) / far, 2)
-    result.update(status="ready", currentFar=far, differencePp=gap, growthPercent=growth,
-                  stars=stars, direction=direction, headline=headline, reason=reason,
-                  scoreReason=site["scoreReason"], coverageImpact=site["coverageImpact"],
-                  peerSummary=peers.get("summary") if site["coverageImpact"] else None,
-                  siteAssessment={**site, "title": headline, "headline": headline + " " + reason})
+    result = _rate_site(result, regulatory, profile, entity, far, "법령상 최대 용적률")
     if zones[0] in ("제1종전용주거지역", "제1종일반주거지역"):
         result["useRestriction"] = "이 용도지역은 일반 규정상 아파트 신축이 제한돼 별도 요건을 확인해야 해요."
     elif not zones[0].endswith("주거지역"):
@@ -424,9 +463,36 @@ def evaluate(model, entity, *, day=None):
     return result
 
 
+def _rate_site(result, regulatory, profile, entity, far, label):
+    from renewal_regulatory_assessment import density_peer_comparison, site_assessment
+    observed = regulatory.get("observed") or {}
+    evidence = regulatory.get("ratioEvidence") or {}
+    target = result["targetFar"]
+    measured = {"floorAreaRatio": far}
+    coverage = observed.get("buildingCoverageRatio")
+    if (positive(coverage) and coverage <= 100 and not evidence.get("buildingCoverageRatio", {}).get("estimated")
+            and not (profile.get("floorAreaScopeReview") and profile.get("householdScopeDiffers"))):
+        measured["buildingCoverageRatio"] = coverage
+    peers = density_peer_comparison(entity, profile) if "buildingCoverageRatio" in measured else {}
+    site = site_assessment(measured, {}, {}, {"ordinaryFar": target, "scoreBasis": result["basis"]},
+                           False, comparison=peers, require_cap=True)
+    stars = site["stars"]
+    direction, headline, reason = _assessment_copy(stars, far, target, label)
+    gap = round(target - far, 2)
+    growth = round(100 * (target - far) / far, 2)
+    result.update(status="ready", currentFar=far, differencePp=gap, growthPercent=growth,
+                  stars=stars, direction=direction, headline=headline, reason=reason,
+                  scoreReason=site["scoreReason"], coverageImpact=site["coverageImpact"],
+                  peerSummary=peers.get("summary") if site["coverageImpact"] else None,
+                  siteAssessment={**site, "title": headline, "headline": headline + " " + reason})
+    return result
+
+
 def apply(model, entity, *, day=None):
     """Keep plan/stage evidence intact and publish the same comparison everywhere."""
-    assessment = evaluate(model, entity, day=day)
+    day = day or dt.date.today()
+    special = special_renewal_scenario.for_apartment(entity, model, day)
+    assessment = _evaluate(model, entity, day, special)
     if model.get('currentFloorAreaRatio') is not None and assessment.get('referenceScenario') and not assessment.get('sharedSite'):
         scenario = assessment['referenceScenario']
         assessment['referenceScenario'] = {key: scenario[key] for key in ('zoneLimits', 'proposed', 'scope', 'pnu',
@@ -444,7 +510,7 @@ def apply(model, entity, *, day=None):
                       "officialReference": {key: official[key] for key in ("basis", "scope", "targetFar", "sources")}}
         for key in ("siteAssessment", "direction", "scoreReason", "growthPercent", "differencePp"):
             assessment.pop(key, None)
-    if assessment["status"] == "insufficient":
+    if assessment["status"] == "insufficient" and not special:
         from reconstruction_mixed_screening import evaluate as screening
 
         if preliminary := screening(model, assessment, entity, day or dt.date.today()):
@@ -453,6 +519,15 @@ def apply(model, entity, *, day=None):
     if growth := supply(model, entity, day or dt.date.today()):
         assessment["supplyScenario"] = growth
     result = {**model, "statutoryAssessment": assessment}
+    result.pop("specialRenewalScenario", None)
+    if special:
+        if (assessment["basis"] == SPECIAL and assessment.get("reasonCode") in
+                ("building_source_unavailable", "verified_current_far_missing", "partial_district")
+                and model.get("status") in ("identity_unverified", "no_records", "partial", "reference_partial", "ready")
+                and not (model.get("aiReview") or {}).get("regulatoryComparison", {}).get("sourceState")
+                and not assessment.get("officialReference")):
+            special = special_renewal_scenario.with_reference_rating(special, entity, model, day)
+        result["specialRenewalScenario"] = special
     if (fact := model.get('currentFloorAreaRatio')) is not None:
         from current_floor_area_ratio import with_scoped_evidence
 
@@ -495,24 +570,25 @@ def apply(model, entity, *, day=None):
                           preferredMethod=None, selectionType="statutory_capacity_reference")
         result.update(heading=assessment["headline"], feasibility={
             "version": "reconstruction-feasibility-v1", "status": "conditional",
-            "basisKind": "national_residential_maximum", "direction": assessment["direction"],
+            "basisKind": SPECIAL if assessment["basis"] == SPECIAL else "national_residential_maximum", "direction": assessment["direction"],
             "headline": assessment["headline"], "reason": assessment["reason"],
-            "scopeNote": "공동 대지의 용도지역을 대조했어요." if assessment.get("sharedSite")
+            "scopeNote": assessment["conditions"] if assessment["basis"] == SPECIAL
+                else "공동 대지의 용도지역을 대조했어요." if assessment.get("sharedSite")
                 else "대표 지번의 용도지역을 참고했어요." if assessment["scope"] == "representative_parcel"
                 else "단지 전체 용도지역을 대조했어요.",
             "comparison": {"currentFloorAreaRatio": assessment["currentFar"],
                            "referenceFloorAreaRatio": assessment["targetFar"],
                            "differencePp": assessment["differencePp"]},
-            "financialStatus": "not_assessed", "financialLimitation": CONDITIONS,
+            "financialStatus": "not_assessed", "financialLimitation": assessment["conditions"] if assessment["basis"] == SPECIAL else CONDITIONS,
             "affectsOverallScore": False, "rating": None})
         if review.get("rating"):
             review["rating"] = {**review["rating"], "conclusionTitle": assessment["headline"]}
-    elif (model.get("feasibility") or {}).get("basisKind") == "national_residential_maximum":
+    elif (model.get("feasibility") or {}).get("basisKind") in ("national_residential_maximum", SPECIAL):
         result["feasibility"] = {"version": "reconstruction-feasibility-v1", "status": "loading" if assessment["status"] == "loading" else "unavailable",
                                  "basisKind": "national_residential_maximum", "rating": None,
                                  "headline": assessment["headline"], "reason": assessment["reason"],
                                  "affectsOverallScore": False, "financialStatus": "not_assessed"}
-        if (regulatory.get("siteAssessment") or {}).get("scoreBasis") == "national_residential_maximum":
+        if (regulatory.get("siteAssessment") or {}).get("scoreBasis") in ("national_residential_maximum", SPECIAL):
             regulatory["siteAssessment"] = None
     review["regulatoryComparison"] = regulatory
     result["aiReview"] = review

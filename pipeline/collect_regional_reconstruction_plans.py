@@ -164,6 +164,10 @@ def parse_gyeonggi(content, source_url, *, source_date=None):
                       existingHouseholds=row.get(9),
                       plannedHouseholds=row.get(header['신축세대수']),
                       projectAreaSqm=row.get(header.get('구역면적(㎡)')))
+        if '재건축' in str(kind):
+            from reconstruction_stage_dates import gyeonggi_events
+            record['stageHistory'] = gyeonggi_events(rows[header_i], rows[header_i + 1], row,
+                                                     dt.date.fromisoformat(published), source_url)
         if record['id'] in records:
             raise ValueError('duplicate published project')
         records[record['id']] = record

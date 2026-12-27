@@ -57,13 +57,17 @@ def index_rows(archive):
 def recent_rows(folder):
     for path in sorted(folder.glob("*.html")):
         page = path.read_bytes().decode("cp949", errors="replace")
-        for row in re.findall(r'<tr class="center">(.*?)</tr>', page, re.S):
-            fields = re.search(
-                r'<td[^>]*>\s*(20\d\d-\d\d-\d\d)\s*</td>\s*<td[^>]+title="([^"]+)"[^>]*>.*?'
-                r"gvGosiDet.jsp\?seq=(\d+)[^']*'\s+title='([^']*)'", row, re.S)
-            if fields:
-                day, number, seq, title = fields.groups()
-                yield {"number": unescape(number), "date": day, "url": DETAIL + seq, "title": unescape(title)}
+        yield from page_rows(page)
+
+
+def page_rows(page):
+    for row in re.findall(r'<tr class="center">(.*?)</tr>', page, re.S):
+        fields = re.search(
+            r'<td[^>]*>\s*(20\d\d-\d\d-\d\d)\s*</td>\s*<td[^>]+title="([^"]+)"[^>]*>.*?'
+            r"gvGosiDet.jsp\?seq=(\d+)[^']*'\s+title='([^']*)'", row, re.S)
+        if fields:
+            day, number, seq, title = fields.groups()
+            yield {"number": unescape(number), "date": day, "url": DETAIL + seq, "title": unescape(title)}
 
 
 def area_term(name):

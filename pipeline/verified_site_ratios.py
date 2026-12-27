@@ -58,6 +58,59 @@ def source_digest(entity, day):
     return digest([keys, [_evidence(e) for e in entries]])
 
 
+def matches_source(entity, day, expected, *, read_binding=None):
+    """A newly checked empty successor parcel adds no building evidence."""
+    if not expected:
+        return False
+    if (read_binding or source_digest)(entity, day) == expected:
+        return True
+    import apartment_reconstruction as recon
+    import building_register_identity as ids
+    import building_register_single_site as sites
+    import shared_data
+
+    parcels = ids.variants(entity, recon.parcel(entity), day=day)
+    if not parcels:
+        return False
+    keys = [ids.parcel_key(p) for p in parcels]
+    path = shared_data.cache_path(recon.FACT_FILE)
+    records = recon._read(str(path), recon._stamp(path))['records']
+    # A retry marker is not a changed register. Only ignore it when the
+    # retained response is still fresh and its full evidence binding matches.
+    prior = [records.get(k) for k in keys]
+    if any(e and e.get('lastError') for e in prior):
+        for i, entry in enumerate(prior):
+            if not entry or not entry.get('lastError'):
+                continue
+            snapshot = entry.get('snapshot') or {}
+            if (not recon.transient_without_snapshot(entry['lastError'])
+                    or not fresh(snapshot.get('fetchedAt'), day)
+                    or snapshot.get('parcel') != parcels[i]
+                    or entry.get('status') not in ('ok', 'no_records')):
+                return False
+            prior[i] = {k: v for k, v in entry.items() if k != 'lastError'}
+        title = sites.entry_for(entity)
+        if title and title.get('lastError'):
+            return False
+        if digest([keys, [_evidence(e) for e in [title, *prior]]]) == expected:
+            return True
+    if len(parcels) < 2:
+        return False
+    latest = prior[-1] or {}
+    if not recon.empty_recap(latest, parcels[-1], day) and not recon.transient_without_snapshot(latest):
+        return False
+    if not any(recon.empty_recap(records.get(key) or {}, parcel, day)
+               for key, parcel in zip(keys[:-1], parcels[:-1])):
+        return False
+    # Verify the original parcel(s), title records and complete ordered key
+    # list against the archived binding. No non-empty record is ever dropped.
+    entries = [sites.entry_for(entity), *(records.get(k) for k in keys[:-1]), None]
+    if any(e and (e.get("lastError") or e.get("status") not in ("ok", "no_records", "not_collected"))
+           for e in entries):
+        return False
+    return digest([keys, [_evidence(e) for e in entries]]) == expected
+
+
 @lru_cache(maxsize=1)
 def _load(path, version):
     if not version:
@@ -97,7 +150,7 @@ def lookup(entity, model, reason, day):
         if (not row or row['identity'] != binding(entity) or row['reason'] != reason
                 or not all(fresh(doc[k], day) for k in ('registerDate', 'rebDate', 'published'))
                 or not row['registerIds'] or not row['binding']
-                or not consistent(row['areas']) or source_digest(entity, day) != row['binding']):
+                or not consistent(row['areas']) or not matches_source(entity, day, row['binding'])):
             return None
         label = LABELS[row['method']]
         if row['method'] == 'permit':

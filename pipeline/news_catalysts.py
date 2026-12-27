@@ -732,15 +732,15 @@ def _query(apartment):
     return " ".join(value for value in (name, location) if value)
 
 
-def _search_query(query):
+def _search_query(query, *, strict=False, display=None, sort="date"):
     provider = _provider()
     if not provider or not query:
         return None
     params = {
         "query": query,
-        "display": config.NEWS_CATALYST_SEARCH_RESULTS,
+        "display": config.NEWS_CATALYST_SEARCH_RESULTS if display is None else display,
         "start": 1,
-        "sort": "date",
+        "sort": sort,
     }
     if provider["name"] == "naver_api_hub":
         params["format"] = "json"
@@ -753,6 +753,8 @@ def _search_query(query):
     response.raise_for_status()
     payload = response.json()
     items = payload.get("items") if isinstance(payload, dict) else None
+    if strict and (not isinstance(items, list) or not all(isinstance(item, dict) for item in items)):
+        raise ValueError("invalid news search response")
     return items if isinstance(items, list) else []
 
 

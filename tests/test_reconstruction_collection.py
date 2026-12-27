@@ -131,8 +131,11 @@ def test_collection_preserves_good_reference_on_failure_and_stops_after_auth_err
     assert record['parcelReference'] == ref
     assert record['lastError']['errorCode'] == '403'
     result = reconstruction.analyze(ENTITY, entry(), day=DAY)
-    assert result['status'] == 'stale'
-    assert result['planningReference']['zoneName'] == '제3종일반주거지역'
+    assert result['status'] == 'basis_missing'
+    assert result['planningReferenceStatus'] == 'stale'
+    assert result['lastPlanningReference']['zoneName'] == '제3종일반주거지역'
+    assert not result.get('planningReference')
+    assert result['currentFloorAreaRatio']['value'] == 160
     assert not result['summary']
 
 

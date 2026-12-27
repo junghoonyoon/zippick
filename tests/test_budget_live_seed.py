@@ -65,7 +65,9 @@ class BudgetLiveSeedTest(unittest.TestCase):
                 "midPriceEok": 9.0,
                 "maxPriceEok": 10.0,
                 "transactionCount": 5,
-                "latestDealDate": "2026-06-01",
+                "latestDealPriceEok": 9.0,
+                "latestDealExclusiveArea": 59.8,
+                "latestDealDate": dt.date.today().isoformat(),
                 "sourceNote": "국토부 실거래가 테스트",
             }
 
@@ -76,7 +78,7 @@ class BudgetLiveSeedTest(unittest.TestCase):
              mock.patch.object(budget_candidates.molit_transactions, "last_error", return_value=""):
             budget_candidates._ENTITY_LOOKUP = None
             result = budget_candidates.budget_candidates(
-                "12억",
+                "9억",
                 region="성남시",
                 purpose="live",
                 min_area="59",
@@ -204,7 +206,8 @@ class BudgetLiveSeedTest(unittest.TestCase):
             "maxPriceEok": 9.0,
             "latestDealPriceEok": 8.8,
             "transactionCount": 1,
-            "latestDealDate": "2026-05-01",
+            "latestDealExclusiveArea": 59.8,
+            "latestDealDate": dt.date.today().isoformat(),
             "sourceNote": "국토부",
         }
 
@@ -223,7 +226,7 @@ class BudgetLiveSeedTest(unittest.TestCase):
              mock.patch.object(budget_candidates.molit_transactions, "last_error", return_value=""):
             budget_candidates._ENTITY_LOOKUP = None
             result = budget_candidates.budget_candidates(
-                "12억", region="성남시", min_area="59", all_matches=True,
+                "8.8억", region="성남시", min_area="59", all_matches=True,
             )
 
         self.assertEqual([row["name"] for row in result["candidates"]], ["매수가능아파트"])
@@ -300,7 +303,7 @@ class BudgetLiveSeedTest(unittest.TestCase):
              mock.patch.object(budget_candidates.molit_transactions, "last_error", return_value=""):
             budget_candidates._ENTITY_LOOKUP = None
             result = budget_candidates.budget_candidates(
-                "10억", region="금천구", min_area="59", all_matches=True,
+                "8.4억", region="금천구", min_area="59", all_matches=True,
             )
 
         candidate = result["candidates"][0]
@@ -529,7 +532,8 @@ class BudgetLiveSeedTest(unittest.TestCase):
                 "maxPriceEok": 9.0,
                 "latestDealPriceEok": 8.5,
                 "transactionCount": 3,
-                "latestDealDate": "2026-06-01",
+                "latestDealExclusiveArea": 59.8,
+                "latestDealDate": dt.date.today().isoformat(),
                 "lookbackMonths": 12,
                 "sourceNote": "국토부 실거래가 테스트",
             }
@@ -545,7 +549,7 @@ class BudgetLiveSeedTest(unittest.TestCase):
              mock.patch.object(budget_candidates.molit_transactions, "last_error", return_value=""):
             budget_candidates._ENTITY_LOOKUP = None
             result = budget_candidates.budget_candidates(
-                "12억", region="서울시", min_area="59", all_matches=True,
+                "8.5억", region="서울시", min_area="59", all_matches=True,
             )
 
         self.assertEqual(result["liveSeedCount"], 2)
@@ -588,14 +592,15 @@ class BudgetLiveSeedTest(unittest.TestCase):
                      "maxPriceEok": 9.0,
                      "latestDealPriceEok": 8.5,
                      "transactionCount": 1,
-                     "latestDealDate": "2026-05-01",
+                     "latestDealExclusiveArea": 59.8,
+                     "latestDealDate": dt.date.today().isoformat(),
                      "sourceNote": "국토부",
                  },
              ), \
              mock.patch.object(budget_candidates.molit_transactions, "last_error", return_value=""):
             budget_candidates._ENTITY_LOOKUP = None
             result = budget_candidates.budget_candidates(
-                "12억", region="성남시", min_households="1000", all_matches=True,
+                "8.5억", region="성남시", min_households="1000", all_matches=True,
             )
             child_matches = budget_candidates._find_entities("통합그랑메종1단지", "성남중원구")
 

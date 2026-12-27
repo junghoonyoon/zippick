@@ -1,5 +1,4 @@
 """부동산 유튜브 검색 인덱스와 주문형 의견 분석."""
-import csv
 import functools
 import datetime
 import hashlib
@@ -15,7 +14,9 @@ import requests
 import config
 import catalogue_approvals
 import apartment_identity
-import apartment_sections
+import apartment_search_names
+import leader_trade_links
+import presale_catalogue
 
 if str(config.PARENT_PIPELINE_DIR) not in sys.path:
     sys.path.append(str(config.PARENT_PIPELINE_DIR))
@@ -90,9 +91,7 @@ MANUAL_APARTMENT_MASTER = [
     {"name": "서울숲 트리마제", "category": "아파트", "aliases": ["트리마제", "서울숲트리마제"]},
     {"name": "갤러리아포레", "category": "아파트", "aliases": []},
     {"name": "래미안대치팰리스", "category": "아파트", "aliases": []},
-    {"name": "개포자이프레지던스", "category": "아파트", "aliases": [], "kaptCode": "A10023348",
-     "province": "서울특별시", "district": "강남구", "legalDong": "개포동", "jibun": "189",
-     "address": "서울특별시 강남구 개포동 189", "households": 3375, "lawdCd": "11680"},
+    {"name": "개포자이프레지던스", "category": "아파트", "aliases": [], "kaptCode": "A10023348"},
     {"name": "디에이치퍼스티어아이파크", "category": "아파트", "aliases": ["디퍼아"]},
     {"name": "한남더힐", "category": "아파트", "aliases": []},
     {"name": "나인원한남", "category": "아파트", "aliases": []},
@@ -185,6 +184,8 @@ _COMPACT_RE = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]")
 # MOLIT sale records and the complex register agree on these exact parcels.
 # Use the transaction names to preserve their complex numbers in report links.
 PUBLIC_BRAND_SALE_NAMES = {
+    ("28140120132328", "2814010700103420000"): "동산휴먼시아1단지",
+    ("41150120382762", "4115010700107580000"): "민락노블랜드9단지",
     ("41117100006112", "4111710500109720002"): "벽적골주공휴먼시아8단지",
     ("41117100006126", "4111710500109640005"): "신나무실휴먼시아5단지",
 }
@@ -267,7 +268,7 @@ def _is_rental_row(row):
     identity = (row.get("단지고유번호"), row.get("필지고유번호"))
     return (
         any(marker in key for marker in rental_markers)
-        or (is_public_brand and identity not in PUBLIC_BRAND_SALE_NAMES)
+        or (is_public_brand and identity not in PUBLIC_BRAND_SALE_NAMES and not row.get("verifiedSale"))
         or bool(re.search(r"\(\s*임대\s*\)", text))
     )
 
@@ -447,112 +448,126 @@ def _local_apartment_aliases(row, names):
     return aliases
 
 
+# Numeric filing names are not usable by themselves. Keep the register id
+# and raw public name, and only display the verified legal dong + parcel.
+_ADDRESS_ONLY_SALES = {
+    ("11530100604293", "1153010200107520019"): ("구로동", "752-19", "(752-19)"),
+    ("11530100604512", "1153010200108060062"): ("구로동", "806-62", "(806-62)"),
+    ("11530112048466", "1153010200108070041"): ("구로동", "807-41", "807-41"),
+    ("41310100449152", "4131010500106250000"): ("수택동", "625", "(625-0)"),
+}
+
+
+def apartment_source_rows():
+    for row in leader_trade_links.catalogue_rows(APARTMENT_CSV_PATHS, compact):
+        site = _ADDRESS_ONLY_SALES.get((row.get("단지고유번호"), row.get("필지고유번호")))
+        if site and site == (row.get("법정동") or row.get("읍면동"), row.get("지번"), row.get("대표단지명")):
+            row = {**row, "대표단지명": f"{site[0]} {site[1]}", "거래명": site[2], "addressOnlySale": True}
+        yield row
+
+
 def _load_apartment_csv_entities(limit=None):
     entities = []
     numbered_groups = {}
-    for path in APARTMENT_CSV_PATHS:
-        if not path.exists():
+    for row in apartment_source_rows():
+        if row.get("단지종류명") and row.get("단지종류명") != "아파트":
             continue
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            reader = csv.DictReader(handle)
-            for row in (replacement for original in reader for replacement in apartment_sections.source_rows(original)):
-                if row.get("단지종류명") and row.get("단지종류명") != "아파트":
-                    continue
-                if _is_rental_row(row):
-                    continue
-                name = _apartment_display_name(row)
-                if not _is_usable_apartment_name(name):
-                    continue
-                aliases = []
-                for column in ("대표단지명", "단지명_공시가격", "단지명_건축물대장", "단지명_도로명주소"):
-                    alias = _clean_entity_name(row.get(column))
-                    if (
-                        _is_usable_apartment_name(alias)
-                        and compact(alias) != compact(name)
-                        and not _is_redundant_generic_alias(name, alias)
-                    ):
-                        aliases.append(alias)
-                for alias in re.split(r"[|,]", row.get("별칭") or row.get("aliases") or ""):
-                    alias = _clean_entity_name(alias)
-                    if (
-                        _is_usable_apartment_name(alias)
-                        and compact(alias) != compact(name)
-                        and not _is_redundant_generic_alias(name, alias)
-                    ):
-                        aliases.append(alias)
-                aliases.extend(_local_apartment_aliases(row, [name, *aliases]))
-                district = row.get("자치구") or row.get("시군구") or ""
-                legal_dong = _row_legal_dong(row)
-                pnu = re.sub(r"\D", "", str(row.get("필지고유번호") or ""))
-                cortar_no = pnu[:10] if len(pnu) >= 10 else ""
-                lawd_cd = str(row.get("법정동코드") or row.get("lawdCd") or "").strip()
-                if not lawd_cd and len(pnu) >= 5:
-                    lawd_cd = pnu[:5]
-                entities.append({
-                    "sectionIdentity": row.get("sectionIdentity"),
-                    "apartmentId": str(row.get("단지고유번호") or row.get("apartmentId") or "").strip(),
-                    "kaptCode": str(row.get("kaptCode") or "").strip(),
-                    "complexNo": str(row.get("complexNo") or "").strip(),
-                    "name": name,
-                    "category": f"{district} 아파트".strip(),
-                    "aliases": aliases,
-                    "province": row.get("시도") or "",
-                    "city": _region_city(row),
-                    "district": district,
-                    "legalDong": legal_dong,
-                    "jibun": str(row.get("지번") or "").strip(),
-                    "cortarNo": cortar_no,
-                    "address": str(row.get("주소") or "").strip(),
-                    "dedupeKey": "|".join(compact(value) for value in (
-                        name,
-                        row.get("시도") or "",
-                        district,
-                        legal_dong,
-                    )),
-                    "households": _int_value(row.get("세대수")),
-                    "approvedAt": str(row.get("사용승인일") or "").strip(),
-                    "plannedMoveInMonth": str(row.get("입주예정월") or "").strip(),
-                    "lawdCd": lawd_cd,
-                    "status": str(row.get("상태") or "").strip(),
-                })
-                base = _numbered_complex_base(name)
-                if base:
-                    group = numbered_groups.setdefault((compact(base), row.get("시도"), district, legal_dong), {
-                        "name": base,
-                        "category": f"{district} 아파트".strip(),
-                        "aggregate": True,
-                        "aliases": [],
-                        "province": row.get("시도") or "",
-                        "city": _region_city(row),
-                        "district": district,
-                        "legalDong": legal_dong,
-                        "jibun": str(row.get("지번") or "").strip(),
-                        "cortarNo": cortar_no,
-                        "address": str(row.get("주소") or "").strip(),
-                        "households": 0,
-                        "approvedAt": str(row.get("사용승인일") or "").strip(),
-                        "plannedMoveInMonth": str(row.get("입주예정월") or "").strip(),
-                        "lawdCd": lawd_cd,
-                        "status": str(row.get("상태") or "").strip(),
-                        "members": [],
-                    })
-                    group["members"].append(entities[-1])
-                    group["aliases"].extend([name, *aliases])
-                    group["households"] += _int_value(row.get("세대수"))
-                    approved_at = str(row.get("사용승인일") or "").strip()
-                    if approved_at and (not group["approvedAt"] or approved_at < group["approvedAt"]):
-                        group["approvedAt"] = approved_at
-                    planned_move_in_month = str(row.get("입주예정월") or "").strip()
-                    if (
-                        planned_move_in_month
-                        and (
-                            not group.get("plannedMoveInMonth")
-                            or planned_move_in_month < group["plannedMoveInMonth"]
-                        )
-                    ):
-                        group["plannedMoveInMonth"] = planned_move_in_month
-                if limit and len(entities) >= limit:
-                    return _merge_entities(entities, _numbered_group_entities(entities, numbered_groups.values()))
+        if _is_rental_row(row):
+            continue
+        name = _apartment_display_name(row)
+        if not _is_usable_apartment_name(name):
+            continue
+        aliases = []
+        for column in ("대표단지명", "단지명_공시가격", "단지명_건축물대장", "단지명_도로명주소"):
+            alias = _clean_entity_name(row.get(column))
+            if (
+                _is_usable_apartment_name(alias)
+                and compact(alias) != compact(name)
+                and not _is_redundant_generic_alias(name, alias)
+            ):
+                aliases.append(alias)
+        for alias in re.split(r"[|,]", row.get("별칭") or row.get("aliases") or ""):
+            alias = _clean_entity_name(alias)
+            if (
+                _is_usable_apartment_name(alias)
+                and compact(alias) != compact(name)
+                and not _is_redundant_generic_alias(name, alias)
+            ):
+                aliases.append(alias)
+        aliases.extend(_local_apartment_aliases(row, [name, *aliases]))
+        district = row.get("자치구") or row.get("시군구") or ""
+        legal_dong = _row_legal_dong(row)
+        pnu = re.sub(r"\D", "", str(row.get("필지고유번호") or ""))
+        cortar_no = pnu[:10] if len(pnu) >= 10 else ""
+        lawd_cd = str(row.get("법정동코드") or row.get("lawdCd") or "").strip()
+        if not lawd_cd and len(pnu) >= 5:
+            lawd_cd = pnu[:5]
+        entities.append({
+            "sectionIdentity": row.get("sectionIdentity"),
+            "publicPriceName": _clean_entity_name(row.get("단지명_공시가격")),
+            "apartmentId": str(row.get("단지고유번호") or row.get("apartmentId") or "").strip(),
+            "kaptCode": str(row.get("kaptCode") or "").strip(),
+            "complexNo": str(row.get("complexNo") or "").strip(),
+            "name": name,
+            "category": f"{district} 아파트".strip(),
+            "aliases": aliases,
+            "province": row.get("시도") or "",
+            "city": _region_city(row),
+            "district": district,
+            "legalDong": legal_dong,
+            "jibun": str(row.get("지번") or "").strip(),
+            "cortarNo": cortar_no,
+            "address": str(row.get("주소") or "").strip(),
+            "dedupeKey": "|".join(compact(value) for value in (
+                name,
+                row.get("시도") or "",
+                district,
+                legal_dong,
+            )),
+            "households": _int_value(row.get("세대수")),
+            "approvedAt": str(row.get("사용승인일") or "").strip(),
+            "plannedMoveInMonth": str(row.get("입주예정월") or "").strip(),
+            "lawdCd": lawd_cd,
+            "status": str(row.get("상태") or "").strip(),
+        })
+        base = _numbered_complex_base(name)
+        if base:
+            group = numbered_groups.setdefault((compact(base), row.get("시도"), district, legal_dong), {
+                "name": base,
+                "category": f"{district} 아파트".strip(),
+                "aggregate": True,
+                "aliases": [],
+                "province": row.get("시도") or "",
+                "city": _region_city(row),
+                "district": district,
+                "legalDong": legal_dong,
+                "jibun": str(row.get("지번") or "").strip(),
+                "cortarNo": cortar_no,
+                "address": str(row.get("주소") or "").strip(),
+                "households": 0,
+                "approvedAt": str(row.get("사용승인일") or "").strip(),
+                "plannedMoveInMonth": str(row.get("입주예정월") or "").strip(),
+                "lawdCd": lawd_cd,
+                "status": str(row.get("상태") or "").strip(),
+                "members": [],
+            })
+            group["members"].append(entities[-1])
+            group["aliases"].extend([name, *aliases])
+            group["households"] += _int_value(row.get("세대수"))
+            approved_at = str(row.get("사용승인일") or "").strip()
+            if approved_at and (not group["approvedAt"] or approved_at < group["approvedAt"]):
+                group["approvedAt"] = approved_at
+            planned_move_in_month = str(row.get("입주예정월") or "").strip()
+            if (
+                planned_move_in_month
+                and (
+                    not group.get("plannedMoveInMonth")
+                    or planned_move_in_month < group["plannedMoveInMonth"]
+                )
+            ):
+                group["plannedMoveInMonth"] = planned_move_in_month
+        if limit and len(entities) >= limit:
+            return _merge_entities(entities, _numbered_group_entities(entities, numbered_groups.values()))
     return _merge_entities(entities, _numbered_group_entities(entities, numbered_groups.values()))
 
 
@@ -637,6 +652,7 @@ def _merge_entities(*groups):
                     "lawdCd": entity.get("lawdCd", ""),
                     "status": entity.get("status", ""),
                     "sectionIdentity": entity.get("sectionIdentity"),
+                    "publicPriceName": entity.get("publicPriceName", ""),
                     **({"members": entity["members"]} if entity.get("members") else {}),
                 }
             else:
@@ -783,7 +799,21 @@ APARTMENT_MASTER = [catalogue_approvals.with_approval(row) for row in _merge_ent
     _CSV_APARTMENT_MASTER,
 )]
 _attach_renewal_sections(APARTMENT_MASTER)
+apartment_search_names.attach(APARTMENT_MASTER, compact)
+CATALOGUE_BY_ID = {row["apartmentId"]: row for row in APARTMENT_MASTER
+                   if row.get("apartmentId") and not row.get("aggregate")}
+leader_trade_links.attach_reviewed_points(CATALOGUE_BY_ID)
 APARTMENT_RANK_MASTER = MANUAL_APARTMENT_MASTER
+_registered_master = _published_master = APARTMENT_MASTER
+
+
+def publish_presales(master):
+    global APARTMENT_MASTER, CATALOGUE_BY_ID, _published_master
+    CATALOGUE_BY_ID = {e["apartmentId"]: e for e in master
+                       if e.get("apartmentId") and not e.get("aggregate")}
+    APARTMENT_MASTER = _published_master = master
+    _POPULAR_ALIAS_INDEX_CACHE.clear()
+    _AMBIGUOUS_APARTMENT_NAME_CACHE.clear()
 
 
 def _region_search_entities():
@@ -833,7 +863,7 @@ _GENERIC_APARTMENT_NAME_PARTS = (
 
 
 def _entity_aliases(entity):
-    values = [entity["name"], *(entity.get("aliases") or []), *(entity.get("keywords") or [])]
+    values = [entity["name"], *entity.get("searchNames", []), *(entity.get("aliases") or []), *(entity.get("keywords") or [])]
     values = [
         variant
         for value in values
@@ -986,7 +1016,20 @@ def _unit_alias_identity(alias, entity):
     return key
 
 
-def suggest_apartments(query, limit=20):
+@functools.lru_cache(maxsize=4096)
+def _location_prefixes(province, city, district, dong):
+    subdistrict = _display_subdistrict(city, district)
+    parts = {city, city.removesuffix("시"), district, subdistrict, dong}
+    if city and subdistrict:
+        parts.add(city + subdistrict)
+    if dong:
+        parts.update(prefix + dong for prefix in tuple(parts))
+    if province:
+        parts.update(province + prefix for prefix in tuple(parts))
+    return tuple(sorted((p for p in parts if len(p) >= 2), key=len, reverse=True))
+
+
+def suggest_apartments(query, limit=20, region=""):
     """단지 자동완성. 묶음(aggregate)이 아닌 개별 단지만 주소와 함께 반환한다.
 
     '한솔주공' 같은 축약 검색어도 순서 유지 부분 일치로 개별 단지에 매칭한다.
@@ -994,20 +1037,44 @@ def suggest_apartments(query, limit=20):
     '한솔마을(4단지)(주공)')는 검색 단위로 되살려 따로 보여준다.
     세대수 큰 단지를 먼저 보여준다.
     """
-    key = compact(query)
+    key = re.sub(r"^(경기도)?안영시", r"\1안양시", compact(query))
     if not key or len(key) < 2:
         return []
     rows = []
-    for order, entity in enumerate(APARTMENT_MASTER):
-        if entity.get("aggregate"):
+    import naver_complex
+    import naver_complex_details
+    has_phase = bool(apartment_identity.phase_numbers(query))
+    reviewed = CATALOGUE_BY_ID.get(naver_complex_details.reviewed_id(query))
+    if reviewed:
+        if region and not apartment_identity.region_matches(region, reviewed):
+            return []
+        candidates = [reviewed]
+        verified = {}
+    else:
+        presale_catalogue.refresh()
+        candidates = APARTMENT_MASTER
+        verified = naver_complex.verified_search_names()
+    for order, entity in enumerate(candidates):
+        if entity.get("aggregate") or (region and not apartment_identity.region_matches(region, entity)):
+            continue
+        display = entity.get("displayName") or entity["name"]
+        if has_phase and apartment_identity.phase_conflicts(query, display):
             continue
         aliases = entity.get("aliases") or []
-        if apartment_identity.phase_conflicts(query, entity['name']):
-            continue
+        search_names = entity.get("searchNames") or []
+        verified_name = verified.get(entity.get("apartmentId"))
+        if verified_name and CATALOGUE_BY_ID.get(entity["apartmentId"]) is entity:
+            search_names = [*search_names, verified_name]
+        local_key = ""
+        if len(key) >= 4:
+            prefixes = _location_prefixes(entity.get("province", ""), entity.get("city", ""),
+                                          entity.get("district", ""), entity.get("legalDong", ""))
+            local_key = next((key[len(prefix):] for prefix in prefixes
+                              if key.startswith(prefix) and len(key) >= len(prefix) + 2), "")
         unit_aliases = []
         base_aliases = []
         seen_units = set()
-        entity_has_unit_number = bool(_UNIT_ALIAS_RE.search(str(entity.get("name") or "")))
+        entity_has_unit_number = bool(entity.get("displayName") or _UNIT_ALIAS_RE.search(display))
         for alias in aliases:
             if not entity_has_unit_number and _UNIT_ALIAS_RE.search(str(alias or "")):
                 # 로컬 검색용으로 붙인 '정자동' 같은 지역 접두사는 같은 단지의
@@ -1025,8 +1092,13 @@ def suggest_apartments(query, limit=20):
             if score is not None
         ]
         base_best = None
-        for alias in [entity.get("name", ""), *base_aliases]:
-            score = _alias_match_score(key, compact(alias))
+        for alias in [*search_names, entity.get("name", ""), *base_aliases]:
+            alias_key = compact(alias)
+            score = _alias_match_score(key, alias_key)
+            if local_key:
+                local_score = _alias_match_score(local_key, alias_key)
+                if local_score is not None:
+                    score = min(score, local_score) if score is not None else local_score
             if score is not None:
                 base_best = score if base_best is None else min(base_best, score)
                 if base_best == 0:
@@ -1049,10 +1121,12 @@ def suggest_apartments(query, limit=20):
                 virtual["aliases"] = [alias]
                 rows.append((base_best, 0, order, virtual))
             continue
+        if base_best is None and entity is reviewed:
+            base_best = 0
         if base_best is None:
             for alias in [
                 variant
-                for value in [entity.get("name", ""), *base_aliases]
+                for value in [*search_names, entity.get("name", ""), *base_aliases]
                 for variant in apartment_brand_variants(value)
             ]:
                 score = _alias_match_score(key, compact(alias))
@@ -1061,6 +1135,8 @@ def suggest_apartments(query, limit=20):
                     break
         if base_best is None:
             continue
+        if has_phase and compact(display).startswith(local_key or key):
+            base_best = -2 if compact(display) == (local_key or key) else -1
         rows.append((base_best, -_int_value(entity.get("households")), order, entity))
     rows.sort(key=lambda row: row[:3])
 
@@ -1136,23 +1212,30 @@ def suggest_apartments(query, limit=20):
                 continue
             address_parts.append(part)
             stripped_parts.append(stripped)
-        entity_name = str(entity.get("name") or "")
+        entity_name = str(apartment_identity.lookup_name(entity) or "")
         full_address = str(entity.get("address") or "").strip()
         jibun = str(entity.get("jibun") or "").strip()
         map_address = full_address or " ".join([*address_parts, jibun]).strip()
         suggestions.append({
+            **({k: entity[k] for k in ("latitude", "longitude", "coordinateBasis")}
+               if entity.get("coordinateBasis") == "official_point" else {}),
             **({"latitude": entity['sectionIdentity']['latitude'],
                 "longitude": entity['sectionIdentity']['longitude']} if entity.get('sectionIdentity') else {}),
             **({"naverScope": entity['sectionIdentity'].get('naverScope', ''),
                 "naverMappingNote": entity['sectionIdentity'].get('naverMappingNote', '')}
                if entity.get('sectionIdentity') else {}),
             **{field: str(entity.get(field) or "") for field in apartment_identity.ID_FIELDS},
+            **({"displayName": entity["displayName"], "displayNameSource": "catalogue"} if entity.get("displayName") else {}),
+            **({"naverMappingNote": entity["naverMappingNote"]} if entity.get("naverMappingNote") else {}),
             "name": _unit_alias_display(entity_name) if _UNIT_ALIAS_RE.search(entity_name) else entity_name,
             # 일부 공공 원본은 자치구가 비어 있고 시·법정동만 있다. 검색 결과가
             # 빈 지역으로 넘어가면 전용면적 API가 단지를 식별하지 못하므로 가장
             # 구체적으로 남아 있는 지역값을 순서대로 사용한다.
             "region": district or city or str(entity.get("legalDong") or "").strip(),
             "address": map_address,
+            "displayAddress": (" ".join([*address_parts, jibun]).strip()
+                               if jibun and district_display != district and len(jibun.split()) == 1
+                               else map_address),
             "legalDong": str(entity.get("legalDong") or "").strip(),
             "jibun": jibun,
             "cortarNo": str(entity.get("cortarNo") or "").strip(),
@@ -1183,7 +1266,7 @@ def suggest_apartments(query, limit=20):
 
     filtered = []
     for item in suggestions:
-        if not _has_unit_number(item["name"]):
+        if not item.get("displayName") and not _has_unit_number(item["name"]):
             stem = _base_stem(item["name"])
             siblings = [
                 other for other in suggestions
@@ -1192,7 +1275,7 @@ def suggest_apartments(query, limit=20):
                 and other["region"] == item["region"]
                 and stem and compact(other["name"]).startswith(stem)
             ]
-            if len(siblings) >= 2:
+            if len(siblings) >= 2 and not item.get("apartmentId"):
                 continue
         filtered.append(item)
     if filtered and all(compact(_numbered_complex_base(item['name'])) == key for item in filtered):
@@ -1204,6 +1287,10 @@ def suggest_entities(query, limit=12):
     key = compact(query)
     if not key:
         return []
+    import naver_complex_details
+
+    if naver_complex_details.reviewed_id(query):
+        return [dict(row, matched=query) for row in suggest_apartments(query, limit)]
     suggestions = []
     covered = set()
     split_query = _split_region_apartment_query(query)
@@ -1241,7 +1328,7 @@ def suggest_entities(query, limit=12):
                 break
         if matched:
             rows.append((matched[0], order, {
-                "name": entity["name"],
+                "name": entity.get("displayName") or entity["name"],
                 "category": entity.get("category", ""),
                 "matched": matched[1],
                 "aliases": _entity_aliases(entity),
@@ -1574,6 +1661,8 @@ def _region_search_scope(entity, region):
 
 
 def _region_apartment_search_query(entity, region):
+    if entity.get("displayName"):
+        return entity["displayName"]
     region_key = compact(region)
     aliases = _entity_aliases(entity)
     region_matches = [
@@ -1615,7 +1704,7 @@ def region_apartments(region, limit=20):
             -households,
             order,
             {
-                "name": entity["name"],
+                "name": entity.get("displayName") or entity["name"],
                 "category": entity.get("category", "아파트"),
                 "mentionCount": 0,
                 "occurrenceCount": 0,

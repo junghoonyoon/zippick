@@ -535,6 +535,21 @@ def test_unlicensed_legacy_public_report_is_blocked():
     assert failed['headline'] == '생활권 자료를 불러오지 못했어요.'
 
 
+def test_unresolved_identity_cannot_reach_plan_scoring(tmp_path, monkeypatch):
+    import living_area_plan_rating
+    monkeypatch.setattr(living_area_plan_rating, 'attach', lambda *args: pytest.fail('unbound score'))
+    path = tmp_path / 'observations.db'
+    with sources.connection(path) as db:
+        db.execute('INSERT INTO complex_observations VALUES (?, ?)', (
+            IDENTITY['apartmentId'], json.dumps(dict(apartmentId=IDENTITY['apartmentId'],
+                                                    identity=dict(IDENTITY, jibun='999')))))
+    for entity, reason in (({'name': '목동신시가지'}, 'missing_id'), (IDENTITY, 'address_mismatch')):
+        result = living.analyze(entity, path=path, day=DAY)
+        assert result['status'] == 'insufficient_data' and result['identityIssue'] == reason
+        assert result['score'] is None and 'planRating' not in result
+        assert '단지' in result['headline']
+
+
 def test_corrupt_database_falls_back(tmp_path):
     path=tmp_path/'corrupt.db'
     path.write_bytes(b'broken database')

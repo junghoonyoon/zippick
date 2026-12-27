@@ -29,6 +29,7 @@ import threading
 import datetime
 import re
 import statistics
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 import apartment_leaders
@@ -77,8 +78,26 @@ OUTLIER_MIN_BAND_DEALS = 5  # 이 미만 표본의 밴드는 정상 거래 오�
 OUTLIER_LOCAL_WINDOW_MONTHS = 3
 _DISTRICT_BENCHMARK_LIMIT = 12
 _DISTRICT_BENCHMARK_MIN = 3
-_DISTRICT_MOMENTUM_CACHE = {}
-LEADER_FORMULA_VERSION = 9
+_SIGNAL_CACHE_LOCK = threading.Lock()
+_SIGNAL_CACHE_MAX = 256
+_DISTRICT_MOMENTUM_CACHE = OrderedDict()
+
+
+def _signal_cache_get(cache, key):
+    with _SIGNAL_CACHE_LOCK:
+        value = cache.get(key)
+        if value is not None:
+            cache[key] = cache.pop(key)
+        return value
+
+
+def _signal_cache_set(cache, key, value, max_size=_SIGNAL_CACHE_MAX):
+    with _SIGNAL_CACHE_LOCK:
+        cache.pop(key, None)
+        cache[key] = value
+        while len(cache) > max_size:
+            cache.pop(next(iter(cache)))
+LEADER_FORMULA_VERSION = 10
 LEADER_MIN_HOUSEHOLDS = 300
 LEADER_MIN_ANNUAL_DEALS = 6
 LEADER_LIQUIDITY_FULL_DEALS = 20
@@ -130,7 +149,7 @@ _SCOPE_EXECUTOR = ThreadPoolExecutor(
     max_workers=config.MOMENTUM_SCOPE_MAX_WORKERS,
     thread_name_prefix="momentum-scope",
 )
-_LEADER_SCOPE_ENTITY_SIGNALS_CACHE = {}
+_LEADER_SCOPE_ENTITY_SIGNALS_CACHE = OrderedDict()
 
 SIGNAL_NOTE = (
     "최근 시장 신호는 국토부 실거래가 기반 최근 6개월 같은 평형대 가격 변화·"
@@ -352,6 +371,7 @@ def raw_signals(
     area_label="",
     transactions=None,
     entity=None,
+    monthly_cache=None,
 ):
     """단지 하나의 시그널 원자료. leaderGap은 후보군 레벨에서 채운다."""
     if transactions is None:
@@ -367,6 +387,8 @@ def raw_signals(
         }
         if entity is not None:
             loader_kwargs["entity"] = entity
+        if monthly_cache is not None:
+            loader_kwargs["monthly_cache"] = monthly_cache
         transactions = transaction_loader(
             name,
             **loader_kwargs,
@@ -679,8 +701,8 @@ def _district_leader_index():
     return _DISTRICT_LEADER_INDEX
 
 
-_DISTRICT_ENTITY_SIGNALS_CACHE = {}
-_DISTRICT_PEER_ENTITY_SIGNALS_CACHE = {}
+_DISTRICT_ENTITY_SIGNALS_CACHE = OrderedDict()
+_DISTRICT_PEER_ENTITY_SIGNALS_CACHE = OrderedDict()
 
 
 def _soft_region_key(value):
@@ -705,21 +727,23 @@ def _district_entity_signals(region):
     region_key = _district_region_key(region)
     if not region_key:
         return []
-    cache_key = (region_key, shared_data.data_revision())
-    if cache_key in _DISTRICT_ENTITY_SIGNALS_CACHE:
-        return _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key]
+    cache_key = (region_key, shared_data.market_revision())
+    cached = _signal_cache_get(_DISTRICT_ENTITY_SIGNALS_CACHE, cache_key)
+    if cached is not None:
+        return cached
     pairs = []
+    monthly_cache = {}
     for entity in _district_leader_index().get(region_key, [])[:_DISTRICT_BENCHMARK_LIMIT]:
         try:
             signals = raw_signals(
                 entity.get("name", ""),
                 region=region_key,
-                entity=entity,
+                entity=entity, monthly_cache=monthly_cache,
             )
         except Exception:
             continue
         pairs.append((entity, signals))
-    _DISTRICT_ENTITY_SIGNALS_CACHE[cache_key] = pairs
+    _signal_cache_set(_DISTRICT_ENTITY_SIGNALS_CACHE, cache_key, pairs)
     return pairs
 
 
@@ -729,9 +753,10 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
     target = int(target_households or 0)
     if not region_key or target <= 0:
         return _district_entity_signals(region)
-    cache_key = (region_key, target, shared_data.data_revision())
-    if cache_key in _DISTRICT_PEER_ENTITY_SIGNALS_CACHE:
-        return _DISTRICT_PEER_ENTITY_SIGNALS_CACHE[cache_key]
+    cache_key = (region_key, target, shared_data.market_revision())
+    cached = _signal_cache_get(_DISTRICT_PEER_ENTITY_SIGNALS_CACHE, cache_key)
+    if cached is not None:
+        return cached
 
     entities = []
     for entity in real_estate_search.APARTMENT_MASTER:
@@ -753,17 +778,18 @@ def _district_peer_entity_signals(region, target_households=0, candidate_limit=4
     )[:candidate_limit]
 
     pairs = []
+    monthly_cache = {}
     for entity in entities:
         try:
             signals = raw_signals(
                 entity.get("name", ""),
                 region=region_key,
-                entity=entity,
+                entity=entity, monthly_cache=monthly_cache,
             )
         except Exception:
             continue
         pairs.append((entity, signals))
-    _DISTRICT_PEER_ENTITY_SIGNALS_CACHE[cache_key] = pairs
+    _signal_cache_set(_DISTRICT_PEER_ENTITY_SIGNALS_CACHE, cache_key, pairs)
     return pairs
 
 
@@ -772,14 +798,15 @@ def _district_benchmark(region):
 
     검색 조건에 따라 비교군이 바뀌면 같은 단지의 점수가 요청마다 달라지므로,
     한국부동산원 단지 마스터에서 세대수 상위 단지로 기준을 고정한다.
-    유효 표본이 3곳 미만이면 None을 반환하고 호출부가 검색 후보군으로 폴백한다.
+    유효 표본이 3곳 미만이면 지역 대비 항목을 비워 둔다.
     """
     region_key = _district_region_key(region)
     if not region_key:
         return {"momentumPct": None, "count": 0}
-    cache_key = (region_key, shared_data.data_revision())
-    if cache_key in _DISTRICT_MOMENTUM_CACHE:
-        return _DISTRICT_MOMENTUM_CACHE[cache_key]
+    cache_key = (region_key, shared_data.market_revision())
+    cached = _signal_cache_get(_DISTRICT_MOMENTUM_CACHE, cache_key)
+    if cached is not None:
+        return cached
     momentums = [
         signals["momentumPct"]
         for _entity, signals in _district_entity_signals(region)
@@ -789,7 +816,7 @@ def _district_benchmark(region):
         "momentumPct": round(statistics.median(momentums), 1) if len(momentums) >= _DISTRICT_BENCHMARK_MIN else None,
         "count": len(momentums),
     }
-    _DISTRICT_MOMENTUM_CACHE[cache_key] = benchmark
+    _signal_cache_set(_DISTRICT_MOMENTUM_CACHE, cache_key, benchmark)
     return benchmark
 
 
@@ -903,8 +930,9 @@ def district_peer_reports(
                 "jibun": entity.get("jibun") or "",
                 "households": households,
                 "priceEok": price_eok,
-                "latestDealPriceEok": price_eok,
-                "latestDealDate": (latest_deal or {}).get("latestDealDate") or signals.get("latestDealDate"),
+                "latestDealPriceEok": (latest_deal or {}).get("latestDealPriceEok"),
+                "latestDealDate": (latest_deal or {}).get("latestDealDate"),
+                "latestDealFloor": (latest_deal or {}).get("latestDealFloor"),
                 "latestDealExclusiveArea": (latest_deal or {}).get("latestDealExclusiveArea"),
                 "score": details["score"],
                 "momentumPct": signals.get("momentumPct"),
@@ -1046,9 +1074,10 @@ def _leader_scope_entity_signals(region, legal_dong):
     if not legal_dong_key:
         return _district_entity_signals(region)
     scope_key = (region_key, legal_dong_key)
-    cache_key = (region_key, legal_dong_key, shared_data.data_revision())
-    if cache_key in _LEADER_SCOPE_ENTITY_SIGNALS_CACHE:
-        return _LEADER_SCOPE_ENTITY_SIGNALS_CACHE[cache_key]
+    cache_key = (region_key, legal_dong_key, shared_data.market_revision())
+    cached = _signal_cache_get(_LEADER_SCOPE_ENTITY_SIGNALS_CACHE, cache_key)
+    if cached is not None:
+        return cached
     pairs = []
     for entity in _leader_scope_index().get(scope_key, []):
         try:
@@ -1060,7 +1089,7 @@ def _leader_scope_entity_signals(region, legal_dong):
         except Exception:
             signals = {"status": "error", "dealCount": 0}
         pairs.append((entity, signals))
-    _LEADER_SCOPE_ENTITY_SIGNALS_CACHE[cache_key] = pairs
+    _signal_cache_set(_LEADER_SCOPE_ENTITY_SIGNALS_CACHE, cache_key, pairs)
     return pairs
 
 
@@ -1120,7 +1149,7 @@ def _absolute_leader(
         datetime.date.today().isoformat(),
         # 단지 마스터가 교체되면(재적재·테스트) 캐시도 새 항목을 쓴다.
         id(real_estate_search.APARTMENT_MASTER),
-        shared_data.data_revision(),
+        shared_data.market_revision(),
     )
     with _ABSOLUTE_LEADER_CACHE_LOCK:
         if cache_key in _ABSOLUTE_LEADER_CACHE:
@@ -1138,26 +1167,36 @@ def _absolute_leader(
     return result
 
 
+_LEADER_GROUPS_LOCK = threading.Lock()
+_LEADER_GROUPS = None
+
+
+def _leader_groups():
+    global _LEADER_GROUPS
+    master = real_estate_search.APARTMENT_MASTER
+    with _LEADER_GROUPS_LOCK:
+        if _LEADER_GROUPS is not None and _LEADER_GROUPS[0] is master:
+            return _LEADER_GROUPS[1]
+        groups = {}
+        for entity in master:
+            region = real_estate_search.compact(entity.get("district"))
+            if not region or entity.get("aggregate") or entity.get("status"):
+                continue
+            groups.setdefault((region, ""), []).append(entity)
+            dong = real_estate_search.compact(entity.get("legalDong"))
+            if dong:
+                groups.setdefault((region, dong), []).append(entity)
+        _LEADER_GROUPS = (master, groups)
+        return groups
+
+
 def _absolute_leader_uncached(
     region,
     legal_dong="",
 ):
     region_key = real_estate_search.compact(region)
     legal_dong_key = real_estate_search.compact(legal_dong)
-    entities = []
-    for entity in real_estate_search.APARTMENT_MASTER:
-        if (
-            entity.get("aggregate")
-            or entity.get("status")
-            or not region_key
-            or real_estate_search.compact(entity.get("district")) != region_key
-            or (
-                legal_dong_key
-                and real_estate_search.compact(entity.get("legalDong")) != legal_dong_key
-            )
-        ):
-            continue
-        entities.append(entity)
+    entities = _leader_groups().get((region_key, legal_dong_key), [])
     if not entities:
         return None, None, None
 
@@ -1214,9 +1253,9 @@ def _absolute_leader_uncached(
     )
     details = {
         "basis": (
-            "locality_84m2_actual_price_v9"
+            "locality_84m2_actual_price_v10"
             if legal_dong_key
-            else "district_84m2_actual_price_v9"
+            else "district_84m2_actual_price_v10"
         ),
         "candidateCount": ranking_payload.get("complexCount"),
         "eligibleCandidateCount": ranking_payload.get(
@@ -1226,13 +1265,12 @@ def _absolute_leader_uncached(
         "score": winner.get("score"),
         "scoreCoverage": winner.get("priceScoreCoverage"),
         "breakdown": winner.get("scores") or {},
-        "annualDeals": winner.get("leaderPriceTransactionCount12m"),
-        "leaderPrice12m": winner.get("leaderPrice12m"),
+        "annualDeals": winner.get("rankingTransactionCount"),
+        "leaderPriceFallback": winner.get("leaderPriceFallback", False),
+        "leaderPrice12m": winner.get("leaderPrice"),
         "leaderPriceBasisLabel": winner.get("leaderPriceBasisLabel"),
         "leaderRepresentativeArea": winner.get("leaderRepresentativeArea"),
-        "leaderRepresentativeMedianPrice12m": winner.get(
-            "leaderRepresentativeMedianPrice12m"
-        ),
+        "leaderRepresentativeMedianPrice12m": winner.get("leaderPrice"),
         "leaderPriceAdjustmentTargetArea": winner.get(
             "leaderPriceAdjustmentTargetArea"
         ),
@@ -1318,7 +1356,7 @@ def _attach_cached_district_leaders(candidates):
         # 대장 차트 API까지 다시 요청하므로 목록 첫 화면이 불필요하게 느려진다.
         signals["sortLeaderName"] = leader_entity.get("name")
         signals["sortLeaderRegion"] = row.get("region", "")
-        signals["sortLeaderBasis"] = "district_84m2_actual_price_v9"
+        signals["sortLeaderBasis"] = "district_84m2_actual_price_v10"
         signals["leaderMomentumPct"] = leader_momentum
         signals["leaderRelativePct"] = (
             round(candidate_momentum - leader_momentum, 1)
@@ -1365,10 +1403,7 @@ def attach_signals(candidates, include_leader_context=True):
     else:
         list(_SIGNAL_EXECUTOR.map(_attach_raw, candidates))
 
-    # 같은 구 대비 흐름: 구 세대수 상위 고정 단지군의 중앙값과 비교한다.
-    # 검색 결과에 잡힌 후보군을 쓰면 검색 조건이 바뀔 때마다 같은 단지의
-    # 점수가 달라져 재현성이 깨지므로, 고정 기준을 우선 사용하고
-    # 표본이 부족한 구에서만 검색 후보군 중앙값으로 폴백한다.
+    # 검색 결과에 따라 달라지는 중앙값은 공통 시장 신호에 사용할 수 없다.
     district_scopes = sorted({
         row.get("region", "")
         for row in candidates
@@ -1396,20 +1431,6 @@ def attach_signals(candidates, include_leader_context=True):
             signals["districtComparisonCount"] = benchmark["count"]
             signals["districtBasis"] = "district_top_households"
             continue
-        peers = [
-            (other.get("signals") or {}).get("momentumPct")
-            for other in candidates
-            if other is not row
-            and other.get("region", "") == row.get("region", "")
-            and (other.get("signals") or {}).get("status") == "ok"
-            and (other.get("signals") or {}).get("momentumPct") is not None
-        ]
-        if peers:
-            district_momentum = round(statistics.median(peers), 1)
-            signals["districtMomentumPct"] = district_momentum
-            signals["districtRelativePct"] = round(signals["momentumPct"] - district_momentum, 1)
-            signals["districtComparisonCount"] = len(peers)
-            signals["districtBasis"] = "search_candidates"
 
     # 동·구 대장: 검색 조건과 무관한 전체 단지에서 전용 84.x㎡의 최근 12개월
     # 실제 거래 중위가가 가장 높은 단지를 사용한다.
@@ -1474,7 +1495,7 @@ def attach_signals(candidates, include_leader_context=True):
             leader_signals = leader.get("signals") or {}
             is_leader = bool(_row_name_keys(row).intersection(_entity_name_keys(leader_entity)))
             calculation = leader.get("calculation") or {}
-            leader_basis = calculation.get("basis") or "district_84m2_actual_price_v9"
+            leader_basis = calculation.get("basis") or "district_84m2_actual_price_v10"
             signals["leaderRegion"] = (
                 row.get("legalDong", "")
                 if leader_basis.startswith("locality_")
@@ -1499,6 +1520,7 @@ def attach_signals(candidates, include_leader_context=True):
             signals["leaderScalePoints"] = breakdown.get("household")
             signals["leaderScoreCoverage"] = calculation.get("scoreCoverage")
             signals["leaderAnnualDeals"] = calculation.get("annualDeals")
+            signals["leaderPriceFallback"] = calculation.get("leaderPriceFallback", False)
             signals["leaderPrice12m"] = calculation.get("leaderPrice12m")
             signals["leaderPriceBasisLabel"] = calculation.get(
                 "leaderPriceBasisLabel"
@@ -1542,7 +1564,7 @@ def attach_signals(candidates, include_leader_context=True):
             )
             signals["districtLeaderBasis"] = (
                 (district_leader.get("calculation") or {}).get("basis")
-                or "district_84m2_actual_price_v9"
+                or "district_84m2_actual_price_v10"
             )
             signals["isDistrictLeader"] = bool(
                 _row_name_keys(row).intersection(_entity_name_keys(district_leader_entity))
@@ -1593,7 +1615,7 @@ def attach_cached_signals(candidates, only_missing=True):
     조건 검색의 1차 응답은 외부 API 왕복 없이 2~3초 안에 끝나야 한다.
     완성 검색에서 저장한 단지 스냅샷을 우선 사용하고, 스냅샷이 없는 소수
     후보만 이 경로로 계산한다. 구 전체 대장 조회는 추가 단지 수십 곳을
-    연쇄 계산하므로 생략하고, 같은 검색 결과의 유효 후보를 비교군으로 쓴다.
+    연쇄 계산하므로 생략하고, 이미 계산한 지역 기준값이 있을 때만 반영한다.
     """
     if not candidates:
         return
@@ -1644,29 +1666,19 @@ def attach_cached_signals(candidates, only_missing=True):
     if computed_rows:
         list(_SIGNAL_EXECUTOR.map(_compute, computed_rows))
 
-    # 새로 계산한 후보의 지역 상대값은 이미 스냅샷이 붙은 같은 검색 결과를
-    # 포함해 중앙값으로 채운다. 외부 조회 없이도 점수의 네 항목을 완성한다.
+    # 미리보기에서도 확정 계산과 같은 지역 기준값만 사용한다.
+    revision = shared_data.market_revision()
     for row, _cached_transactions in computed_rows:
+        benchmark = _signal_cache_get(
+            _DISTRICT_MOMENTUM_CACHE, (_district_region_key(row.get("region", "")), revision)
+        )
         signals = row.get("signals") or {}
-        if signals.get("status") != "ok" or signals.get("momentumPct") is None:
-            continue
-        peers = [
-            (other.get("signals") or {}).get("momentumPct")
-            for other in candidates
-            if other is not row
-            and other.get("region", "") == row.get("region", "")
-            and (other.get("signals") or {}).get("status") == "ok"
-            and (other.get("signals") or {}).get("momentumPct") is not None
-        ]
-        if peers:
-            district_momentum = round(statistics.median(peers), 1)
-            signals["districtMomentumPct"] = district_momentum
-            signals["districtRelativePct"] = round(
-                signals["momentumPct"] - district_momentum,
-                1,
-            )
-            signals["districtComparisonCount"] = len(peers)
-            signals["districtBasis"] = "cached_search_candidates"
+        if (benchmark and benchmark.get("momentumPct") is not None
+                and signals.get("status") == "ok" and signals.get("momentumPct") is not None):
+            signals["districtMomentumPct"] = benchmark["momentumPct"]
+            signals["districtRelativePct"] = round(signals["momentumPct"] - benchmark["momentumPct"], 1)
+            signals["districtComparisonCount"] = benchmark["count"]
+            signals["districtBasis"] = "district_top_households"
 
     for row, _cached_transactions in computed_rows:
         signals = row.get("signals") or {}

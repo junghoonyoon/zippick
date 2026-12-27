@@ -1,5 +1,6 @@
 import sys
 import unittest
+from collections import OrderedDict
 from pathlib import Path
 from unittest import mock
 
@@ -229,10 +230,18 @@ class ApartmentAffordabilityTest(unittest.TestCase):
             search_server,
             "_regional_index_for_apartment",
             return_value=None,
-        ):
+        ) as regional_index:
             payload = search_server._molit_affordability_estimate(
                 "현대", "동대문구", "59.92", 24, entity=entity,
             )
+            regional_index.assert_called_once()
+            regional_index.reset_mock()
+            list_payload = search_server._molit_affordability_estimate(
+                "현대", "동대문구", "59.92", 24, entity=entity, include_chart=False,
+            )
+            regional_index.assert_not_called()
+            self.assertEqual(list_payload["latestTrade"], payload["latestTrade"])
+            self.assertEqual(list_payload["estimate"], payload["estimate"])
 
         self.assertEqual(payload["latestTrade"]["dealAmountEok"], 9.27)
         self.assertEqual(payload["previousTrade"]["dealAmountEok"], 8.5)
@@ -430,10 +439,12 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertEqual(report["educationEnvironment"], {"score": 80})
         attach_location_scores.assert_called_once()
         score_rows = attach_location_scores.call_args.args[0]
-        self.assertEqual([row["name"] for row in score_rows], [entity["name"], "비교1아파트", "비교2아파트"])
-        self.assertEqual(score_rows[1]["latestDealPriceEok"], 12.0)
-        self.assertEqual(report["peers"][0]["locationScore"]["score"], 79)
-        self.assertEqual(report["peers"][1]["locationScore"]["score"], 78)
+        self.assertEqual([row["name"] for row in score_rows], [entity["name"]])
+        self.assertEqual(report["locationScore"]["score"], 80)
+        self.assertEqual([peer["name"] for peer in report["peers"]], ["비교1아파트", "비교2아파트"])
+        for peer in report["peers"]:
+            self.assertEqual(peer["locationScore"]["status"], "unidentified")
+            self.assertIsNone(peer["locationScore"]["score"])
 
     def test_apartment_report_keeps_reviewed_shared_transaction_scope(self):
         entity = {
@@ -616,7 +627,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         with mock.patch.object(
             search_server,
             "APARTMENT_LEADER_CONTEXT_CACHE",
-            {},
+            OrderedDict(),
         ), mock.patch.object(
             search_server.budget_candidates,
             "_price_lookup_entity",
@@ -669,7 +680,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         with mock.patch.object(
             search_server,
             "APARTMENT_LEADER_CONTEXT_CACHE",
-            {},
+            OrderedDict(),
         ), mock.patch.object(
             search_server.budget_candidates,
             "_price_lookup_entity",
@@ -1403,7 +1414,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         candidate = payload["candidate"]
         self.assertEqual(candidate["jeonseRatioPct"], 64.9)
         self.assertEqual(candidate["latestJeonseDepositEok"], 6.1)
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         self.assertIn("전세가율 64.9%", parts["jeonse"]["reason"])
         refresh.assert_called_once()
         self.assertEqual(refresh.call_args.kwargs["area_label"], "전용 59㎡")
@@ -1467,7 +1478,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertEqual(candidate["jeonseDataStatus"], "cached")
         self.assertEqual(candidate["jeonseRatioPct"], 61.7)
         self.assertIn("저장된 전세 실거래", candidate["jeonseSourceNote"])
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         self.assertIn("전세가율 61.7%", parts["jeonse"]["reason"])
         cached_refresh.assert_called_once()
 
@@ -1542,7 +1553,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertEqual(candidate["jeonseRatioPct"], 71.3)
         self.assertEqual(candidate["latestJeonseDepositEok"], 6.7)
         self.assertIn("저장된 국토부 전세 실거래", candidate["jeonseSourceNote"])
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         details = {row["key"]: row for row in parts["jeonse"]["details"]}
         self.assertEqual(details["jeonse_ratio"]["status"], "ok")
         self.assertEqual(details["investment_gap"]["status"], "ok")
@@ -1609,7 +1620,7 @@ class ApartmentAffordabilityTest(unittest.TestCase):
         self.assertNotIn("latestJeonseDepositEok", candidate)
         self.assertNotIn("임시 추정", candidate["jeonseSourceNote"])
         self.assertNotIn("API 권한", candidate["jeonseSourceNote"])
-        parts = {row["key"]: row for row in candidate["locationScore"]["parts"]}
+        parts = {row["key"]: row for row in candidate["locationScore"]["referenceParts"]}
         self.assertEqual(parts["jeonse"]["status"], "ok")
         details = {row["key"]: row for row in parts["jeonse"]["details"]}
         self.assertEqual(details["jeonse_ratio"]["status"], "missing")

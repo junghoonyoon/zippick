@@ -35,11 +35,22 @@ def store(tmp_path, monkeypatch):
 
 
 def test_first_report_collects_persists_and_reuses_the_same_parcel_for_both_areas(store, monkeypatch):
-    fetcher = Mock(return_value=entry()["snapshot"])
+    # Keep the response in flight while checking the first view. A completed
+    # response is allowed to display a verified rating immediately.
+    release = threading.Event()
+
+    def delayed_snapshot(*args, **kwargs):
+        assert release.wait(timeout=15)
+        return entry()["snapshot"]
+
+    fetcher = Mock(side_effect=delayed_snapshot)
     original = buildings.collect
     monkeypatch.setattr(buildings, "collect", lambda rows: original(rows, fetcher=fetcher))
-    first = refresh.refresh(ENTITY)
-    assert first["status"] == "loading"
+    try:
+        first = refresh.refresh(ENTITY)
+        assert first["status"] == "loading"
+    finally:
+        release.set()
     buildings._JOBS[reconstruction.parcel_key(ENTITY)][0].result(timeout=5)
     for area in (59, 84, 59):
         result = refresh.refresh({**ENTITY, "areaLabel": str(area)})

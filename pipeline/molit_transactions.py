@@ -1,11 +1,10 @@
 """MOLIT apartment transaction price lookup."""
+import bisect
 import functools
-import csv
 import datetime
 import hashlib
 import json
 import math
-import os
 import re
 import statistics
 import subprocess
@@ -13,6 +12,7 @@ import threading
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -21,9 +21,12 @@ import config
 import shared_data
 import process_runtime
 import persistent_json_store
+import transaction_history
 import apartment_identity
 import apartment_sections
+import apartment_search_names
 import apartment_transaction_addresses
+import leader_trade_links
 import real_estate_search
 
 APARTMENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
@@ -41,7 +44,7 @@ SETTLED_MONTH_CACHE_TTL_SECONDS = config.MOLIT_SETTLED_MONTH_CACHE_TTL_SECONDS
 SETTLED_MONTH_RECENT_WINDOW_MONTHS = config.MOLIT_MONTH_CACHE_RECENT_WINDOW_MONTHS
 PRICE_BAND_CACHE_TTL_SECONDS = 60 * 60 * 12
 PRICE_BAND_EMPTY_CACHE_TTL_SECONDS = 30
-PRICE_BAND_CACHE_SCHEMA_VERSION = 19
+PRICE_BAND_CACHE_SCHEMA_VERSION = 23
 RECENT_LOOKBACK_MONTHS = config.MOLIT_TRANSACTION_LOOKBACK_MONTHS
 # 화성시는 2026-02-01 일반구 신설로 기존 41590에서 네 코드로 분리됐다.
 # 2025년 단지 마스터와 최근 12개월 거래를 함께 쓰므로 신·구 코드를 모두 읽는다.
@@ -60,11 +63,20 @@ _CIRCUIT_STATE = {
 }
 _PRICE_BAND_CACHE_LOCK = threading.Lock()
 _PRICE_BAND_SOURCE_SIGNATURE = None
-_PRICE_BAND_MEMORY_CACHE = {}
-_MONTH_MEMORY_CACHE = {}
-_MONTH_ADDRESS_INDEX = {}
-_MONTH_NAME_INDEX = {}
+_PRICE_BAND_MEMORY_CACHE = OrderedDict()
+_PRICE_BAND_MEMORY_CACHE_MAX = 2000
+_MONTH_MEMORY_CACHE = OrderedDict()
+_MONTH_MEMORY_CACHE_MAX = 2048
 _MONTH_MEMORY_CACHE_LOCK = threading.Lock()
+_MONTH_READ_LOCKS = tuple(threading.Lock() for _ in range(64))
+_MONTH_INDEX_SHARDS = tuple((threading.Lock(), OrderedDict(), OrderedDict()) for _ in range(32))
+
+
+def _lru_store(cache, key, value, max_size):
+    cache[key] = value
+    cache.move_to_end(key)
+    while len(cache) > max_size:
+        cache.popitem(last=False)
 # 여러 검색이 같은 지역·월을 동시에 요구해도 외부 API 호출은 한 번만
 # 실행한다. 고정된 스트라이프 잠금을 사용해 키별 잠금 사전이 무한히
 # 커지는 것을 피하면서 서로 다른 지역·월은 계속 병렬 처리한다.
@@ -205,6 +217,14 @@ def _read_cached_month(
     allow_stale=False,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
 ):
+    entry = _read_month_entry(lawd_cd, deal_ymd, transaction_kind)
+    if entry is None or (not allow_stale and time.time() - entry[0] > _month_cache_ttl(deal_ymd)):
+        return None
+    return entry[1]
+
+
+def _read_month_entry(lawd_cd, deal_ymd, transaction_kind):
+    """Keep the source timestamp so an older month is never promoted to fresh."""
     path = _cache_path(lawd_cd, deal_ymd, transaction_kind)
     if not path.exists():
         return None
@@ -230,9 +250,7 @@ def _read_cached_month(
     # 구 캐시는 첫 1,000건만 저장됐을 수 있어 완결 표식이 없으면 다시 받는다.
     if len(items) >= 1000 and payload.get("complete") is not True:
         return None
-    if not allow_stale and time.time() - fetched_at > _month_cache_ttl(deal_ymd):
-        return None
-    return items
+    return fetched_at, items
 
 
 def _write_cached_month(
@@ -242,18 +260,28 @@ def _write_cached_month(
     transaction_kind=TRANSACTION_KIND_APARTMENT,
 ):
     shared_data.require_writer()
-    TRANSACTION_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = _cache_path(lawd_cd, deal_ymd, transaction_kind)
-    tmp = path.with_suffix(f".{time.monotonic_ns()}.tmp")
-    tmp.write_text(json.dumps({
-        "fetchedAt": time.time(),
+    with persistent_json_store.exclusive_file_lock(path):
+        _publish_month_locked(lawd_cd, deal_ymd, items, transaction_kind)
+
+
+def _publish_month_locked(lawd_cd, deal_ymd, items, transaction_kind):
+    """Archive first, then publish only the verified response under fetch_month's lock."""
+    shared_data.require_writer()
+    path = _cache_path(lawd_cd, deal_ymd, transaction_kind)
+    fetched_at = time.time()
+    stamp = {}
+    if transaction_kind in (TRANSACTION_KIND_APARTMENT, TRANSACTION_KIND_PRESALE):
+        stamp["itemsSince"] = transaction_history.preserve(path, items) or fetched_at
+    persistent_json_store.write_json_atomically(path, {
+        "fetchedAt": fetched_at,
+        **stamp,
         "lawdCd": lawd_cd,
         "dealYmd": deal_ymd,
         "transactionKind": transaction_kind,
         "complete": True,
         "items": items,
-    }, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+    }, indent=None)
     # Every producer, including scheduled refreshes, advances the common version.
     shared_data.bump_data_revision()
 
@@ -275,23 +303,28 @@ def _read_cached_month_memory(
     lawd_cd,
     deal_ymd,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
+    *,
+    allow_stale=False,
 ):
-    """Read a fresh month cache and reuse it across cache-only lookups."""
+    """Parse a file generation once, including when comparisons accept older sales."""
     memory_key = _month_memory_key(transaction_kind, lawd_cd, deal_ymd)
     with _MONTH_MEMORY_CACHE_LOCK:
-        memory_cached = _MONTH_MEMORY_CACHE.get(memory_key)
-        if memory_cached and time.time() - memory_cached[0] <= _month_cache_ttl(deal_ymd):
-            return memory_cached[1]
-    cached = _read_cached_month(
-        lawd_cd,
-        deal_ymd,
-        allow_stale=shared_data.read_only(),
-        transaction_kind=transaction_kind,
-    )
-    if cached is not None:
-        with _MONTH_MEMORY_CACHE_LOCK:
-            _MONTH_MEMORY_CACHE[memory_key] = (time.time(), cached)
-    return cached
+        entry = _MONTH_MEMORY_CACHE.get(memory_key)
+    if entry is None:
+        # Separate from the external fetch lock, which can call us under a file lock.
+        with _MONTH_READ_LOCKS[hash(memory_key) % len(_MONTH_READ_LOCKS)]:
+            with _MONTH_MEMORY_CACHE_LOCK:
+                entry = _MONTH_MEMORY_CACHE.get(memory_key)
+            if entry is None:
+                entry = _read_month_entry(lawd_cd, deal_ymd, transaction_kind)
+                if entry is None:
+                    return None
+                if memory_key == _month_memory_key(transaction_kind, lawd_cd, deal_ymd):
+                    with _MONTH_MEMORY_CACHE_LOCK:
+                        _lru_store(_MONTH_MEMORY_CACHE, memory_key, entry, _MONTH_MEMORY_CACHE_MAX)
+    if allow_stale or time.time() - entry[0] <= _month_cache_ttl(deal_ymd) or shared_data.read_only():
+        return entry[1]
+    return None
 
 
 def _entity_cache_identity(entity):
@@ -307,24 +340,57 @@ def _entity_cache_identity(entity):
     } if entity else None
 
 
-def cached_sales_in_price_range(min_price_eok, max_price_eok):
-    """Find price-qualified sale leads in the existing official monthly cache."""
-    months = set(_deal_months())
+_SALE_INDEX_LOCK = threading.Lock()
+_SALE_INDEX = None
+
+
+def _sale_leads(months):
     for path in TRANSACTION_CACHE_DIR.glob("[0-9][0-9][0-9][0-9][0-9]_*.json"):
         lawd_cd, deal_ymd = path.stem.split("_", 1)
         if deal_ymd not in months:
             continue
         for item in _read_cached_month_memory(lawd_cd, deal_ymd) or ():
             price = _float_value(item.get("dealAmountEok"))
-            if min_price_eok <= price <= max_price_eok and _is_market_transaction(item):
-                yield lawd_cd, item
+            if price > 0 and _is_market_transaction(item):
+                yield price, lawd_cd, item
 
 
-def _price_band_cache_key(name, region, area_label, lookback_months, entity=None):
+def sale_price_index():
+    """Index verified leads only. Latest deal selection still uses the full parcel history."""
+    global _SALE_INDEX
+    months = tuple(_deal_months())
+    key = (TRANSACTION_CACHE_DIR, shared_data.market_revision(), months)
+    with _SALE_INDEX_LOCK:
+        if _SALE_INDEX and _SALE_INDEX[0] == key and time.monotonic() < _SALE_INDEX[1]:
+            return _SALE_INDEX[2:]
+        entries = list(_sale_leads(set(months)))
+        # Keep traversal order for deduplication of multiple deals in the same area.
+        ordered = sorted(range(len(entries)), key=lambda i: entries[i][0])
+        prices = [entries[i][0] for i in ordered]
+        if shared_data.market_revision() == key[1]:
+            _SALE_INDEX = (key, time.monotonic() + 600, entries, ordered, prices)
+        return entries, ordered, prices
+
+
+def cached_sales_in_price_range(min_price_eok, max_price_eok):
+    entries, ordered, prices = sale_price_index()
+    start = bisect.bisect_left(prices, min_price_eok)
+    end = bisect.bisect_right(prices, max_price_eok)
+    for i in sorted(ordered[start:end]):
+        yield entries[i][1], entries[i][2]
+
+
+def catalogue_revision():
+    """Both pricing and ranking caches depend on the reviewed source links."""
     global _PRICE_BAND_SOURCE_SIGNATURE
     if _PRICE_BAND_SOURCE_SIGNATURE is None:
         digests = []
-        for path in real_estate_search.APARTMENT_CSV_PATHS:
+        for path in (
+            *real_estate_search.APARTMENT_CSV_PATHS,
+            leader_trade_links.REGISTER, leader_trade_links.PROJECTS,
+            leader_trade_links.DATA / "living_area_apartment_points.json",
+            apartment_sections.PATH, apartment_transaction_addresses.PATH,
+        ):
             try:
                 digests.append(hashlib.sha256(path.read_bytes()).hexdigest())
             except OSError:
@@ -332,6 +398,10 @@ def _price_band_cache_key(name, region, area_label, lookback_months, entity=None
         _PRICE_BAND_SOURCE_SIGNATURE = hashlib.sha256(
             "|".join(digests).encode("utf-8"),
         ).hexdigest()
+    return _PRICE_BAND_SOURCE_SIGNATURE
+
+
+def _price_band_cache_key(name, region, area_label, lookback_months, entity=None):
     material = {
         "schema": PRICE_BAND_CACHE_SCHEMA_VERSION,
         "date": datetime.date.today().isoformat(),
@@ -342,12 +412,11 @@ def _price_band_cache_key(name, region, area_label, lookback_months, entity=None
         # 법정동·지번이 다른 거래가 과거 캐시를 통해 다시 섞이는 것도 막는다.
         "entity": _entity_cache_identity(entity),
         "lookbackMonths": int(lookback_months or RECENT_LOOKBACK_MONTHS),
-        "transactionKind": transaction_kind_for_apartment(name, region),
-        "sharedDataRevision": shared_data.data_revision(),
+        "transactionKinds": _transaction_kinds_for_apartment(name, region, entity),
+        "sharedDataRevision": shared_data.market_revision(),
         "dealMonths": _deal_months(int(lookback_months or RECENT_LOOKBACK_MONTHS)),
         # 릴리스마다 바뀌는 mtime 대신 원본 단지 데이터 내용으로만 무효화한다.
-        "sourceRevision": _PRICE_BAND_SOURCE_SIGNATURE,
-        "transactionAddressRevision": apartment_transaction_addresses.entries(),
+        "sourceRevision": catalogue_revision(),
     }
     encoded = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
@@ -383,7 +452,7 @@ def _read_cached_price_band(cache_key):
             pass
         return False, None
     band = cached.get("band")
-    _PRICE_BAND_MEMORY_CACHE[memory_key] = (fetched_at, band)
+    _lru_store(_PRICE_BAND_MEMORY_CACHE, memory_key, (fetched_at, band), _PRICE_BAND_MEMORY_CACHE_MAX)
     return True, band
 
 
@@ -400,7 +469,7 @@ def _write_cached_price_band(cache_key, band):
         "band": band,
     }, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
-    _PRICE_BAND_MEMORY_CACHE[(str(PRICE_BAND_CACHE_DIR), cache_key)] = (fetched_at, band)
+    _lru_store(_PRICE_BAND_MEMORY_CACHE, (str(PRICE_BAND_CACHE_DIR), cache_key), (fetched_at, band), _PRICE_BAND_MEMORY_CACHE_MAX)
 
 
 def _xml_text(item, names):
@@ -552,33 +621,85 @@ def _official_api_xml(endpoint, params, timeout):
         return completed.stdout.decode("utf-8")
 
 
+def _download_month(lawd_cd, deal_ymd, transaction_kind):
+    """Only return a complete official response. No local or stale fallback."""
+    endpoint = (
+        PRESALE_ENDPOINT
+        if transaction_kind == TRANSACTION_KIND_PRESALE
+        else RENT_ENDPOINT
+        if transaction_kind == TRANSACTION_KIND_RENT
+        else APARTMENT_ENDPOINT
+    )
+    request_params = {
+        "serviceKey": _service_key(transaction_kind),
+        "LAWD_CD": lawd_cd,
+        "DEAL_YMD": deal_ymd,
+        "numOfRows": 1000,
+        "pageNo": 1,
+    }
+    response_text = _official_api_xml(
+        endpoint,
+        request_params,
+        config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
+    )
+    items = _parse_items(response_text, transaction_kind)
+    total_count = _parse_total_count(response_text)
+    received_count = len(ET.fromstring(response_text).findall(".//item"))
+    page_count = max(1, math.ceil(total_count / request_params["numOfRows"]))
+    for page_number in range(2, page_count + 1):
+        page_response_text = _official_api_xml(
+            endpoint,
+            {**request_params, "pageNo": page_number},
+            config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
+        )
+        items.extend(_parse_items(page_response_text, transaction_kind))
+        if _parse_total_count(page_response_text) != total_count:
+            raise OfficialTransactionError("changing_total")
+        received_count += len(ET.fromstring(page_response_text).findall(".//item"))
+    if received_count != total_count:
+        raise OfficialTransactionError("incomplete_pages")
+    if transaction_kind != TRANSACTION_KIND_RENT and (len(items) != total_count or any(
+            not transaction_history.valid_sale(item, transaction_kind, str(deal_ymd))
+            for item in items)):
+        raise OfficialTransactionError("invalid_records")
+    return items
+
+
+def verify_sale_month(filename):
+    """Recheck an existing primary sale file once, without trusting a cached result."""
+    shared_data.require_writer()
+    match = transaction_history.MONTH.fullmatch(filename)
+    if not match:
+        raise ValueError("invalid sale filename")
+    prefix, code, month = match.groups()
+    kind = TRANSACTION_KIND_PRESALE if prefix else TRANSACTION_KIND_APARTMENT
+    path = _cache_path(code, month, kind)
+    if not enabled(kind):
+        raise OfficialTransactionError("unavailable")
+    with persistent_json_store.exclusive_file_lock(path):
+        current = json.loads(path.read_bytes())
+        transaction_history.validate(filename, current)
+        rows = _download_month(code, month, kind)
+        # Don't invalidate live rankings or modify dates for unchanged months.
+        if current["items"] != rows:
+            _publish_month_locked(code, month, rows, kind)
+            return True
+        return False
+
+
 def _fetch_month_singleflight(
     lawd_cd,
     deal_ymd,
     transaction_kind=TRANSACTION_KIND_APARTMENT,
 ):
-    if shared_data.read_only():
-        cached = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
-        if cached is not None:
-            return cached
-        raise shared_data.SharedDataError("공용 원본에 해당 지역·월의 실거래가 아직 없어요. 로컬에서 따로 수집하지 않아요.")
-    memory_key = _month_memory_key(transaction_kind, lawd_cd, deal_ymd)
-    with _MONTH_MEMORY_CACHE_LOCK:
-        memory_cached = _MONTH_MEMORY_CACHE.get(memory_key)
-        if memory_cached and time.time() - memory_cached[0] <= _month_cache_ttl(deal_ymd):
-            return memory_cached[1]
-    cached = _read_cached_month(
-        lawd_cd,
-        deal_ymd,
-        transaction_kind=transaction_kind,
-    )
+    cached = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
     if cached is not None:
-        with _MONTH_MEMORY_CACHE_LOCK:
-            _MONTH_MEMORY_CACHE[memory_key] = (time.time(), cached)
         return cached
+    if shared_data.read_only():
+        raise shared_data.SharedDataError("공용 원본에 해당 지역·월의 실거래가 아직 없어요. 로컬에서 따로 수집하지 않아요.")
     # 국토부 API의 순간 지연 때문에 이미 확보한 실거래 데이터까지 버리지 않는다.
     # 새 요청이 실패하거나 회로가 잠시 열린 경우에만 이 만료 캐시를 사용한다.
-    stale_cached = _read_cached_month(
+    stale_cached = _read_cached_month_memory(
         lawd_cd,
         deal_ymd,
         allow_stale=True,
@@ -592,45 +713,7 @@ def _fetch_month_singleflight(
             or "공공데이터키가 설정되어 있지 않아요."
         )
     try:
-        endpoint = (
-            PRESALE_ENDPOINT
-            if transaction_kind == TRANSACTION_KIND_PRESALE
-            else RENT_ENDPOINT
-            if transaction_kind == TRANSACTION_KIND_RENT
-            else APARTMENT_ENDPOINT
-        )
-        request_params = {
-                "serviceKey": _service_key(transaction_kind),
-                "LAWD_CD": lawd_cd,
-                "DEAL_YMD": deal_ymd,
-                "numOfRows": 1000,
-                "pageNo": 1,
-        }
-        response_text = _official_api_xml(
-            endpoint,
-            request_params,
-            config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
-        )
-        items = _parse_items(response_text, transaction_kind)
-        total_count = _parse_total_count(response_text)
-        received_count = len(ET.fromstring(response_text).findall(".//item"))
-        page_count = max(1, math.ceil(total_count / request_params["numOfRows"]))
-        for page_number in range(2, page_count + 1):
-            page_response_text = _official_api_xml(
-                endpoint,
-                {**request_params, "pageNo": page_number},
-                config.MOLIT_TRANSACTION_TIMEOUT_SECONDS,
-            )
-            items.extend(_parse_items(page_response_text, transaction_kind))
-            if _parse_total_count(page_response_text) != total_count:
-                raise OfficialTransactionError("changing_total")
-            received_count += len(ET.fromstring(page_response_text).findall(".//item"))
-        if received_count != total_count:
-            raise OfficialTransactionError("incomplete_pages")
-        if transaction_kind != TRANSACTION_KIND_RENT and (len(items) != total_count or any(
-                not item.get("apartment") or not item.get("dealDate")
-                or not item.get("exclusiveArea") or not item.get("dealAmountEok") for item in items)):
-            raise OfficialTransactionError("invalid_records")
+        items = _download_month(lawd_cd, deal_ymd, transaction_kind)
     except requests.HTTPError as exc:
         status = getattr(exc.response, "status_code", None)
         if status in {401, 403, 429}:
@@ -661,15 +744,16 @@ def _fetch_month_singleflight(
         if stale_cached is not None:
             return stale_cached
         raise
-    _mark_success(transaction_kind)
-    _write_cached_month(
+    _publish_month_locked(
         lawd_cd,
         deal_ymd,
         items,
         transaction_kind=transaction_kind,
     )
+    _mark_success(transaction_kind)
+    memory_key = _month_memory_key(transaction_kind, lawd_cd, deal_ymd)
     with _MONTH_MEMORY_CACHE_LOCK:
-        _MONTH_MEMORY_CACHE[_month_memory_key(transaction_kind, lawd_cd, deal_ymd)] = (time.time(), items)
+        _lru_store(_MONTH_MEMORY_CACHE, memory_key, (time.time(), items), _MONTH_MEMORY_CACHE_MAX)
     return items
 
 
@@ -687,18 +771,17 @@ def prefetch_months(
     pending = []
     seen = set()
     now = time.time()
-    with _MONTH_MEMORY_CACHE_LOCK:
-        for lawd_cd, deal_ymd in pairs:
-            key = (str(lawd_cd), str(deal_ymd))
-            if not key[0] or not key[1] or key in seen:
-                continue
-            seen.add(key)
-            # 이미 메모리에 신선한 월 데이터가 있으면 스레드 풀을 거치지 않는다.
-            # 반복 검색에서 풀 생성·종료 비용이 계산 시간의 큰 몸을 차지했다.
-            memory_cached = _MONTH_MEMORY_CACHE.get(_month_memory_key(transaction_kind, key[0], key[1]))
-            if memory_cached and now - memory_cached[0] <= _month_cache_ttl(key[1]):
-                continue
-            pending.append(key)
+    for lawd_cd, deal_ymd in pairs:
+        key = (str(lawd_cd), str(deal_ymd))
+        if not key[0] or not key[1] or key in seen:
+            continue
+        seen.add(key)
+        memory_key = _month_memory_key(transaction_kind, *key)
+        with _MONTH_MEMORY_CACHE_LOCK:
+            memory_cached = _MONTH_MEMORY_CACHE.get(memory_key)
+        if memory_cached and (now - memory_cached[0] <= _month_cache_ttl(key[1]) or shared_data.read_only()):
+            continue
+        pending.append(key)
     if not pending or not enabled(transaction_kind):
         return 0
     workers = max(1, min(max_workers or config.MOLIT_PREFETCH_MAX_WORKERS, len(pending)))
@@ -722,28 +805,35 @@ def prefetch_months(
     return done
 
 
+def _month_index(items, *, by_name=False):
+    # Keep a strong reference to each list, so its id cannot be reused while
+    # indexed. Searches spanning a file replacement can use both generations.
+    key = id(items)
+    lock, addresses, names = _MONTH_INDEX_SHARDS[(key >> 6) % len(_MONTH_INDEX_SHARDS)]
+    cache = names if by_name else addresses
+    with lock:
+        cached = cache.get(key)
+        if cached is not None:
+            cache.move_to_end(key)
+            return cached[1]
+        index = {}
+        for item in items:
+            if by_name:
+                value = compact(item.get("apartment"))
+            else:
+                value = (_legal_dong_leaf(item.get("legalDong")), apartment_identity.parcel_key(item.get("jibun")))
+            index.setdefault(value, []).append(item)
+        _lru_store(cache, key, (items, index), _MONTH_MEMORY_CACHE_MAX // len(_MONTH_INDEX_SHARDS))
+        return index
+
+
 def _items_for_source_row(lawd_cd, deal_ymd, items, row, dong_only=False):
     """Narrow a district-month payload by parcel before matching names.
 
     dong_only=True면 지번 좁히기를 건너뛴다. 'N단지' 조회처럼 마스터 지번
     표기가 틀려도 이름의 단지 번호로 정확히 귀속할 수 있는 경우에 쓴다.
     """
-    transaction_kind = (
-        str(items[0].get("transactionKind") or TRANSACTION_KIND_APARTMENT)
-        if items
-        else TRANSACTION_KIND_APARTMENT
-    )
-    memory_key = (transaction_kind, str(lawd_cd), str(deal_ymd))
-    with _MONTH_MEMORY_CACHE_LOCK:
-        cached_index = _MONTH_ADDRESS_INDEX.get(memory_key)
-        if cached_index is None or cached_index[0] != id(items):
-            address_index = {}
-            for item in items:
-                key = (_legal_dong_leaf(item.get("legalDong")), apartment_identity.parcel_key(item.get("jibun")))
-                address_index.setdefault(key, []).append(item)
-            _MONTH_ADDRESS_INDEX[memory_key] = (id(items), address_index)
-        else:
-            address_index = cached_index[1]
+    address_index = _month_index(items)
     dong = _legal_dong_leaf(_source_legal_dong(row))
     jibun = apartment_identity.parcel_key(_source_jibun(row))
     if dong and jibun and not dong_only:
@@ -756,7 +846,7 @@ def _items_for_source_row(lawd_cd, deal_ymd, items, row, dong_only=False):
 def _relocated_candidates(lawd_cd, deal_ymd, items, row, name):
     """옮겨진 구 코드의 거래 중 이름이 정확히 같거나 법정동·지번이 같은 거래를 모은다.
 
-    화성시처럼 주소까지 바뀐 단지는 이름으로, 인천처럼 구 코드만 바뀐 단지는 주소로 찾는다.
+    이름은 후보 탐색용이다. 연결은 검증된 행정구역·지번 변경이나 같은 주소에 한정한다.
     """
     by_name = _items_for_exact_names(lawd_cd, deal_ymd, items, [name, *_row_name_values(row)])
     by_address = _items_for_source_row(lawd_cd, deal_ymd, items, row) if _source_jibun(row) else []
@@ -765,21 +855,7 @@ def _relocated_candidates(lawd_cd, deal_ymd, items, row, name):
 
 
 def _items_for_exact_names(lawd_cd, deal_ymd, items, names):
-    transaction_kind = (
-        str(items[0].get("transactionKind") or TRANSACTION_KIND_APARTMENT)
-        if items
-        else TRANSACTION_KIND_APARTMENT
-    )
-    memory_key = (transaction_kind, str(lawd_cd), str(deal_ymd))
-    with _MONTH_MEMORY_CACHE_LOCK:
-        cached_index = _MONTH_NAME_INDEX.get(memory_key)
-        if cached_index is None or cached_index[0] != id(items):
-            name_index = {}
-            for item in items:
-                name_index.setdefault(compact(item.get("apartment")), []).append(item)
-            _MONTH_NAME_INDEX[memory_key] = (id(items), name_index)
-        else:
-            name_index = cached_index[1]
+    name_index = _month_index(items, by_name=True)
     keys = {compact(value) for value in names if compact(value)}
     return [
         item
@@ -850,6 +926,7 @@ def _row_name_values(row):
         row.get("단지명_공시가격", ""),
         row.get("단지명_건축물대장", ""),
         row.get("단지명_도로명주소", ""),
+        *row.get("parcelAliases", ()),
     ]
 
 
@@ -893,7 +970,7 @@ def _entity_region_matches(entity, region):
 
 
 def _entity_alias_values(entity):
-    return [entity.get("name", ""), *(entity.get("aliases") or [])]
+    return [entity.get("name", ""), *entity.get("searchNames", []), *(entity.get("aliases") or [])]
 
 
 def _matching_master_entities(name, region):
@@ -978,6 +1055,16 @@ def _scope_allows_unnumbered_transaction(row):
     return bool(scope and scope.get("allowUnnumberedTransactions"))
 
 
+def is_shared_trade(scope, item):
+    return bool(
+        scope and scope.get("allowUnnumberedTransactions")
+        and not str(item.get("buildingDong") or "").strip()
+        and _exact_trade_name(item.get("apartment")) == _exact_trade_name(scope["sourceName"])
+        and _legal_dong_leaf(item.get("legalDong")) == _legal_dong_leaf(scope["legalDong"])
+        and apartment_identity.parcel_key(item.get("jibun")) == apartment_identity.parcel_key(scope["jibun"])
+    )
+
+
 def _transaction_kinds_for_apartment(name, region="", entity=None):
     """Use both verified official feeds only where a reviewed scope requests it."""
     scope = transaction_scope_for_entity(entity)
@@ -990,6 +1077,10 @@ def _transaction_kinds_for_apartment(name, region="", entity=None):
         kinds = [kind for kind in kinds if kind in valid]
         if kinds:
             return tuple(dict.fromkeys(kinds))
+    # Do not let another complex with the same name choose this site's feed.
+    if entity and "status" in entity:
+        status = str(entity.get("status") or "").strip()
+        return (TRANSACTION_KIND_PRESALE if status in PRESALE_STATUSES else TRANSACTION_KIND_APARTMENT,)
     return (transaction_kind_for_apartment(name, region),)
 
 
@@ -1008,9 +1099,12 @@ def _with_transaction_scope(band, entity):
     if not band:
         return band
     scope = transaction_scope_for_entity(entity)
-    if not scope:
+    count = band.get("sharedTransactionCount", 0)
+    if not scope or not count:
         return band
     public_scope = _public_transaction_scope(scope)
+    if count < band["transactionCount"]:
+        public_scope["label"] = f'{public_scope["label"]} {count}건 포함'
     source_note = str(band.get("sourceNote") or "")
     return {
         **band,
@@ -1064,6 +1158,127 @@ def _dedupe_rows(rows):
     return deduped
 
 
+def _index_shared_parcels(rows):
+    """A common name on one lot cannot assign a trade to multiple registers."""
+    parcels = {}
+    families = {}
+    for row in rows:
+        code = row.get("단지고유번호")
+        lot = apartment_identity.parcel_key(_source_jibun(row))
+        dong = _legal_dong_leaf(_source_legal_dong(row))
+        if not code or not lot or not dong or row.get("transactionBuildingNumbers"):
+            continue
+        entity = real_estate_search.CATALOGUE_BY_ID.get(code)
+        if entity and _row_matches_entity(row, entity):
+            # Add only evidence tied to this exact registry row, never a
+            # location-prefixed search alias or a live NAVER suggestion.
+            official = str(row.get("단지명_공시가격") or "")
+            short = re.sub(r"마을\d+\(", "마을(", official)
+            short = re.sub(r"(마을\([가-힣]+)\d+\)$", r"\1)", short)
+            extra = [short] if short != official else []
+            if entity.get("saleName"):
+                extra.append(entity["saleName"])
+            # The apartment register adds a tenure and building count to
+            # some numbered sites. The sale feed uses the residential name.
+            market = re.sub(r"(\d+단지)일반분양\(\d+개동\)$", r"\1아파트", official)
+            if market != official:
+                extra.append(market)
+            if entity.get("displayName"):
+                families.setdefault((_row_lawd_cd(row), dong, compact(entity["name"])), []).append(row)
+            if entity.get("displayName") and not apartment_identity.phase_conflicts(official, entity["displayName"]):
+                label = entity["displayName"]
+                extra.append(label)
+                if re.search(r"\d+단지$", label):
+                    extra.append(re.sub(r"(\d+)단지$", r"아파트(\1단지)", label))
+            if "이편한세상" in official:
+                extra.append(official.replace("이편한세상", "e편한세상"))
+            group = apartment_search_names.BUILDINGS.get(code)
+            # 대흥동 806 has a separate rental register. The building titles
+            # show 150 homes in 103동 and 900 in the ten other 1xx buildings.
+            if dong == "대흥동" and lot == "806":
+                if code == "11440120401223" and entity["households"] == 900:
+                    row["parcelBuildings"] = tuple(str(n) for n in range(101, 112) if n != 103)
+                if code == "11440120402973" and entity["households"] == 150:
+                    row["parcelBuildings"] = ("103",)
+            if group and group[:2] == (lot, entity["households"]):
+                row["parcelBuildings"] = tuple(str(n) for n in group[3])
+                if group[4]:
+                    row["parcelSaleRange"] = compact(group[4])
+                    extra.append(group[4])
+            if extra:
+                row["parcelAliases"] = extra
+        parcels.setdefault((_row_lawd_cd(row), dong, lot), {})[code] = row
+    for siblings in families.values():
+        if len(siblings) < 2:
+            continue
+        # Even a parcel match cannot override a different sibling's exact
+        # registered name (e.g. 목련우성 vs 목련우성5).
+        official_names = {compact(r.get("단지명_공시가격") or "") for r in siblings} - {""}
+        for row in siblings:
+            own = compact(row.get("단지명_공시가격") or "")
+            row["otherSaleNames"] = tuple(sorted(official_names - {own}))
+    for group in parcels.values():
+        if len(group) < 2:
+            continue
+        names = {code: (compact(row.get("단지명_공시가격") or ""),
+                        tuple(compact(n) for n in [*_row_name_values(row), *(row.get("거래명") or "").split("|")] if n))
+                 for code, row in group.items()}
+        for row in group.values():
+            row["parcelSaleNames"] = names
+
+
+# Reviewed register-level evidence for missing buildingDong in MOLIT sales.
+# This is NOT an area tolerance: decimals distinguish separate registers.
+# No building number is imputed. Never apply to rents, presales or later periods.
+# 화정동 953: all 16 REB buildings have known trades. 701–708 use 85.00,
+# 711–718 use 84.95. 대흥동 806: 103동 is a distinct rental-only register.
+# 공덕동 479: 2단지 has 144 rental homes and 22 sale homes (59.92).
+# https://aptsonpoom.com/danji/A10024626
+# The same physical 84.94 area also exists in rental stock, so these checks
+# require a sale and the reviewed date range, never just the area or address.
+_REVIEWED_SALE_AREAS = {
+    "41281100007810": ("화정동", "953", "별빛마을7단지", (85.0,)),
+    "41281100007813": ("화정동", "953", "별빛마을7단지", (84.95,)),
+    "11440120401223": ("대흥동", "806", "마포그랑자이", (59.98, 84.98, 84.99, 96.97)),
+    "11440120412603": ("공덕동", "479", "공덕SK리더스뷰", (84.94, 97.7, 115.61)),
+}
+
+
+def _reviewed_unnumbered_sale(row, item):
+    rule = _REVIEWED_SALE_AREAS.get(row.get("단지고유번호"))
+    if not rule or item.get("transactionKind") != "apartment" or not item.get("dealAmountManwon"):
+        return False
+    dong, lot, name, areas = rule
+    return (item.get("legalDong") == dong and item.get("jibun") == lot
+            and item.get("apartment") == name and item.get("exclusiveArea") in areas
+            and "2025-01-01" <= str(item.get("dealDate")) <= "2026-12-18"
+            and item.get("dealType") == "중개거래")
+
+
+def _parcel_sale_matches(row, sale, item):
+    if sale in row.get("otherSaleNames", ()):
+        return False
+    names = row.get("parcelSaleNames")
+    if not names:
+        return True
+    if row.get("parcelBuildings"):
+        building = str(item.get("buildingDong") or "").strip().removesuffix("동")
+        if building and building not in row["parcelBuildings"]:
+            return False
+        if row.get("parcelSaleRange"):
+            return sale == row["parcelSaleRange"]
+        return bool(building) or _reviewed_unnumbered_sale(row, item)
+    # Prefer the unique public-price name, then another exact source name.
+    # A partial match is usable only if it identifies a single register.
+    matches = [code for code, (official, _) in names.items() if official == sale]
+    if not matches:
+        matches = [code for code, (_, values) in names.items() if sale in values]
+    if not matches:
+        matches = [code for code, (_, values) in names.items()
+                   if any(value and (value in sale or sale in value) for value in values)]
+    return matches == [row.get("단지고유번호")]
+
+
 def _source_row_index():
     global _SOURCE_INDEX, _SOURCE_INDEX_SIGNATURE
     signature = tuple(str(path) for path in real_estate_search.APARTMENT_CSV_PATHS)
@@ -1075,31 +1290,38 @@ def _source_row_index():
         all_rows = []
         exact = {}
         seen = set()
-        for path in real_estate_search.APARTMENT_CSV_PATHS:
-            if not path.exists():
+        for row in real_estate_search.apartment_source_rows():
+            if row.get("단지종류명") and row.get("단지종류명") != "아파트":
                 continue
-            with path.open(encoding="utf-8-sig", newline="") as handle:
-                for row in (replacement for original in csv.DictReader(handle) for replacement in apartment_sections.source_rows(original)):
-                    if row.get("단지종류명") and row.get("단지종류명") != "아파트":
-                        continue
-                    lawd_cd = _row_lawd_cd(row)
-                    if not lawd_cd:
-                        continue
-                    key = (
-                        lawd_cd,
-                        compact(_source_legal_dong(row)),
-                        apartment_identity.parcel_key(_source_jibun(row)),
-                        compact(row.get("대표단지명")),
-                        str(row.get("단지고유번호") or ""),
-                    )
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    all_rows.append(row)
-                    for value in _row_name_values(row):
-                        value_key = compact(value)
-                        if value_key:
-                            exact.setdefault(value_key, []).append(row)
+            lawd_cd = _row_lawd_cd(row)
+            if not lawd_cd:
+                continue
+            entity = real_estate_search.CATALOGUE_BY_ID.get(row.get("단지고유번호"))
+            correction = (entity or {}).get("identityCorrection") or {}
+            if (correction and correction.get("previousJibun") == row.get("지번")
+                    and entity["legalDong"] == _source_legal_dong(row)
+                    and entity["lawdCd"] == lawd_cd
+                    and entity["publicPriceName"] == row.get("단지명_공시가격")
+                    and len(apartment_transaction_addresses.expand_source_rows([row])) == 1):
+                # An 읍/면 register can store the 리 inside its old lot string.
+                # Keep that legal village when replacing it with a numeric lot.
+                row = {**row, "법정동": entity["legalDong"], "지번": entity["jibun"], "주소": entity["address"],
+                       "필지고유번호": apartment_sections.parcel_id(entity["cortarNo"], entity["jibun"])}
+            key = (
+                lawd_cd,
+                compact(_source_legal_dong(row)),
+                apartment_identity.parcel_key(_source_jibun(row)),
+                compact(row.get("대표단지명")),
+                str(row.get("단지고유번호") or ""),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            all_rows.append(row)
+            for value in [*_row_name_values(row), *(row.get("거래명") or "").split("|")]:
+                value_key = compact(value)
+                if value_key:
+                    exact.setdefault(value_key, []).append(row)
         # CSV 스냅샷에 없는 신축 단지: 수동 마스터에 필지 정보(lawdCd·법정동·지번)가
         # 있으면 합성 소스 행을 만들어 실거래를 정확히 연결한다. 필지 정보가 없으면
         # 퍼지 매칭이 다른 지역 유사 이름 거래를 물어오므로 등록하지 않는다.
@@ -1131,6 +1353,7 @@ def _source_row_index():
                 value_key = compact(value)
                 if value_key:
                     exact.setdefault(value_key, []).append(row)
+        _index_shared_parcels(all_rows)
         _SOURCE_INDEX = (all_rows, exact)
         _SOURCE_INDEX_SIGNATURE = signature
         return _SOURCE_INDEX
@@ -1146,6 +1369,7 @@ def source_rows(name, region=""):
             compact(entity.get("district") or entity.get("city")),
             _legal_dong_leaf(entity.get("legalDong")),
             apartment_identity.entity_parcel(entity),
+            str(entity.get("apartmentId") or ""),
         )
         unique_entities.setdefault(identity, entity)
     entities = list(unique_entities.values())
@@ -1198,11 +1422,37 @@ def source_rows(name, region=""):
     return rows if len(identities) == 1 else []
 
 
+_FALLBACK_INDEX = None
+_FALLBACK_INDEX_LOCK = threading.Lock()
+
+
+def _source_identity_rows(rows, uid):
+    """Keep unidentified rows and exact IDs in source order, including aliases."""
+    global _FALLBACK_INDEX
+    if not uid:
+        return rows
+    with _FALLBACK_INDEX_LOCK:
+        if _FALLBACK_INDEX is None or _FALLBACK_INDEX[0] is not rows:
+            positions = {}
+            for i, row in enumerate(rows):
+                positions.setdefault(str(row.get("단지고유번호") or "").strip(), []).append(i)
+            _FALLBACK_INDEX = rows, positions
+        positions = _FALLBACK_INDEX[1]
+    return (rows[i] for i in sorted([*positions.get(uid, ()), *positions.get("", ())]))
+
+
 def source_rows_for_entity(entity, region=""):
     """Resolve public source rows for a known master entity without rescanning masters."""
     entity = entity or {}
     name = str(entity.get("name") or "").strip()
     region = region or entity.get("district") or entity.get("city") or ""
+    uid = str(entity.get("apartmentId") or "")
+    if uid.startswith("zippick:presale:"):
+        official = real_estate_search.CATALOGUE_BY_ID.get(uid)
+        if not official or not official.get("presaleName"):
+            return []
+        row = real_estate_search.presale_catalogue.source_row(official)
+        return [row] if _matches_region(row, region) and _row_matches_entity(row, entity) else []
     all_rows, exact_index = _source_row_index()
     search_names = [name, *_entity_alias_values(entity)]
     search_keys = []
@@ -1221,11 +1471,9 @@ def source_rows_for_entity(entity, region=""):
     if exact_rows:
         return apartment_transaction_addresses.expand_source_rows(_dedupe_rows(exact_rows))
     rows = [
-        row
-        for row in all_rows
-        if any(_matches_name(row, value) for value in search_names)
-        and _matches_region(row, region)
-        and _row_matches_entity(row, entity)
+        row for row in _source_identity_rows(all_rows, uid.strip())
+        if _row_matches_entity(row, entity) and _matches_region(row, region)
+        and any(_matches_name(row, value) for value in search_names)
     ]
     return apartment_transaction_addresses.expand_source_rows(_dedupe_rows(rows))
 
@@ -1295,12 +1543,8 @@ def area_scope(area_label):
 
 def _is_market_transaction(item):
     """Exclude direct and cancelled deals from market-price calculations."""
-    if compact(item.get("dealType")) == compact("직거래"):
-        return False
-    # 해제 신고: 해제사유발생일이 있거나, 날짜 없이 해제여부(O)만 찍힌 건 모두 제외
-    if str(item.get("cancellationDate") or "").strip():
-        return False
-    return str(item.get("cancellationType") or "").strip().upper() != "O"
+    return (not transaction_history.cancelled(item)
+            and compact(item.get("dealType")) != compact("직거래"))
 
 
 def _transaction_recency_weight(item):
@@ -1367,13 +1611,14 @@ VALUATION_TRADE_LIMIT = 200
 
 
 def _valuation_trades(transactions):
-    """적정 범위 계산에 쓴 거래의 계약일·가격·층을 남긴다.
+    """적정 범위와 특이 거래 확인에 쓸 계약일·가격·층·면적·거래유형을 남긴다.
 
     지역 가격지수로 거래마다 오늘 기준에 맞출 때 쓴다. 거래가 너무 많으면
     일부만 넘겨 다른 결과를 만들지 않도록 아예 비워 둔다.
     """
     trades = [
-        [str(row.get("dealDate") or "")[:10], round(float(row.get("dealAmountEok") or 0), 4), str(row.get("floor") or "")]
+        [str(row.get("dealDate") or "")[:10], round(float(row.get("dealAmountEok") or 0), 4), str(row.get("floor") or ""),
+         row.get("exclusiveArea"), row.get("dealType")]
         for row in transactions
         if float(row.get("dealAmountEok") or 0) > 0
     ]
@@ -1571,10 +1816,58 @@ def _unit_number(value):
     return match.group(1).lstrip("0") or match.group(1)
 
 
-def _matches_transaction(row, item, name, allow_relocated=False):
+def _exact_trade_name(value):
+    return "".join(apartment_identity.text(value).split()).casefold()
+
+
+def _matches_transaction(row, item, name, allow_relocated=False, transaction_lawd_cd=""):
     item_name = compact(item.get("apartment"))
-    if not item_name:
+    if not item_name or not _parcel_sale_matches(row, item_name, item):
         return False
+    correction = row.get("transactionAddressCorrection") or {}
+    if correction.get("transactionKind") and item.get("transactionKind") != correction["transactionKind"]:
+        return False
+    if (correction.get("transactionName")
+            and _exact_trade_name(item.get("apartment")) != _exact_trade_name(correction["transactionName"])):
+        return False
+    row_dong = _legal_dong_leaf(_source_legal_dong(row))
+    item_dong = _legal_dong_leaf(item.get("legalDong"))
+    # Villages with the same name may belong to different towns.
+    source_parts = _source_legal_dong(row).split()
+    item_parts = str(item.get("legalDong") or "").split()
+    if (len(source_parts) >= 2 and len(item_parts) >= 2
+            and source_parts[-2].endswith(("읍", "면")) and item_parts[-2].endswith(("읍", "면"))
+            and source_parts[-2] != item_parts[-2]):
+        return False
+    row_jibun = apartment_identity.parcel_key(_source_jibun(row))
+    item_jibun = apartment_identity.parcel_key(item.get("jibun"))
+    same_address = bool(row_dong and row_jibun and row_dong == item_dong and row_jibun == item_jibun)
+    # A reviewed sale alias can resolve a numbering conflict only at this exact
+    # address. Never use normalized substring matching to grant this exception.
+    verified_name = bool(
+        row.get("거래명") and same_address and not row.get("transactionBuildingNumbers")
+        and item.get("transactionKind") in (TRANSACTION_KIND_APARTMENT, TRANSACTION_KIND_PRESALE)
+        and _exact_trade_name(item.get("apartment")) in {
+            _exact_trade_name(value) for value in row["거래명"].split("|") if value.strip()
+        }
+    )
+    if verified_name:
+        return True
+    if row.get("addressOnlySale") or str(row.get("단지고유번호") or "").startswith(("zippick:molit:", "zippick:presale:")):
+        return False
+    if row_jibun.endswith("가-"):
+        # Temporary lots recur across unrelated projects and phases.
+        if row.get("거래명") or not same_address or not any(
+            _exact_trade_name(value) == _exact_trade_name(item.get("apartment"))
+            for value in _row_name_values(row) if value
+        ):
+            return False
+    entity = real_estate_search.CATALOGUE_BY_ID.get(row.get("단지고유번호"))
+    if entity and entity.get("displayName"):
+        if apartment_identity.phase_conflicts(entity["displayName"], item.get("apartment")):
+            return False
+        if name == entity["name"]:
+            name = apartment_identity.lookup_name(entity)
     scope = _transaction_scope_for_row(row)
     names = [
         name,
@@ -1598,24 +1891,13 @@ def _matches_transaction(row, item, name, allow_relocated=False):
         if (
             not building
             and not _unit_number(item.get('apartment'))
-            and not _scope_allows_unnumbered_transaction(row)
+            and not is_shared_trade(scope, item)
         ):
             return False
-    # 행정구역 분리와 함께 법정동·지번이 바뀐 단지는 구 코드가 달라진
-    # 거래에서 긴 고유 단지명이 정확히 일치할 때만 주소 불일치를 허용한다.
-    if allow_relocated:
-        if exact_name_match and len(item_name) >= 6:
-            return True
-        # 인천 개편처럼 구 코드만 바뀌고 법정동·지번이 그대로면 주소가 같은 거래를 인정한다.
-        row_dong = _legal_dong_leaf(_source_legal_dong(row))
-        row_jibun = apartment_identity.parcel_key(_source_jibun(row))
-        return bool(
-            row_dong and row_jibun
-            and _legal_dong_leaf(item.get("legalDong")) == row_dong
-            and apartment_identity.parcel_key(item.get("jibun")) == row_jibun
+    if allow_relocated and not same_address:
+        return exact_name_match and apartment_transaction_addresses.renamed_dong_matches(
+            row, transaction_lawd_cd, item_dong, item_jibun,
         )
-    row_dong = _legal_dong_leaf(_source_legal_dong(row))
-    item_dong = _legal_dong_leaf(item.get("legalDong"))
     if row_dong and item_dong != row_dong:
         return False
     # Unit numbers can reject a different complex, never override a parcel mismatch.
@@ -1623,8 +1905,6 @@ def _matches_transaction(row, item, name, allow_relocated=False):
     item_unit = _unit_number(item.get("apartment"))
     if query_unit and item_unit and query_unit != item_unit:
         return False
-    row_jibun = apartment_identity.parcel_key(_source_jibun(row))
-    item_jibun = apartment_identity.parcel_key(item.get("jibun"))
     if row_jibun and row_jibun != item_jibun:
         return False
     return True
@@ -1633,37 +1913,38 @@ def _matches_transaction(row, item, name, allow_relocated=False):
 def _matching_transactions(rows, name, area_label, lookback_months, monthly):
     matches = []
     seen = set()
-    for row in rows:
+    months = _deal_months(lookback_months)
+    for row in apartment_transaction_addresses.trade_rows(rows):
+        # Repeated trades at one parcel usually have identical identity fields.
+        # Reviewed building/area exceptions also depend on the trade itself.
+        identities = {}
+        by_trade = bool(row.get("parcelBuildings") or row.get("transactionBuildingNumbers"))
         source_lawd_cd = _row_lawd_cd(row)
         for lawd_cd in related_lawd_codes(source_lawd_cd):
-            for deal_ymd in _deal_months(lookback_months):
-                items = monthly.get((lawd_cd, deal_ymd), [])
+            for deal_ymd in months:
+                items = monthly.get((lawd_cd, deal_ymd))
+                if not items:
+                    continue
                 relocated = lawd_cd != source_lawd_cd
                 candidates = (
                     _relocated_candidates(lawd_cd, deal_ymd, items, row, name)
                     if relocated
-                    else _items_for_source_row(
-                        lawd_cd,
-                        deal_ymd,
-                        items,
-                        row,
-                        dong_only=(
-                            bool(_unit_number(name))
-                            and not _scope_allows_unnumbered_transaction(row)
-                        ),
-                    )
+                    # Numbered complexes still require the same parcel in
+                    # _matches_transaction. Relocations use the other branch.
+                    else _items_for_source_row(lawd_cd, deal_ymd, items, row)
                 )
                 for item in candidates:
                     if not _is_market_transaction(item):
                         continue
                     if not _matches_area(item, area_label):
                         continue
-                    if not _matches_transaction(
-                        row,
-                        item,
-                        name,
-                        allow_relocated=relocated,
-                    ):
+                    identity = (lawd_cd, item.get("transactionKind"), item.get("apartment"),
+                                item.get("legalDong"), item.get("jibun"), item.get("buildingDong"))
+                    if by_trade or identity not in identities:
+                        identities[identity] = _matches_transaction(
+                            row, item, name, allow_relocated=relocated, transaction_lawd_cd=lawd_cd,
+                        )
+                    if not identities[identity]:
                         continue
                     key = (
                         item.get("apartment"),
@@ -1676,7 +1957,11 @@ def _matching_transactions(rows, name, area_label, lookback_months, monthly):
                         continue
                     seen.add(key)
                     correction = row.get("transactionAddressCorrection")
-                    matches.append({**item, "transactionAddressCorrection": correction} if correction else item)
+                    if is_shared_trade(_transaction_scope_for_row(row), item):
+                        item = {**item, "transactionScope": _public_transaction_scope(row["transactionScope"])}
+                    if correction:
+                        item = {**item, "transactionAddressCorrection": correction}
+                    matches.append(item)
     matches.sort(key=lambda row: row.get("dealDate", ""), reverse=True)
     return matches
 
@@ -1723,7 +2008,7 @@ def transactions_for_apartment(
                 rows, name, area_label, lookback_months, transaction_kind, **cache_options,
             )
         ])
-    transaction_kind = transaction_kind_for_apartment(name, region)
+    transaction_kind = transaction_kinds[0]
     transactions = _transactions_for_apartment_kind(
         rows,
         name,
@@ -1806,6 +2091,8 @@ def transactions_for_apartment_cached(
     lookback_months=RECENT_LOOKBACK_MONTHS,
     entity=None,
     allow_stale=False,
+    *,
+    monthly_cache=None,
 ):
     """Match the official feeds without issuing any new public API requests."""
     rows = source_rows_for_entity(entity, region) if entity else source_rows(name, region)
@@ -1814,15 +2101,21 @@ def transactions_for_apartment_cached(
     month_values = _deal_months(lookback_months)
     lawd_cds = sorted({code for row in rows for code in related_lawd_codes(_row_lawd_cd(row))})
 
+    source_months = monthly_cache if monthly_cache is not None else {}
+
     def load_kind(transaction_kind):
         monthly = {}
         for lawd_cd in lawd_cds:
             for deal_ymd in month_values:
-                items = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
-                if items is None and allow_stale:
-                    # Do not put a stale month into the fresh-month memory cache.
-                    items = _read_cached_month(lawd_cd, deal_ymd, allow_stale=True,
-                                               transaction_kind=transaction_kind)
+                key = (transaction_kind, lawd_cd, deal_ymd, allow_stale)
+                if key not in source_months:
+                    items = _read_cached_month_memory(lawd_cd, deal_ymd, transaction_kind=transaction_kind)
+                    if items is None and allow_stale:
+                        items = _read_cached_month_memory(
+                            lawd_cd, deal_ymd, transaction_kind=transaction_kind, allow_stale=True,
+                        )
+                    source_months[key] = items
+                items = source_months[key]
                 if items is not None:
                     monthly[(lawd_cd, deal_ymd)] = items
         return _matching_transactions(rows, name, area_label, lookback_months, monthly)
@@ -2120,20 +2413,21 @@ def cached_month_coverage_for_apartment(
             "cachedMonthCount": 0,
             "expectedMonthCount": 0,
         }
-    transaction_kind = transaction_kind_for_apartment(name, region)
+    transaction_kinds = _transaction_kinds_for_apartment(name, region, entity)
     month_values = _deal_months(int(lookback_months or RECENT_LOOKBACK_MONTHS))
     lawd_cds = sorted({
         code
         for row in rows
         for code in related_lawd_codes(_row_lawd_cd(row))
     })
-    expected = len(lawd_cds) * len(month_values)
+    expected = len(lawd_cds) * len(month_values) * len(transaction_kinds)
     cached = sum(
         _read_cached_month_memory(
             lawd_cd,
             deal_ymd,
             transaction_kind=transaction_kind,
         ) is not None
+        for transaction_kind in transaction_kinds
         for lawd_cd in lawd_cds
         for deal_ymd in month_values
     )
@@ -2252,7 +2546,7 @@ def area_options_for_apartment(
         lookback_months=lookback_months,
         entity=entity,
     )
-    if transaction_kind_for_apartment(name, region) == TRANSACTION_KIND_PRESALE:
+    if _transaction_kinds_for_apartment(name, region, entity) == (TRANSACTION_KIND_PRESALE,):
         rows = source_rows_for_entity(entity, region) if entity else source_rows(name, region)
         if rows:
             transactions = _dedupe_transactions([
@@ -2265,6 +2559,11 @@ def area_options_for_apartment(
                     TRANSACTION_KIND_PRESALE,
                 ),
             ])
+    return area_options_from_transactions(transactions)
+
+
+def area_options_from_transactions(transactions):
+    """Share the area selector with the read-only peer index."""
     clusters = []
     for transaction in sorted(
         transactions,
@@ -2329,7 +2628,7 @@ def latest_transaction_for_apartment(
     rows = source_rows_for_entity(entity, region) if entity else source_rows(name, region)
     if not rows:
         return None
-    transaction_kind = transaction_kind_for_apartment(name, region)
+    transaction_kinds = _transaction_kinds_for_apartment(name, region, entity)
     lawd_cds = sorted({
         code
         for row in rows
@@ -2341,24 +2640,24 @@ def latest_transaction_for_apartment(
         month_batch = month_values[batch_start:batch_start + batch_size]
         # 최신 월부터 순서대로 훑되, 배치 단위로 병렬 프리페치해서
         # 거래가 뜸한 단지의 한 달씩 순차 조회(최대 수십 회)를 제거한다.
-        prefetch_months(
-            ((lawd_cd, deal_ymd) for lawd_cd in lawd_cds for deal_ymd in month_batch),
-            transaction_kind=transaction_kind,
-        )
-        matched = _scan_months_for_latest(
-            month_batch,
-            lawd_cds,
-            rows,
-            name,
-            area_label,
-            transaction_kind=transaction_kind,
-        )
+        matches = []
+        for transaction_kind in transaction_kinds:
+            prefetch_months(
+                ((lawd_cd, deal_ymd) for lawd_cd in lawd_cds for deal_ymd in month_batch),
+                transaction_kind=transaction_kind,
+            )
+            candidate = _scan_months_for_latest(
+                month_batch, lawd_cds, rows, name, area_label, transaction_kind=transaction_kind,
+            )
+            if candidate:
+                matches.append(candidate)
+        matched = max(matches, key=lambda item: item.get("dealDate", ""), default=None)
         if matched:
             return {
                 "name": name,
                 "region": region,
                 "areaLabel": area_label,
-                "latestDealPriceEok": round(float(matched.get("dealAmountEok") or 0), 2),
+                "latestDealPriceEok": round(float(matched.get("dealAmountEok") or 0), 4),
                 "latestDealExclusiveArea": matched.get("exclusiveArea"),
                 "latestDealFloor": matched.get("floor", ""),
                 "latestDealDate": matched.get("dealDate", ""),
@@ -2390,7 +2689,7 @@ def _scan_months_for_latest(
                 )
             except Exception:
                 continue
-            for source_row in rows:
+            for source_row in apartment_transaction_addresses.trade_rows(rows):
                 source_lawd_cd = _row_lawd_cd(source_row)
                 if lawd_cd not in related_lawd_codes(source_lawd_cd):
                     continue
@@ -2399,14 +2698,16 @@ def _scan_months_for_latest(
                 candidates = (
                     _relocated_candidates(lawd_cd, deal_ymd, items, source_row, name)
                     if relocated
-                    else _items_for_source_row(lawd_cd, deal_ymd, items, source_row, dong_only=bool(_unit_number(name)))
+                    else _items_for_source_row(lawd_cd, deal_ymd, items, source_row)
                 )
                 for item in candidates:
                     if not _is_market_transaction(item):
                         continue
                     if not _matches_area(item, area_label):
                         continue
-                    if not _matches_transaction(source_row, item, name, allow_relocated=relocated):
+                    if not _matches_transaction(
+                        source_row, item, name, allow_relocated=relocated, transaction_lawd_cd=lawd_cd,
+                    ):
                         continue
                     month_matches.append(item)
         if month_matches:
@@ -2439,7 +2740,7 @@ def _price_band_payload(name, region, area_label, lookback_months, transactions)
         "midPriceEok": round(statistics.median(prices), 2),
         "averagePriceEok": round(statistics.mean(prices), 2),
         "maxPriceEok": round(max(prices), 2),
-        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 2),
+        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 4),
         "latestDealExclusiveArea": latest.get("exclusiveArea"),
         "latestDealFloor": latest.get("floor", ""),
         "previousDealPriceEok": round(float(previous.get("dealAmountEok") or 0), 2),
@@ -2448,6 +2749,7 @@ def _price_band_payload(name, region, area_label, lookback_months, transactions)
         "latestDealDate": latest.get("dealDate", ""),
         "sourceNote": f"국토부 실거래가 최근 {lookback_months}개월",
         "transactionAddressCorrection": latest.get("transactionAddressCorrection"),
+        "sharedTransactionCount": sum(bool(t.get("transactionScope")) for t in priced_transactions),
         "currentEstimateMinPriceEok": (estimate or {}).get("minPriceEok"),
         "currentEstimateMidPriceEok": (estimate or {}).get("midPriceEok"),
         "currentEstimateMaxPriceEok": (estimate or {}).get("maxPriceEok"),
@@ -2576,7 +2878,7 @@ def _minimum_area_price_band_payload(name, region, minimum, lookback_months, tra
         "midPriceEok": round(statistics.median(prices), 2),
         "averagePriceEok": round(statistics.mean(prices), 2),
         "maxPriceEok": round(max(prices), 2),
-        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 2),
+        "latestDealPriceEok": round(float(latest.get("dealAmountEok") or 0), 4),
         "latestDealExclusiveArea": latest.get("exclusiveArea"),
         "latestDealFloor": latest.get("floor", ""),
         "previousDealPriceEok": round(float(previous.get("dealAmountEok") or 0), 2),
@@ -2584,6 +2886,8 @@ def _minimum_area_price_band_payload(name, region, minimum, lookback_months, tra
         "transactionCount": len(prices),
         "latestDealDate": latest.get("dealDate", ""),
         "sourceNote": f"국토부 실거래가 최근 {lookback_months}개월 · 최소 {minimum:g}㎡ 이상 중 확인된 최소 평형",
+        "transactionAddressCorrection": latest.get("transactionAddressCorrection"),
+        "sharedTransactionCount": sum(bool(t.get("transactionScope")) for t in transactions),
         "currentEstimateMinPriceEok": (estimate or {}).get("minPriceEok"),
         "currentEstimateMidPriceEok": (estimate or {}).get("midPriceEok"),
         "currentEstimateMaxPriceEok": (estimate or {}).get("maxPriceEok"),

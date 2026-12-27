@@ -29,76 +29,169 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_reload_restarts_unfinished_scores_but_preserves_complete_results(self):
-        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetStateNeedsRefresh"], """
+    def test_reload_restarts_unfinished_scores_and_preserves_lists_without_reports(self):
+        self.run_js(["budgetPayloadUsesCurrentCandidateSchema", "budgetResultsReady", "budgetStateNeedsRefresh"], """
           const assert=require('node:assert/strict');
           const CANDIDATE_RESULT_SCHEMA_VERSION=33;
-          const locationScoreNeedsRefresh=row=>!!row.stale;
+          const budgetPayloadUsesCurrentLocationScoreFormula=data=>
+            [...(data.candidates||[]),...(data.policyExcludedCandidates||[])].every(row=>!row.stale);
           const complete={candidateResultSchemaVersion:33,budgetEok:9.2,
-            enrichmentPending:false,candidateScoreDataReady:true,candidates:[{stale:false}]};
+            enrichmentPending:false,candidateScoreDataReady:true,candidates:[{reportPeerState:'error'}]};
           const saved={currentPurchasePower:{budgetEok:9.2},currentBudgetData:complete};
           assert.equal(budgetStateNeedsRefresh(saved),false);
           for (const flags of [{enrichmentPending:true},{initialStage:true},{resultLimited:true},
                               {candidateScoreDataReady:false,enrichmentStage:'score_error'},
-                              {candidateScoreDataReady:false,enrichmentStage:'timeout'}]) {
+                              {candidates:[{stale:true}]}]) {
             assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,...flags}}),true);
           }
           assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,budgetEok:8}}),true);
-          assert.equal(budgetStateNeedsRefresh({...saved,currentBudgetData:{...complete,candidates:[{stale:true}]}}),true);
         """)
         html = APP.read_text(encoding="utf-8")
         restore = re.search(r"function restoreNaverReturnState\(\) \{.*?\n    \}", html, re.S).group()
         self.assertLess(restore.index("budgetStateNeedsRefresh(saved)"), restore.index("renderBudgetCandidates(saved.currentBudgetData"))
         self.assertIn("void loadBudgetCandidates();", restore)
 
-    def test_verified_rows_are_followed_by_completed_scores(self):
-        self.run_js(["waitForCompletedBudgetCandidates"], """
+    def test_only_complete_current_snapshots_can_skip_analysis(self):
+        self.run_js(["budgetResultsReady", "compactBudgetResult", "readBudgetBrowserCache", "writeBudgetBrowserCache"], """
           const assert=require('node:assert/strict');
-          const controller=new AbortController();let budgetSearchController=controller;
-          const budgetLoadingTimer=null;const waitForBudgetPoll=async()=>{};
-          const rendered=[],cached=[];const renderBudgetCandidates=d=>rendered.push(d);
-          const updateBudgetEnrichmentProgress=()=>{};const writeBudgetBrowserCache=(url,d)=>cached.push(d);
-          const verified={verifiedResultReady:true,candidateScoreDataReady:false,candidates:[{name:'후보'}]};
-          const final={done:true,enrichmentPending:false,candidateScoreDataReady:true,candidates:[{name:'후보',locationScore:{score:68}}]};
-          const replies=[{done:false,verifiedResult:verified},final];
-          const getBudgetProgress=async()=>replies.shift();
+          let completedBudgetSnapshot=null, version='v1', source='s1';
+          const getJson=async()=>({version,sharedData:{status:'ready',dataRevision:source}});
+          const budgetBrowserCacheTtlMs=600000;
+          const budgetPayloadSupportsNearbyRegions=()=>true, budgetPayloadUsesCurrentCandidateSchema=()=>true;
+          const budgetPayloadUsesCurrentLocationScoreFormula=()=>true, budgetPayloadUsesCurrentSignalFormula=()=>true;
+          const row={reportPeerState:'loading'};
+          const data={budgetVersion:version,reportRevision:source,candidates:[row],mapCandidates:[row],allCandidates:[row]};
+          const read=()=>readBudgetBrowserCache('k',new AbortController().signal);
           (async()=>{
-            const result=await waitForCompletedBudgetCandidates({enrichmentPending:true,enrichmentJobId:'job'},'/candidates',controller);
-            assert.equal(rendered.length,1);assert.equal(rendered[0].candidateScoreDataReady,false);
-            assert.equal(result.data,final);assert.equal(result.verifiedShown,true);
-            assert.equal(cached.length,1);assert.equal(cached[0].enrichmentPending,false);
+            writeBudgetBrowserCache('k',data);
+            assert.equal(await read(), null);
+            data.candidateScoreDataReady=true;
+            Object.assign(row,{marketInsightState:'loading',leaderContextState:'loading',
+              leaderComparisonPending:true});
+            writeBudgetBrowserCache('k',data);
+            assert.equal(row.marketInsightState,'loading','persisting must not interrupt the active request');
+            assert.equal(row.reportPeerState,'loading');
+            const copy=await read();
+            assert.equal(copy.mapCandidates, undefined);
+            assert.equal(copy.allCandidates[0].reportPeerState,'pending');
+            assert.equal(copy.allCandidates[0].marketInsightState,'idle');
+            assert.equal(copy.allCandidates[0].leaderContextState,'idle');
+            assert.equal(copy.allCandidates[0].leaderComparisonPending,false);
+            assert.equal(await readBudgetBrowserCache('other',new AbortController().signal),null);
+            source='s2'; assert.equal(await read(),null);
+            source='s1'; version='v2'; assert.equal(await read(),null);
+            version='v1'; completedBudgetSnapshot.at=0; assert.equal(await read(),null);
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_resumed_verified_job_can_finish_without_replacing_selection(self):
-        self.run_js(["waitForCompletedBudgetCandidates"], """
-          const assert=require('node:assert/strict');const controller=new AbortController();
-          let budgetSearchController=controller;const budgetLoadingTimer=null;
-          const waitForBudgetPoll=async()=>{};const updateBudgetEnrichmentProgress=()=>{};
-          const writeBudgetBrowserCache=()=>{};const options=[];
-          const renderBudgetCandidates=(data,opts)=>options.push(opts);
-          const getBudgetProgress=async()=>({done:true,enrichmentPending:false,candidateScoreDataReady:true});
+    def test_chart_request_keeps_identity_and_never_substitutes_all_areas(self):
+        self.run_js(["roneEstimateKey", "requestRoneEstimate"], """
+          const assert=require('node:assert/strict');
+          const roneEstimateCache=new Map(), roneEstimateInFlight=new Map(), calls=[];
+          const MARKET_INSIGHT_TIMEOUT_MS=2000;
+          const getJson=async url=>{
+            const p=new URL(url,'http://localhost').searchParams;
+            calls.push([p.get('apartment_id'),p.get('area')]);
+            if (p.get('apartment_id')==='b') throw {httpStatus:409};
+            return {ok:true};
+          };
+          const row={name:'현대', region:'서울', legalDong:'동', jibun:'1', apartmentId:'a', latestDealExclusiveArea:59.74};
           (async()=>{
-            const result=await waitForCompletedBudgetCandidates({enrichmentPending:true,enrichmentJobId:'resumed',
-              verifiedResultReady:true,candidateScoreDataReady:false},'/candidates',controller);
-            assert.equal(result.data.candidateScoreDataReady,true);
-            assert.equal(options[0].preserveSelection,true);
+            await requestRoneEstimate(row);
+            await assert.rejects(requestRoneEstimate({...row,apartmentId:'b'}),e=>e.httpStatus===409);
+            await requestRoneEstimate({...row,latestDealExclusiveArea:84});
+            await requestRoneEstimate(row);
+            assert.deepEqual(calls,[['a','59.74'],['b','59.74'],['a','84']]);
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
 
-    def test_terminal_score_failure_has_no_spinner(self):
-        self.run_js(["candidateScorePendingHtml", "budgetBackgroundStatusHtml", "budgetSearchRetryHtml"], """
-          const assert=require('node:assert/strict');const spinnerHtml=()=>'<i class="spinner"></i>';
-          let currentBudgetData={enrichmentPending:true,candidateScoreDataReady:false};
-          assert.match(candidateScorePendingHtml(),/종합 점수를 계산하고 있어요/);
-          assert.doesNotMatch(candidateScorePendingHtml(),/candidate-loading-lines|spinner/);
-          for(const stage of ['score_error','timeout']) {
-            currentBudgetData={enrichmentPending:false,candidateScoreDataReady:false,enrichmentStage:stage};
-            for(const html of [candidateScorePendingHtml(),budgetBackgroundStatusHtml(currentBudgetData)]) {
-              assert.doesNotMatch(html,/candidate-loading-lines|spinner|계산하고 있어요/);assert.match(html,/다시 검색/);
-            }
-          }
-          assert.equal(budgetBackgroundStatusHtml({candidateScoreDataReady:true}),'');
+    def test_recommendation_order_uses_complete_scores_and_ignores_report_loading(self):
+        self.run_js(["budgetRowsForAnalysis", "markBudgetReportRows", "budgetResultsReady", "candidateLocationScoreNumber", "sortCandidateRows"], """
+          const assert=require('node:assert/strict');
+          const candidateHasVerifiedSelectedArea=row=>!row.wrongArea;
+          const candidateWithinBudgetRange=row=>!row.outside;
+          const rows=Array.from({length:24},(_,score)=>({score,locationScore:{score},budgetListRank:score}));
+          const outside={score:99,outside:true};
+          const excluded={score:18.5};
+          const data={candidateScoreDataReady:true, allCandidates:[...rows,outside], candidates:rows,
+            policyExcludedCandidates:[excluded]};
+          assert.equal(budgetResultsReady(data),true);
+          markBudgetReportRows(data);
+          const original=sortCandidateRows(rows,'recommended',24);
+          assert.deepEqual(original.slice(0,10).map(row=>row.score),[23,22,21,20,19,18,17,16,15,14]);
+          assert.equal(sortCandidateRows(rows,'recommended',24).slice(0,20).length,20);
+          assert.equal(excluded.budgetReportRequired,true);
+          assert.equal(outside.budgetReportRequired,undefined);
+          assert.ok(rows.every(row=>row.budgetReportRequired && row.reportPeerState===undefined));
+          rows[0].reportPeerState='error';
+          rows[0].score=99;
+          assert.equal(budgetResultsReady(data),true);
+          assert.deepEqual(sortCandidateRows(rows,'recommended',24),original);
+          rows[0].locationScore.score=99;
+          assert.equal(sortCandidateRows(rows,'recommended',24)[0],rows[0]);
+        """)
+
+    def test_report_chart_load_can_fail_and_retry(self):
+        self.run_js(["loadCandidateTrendInsight"], """
+          const assert=require('node:assert/strict');
+          const spinnerHtml=()=>'<i>loading</i>';
+          const row={budgetReportPrepared:true,reportPeerState:'ready',locationScore:{score:83},signals:{score:77}};
+          const sparklineSeries=item=>item.roneEstimate || null;
+          const leaderComparisonCoverage=()=>({ready:true});
+          const scheduleLeaderComparisonRetry=()=>assert.fail('complete chart must not retry');
+          let calls=0, contextCalls=0, resolveChart;
+          const ensureLeaderComparisonContext=async()=>{contextCalls++};
+          const loadMarketInsight=async item=>{
+            calls++; item.marketInsightState='loading';
+            const ok=await new Promise(resolve=>{resolveChart=resolve});
+            item.marketInsightState=ok?'ready':'error'; item.roneEstimate=ok?{series:[1,2,3]}:null;
+            return ok;
+          };
+          const refreshMarketInsight=()=>{};
+          (async()=>{
+            assert.equal(calls,0); assert.equal(contextCalls,0);
+            const first=loadCandidateTrendInsight(row);
+            resolveChart(false);
+            assert.equal(await first,false);
+            assert.equal(row.leaderContextState,"error");
+            const retry=loadCandidateTrendInsight(row);
+            resolveChart(true);
+            assert.equal(await retry,true);
+            assert.equal(row.leaderContextState,"ready");
+            assert.equal(calls,2); assert.equal(contextCalls,2);
+            assert.deepEqual(row.locationScore,{score:83});
+            assert.deepEqual(row.signals,{score:77});
+          })().catch(e=>{console.error(e);process.exitCode=1});
+        """)
+
+    def test_candidate_card_preserves_scores_and_news_without_rendering_charts(self):
+        self.run_js(["candidateVerdictHtml"], """
+          const assert=require('node:assert/strict');
+          const esc=String;
+          const candidateShouldWaitForScores=item=>item.pending;
+          const candidateScorePendingHtml=()=>'<span>점수 계산 중</span>';
+          const candidateInsight=()=>({tone:'up'});
+          const candidateRelatedNewsHtml=()=>'<span>관련 기사</span>';
+          const item={roneEstimate:{adjustedTransactions:[{dealDate:'2026-12-01'}]}};
+          const ready=candidateVerdictHtml(item);
+          const pending=candidateVerdictHtml({...item,pending:true});
+          assert.match(ready,/관련 기사/);
+          assert.match(pending,/점수 계산 중/);
+          assert.doesNotMatch(ready+pending,/차트|data-sparkline|<svg/);
+        """)
+
+    def test_results_renderer_rejects_unfinished_and_failed_payloads(self):
+        self.run_js(["budgetRowsForAnalysis", "budgetResultsReady", "renderBudgetCandidates"], """
+          const assert=require('node:assert/strict');
+          const candidateHasVerifiedSelectedArea=()=>true, candidateWithinBudgetRange=()=>true;
+          const budgetCandidateReportReady=row=>row.reportPeerState==='ready';
+          const document={get body(){assert.fail('cannot render incomplete results');}};
+          for (const data of [
+            {enrichmentPending:true,verifiedResultReady:true,candidates:[{}]},
+            {candidateScoreDataReady:false,enrichmentStage:'score_error'},
+            {candidateScoreDataReady:true,resultLimited:true,candidates:[{}]},
+            {candidateScoreDataReady:true,error:'failed',candidates:[{}]},
+          ]) renderBudgetCandidates(data);
         """)
 
     def test_progress_request_timeout_and_user_cancellation_are_distinct(self):
@@ -112,9 +205,9 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
             if(options.signal.aborted) abort();else options.signal.addEventListener('abort',abort,{once:true});
           });
           (async()=>{
-            const timed=getBudgetProgress('job','',parent.signal);triggerTimeout();
+            const timed=getBudgetProgress('job',parent.signal);triggerTimeout();
             await assert.rejects(timed,e=>e.error.includes('상태를 확인하지 못했어요'));
-            const cancelled=getBudgetProgress('job','',parent.signal);parent.abort();
+            const cancelled=getBudgetProgress('job',parent.signal);parent.abort();
             await assert.rejects(cancelled,e=>e.name==='AbortError');assert.equal(cleared,2);
           })().catch(e=>{console.error(e);process.exitCode=1});
         """)
@@ -142,7 +235,7 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
           const assert=require('node:assert/strict');
           const refreshPageStateKey='refresh',refreshPageStateTtlMs=1800000;
           const SHOW_FLOW_MAP_TAB=true;
-          const state={savedAt:Date.now(),page:'condition-results',currentPurchasePower:{budgetEok:14},scrollY:0};
+          const state={savedAt:Date.now(),page:'condition-analysis',currentPurchasePower:{budgetEok:14},scrollY:0};
           const sessionStorage={getItem:()=>JSON.stringify(state),removeItem(){}};
           let currentPurchasePower=null,searches=0,view='';
           const renderPurchasePower=()=>{},closePurchasePowerSheet=()=>{},setActiveView=v=>view=v;
@@ -160,8 +253,8 @@ class BudgetScoreLifecycleTest(unittest.TestCase):
         html = APP.read_text(encoding="utf-8")
         self.assertLess(html.index('id="leaderEntry"'), html.index('id="flowEntry"'))
         self.assertIn('aria-controls="flowView"', html)
-        for name in ("candidateReadonlyScoreBadgeHtml", "candidateReadonlyFlowScoreBadgeHtml"):
-            body = re.search(r"function " + name + r"\(item\) \{.*?\n    \}", html, re.S).group()
+        for name in ("candidateTopScoreBadgesHtml", "zippickOverallRatingHtml"):
+            body = re.search(r"function " + name + r"\([^\n]*\) \{.*?\n    \}", html, re.S).group()
             self.assertIn("<span", body)
             self.assertNotIn("<button", body)
             self.assertNotIn("-open", body)

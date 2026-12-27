@@ -11,6 +11,7 @@ import time
 
 import collect_reconstruction_planning as collector
 import building_register_identity
+import process_runtime
 
 
 def main():
@@ -34,10 +35,10 @@ def main():
         url = collector.SOURCE_URL + "?chk=0&isNoScr=script&mode=search&pnu=" + pnu + "&scale=&selGbn=umd"
         stamp = time.monotonic()
         try:
-            response = subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
-                                       "--max-time", "15", "--user-agent",
-                                       "Zippick/1.0 public-land-use-reference", url],
-                                      capture_output=True, check=True).stdout
+            response = process_runtime.run(["curl", "--fail", "--silent", "--show-error", "--location",
+                                            "--max-time", "15", "--user-agent",
+                                            "Zippick/1.0 public-land-use-reference", url],
+                                           capture_output=True, check=True).stdout
             record = collector.parse_public_page(response, queried, day=day)
             parser = collector._PublicParcel()
             parser.feed(response.decode("cp949"))

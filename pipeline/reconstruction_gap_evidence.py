@@ -241,6 +241,31 @@ def _catalogue_indexes(source_revision):
             {key: members for key, members in by_parcel.items() if len(members) > 1})
 
 
+def shared_scope_review(entity, snapshot, day):
+    """Explain why same-lot totals cannot be assigned to an individual complex."""
+    from apartment_reconstruction import parcel_pnu
+    pnu = parcel_pnu(entity)
+    if not pnu or not fresh(snapshot.get('fetchedAt'), day):
+        return None
+    members = _catalogue_indexes(stamp(CATALOGUE_PATH))[1].get(pnu, {})
+    if str(entity.get('apartmentId')) not in members or any(len(v) != 1 for v in members.values()):
+        return None
+    rows = [r for r in snapshot['records'] if str(r.get('regstrKindCd')) == '1'
+            and '공동주택' in str(r.get('mainPurpsCdNm')) and r.get('mgmBldrgstPk')
+            and all(str(r.get(k, '')).zfill(len(v)) == v for k, v in snapshot['parcel'].items())]
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    if not str(row.get('hhldCnt')).isdigit() or not int(row['hhldCnt']):
+        return None
+    total = sum(next(iter(v))[1] for v in members.values())
+    if not total:
+        return None
+    return dict(memberCount=len(members), catalogueHomes=total, registeredHomes=int(row['hhldCnt']),
+                status='scope_unverified' if total == int(row['hhldCnt']) else 'household_mismatch',
+                affectsScore=False)
+
+
 def _shared_catalogue(source_revision):
     return _catalogue_indexes(source_revision)[0]
 
@@ -335,7 +360,7 @@ def reviewed_shared_coverage(shared, day):
     return None
 
 
-def shared_register_site(entity, model, pnu, day):
+def shared_register_site(entity, model, pnu, day, *, plan_members=None):
     """Connect a whole-site register to catalogue parts without splitting its land."""
     import apartment_reconstruction as registers
     from building_register_identity import parcel_key, pnu_variants
@@ -367,7 +392,10 @@ def shared_register_site(entity, model, pnu, day):
                         "recordType": "recap", "sourceUrl": ARCHIVE_SOURCE, "fetchedAt": inputs["archiveAsOf"]}
             entry = {"status": "ok"}
     rows = snapshot.get("records") or []
-    if (entry.get("status") != "ok" or entry.get("lastError") or snapshot.get("parcel") != parcel
+    transient = (model.get("registerSourceStatus") == "last_good"
+                 and (model.get("profile") or {}).get("registerId") in
+                 {str(row.get("mgmBldrgstPk")) for row in rows})
+    if (entry.get("status") != "ok" or (entry.get("lastError") and not transient) or snapshot.get("parcel") != parcel
             or snapshot.get("recordType") != "recap" or len(rows) != snapshot.get("totalCount")
             or not official_url(snapshot.get("sourceUrl")) or not fresh(snapshot.get("fetchedAt"), day)):
         return None
@@ -385,6 +413,21 @@ def shared_register_site(entity, model, pnu, day):
     if not name:
         by_parcel = _catalogue_indexes(stamp(CATALOGUE_PATH))[1]
         members = _unnamed_members(by_parcel, [pnu, *variants], row)
+        # Only for a parcel-level illustration. A recap can count a management
+        # building as well. Do not infer which buildings belong to each complex.
+        if (not members and plan_members and len(rows) == 1 and str(row.get("bylotCnt")) == "0"
+                and not registers.number(row.get("platArea")) and not registers.number(row.get("vlRat"))
+                and registers.number(row.get("hhldCnt")) == sum(plan_members.values())):
+            catalogue = by_parcel.get(pnu, {})
+            profile = model.get("profile") or {}
+            if (len(plan_members) == 1 and not catalogue and profile.get("scope") == "whole_registered_site"
+                    and profile.get("registerId") == str(row["mgmBldrgstPk"])
+                    and profile.get("households") == registers.number(row.get("hhldCnt"))):
+                members = {k: {n} for k, n in plan_members.items()}
+            elif catalogue.keys() == plan_members.keys() and all(
+                    len(values) == 1 and next(iter(values))[:2] == ("", plan_members[k])
+                    for k, values in catalogue.items()):
+                members = {k: {n} for k, n in plan_members.items()}
     if (members.get(str(entity.get("apartmentId"))) != {entity.get("households")}
             or any(len(values) != 1 or min(values) <= 0 for values in members.values())):
         return None
@@ -433,7 +476,7 @@ def shared_register_site(entity, model, pnu, day):
                 zones_by_parcel.append(ref)
     result = {
         "name": management.get("name") if verified_management else str(row.get("bldNm") or "").strip(),
-        "pnu": pnu, "memberCount": len(members),
+        "pnu": pnu, "memberCount": len(members), "registerId": str(row["mgmBldrgstPk"]),
         "households": management["households"] if verified_management else households,
         "registeredHouseholds": registered, "landAreaSqm": land, "floorAreaForRatioSqm": floor,
         "currentFar": far, "buildingCoverage": coverage,

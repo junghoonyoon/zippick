@@ -225,6 +225,14 @@ def lookup(entity, model, reason, day):
                             ratio['sourceUrls'], min(profile['fetchedAt'], ref.get('checkedAt') or profile['fetchedAt']), '용적률 산정 연면적과 대지면적으로 추정했어요.',
                             numeratorAreaSqm=ratio['numeratorAreaSqm'], landAreaSqm=ratio['landAreaSqm'])
     evidence = _supplement(entity, lot, day)
+    if not evidence and reason in ('official_value_missing', 'identity_unverified'):
+        from reconstruction_gap_evidence import CATALOGUE_PATH, _catalogue_indexes
+
+        lots = building_register_identity.pnu_variants(entity, lot, day=day)
+        shared_lots = _catalogue_indexes(stamp(CATALOGUE_PATH))[1]
+        if lots and not any(pnu in shared_lots for pnu in lots):
+            if title := _title_evidence(entity, lot, day, ref):
+                return title
     if not evidence:
         return None
     if reason == 'no_records':

@@ -181,6 +181,11 @@ def _comparable_cost_basis(record):
 
 def estimate(model, entity, price=None):
     result = {"method": "reconstruction-sale-coverage-v1", "status": "unavailable"}
+    if (special := model.get("specialRenewalScenario")) and special.get("apartmentId") == str(entity.get("apartmentId")):
+        return {**result, "status": "needsReview", "needsReview": True,
+                "reasonCode": "verified_project_finances_missing",
+                "targetFar": special["facts"]["standardFar"], "plannedHouseholds": None,
+                "generalSaleHouseholds": None, "stars": None, "affectsOverallScore": False}
     if data := model.get("redevelopmentPlanning"):
         plan = data["planning"]
         project = plan.get("project") or {}

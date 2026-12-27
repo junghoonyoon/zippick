@@ -122,7 +122,7 @@ class BudgetCandidatesTest(unittest.TestCase):
         prices = [
             ("하한미달", 23.51, 24.0),
             ("하한", 23.52, 23.52),
-            ("예산근접", 24.05, 23.7),
+            ("예산근접", 24.05, 26.0),
             ("상한", 24.72, 24.72),
             ("상한초과", 24.73, 24.0),
             ("철산자이더헤리티지", 20.1, 24.0),
@@ -451,7 +451,7 @@ class BudgetCandidatesTest(unittest.TestCase):
                     {field: 10.31}, 10,
                 ))
 
-    def test_candidate_cap_uses_highest_visible_scenario_but_not_range_ceiling(self):
+    def test_candidate_cap_uses_latest_sale_before_estimate_or_range_ceiling(self):
         self.assertTrue(budget_candidates._candidate_over_purchase_cap({
             "latestDealPriceEok": 10.4,
             "recent3AdjustedAveragePriceEok": 10.6,
@@ -1042,6 +1042,13 @@ class BudgetCandidatesTest(unittest.TestCase):
         self.assertEqual(result["priority"], "")
         self.assertEqual(result["priorityLabel"], "")
 
+    def test_detail_region_does_not_match_other_districts_in_same_city(self):
+        yeongtong = {"province": "경기도", "city": "수원시", "district": "수원영통구"}
+        gwonseon = {"province": "경기도", "city": "수원시", "district": "수원권선구"}
+        self.assertTrue(budget_candidates._matches_region({}, yeongtong, "수원시 영통구"))
+        self.assertFalse(budget_candidates._matches_region({}, gwonseon, "수원시 영통구"))
+        self.assertTrue(budget_candidates._matches_region({}, gwonseon, "수원시"))
+
     def test_multiple_regions_use_or_matching(self):
         result = budget_candidates.budget_candidates(
             "12억",
@@ -1282,7 +1289,7 @@ class BudgetCandidatesTest(unittest.TestCase):
 
         self.assertEqual(len(budget_candidates._dedupe_candidate_rows(rows)), 1)
 
-    def test_presale_entity_with_jibun_builds_common_candidate_scores(self):
+    def test_presale_entity_with_jibun_holds_score_until_trades_exist(self):
         matches = budget_candidates._find_entities(
             "산성역 헤리스톤",
             "성남수정구",
@@ -1305,7 +1312,8 @@ class BudgetCandidatesTest(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["status"], "분양권")
         self.assertEqual(result["jibun"], "1336")
-        self.assertIsNotNone(result.get("locationScore", {}).get("score"))
+        self.assertEqual(result["locationScore"]["status"], "insufficient")
+        self.assertIsNone(result["locationScore"]["score"])
         self.assertIn("signals", result)
 
     def test_parent_complex_does_not_claim_numbered_alias_location(self):

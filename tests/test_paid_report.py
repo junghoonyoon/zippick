@@ -19,15 +19,15 @@ class PaidReportTest(unittest.TestCase):
         html = (ROOT / '앱화면/real-estate-search.html').read_text()
         matrix = re.search(r'    const ZIPPICK_MATRIX = \[.*?\n    \];', html, re.S).group()
         names = ['zpNum', 'zippickMatrixVerdict', 'zippickPartialVerdict', 'zippickReconstructionModel',
-                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict',
+                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickPriceGapWording',
                  'zippickBandPriceEvidence', 'zippickPriceComparisonStars', 'zippickLatestTradeDetails', 'zippickTradeAreaScope',
                  'zippickAreaContains', 'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier',
                  'zippickValuationMatchesTrade', 'candidateSignalDataUnavailable', 'candidateSignalNumber',
-                 'candidateFlowScoreBadgeHtml', 'candidateReadonlyFlowScoreBadgeHtml',
-                 'candidateLocationScoreNumber', 'candidateLocationScoreBadgeHtml', 'candidateReadonlyScoreBadgeHtml',
+                 'candidateFlowScoreBadgeHtml',
+                 'candidateLocationScoreNumber', 'candidateLocationScoreBadgeHtml',
                  'candidateMapMarkerScoreText',
-                 'signalBadgesHtml', 'candidateZippickReportHtml', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
-                 'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage',
+                 'signalBadgesHtml', 'candidateZippickReportHtml', 'zippickMarketDetailNote', 'zippickPurchaseGrade', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
+                 'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage', 'zippickOlderHomeHeadline', 'zippickRenewalDirectionRatings',
                  'zippickLifestyleChangeRatingView', 'zippickSectionRatingData']
         functions = '\n'.join(re.search(
             r'    function ' + name + r'\([^\n]*\) \{.*?\n    \}', html, re.S,
@@ -57,21 +57,27 @@ const zippickDecisionHtml = (_item, verdict) => {
 const signalTierLabel = () => '신호 적음';
 const base = {name:'테스트',locationScore:{score:78}};
 const zero = {...base,signals:{status:'ok',score:0}};
-// A measured zero is still displayed; no price/property evidence means unknown, not hold.
-assert.match(candidateZippickReportHtml(zero),/verdict:missing trade:0/);
+// Market evidence changes the section rating only. Both reports have a total of 78.
+assert.match(candidateZippickReportHtml(zero),/verdict:yes trade:0/);
 assert.match(signalBadgesHtml(zero),/최근 시장 신호 0점/);
 assert.match(signalBadgesHtml({...base,signals:{status:'insufficient',score:''}}),/표본 부족/);
-for (const badge of [candidateFlowScoreBadgeHtml, candidateReadonlyFlowScoreBadgeHtml]) {
-  assert.match(badge(zero),/최근 시장 신호 0점/);
-  for (const score of [null,undefined,'',0,90]) {
-    assert.match(badge({...base,signals:{status:'insufficient',score}}),/측정 불가/);
-  }
+assert.match(candidateFlowScoreBadgeHtml(zero),/최근 시장 신호 0점/);
+for (const score of [null,undefined,'',0,90]) {
+  assert.match(candidateFlowScoreBadgeHtml({...base,signals:{status:'insufficient',score}}),/측정 불가/);
 }
-for (const badge of [candidateLocationScoreBadgeHtml, candidateReadonlyScoreBadgeHtml, candidateMapMarkerScoreText]) {
+for (const badge of [candidateLocationScoreBadgeHtml, candidateMapMarkerScoreText]) {
   for (const score of [null,undefined,'']) assert.equal(badge({...base,locationScore:{score}}),'');
   assert.match(badge({...base,locationScore:{score:0}}),/0점/);
 }
-assert.match(candidateZippickReportHtml({...base,signals:{status:'insufficient',score:null}}),/verdict:missing trade:null/);
+assert.match(candidateZippickReportHtml({...base,signals:{status:'insufficient',score:null}}),/verdict:yes trade:null/);
+const detail = signals => candidateZippickReportHtml({...base,signals}).split('data-zpr-target="거래 여건"')[1].split('</section>')[0];
+assert.match(detail({status:'insufficient',recentDealCount:2,priorDealCount:2}),/최근 6개월 거래는 2건, 그전 6개월은 2건/);
+assert.doesNotMatch(detail({status:'insufficient',recentDealCount:0,priorDealCount:0}),/0건|하락기 거래만|상세 자료를 아직/);
+assert.match(detail({status:'error'}),/불러오지 못했어요.*다시 열어/);
+assert.match(detail({status:'pending'}),/loading-spinner.*집계하고/);
+assert.match(detail({status:'stale'}),/마지막 거래가 오래/);
+assert.match(detail(zero.signals),/세부 점수를 불러오지 못했어요/);
+assert.match(zippickMarketDetailNote({signals:{status:'insufficient'}},{market:null,liquidity:5}),/하락기 거래만 반영/);
 '''
         result = subprocess.run(['node'], input=script, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -114,7 +120,7 @@ assert.equal(noVerifiedTrade.tone, 'missing');
         helper = re.search(r'    function zippickRefreshReportLocation\([^\n]*\) \{.*?\n    \}', html, re.S)
         area_helpers = '\n'.join(re.search(r'    function '+name+r'\([^\n]*\) \{.*?\n    \}', html, re.S).group()
                                  for name in ['zpNum', 'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
-                                              'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel'])
+                                              'zippickValuationMatchesTrade', 'zippickReportAreaKey', 'zippickReconstructionModel', 'syncCandidateMarketFacts'])
         script = area_helpers + helper.group() + lookup.group() + r'''
 const assert = require('node:assert/strict');
 let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
@@ -167,15 +173,16 @@ let fetchAptReport = async () => ({report:{peers:[{apartmentId:'peer-1'}]}});
     @unittest.skipUnless(shutil.which('node'), 'Node required')
     def test_report_uses_matching_price_scenario_and_handles_missing_data(self):
         html = (ROOT / '앱화면/real-estate-search.html').read_text()
-        names = ['zpNum', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
-                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickBandPriceEvidence',
+        names = ['marketPeriod', 'shiftMarketPeriod', 'tradeWindowLabel', 'zpNum', 'zippickPriceCheckBasis', 'zippickReportFinance', 'zippickReconstructionModel',
+                 'zippickReportFloorAreaRatioText', 'zippickCurrentFarDisplay', 'zippickDevelopmentVerdictCopy', 'zippickOwnDevelopmentCopy', 'zippickSynthesisSummary', 'zippickMonthlyDeals', 'zippickLiquidityStat', 'zippickLifestylePlanRating', 'zippickLifestyleChangeRatingData', 'zippickFutureSourceIsOfficial', 'zippickCommonProperty', 'zippickCommonPurchaseVerdict', 'zippickPriceGapWording', 'zippickBandPriceEvidence',
                  'zippickTradeAreaScope', 'zippickAreaContains', 'zippickLatestTradeDetails',
                  'zippickBuyBandTradeMatchesArea', 'zippickBuyBandTier', 'zippickValuationMatchesTrade',
-                 'zippickDecisionHtml', 'zippickCommonDecisionHtml', 'zippickReportPeers',
+                 'candidateLocationScoreNumber', 'zippickPurchaseDataNote', 'zippickDecisionHtml', 'zippickDecisionEvidence', 'zippickCommonDecisionHtml', 'zippickReportPeers',
                  'candidateSignalDataUnavailable', 'candidateSignalNumber',
                  'zippickPriceComparisonStars', 'zippickSectionRatingData', 'zippickSectionRatingHtml', 'zippickDevelopmentSummaryRatingHtml', 'zippickOverallRatingHtml',
-                 'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
+                 'zippickPurchaseInsightHeadline', 'zippickActiveRenewalStage', 'zippickPurchaseGrade', 'zippickWeightedPurchaseVerdict', 'zippickTradeDeclineContinued',
                  'zippickReconstructionVerdictCopy', 'zippickReconstructionFeasibility', 'zippickRenewalDirectionHeadline',
+                 'zippickOlderHomeHeadline', 'zippickRenewalDirectionRatings', 'currentPriceLabel', 'purchaseComponents',
                  'zippickLifestyleChangeRatingView', 'zippickDecisionScoresHtml']
         functions = '\n'.join(re.search(r'    function '+name+r'\([^\n]*\) \{.*?\n    \}', html, re.S).group() for name in names)
         functions += '\n' + '\n'.join(re.findall(r'^    const ZP_LIQ_\w+ = .*?;', html, re.M))
@@ -189,7 +196,7 @@ const zippickOwnDevelopmentModel=()=>null;
 const transactionMoney=value=>`${value}억`;
 const metric=(key,reason='확인됨')=>({key,score:80,status:'ok',reason});
 const item={apartmentId:'a',name:'A',region:'성동구',areaLabel:'84㎡',households:2231,
- locationScore:{parts:[{key:'demand',details:[metric('station','가까운역 2호선 · 직선 350m'),metric('education','초등학교 · 325m 거리')]},
+ locationScore:{score:78,parts:[{key:'demand',details:[metric('station','가까운역 2호선 · 직선 350m'),metric('education','초등학교 · 325m 거리')]},
   {key:'product',details:[metric('households'),metric('age')]}]},
  signals:{recentDealCount:10,priorDealCount:12},
  priceComparison:{status:'ready',method:'usual_gap',shiftPp:5,averagePriceEok:24.21,
@@ -230,36 +237,99 @@ const withRenewal=zippickDecisionHtml(item,{...evaluate(item),propertyRenewalSum
 assert.ok(withRenewal.includes(renewalSummary));
 assert.ok(decision.indexOf('zpr-verdict-tag') < decision.indexOf('zpr-head-ratings'));
 const singleTrade = zippickDecisionHtml(item,{...evaluate(item),priceSource:'single_trade'});
-assert.match(singleTrade,/<p class="zpr-head-price-evidence"><span class="zpr-price-evidence-badge">최근 거래 1건 기준<\/span><\/p>/);
+assert.match(singleTrade,/최근 거래 1건만으로 가격을 비교했어요/);
 const strongVerdict={...evaluate(item), price:'low', priceRatingCapped:true, priceDisagreement:false,
   tradeDrop:false, scores:{...evaluate(item).scores,price:4,property:5}};
 const singleInput={...strongVerdict,priceSource:'single_trade',scores:{...strongVerdict.scores,priceReference:true},
-  referencePriceSummary:'가격은 주변 비슷한 단지 평균보다 12.8% 낮아요. 최근 거래 1건 기준이라 참고해 주세요'};
+  referencePriceSummary:'가격은 주변 비슷한 단지 평균보다 많이 낮아요. 최근 거래가 적어 참고로만 봐 주세요'};
 const weightedSingle=zippickWeightedPurchaseVerdict(item,singleInput);
-assert.match(weightedSingle.insightHeadline,/^거주 여건은 좋아요[.] 가격은 주변 비슷한 단지 평균보다 12[.]8% 낮아요[.]$/);
-assert.match(weightedSingle.purchaseAssessment.reason,/최근 거래가 1건/);
-assert.equal(weightedSingle.stars,3);
+assert.match(weightedSingle.insightHeadline,/^거주 여건은 좋아요[.] 가격은 주변 비슷한 단지 평균보다 많이 낮아요[.]$/);
+assert.match(zippickPurchaseDataNote(item,weightedSingle).detail,/최근 거래 1건/);
+assert.equal(weightedSingle.stars,4);
 assert.ok(weightedSingle.purchaseAssessment.score >= 75);
 const singleReport=zippickDecisionHtml(item,weightedSingle);
-assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+12[.]8% 낮아요[.]<\/h3>\s*<\/div>\s*<p class="zpr-head-price-evidence">/);
-assert.equal((singleReport.match(/최근 거래 1건 기준/g)||[]).length,1);
+assert.match(singleReport,/<h3 class="zpr-overall-opinion">[^<]+많이 낮아요[.]<\/h3>\s*<\/div>\s*<p class="zpr-head-price-evidence">/);
+assert.equal((singleReport.match(/최근 거래 1건만으로/g)||[]).length,1);
 const capped=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'usual_gap'});
 assert.match(capped.insightHeadline,/^거주 여건은 좋아요[.]/);
 assert.doesNotMatch(capped.insightHeadline,/자료가 제한적/);
-assert.match(capped.purchaseAssessment.reason,/자료가 제한적/);
-assert.match(zippickDecisionHtml(item,capped),/<span class="zpr-price-evidence-badge">가격 비교 자료 제한<\/span>/);
-assert.match(zippickDecisionHtml(item,{...capped,limitedPrice:true,priceRatingCapped:false}),/가격 비교 자료 제한/);
-assert.doesNotMatch(zippickDecisionHtml(item,{...capped,limitedPrice:false,priceRatingCapped:false}),/zpr-price-evidence-badge/);
+assert.match(capped.purchaseAssessment.reason,/78점.*좋음/);
+assert.match(zippickDecisionHtml(item,capped),/<span class="zpr-price-evidence-badge">가격을 비교할 자료가 적어요/);
+assert.match(zippickDecisionHtml(item,{...capped,limitedPrice:true,priceRatingCapped:false}),/가격을 비교할 자료가 적어요/);
+assert.doesNotMatch(zippickDecisionHtml(item,{...capped,limitedPrice:false,priceRatingCapped:false}),/가격을 비교할 자료가 적어요/);
 const sameComplex=zippickWeightedPurchaseVerdict(item,{...strongVerdict,priceSource:'same_complex',
   bandEvidence:{ready:true,position:'low'},scores:{...strongVerdict.scores,price:null}});
 assert.match(sameComplex.insightHeadline,/거주 여건은 좋아요.*최근 거래는.*저렴했어요/);
 assert.doesNotMatch(sameComplex.insightHeadline,/거래가 부족/);
-assert.match(zippickDecisionHtml(item,sameComplex),/<span class="zpr-price-evidence-badge">같은 단지 거래만 비교<\/span>/);
+assert.match(zippickDecisionHtml(item,sameComplex),/<span class="zpr-price-evidence-badge">주변 거래가 부족해 같은 단지 안에서만 가격을 비교했어요/);
 
 const ratings=decision.match(/<ul class="zpr-head-ratings"[^>]*>([\s\S]*?)<\/ul>/)[1];
 const panels=[...ratings.matchAll(/<li><div class="zpr-rating-heading"><span>([^<]+)<\/span><span class="zpr-rating-meta">([\s\S]*?)<\/span><\/div><button [^>]*data-zpr-jump="[^"]+"[^>]*>자세히 보기<\/button><p class="zpr-rating-comment">[^<]+<\/p><\/li>/g)];
 assert.deepEqual(panels.map(match=>match[1]),['가격 매력도','실거주 여건','거래 여건','주변 생활권 변화','단지 변화']);
 const scoreRows=evaluate(item).purchaseAssessment.breakdown;
+const commentCopies=html=>[...html.matchAll(/<p class="zpr-rating-comment">([^<]*)<\/p>/g)].map(m=>m[1]);
+const evidence=commentCopies(decision);
+assert.equal(evidence.length,5);
+assert.equal(new Set(evidence).size,5);
+const common=evaluate(item);
+const conclusion=(metrics,liquidity,grade,market=null,signals={},living='좋음')=>{
+  const breakdown=common.purchaseAssessment.breakdown.map(row=>row.label==='거래 여건'?{...row,grade}:
+    row.label==='거주 여건'?{...row,grade:living}:row);
+  return zippickDecisionEvidence({...item,signals},{...common,property:{metrics},
+    purchaseAssessment:{...common.purchaseAssessment,market,liquidity,breakdown}}, {state:'missing'});
+};
+const near=[metric('station','아현역 2호선 · 직선 298m'),metric('education','서울아현초등학교 · 211m 거리')];
+const strong=conclusion(near,5,'좋음');
+assert.match(strong['거주 여건'],/지하철역과 초등학교가 모두 가까워 출퇴근과 통학에 유리해요/);
+assert.match(strong['거래 여건'],/하락기에도 거래가 이어져 거래 여건은 좋아요/);
+assert.match(conclusion(near,3.5,'보통')['거래 여건'],/하락기.*줄어 거래 여건은 보통이에요/);
+assert.match(conclusion(near,1.5,'아쉬움')['거래 여건'],/하락기.*줄어 거래 여건은 아쉬워요/);
+assert.match(conclusion(near,null,'')['거래 여건'],/판단하기 어려워요/);
+assert.match(conclusion(near,null,'',null,{status:'error'})['거래 여건'],/불러오지 못했어요/);
+assert.match(conclusion(near,1.5,'보통',4,{priorDealCount:7,recentDealCount:12})['거래 여건'],/늘었어요.*거래 여건은 보통이에요/);
+const farSchool=[near[0],metric('education','초등학교 · 1,230m 거리')];
+assert.match(conclusion(farSchool,5,'좋음',null,{},'보통')['거주 여건'],/지하철역은 가깝지만 초등학교가 멀어/);
+assert.match(conclusion(farSchool,5,'좋음')['거주 여건'],/초등학교가 멀지만.*실거주 여건은 좋아요/);
+assert.match(conclusion([{...near[0],score:30,reason:'지하철역 · 직선 1,290m'},near[1]],5,'좋음',null,{},'아쉬움')['거주 여건'],/초등학교는 가깝지만 지하철역이 멀어/);
+const older={...common,property:{metrics:[...near,{...metric('age'),score:25}]},purchaseAssessment:{...common.purchaseAssessment,
+  breakdown:common.purchaseAssessment.breakdown.map(row=>row.label==='거주 여건'?{...row,grade:'아쉬움'}:row)}};
+assert.match(zippickDecisionEvidence({...item,buildingAge:33},older,{})['거주 여건'],/가깝지만 건물이 오래돼 실거주 여건은 아쉬워요/);
+assert.doesNotMatch(zippickDecisionEvidence(item,older,{})['거주 여건'],/건물이 오래/);
+assert.doesNotMatch(conclusion([near[0],metric('education','초등학교 · 배정권역')],5,'좋음')['거주 여건'],/초등학교가.*가까/);
+for (const [position,word] of [['low','저렴한'],['similar','적정한'],['high','비싼']]) {
+  const copy=zippickDecisionEvidence(item,{...common,price:position,priceSource:'usual_gap',scores:{price:3}}, {state:'missing'});
+  assert.ok(copy['가격'].includes(word),copy['가격']);
+}
+for (const [grade,expectation] of [['좋음',/나아질 가능성/],['보통',/보통 수준/],['아쉬움',/달라지기 어려워요/]]) {
+  const breakdown=common.purchaseAssessment.breakdown.map(row=>row.label==='주변 생활권 변화'?{...row,grade}:row);
+  const copy=zippickDecisionEvidence(item,{...common,purchaseAssessment:{...common.purchaseAssessment,breakdown}}, {state:'scored'});
+  assert.match(copy['주변 생활권 변화'],expectation);
+}
+for(const text of evidence) assert.ok(!evaluate(item).insightHeadline.includes(text),text);
+for (const [state, headline, expected] of [
+  ['confirmed','재건축 추진위원회 승인을 받았어요',/초기 단계라 사업 계획/],
+  ['unknown','재건축의 현재 공식 추진 단계는 확인되지 않았어요',/전체 절차 중 어디까지/],
+  ['stale','재건축 단계 점수를 다시 불러와야 해요',/리포트를 닫고 다시 열어/],
+]) {
+  const input={...evaluate(item),ownDevelopmentCopy:{state,tier:'early',headline,sectionHeading:headline},
+    propertyRenewalSummary:headline};
+  const before=JSON.stringify(input);
+  const lines=commentCopies(zippickCommonDecisionHtml(item,input));
+  assert.equal(lines.length,5);
+  assert.match(lines[4],expected);
+  assert.ok(!lines[4].includes(headline));
+  assert.equal(JSON.stringify(input),before);
+}
+const saved=JSON.stringify(evaluate(item));
+for(const [overrides,price] of [
+  [{reportPeerState:'error'},/불러오지 못했어요/],
+  [{latestTradeStatus:'no_selected_area_trade'},/다른 평형/],
+]) {
+  const input={...item,...overrides};
+  const copy=zippickDecisionEvidence(input,evaluate(item),{});
+  assert.match(copy['가격'],price);
+}
+assert.equal(JSON.stringify(evaluate(item)),saved);
 for (const [index, panel] of panels.slice(0, scoreRows.length).entries()) {
   const row=scoreRows[index];
   if (row.points === null) assert.match(panel[2],row.label === '주변 생활권 변화' ? /평가 자료 부족/ : /별점 보류/);
@@ -289,13 +359,13 @@ const approved={...referenceItem,stageRating:{projectType:'reconstruction',point
   state:'ready',title:'단지 변화 · 추진 단계',ratio:.5,stars:'2.5'}};
 const combined=render(approved);
 assert.match(combined,/추진위원회 승인[\s\S]*2.5\/5[\s\S]*재건축 여력 참고 · 보통[\s\S]*3.0\/5/);
-assert.match(combined,/현재 용적률을 기준과 비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요/);
+assert.match(combined,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요/);
 const activeRemodel={...referenceItem,stageRating:{...approved.stageRating,projectType:'remodeling',stageLabel:'조합설립인가'}};
 const remodelSummary=render(activeRemodel);
 assert.match(remodelSummary,/리모델링 · 조합설립인가[\s\S]*2.5\/5[\s\S]*리모델링 여력 참고 · 낮음[\s\S]*2.0\/5/);
 assert.match(zippickDevelopmentSummaryRatingHtml(activeRemodel),/재건축 여력 참고/);
-assert.match(remodelSummary,/비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링 여력은 낮아요/);
-assert.match(combined,/리모델링 여력은 낮아요/);
+assert.match(remodelSummary,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
+assert.match(combined,/리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
 assert.equal(evaluate(activeRemodel).purchaseAssessment.score,evaluate(referenceItem).purchaseAssessment.score);
 const referenceRating=zippickDevelopmentSummaryRatingHtml(referenceItem);
 assert.match(referenceRating,/재건축 여력 참고 3.0\/5/);
@@ -303,10 +373,31 @@ assert.match(referenceRating,/리모델링 여력 참고 2.0\/5/);
 assert.match(referenceRating,/재건축 여력 참고 · 보통<\/small>/);
 assert.match(referenceRating,/리모델링 여력 참고 · 낮음<\/small>/);
 const referenceHtml=render(referenceItem);
+const note="준공 10년 미만인 신축 아파트라 단지 변화 평가는 참고로만 봐 주세요.";
+const year=new Date().getFullYear();
+for (const [buildingAge, buildYear, status, show] of [
+  [0,year,'',true],[1,year-1,'',true],[9,year-9,'',true],[10,year-10,'',false],
+  [11,year-11,'',false],[0,0,'',false],[null,year,'',false],[0,year+1,'',false],
+  [0,year,'입주예정',false],[1,year-1,'분양권',false],[1,year-1,'입주권',false],
+]) {
+  for (const sample of [item,referenceItem]) {
+    const value={...sample,buildingAge,buildYear,status};
+    const verdict=evaluate(value);
+    const before=JSON.stringify(verdict);
+    const html=zippickCommonDecisionHtml(value,verdict);
+    assert.equal(html.split(note).length-1,show?1:0);
+    assert.equal(JSON.stringify(verdict),before);
+    if (show) {
+      assert.ok(commentCopies(html)[4].startsWith(note));
+      assert.equal(html.replace(note+' ',''),zippickCommonDecisionHtml({...value,buildingAge:10,buildYear:year-10},verdict));
+    }
+  }
+}
+assert.doesNotMatch(referenceHtml,/리모델링 여력은 낮아요|재건축으로 연면적을 늘릴 여력은 보통이에요/);
 assert.ok(referenceHtml.includes(referenceRating));
-assert.match(referenceHtml,/현재 용적률을 기준과 비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요/);
+assert.match(referenceHtml,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요/);
 assert.doesNotMatch(referenceHtml,/확인된 정비사업 자료가 부족해요/);
-assert.match(referenceHtml,/비교하면 재건축으로 연면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링 여력은 낮아요/);
+assert.match(referenceHtml,/현재 용적률이 비교 기준보다 낮고, 재건축으로 면적을 늘릴 여력은 보통이에요[.]<\/p><p class="zpr-rating-comment">리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
 assert.equal(evaluate(referenceItem).purchaseAssessment.score,evaluate(item).purchaseAssessment.score);
 const withRegulatory=changes=>({...referenceItem,reconstructionConditions:{...referenceItem.reconstructionConditions,
   aiReview:{regulatoryComparison:{...regulatoryComparison,...changes}}}});
@@ -324,24 +415,24 @@ const registerMissing=withRegulatory({statutoryAssessment:{status:'under_review'
 registerMissing.reconstructionConditions.status='identity_unverified';
 assert.match(zippickDevelopmentSummaryRatingHtml(registerMissing),/리모델링 여력 참고 2.0\/5/);
 assert.doesNotMatch(zippickDevelopmentSummaryRatingHtml(registerMissing),/재건축 여력/);
-assert.match(render(registerMissing),/리모델링 여력은 낮아요/);
+assert.match(render(registerMissing),/리모델링으로 집을 넓힐 여력은 작은 편이에요. 사업 승인 여부는 별개예요/);
 const preliminaryOnly=withRegulatory({remodelingAssessment:null,statutoryAssessment:{
   status:'insufficient',preliminaryReview:{kind:'comparison',preliminary:true,target:{basis:'legal_maximum'},
     verdict:{currentFar:261.7,targetFar:250,referencePoints:1}}}});
 const preliminaryHtml=render(preliminaryOnly);
-assert.match(preliminaryHtml,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5[\s\S]*현재 용적률을 기준과 비교하면 재건축으로 연면적을 늘릴 여력은 낮아요/);
+assert.match(preliminaryHtml,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5[\s\S]*현재 용적률이 비교 기준보다 높아 재건축으로 면적을 늘리기 어려워요/);
 assert.doesNotMatch(preliminaryHtml,/확인된 정비사업 자료가 부족해요/);
 for (const [horizontalScore,verticalScore,stars,expected] of [
-  [5,3,5,/추정 건폐율을 보면 옆으로 넓힐 여력이 매우 높아요/],
-  [2,4,4,/건물 층수를 보면 층을 더할 여력이 높아요/],
-  [4,4,4,/추정 건폐율과 건물 층수를 보면 옆으로 넓힐 여력과 층을 더할 여력이 모두 높아요/],
+  [5,3,5,/추정 건폐율을 보면 층을 더하는 쪽보다 옆으로 넓히는 쪽이 유리해요/],
+  [2,4,4,/건물 층수를 보면 옆으로 넓히는 쪽보다 층을 더하는 쪽이 유리해요/],
+  [4,4,4,/추정 건폐율과 층수를 보면 옆으로 넓히거나 층을 더할 여력은 모두 큰 편이에요/],
 ]) {
   const assessment={scoreVersion:'potential-v1',stars,horizontalScore,verticalScore,
     buildingCoverage:{value:12.34,estimated:true},verticalEfficiency:18.5};
   const dual=render(withRegulatory({statutoryAssessment:preliminaryOnly.reconstructionConditions.aiReview.regulatoryComparison.statutoryAssessment,
     remodelingAssessment:assessment}));
   assert.match(dual,/재건축 여력 예비평가 · 낮음[\s\S]*1.0\/5/);
-  assert.match(dual,/비교하면 재건축으로 연면적을 늘릴 여력은 낮아요[.]<\/p>/);
+  assert.match(dual,/현재 용적률이 비교 기준보다 높아 재건축으로 면적을 늘리기 어려워요[.]<\/p>/);
   assert.match(dual,expected);
   const comments=[...dual.matchAll(/<p class="zpr-rating-comment">([^<]*)<\/p>/g)].slice(-2);
   assert.equal(comments.length,2);
@@ -356,7 +447,7 @@ assert.equal(evaluate(item).purchaseAssessment.cashShortfall,0.18);
 assert.equal(evaluate(item).purchaseAssessment.score,evaluate({...item,policyImpact:{}}).purchaseAssessment.score);
 assert.doesNotMatch(render({...item,policyImpact:{}}),/자금 확인 필요/);
 assert.doesNotMatch(render({...item,policyImpact:{cashGapEok:-100,missingInputs:['income']}}),/자금 확인 필요/);
-assert.match(render({...item,locationScore:{}}),/평가 보류.*<h3[^>]*>거주 여건을 평가할 자료가 부족해요[.].*평소보다 조금 비싼 편이에요/s);
+assert.match(render({...item,locationScore:{}}),/평가 보류.*<h3[^>]*>종합점수를 계산할 자료가 부족해요[.].*평소보다 조금 비싼 편이에요/s);
 const candidateHeadlinePrice=()=>({priceEok:24});
 const make=(id,region,price,area=84)=>({...item,apartmentId:id,name:id,region,areaLabel:`${area}㎡`,
  latestDealDate:'2026-10-01',latestDealExclusiveArea:area,latestDealPriceEok:price});

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "seongnam:bundang-32",
+    "name": "양지마을 재건축",
+    "province": "경기도",
+    "region": "성남분당구",
+    "legalDong": "수내동",
+    "jibun": "24",
+    "memberLots": ["24", "27", "29", "32", "34", "36"],
+    "anchor": {"apartmentId": "41135100006267", "name": "양지마을(5단지)(한양501-514)"},
+    "projectType": "reconstruction",
+    "stage": "designated",
+    "stageLabel": "특별정비구역 지정 · 사업시행자 지정",
+    "plannedHouseholds": 6839,
+    "siteAreaM2": 291584.3,
+    "sourceUrl": "https://snvision.seongnam.go.kr/23088",
+    "sourceDate": "2026-07-27",
+    "designationUrl": "https://www.seongnam.go.kr/pm010301/145352",
+    "checkedAt": "2026-12-17"
+  },
+  {
+    "id": "seongnam:bundang-31-s4",
+    "name": "샛별마을 재건축(31·S4구역)",
+    "province": "경기도",
+    "region": "성남분당구",
+    "legalDong": "분당동",
+    "jibun": "38",
+    "memberLots": ["34", "35", "38", "39", "41"],
+    "anchor": {"apartmentId": "41135100006211", "name": "샛별마을"},
+    "projectType": "reconstruction",
+    "stage": "designated",
+    "stageLabel": "특별정비구역 지정 · 사업시행자 지정",
+    "plannedHouseholds": 5050,
+    "sourceUrl": "https://snvision.seongnam.go.kr/22964",
+    "sourceDate": "2026-06-29",
+    "designationUrl": "https://eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=634299",
+    "scaleSourceUrl": "https://realty.chosun.com/site/data/html_dir/2026/11/11/2026111101010.html",
+    "checkedAt": "2026-12-17"
+  }
+]
