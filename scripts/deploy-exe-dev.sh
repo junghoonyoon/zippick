@@ -38,7 +38,9 @@ if [[ "$local_commit" != "$github_commit" ]]; then
   exit 1
 fi
 
-echo "[2/5] exe.dev에 GitHub 커밋 배포: ${local_commit:0:12}"
+echo "[2/5] 오래된 릴리스 정리"
+git show "${local_commit}:deploy/exe-dev/prune-releases.py" | ssh -o BatchMode=yes "$EXE_DEV_HOST" python3 -
+echo "exe.dev에 GitHub 커밋 배포: ${local_commit:0:12}"
 ssh -o BatchMode=yes "$EXE_DEV_HOST" "$EXE_DEV_DEPLOY_COMMAND" "$local_commit"
 
 echo "[3/5] 공간 분석 실행 환경 준비"
